@@ -241,6 +241,16 @@ image-export: ## export the OCI image to a timestamped tar in the repo root
 image-import: ## import an OCI image tar: make image-import FILE=foo.tar
 	$(CONTAINER_CMD) load -i $(FILE)
 
+# Every `make` line in .github/workflows/, run here the way CI runs it, each
+# image built without the layer cache, then a PASS/FAIL line per job. Local only:
+# no workflow calls it. tools/ci_local.py reads the workflow files each run, so a
+# new CI job needs no change here. Run it before asking to merge; CACHED=1 reuses
+# the layer cache for a quick rerun. Rule: github.com/billsix/runClaudeInContainer
+# tasks/reference/git-workflow-conventions.md.
+.PHONY: ci-local
+ci-local: ## (local only) Run every CI job's make commands, images built fresh (CACHED=1 reuses the cache)
+	python3 tools/ci_local.py $(if $(filter 1,$(CACHED)),--cached)
+
 .PHONY: help
 help:
 	@grep --extended-regexp '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
