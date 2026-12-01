@@ -184,6 +184,9 @@ not spim's intentional exit-time leaks) + the integer-UB primer:
 `.github/workflows/checks.yml` runs on every push and pull request, as two jobs that are each
 `checkout` then one `make` target. All logic lives in the Makefile, so the same command runs
 locally. `CONTAINER_CMD` falls back to docker on the `ubuntu-latest` runner.
+**`make ci-local`** (local only; `tools/ci_local.py`, vendored from github.com/billsix/runClaudeInContainer)
+runs both jobs' `make` lines with images built without the layer cache and prints a PASS/FAIL line
+per job (~6 min). Run it before asking to merge.
 - **`format`:** `make check-format MINIMAL_IMAGE=1`, the formatters, then `git diff --exit-code`.
 - **`test`:** `make image MINIMAL_IMAGE=1 RUN_SANITIZERS=1`. The image build is the test gate:
   the generated-table check, every meson suite, and the UBSan/ASan regression runs.

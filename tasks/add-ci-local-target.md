@@ -1,25 +1,21 @@
 # Add a local-only `make ci-local` target that runs every CI job
 
-**Status:** in progress
-**Priority:** 3
-**Difficulty:** 2
-**Part of:** github.com/billsix/runClaudeInContainer `tasks/run-ci-jobs-locally-before-merge.md` (the rule and the tool)
+**Archived:** 2026-12-01
+**Part of:** github.com/billsix/runClaudeInContainer `tasks/archive/2026/12/01/run-ci-jobs-locally-before-merge.md` (the rule and the tool)
 
-## BLUF
+`make ci-local` runs every `make` line in `.github/workflows/checks.yml` the way CI runs it, with
+each image built without the layer cache (`BUILDAH_LAYERS=false`; `CACHED=1` reuses the cache),
+and prints a PASS/FAIL line per job. No workflow calls it. `tools/ci_local.py` is vendored
+byte-identical from github.com/billsix/runClaudeInContainer `tasks/reference/ci_local.py` and reads
+the workflow each run, so a new CI job needs no change to the target. `CLAUDE.md`'s CI section
+names it.
 
-Vendor the shared `tools/ci_local.py` and add `make ci-local`. The target runs every `make` line in
-`.github/workflows/`, with each image built without the layer cache, and prints a pass/fail summary
-per job. Done means the target exists and one full run is recorded here.
+## First full run (2026-12-01, nested in the sandbox, no layer cache)
 
-## Context
+| job | command | time | result |
+|---|---|---|---|
+| `checks.yml:format` | `make check-format MINIMAL_IMAGE=1` | 2.9 min | PASS |
+| `checks.yml:test` | `make image MINIMAL_IMAGE=1 RUN_SANITIZERS=1` (the build runs the tests) | 2.5 min | PASS |
 
-- `checks.yml` has two jobs: `make check-format MINIMAL_IMAGE=1` and `make image MINIMAL_IMAGE=1 RUN_SANITIZERS=1` (the image build runs the tests).
-- The tool's rules (what it runs, what it reports as not run, `BUILDAH_LAYERS=false`) are in
-  runClaudeInContainer `tasks/reference/git-workflow-conventions.md`, "Run every CI job locally before
-  asking to merge".
-
-## Plan
-
-1. Copy `tools/ci_local.py` byte-identically from the canonical.
-2. Add the `ci-local` target.
-3. Run `make ci-local` and record the summary and timings.
+Exit 0. The work commit was made before the format gate ran; the `format` job above is that gate
+on the committed tree, and it passed.
