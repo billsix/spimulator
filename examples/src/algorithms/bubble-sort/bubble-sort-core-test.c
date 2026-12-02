@@ -63,25 +63,26 @@
 #include "crt0.h"
 
 /* The pure core under test (bubble-sort's bubble_sort, verbatim). */
-static void bubble_sort(int* a, int n) {
-  for (int i = 0; i < n - 1; i++) {
-    for (int j = 0; j < n - 1 - i; j++) {
-      if (a[j] > a[j + 1]) {
-        int t = a[j];
-        a[j] = a[j + 1];
-        a[j + 1] = t;
+static void bubble_sort(int* array, int count) {
+  for (int i = 0; i < count - 1; i++) {
+    for (int j = 0; j < count - 1 - i; j++) {
+      if (array[j] > array[j + 1]) {
+        int t = array[j];
+        array[j] = array[j + 1];
+        array[j + 1] = t;
       }
     }
   }
 }
 
-/* Print n ints space-separated (no trailing space); nothing for n == 0. */
-static void print_ints(const int* a, int n) {
-  for (int i = 0; i < n; i++) {
+/* Print count ints space-separated (no trailing space); nothing for count == 0.
+ */
+static void print_ints(const int* array, int count) {
+  for (int i = 0; i < count; i++) {
     if (i > 0) {
       print_char(' ');
     }
-    print_int(a[i]);
+    print_int(array[i]);
   }
 }
 

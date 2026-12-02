@@ -24,7 +24,7 @@
 # Invocation (no input; runs the test battery):
 #   spimulator -f bubble-sort-core-test.asm   ->  "<input> => <sorted>" per case
 
-# PURPOSE:  Unit tests for the bubble-sort core.  bubble_sort($a0=a,$a1=n) sorts
+# PURPOSE:  Unit tests for the bubble-sort core.  bubble_sort($a0=array,$a1=count) sorts
 #           an array in place (no I/O), so it can be driven by a table of
 #           hardcoded arrays.  main loops the cases, printing "<input> => <sorted>".
 #
@@ -106,7 +106,7 @@ mt_done:
         jr   $ra
 
 
-# ---------- bubble_sort($a0 = a, $a1 = n) — sort in place (leaf) ----------
+# ---------- bubble_sort($a0 = array, $a1 = count) — sort in place (leaf) ----------
 bubble_sort:
         addiu $sp, $sp, -16
         sw   $fp, 12($sp)            # -> -4($fp)
@@ -126,10 +126,10 @@ bs_inner:
         addi $t3, $t3, -1            # n - 1 - i
         bge  $t2, $t3, bs_inner_done # for (j = 0; j < n-1-i; j++)
         sll  $t4, $t2, 2
-        add  $t5, $a0, $t4           # &a[j]
-        lw   $t6, 0($t5)             # a[j]
-        lw   $t7, 4($t5)             # a[j+1]
-        ble  $t6, $t7, bs_noswap     # if (a[j] > a[j+1]) swap
+        add  $t5, $a0, $t4           # &array[j]
+        lw   $t6, 0($t5)             # array[j]
+        lw   $t7, 4($t5)             # array[j+1]
+        ble  $t6, $t7, bs_noswap     # if (array[j] > array[j+1]) swap
         sw   $t7, 0($t5)
         sw   $t6, 4($t5)
 bs_noswap:
@@ -148,7 +148,7 @@ bs_done:
         jr   $ra
 
 
-# ---------- print_ints($a0 = a, $a1 = n) — space-separated, no trailing space ----------
+# ---------- print_ints($a0 = array, $a1 = count) — space-separated, no trailing space ----------
 # Register-based display helper: base in $t1 / n in $t8 survive the print
 # syscalls; no trailing space before the first element.
 print_ints:

@@ -220,8 +220,8 @@ static double parse_expr(void) {
 
 /* eval — the PURE core: evaluate a NUL-terminated expression string.  No I/O.
  * Sets had_error on a malformed expression or trailing garbage. */
-double eval(const char* expr) {
-  cursor = expr;
+double eval(const char* expression) {
+  cursor = expression;
   had_error = 0;
   advance();
   double value = parse_expr();

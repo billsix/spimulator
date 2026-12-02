@@ -48,8 +48,8 @@ static const char alpha[] =
 
 static int out_col = 0;
 
-static void emit(char c) {
-  print_char(c);
+static void emit(char character) {
+  print_char(character);
   out_col++;
   if (out_col == 76) {
     print_char('\n');

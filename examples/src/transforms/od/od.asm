@@ -167,14 +167,14 @@ usage:
         syscall
 
 
-# ---------- print_offset(int off) — 7-digit octal, zero-padded ----
+# ---------- print_offset(int offset) — 7-digit octal, zero-padded ----
 print_offset:
         # Fill offBuf[0..6] with octal digits, [7]=0 (pre-zeroed)
         la $t0, offBuf
         li $t1, 6                    # i = 6
 po_loop:
         bltz $t1, po_print
-        andi $t2, $a0, 7             # off & 7
+        andi $t2, $a0, 7             # offset & 7
         addi $t2, $t2, 48            # '0' + digit
         add $t3, $t0, $t1
         sb $t2, ($t3)
@@ -262,17 +262,17 @@ pb_octal:
         li $a0, ' '
         li $v0, 11
         syscall
-        # digit (b >> 6) & 7
+        # digit (byte >> 6) & 7
         srl $t2, $t1, 6
         andi $t2, $t2, 7
         addi $a0, $t2, 48
         syscall
-        # digit (b >> 3) & 7
+        # digit (byte >> 3) & 7
         srl $t2, $t1, 3
         andi $t2, $t2, 7
         addi $a0, $t2, 48
         syscall
-        # digit (b) & 7
+        # digit (byte) & 7
         andi $t2, $t1, 7
         addi $a0, $t2, 48
         syscall

@@ -338,6 +338,15 @@ phase 1).
 Kept: `at`, `to`, `min`, `max`, `key` and `low` are English words; readline's completion callback
 dictates `start` and `end`; the long-hand multiply's locals stay by decision 5.
 
+The examples' own functions (phase 2b) use the same words, plus: `a`, `n` → `array`, `count` (a sorted
+array); `fd`, `buf` → `file_descriptor`, `buffer`; `lo`, `hi` → `low`, `high`; `off` → `offset`; `b` →
+`byte` (`od`); `alen`, `blen` → `left_length`, `right_length`; `expr` → `expression`; `op` → `operator`;
+`len` → `length`; `idx` → `index`; `n` → `number` (`nl`'s printed value). The examples' math-style
+parameters stay, as the engine's do by decision 5 (William Emerison Six <billsix@gmail.com>,
+2026-12-02): `gcd(a, b)`, `mxPlusB(m, x, b)`, `factorial(n)`, `fib_*(n)`, `hanoi(n, src, dst, tmp)`,
+`queens`'s `row`/`col`; so do `argc`/`argv`. A paired `.asm` changes only where it has its own routine for
+the function; where it inlines the function into `main`, the names are `main`'s locals and stay.
+
 ## The words that were kept
 
 | Word | Meaning | Why it stays |

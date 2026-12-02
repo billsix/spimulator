@@ -251,28 +251,28 @@ usage:
         syscall
 
 
-# ---------- int read_line(int fd, char *buf) ------------------------
-# Leaf helper (no jal): read one line from fd into buf, NUL-terminate,
+# ---------- int read_line(int file_descriptor, char *buffer) ------------------------
+# Leaf helper (no jal): read one line from file_descriptor into buffer, NUL-terminate,
 # strip the trailing '\n'.  Returns length, or -1 at EOF before any
-# byte.  fd/buf/len stay in scratch registers; the 1-byte read landing
+# byte.  file_descriptor/buffer/len stay in scratch registers; the 1-byte read landing
 # pad `oneByte` is static (.data).
 #
 #  SYMBOL TABLE (routine: read_line — leaf helper, register-based)
 #
-#  C variable  | memory addr     | register | C type | bytes | role / notes
-#  ------------+-----------------+----------+--------+-------+---------------------------
-#  (arg) fd    | —               | $t0      | int    |   4   | file descriptor to read
-#  (arg) buf   | —               | $t1      | char * |   4   | destination line buffer
-#  len         | —               | $t2      | int    |   4   | bytes stored so far
-#  c           | —               | $t3      | char   |   4   | the byte just read
-#  oneByte     | oneByte (.data) | —        | char   |   1   | static 1-byte read landing pad
+#  C variable            | memory addr     | register | C type | bytes | role / notes
+#  ----------------------+-----------------+----------+--------+-------+---------------------------
+#  (arg) file_descriptor | —               | $t0      | int    |   4   | file descriptor to read
+#  (arg) buffer          | —               | $t1      | char * |   4   | destination line buffer
+#  len                   | —               | $t2      | int    |   4   | bytes stored so far
+#  c                     | —               | $t3      | char   |   4   | the byte just read
+#  oneByte               | oneByte (.data) | —        | char   |   1   | static 1-byte read landing pad
 read_line:
-        move $t0, $a0                # fd
-        move $t1, $a1                # buf base
+        move $t0, $a0                # file_descriptor
+        move $t1, $a1                # buffer base
         li $t2, 0                    # len
 
 rl_loop:
-        # n = read(fd, &oneByte, 1)
+        # n = read(file_descriptor, &oneByte, 1)
         li $v0, 14
         move $a0, $t0
         la $a1, oneByte
@@ -284,7 +284,7 @@ rl_loop:
         lb $t3, oneByte
         beq $t3, '\n', rl_done
 
-        # if (len < 1023) buf[len++] = c
+        # if (len < 1023) buffer[len++] = c
         li $t4, 1023
         bge $t2, $t4, rl_loop
         add $t4, $t1, $t2
@@ -306,18 +306,18 @@ rl_eof_empty:
         jr $ra
 
 
-# ---------- int line_cmp(const char *a, const char *b) --------------
+# ---------- int line_cmp(const char *left, const char *right) --------------
 # Leaf helper (no jal): byte-compare two NUL-terminated strings; return
 # negative/zero/positive like strcmp.  Pointers walked in place.
 #
 #  SYMBOL TABLE (routine: line_cmp — leaf helper, register-based)
 #
-#  C variable   | memory addr | register | C type       | bytes | role / notes
-#  -------------+-------------+----------+--------------+-------+------------------------------
-#  (arg) a      | —           | $a0      | const char * |   4   | walked in place over string a
-#  (arg) b      | —           | $a1      | const char * |   4   | walked in place over string b
-#  *a / *b      | —           | $t0/$t1  | char         |   4   | the two bytes this pass
-#  return value | —           | $v0      | int          |   4   | *a - *b at first difference, else 0
+#  C variable     | memory addr | register | C type       | bytes | role / notes
+#  ---------------+-------------+----------+--------------+-------+------------------------------
+#  (arg) left     | —           | $a0      | const char * |   4   | walked in place over string left
+#  (arg) right    | —           | $a1      | const char * |   4   | walked in place over string right
+#  *left / *right | —           | $t0/$t1  | char         |   4   | the two bytes this pass
+#  return value   | —           | $v0      | int          |   4   | *left - *right at first difference, else 0
 line_cmp:
         lb $t0, ($a0)
         lb $t1, ($a1)

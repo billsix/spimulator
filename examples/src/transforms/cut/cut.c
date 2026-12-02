@@ -44,23 +44,23 @@
 
 static char line[LINEMAX];
 
-/* Parse "N-M" into *lo, *hi.  Returns 0 on success, -1 on
+/* Parse "N-M" into *low, *high.  Returns 0 on success, -1 on
  * parse error.  Both halves required. */
-static int parse_range(const char* s, int* lo, int* hi) {
+static int parse_range(const char* text, int* low, int* high) {
   int v = 0;
-  if (*s < '0' || *s > '9') return -1;
-  while (*s >= '0' && *s <= '9') {
-    v = v * 10 + (*s++ - '0');
+  if (*text < '0' || *text > '9') return -1;
+  while (*text >= '0' && *text <= '9') {
+    v = v * 10 + (*text++ - '0');
   }
-  *lo = v;
-  if (*s != '-') return -1;
-  s++;
-  if (*s < '0' || *s > '9') return -1;
+  *low = v;
+  if (*text != '-') return -1;
+  text++;
+  if (*text < '0' || *text > '9') return -1;
   v = 0;
-  while (*s >= '0' && *s <= '9') {
-    v = v * 10 + (*s++ - '0');
+  while (*text >= '0' && *text <= '9') {
+    v = v * 10 + (*text++ - '0');
   }
-  *hi = v;
+  *high = v;
   return 0;
 }
 

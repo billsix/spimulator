@@ -25,14 +25,14 @@
 #   printf 'hello\n' | spimulator -f cksum-core.asm   ->  3015617425 6
 
 # PURPOSE:  The I/O-separated cksum.  Same output as cksum's stdin path, but the
-#           ALGORITHM is a named pure function: cksum_of(data, len) -> crc does
+#           ALGORITHM is a named pure function: cksum_of(data, length) -> crc does
 #           the CRC32 of a byte BUFFER with no I/O; main slurps stdin into buf,
 #           calls cksum_of, prints "<crc> <byte_count>".  Shares cksum's golden.
 #
 #           STACK-VISIBLE STYLE: because cksum_of IS the lesson (the pure
 #           algorithm), its C locals — the running checksum ck and the loop
 #           index i — live in its own stack frame, reloaded/stored each byte, so
-#           the checksum is visibly on the stack.  Its args data/len stay in
+#           the checksum is visibly on the stack.  Its args data/length stay in
 #           $a0/$a1 (a leaf: no jal/syscall clobbers them).  main homes the byte
 #           count len.  buf and crctab (C `static`) stay in .data; print_uint is
 #           a shared leaf helper.
@@ -51,14 +51,14 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: cksum_of — the pure core; leaf, no jal)
 #
-#  C variable  | memory addr    | register   | C type        | bytes | role / notes
-#  ------------+----------------+------------+---------------+-------+---------------------------
-#  (arg) data  | —              | $a0        | const uchar * |    4  | buffer base; read-only
-#  (arg) len   | —              | $a1        | unsigned int  |    4  | buffer length; read-only
-#  ck          | -8($fp)        | $t0 (copy) | unsigned int  |    4  | running CRC32
-#  i           | -12($fp)       | $t1 (copy) | unsigned int  |    4  | byte index 0..len-1
-#  crctab      | crctab (.data) | —          | uint[256]     | 1024  | static const CRC polynomial table
-#  (saved $fp) | -4($fp)        | —          | frame ptr     |    4  | caller's frame pointer
+#  C variable   | memory addr    | register   | C type        | bytes | role / notes
+#  -------------+----------------+------------+---------------+-------+---------------------------
+#  (arg) data   | —              | $a0        | const uchar * |    4  | buffer base; read-only
+#  (arg) length | —              | $a1        | unsigned int  |    4  | buffer length; read-only
+#  ck           | -8($fp)        | $t0 (copy) | unsigned int  |    4  | running CRC32
+#  i            | -12($fp)       | $t1 (copy) | unsigned int  |    4  | byte index 0..length-1
+#  crctab       | crctab (.data) | —          | uint[256]     | 1024  | static const CRC polynomial table
+#  (saved $fp)  | -4($fp)        | —          | frame ptr     |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (stdin "hello\n"; inside cksum_of's co_loop at i = 3,
@@ -72,7 +72,7 @@
 #       $a1 = 6)             +--------------------------+
 #                                  $sp = $fp - 12
 #
-#   cksum_of walks all 6 bytes, folds in len = 6, complements, returns
+#   cksum_of walks all 6 bytes, folds in length = 6, complements, returns
 #   the CRC in $v0; main prints "3015617425 6".
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
@@ -171,9 +171,9 @@ rd_done:
         jr   $ra
 
 
-# ---------- unsigned int cksum_of(const uchar *data, unsigned int len) ------
+# ---------- unsigned int cksum_of(const uchar *data, unsigned int length) ------
 # The PURE core (no I/O): POSIX CRC32 of a byte buffer.  Leaf (no jal) -> saves
-# $fp but not $ra.  ck and i live in this frame; data/len stay in $a0/$a1.
+# $fp but not $ra.  ck and i live in this frame; data/length stay in $a0/$a1.
 cksum_of:
         addiu $sp, $sp, -12
         sw $fp, 8($sp)               # save caller's $fp -> -4($fp)
@@ -185,7 +185,7 @@ cksum_of:
 
 co_loop:
         lw   $t1, -12($fp)           # i
-        bge  $t1, $a1, co_fold       # while (i < len)
+        bge  $t1, $a1, co_fold       # while (i < length)
         lw   $t0, -8($fp)            # ck
         add  $t2, $a0, $t1           # &data[i]
         lbu  $t4, 0($t2)             # data[i]
@@ -204,7 +204,7 @@ co_loop:
         j    co_loop
 
 co_fold:
-        move $t4, $a1                # n = len  (transient fold copy)
+        move $t4, $a1                # n = length  (transient fold copy)
 cf_loop:
         beq  $t4, $0, cf_done
         lw   $t0, -8($fp)            # ck

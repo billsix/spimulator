@@ -45,60 +45,60 @@
 #include "io.h"
 #include "crt0.h"
 
-static void print_offset(int off) {
+static void print_offset(int offset) {
   /* 7-digit octal, right-aligned, zero-padded */
   char buf[8];
   buf[7] = 0;
   for (int i = 6; i >= 0; i--) {
-    buf[i] = '0' + (off & 7);
-    off >>= 3;
+    buf[i] = '0' + (offset & 7);
+    offset >>= 3;
   }
   print_string(buf);
 }
 
-static void print_byte_c(unsigned char b) {
+static void print_byte_c(unsigned char byte) {
   /* 3-char representation, right-aligned to 3 chars when possible.
      This is what `od -c` does. */
-  if (b == '\0') {
+  if (byte == '\0') {
     print_string("  \\0");
     return;
   }
-  if (b == '\b') {
+  if (byte == '\b') {
     print_string("  \\b");
     return;
   }
-  if (b == '\t') {
+  if (byte == '\t') {
     print_string("  \\t");
     return;
   }
-  if (b == '\n') {
+  if (byte == '\n') {
     print_string("  \\n");
     return;
   }
-  if (b == '\v') {
+  if (byte == '\v') {
     print_string("  \\v");
     return;
   }
-  if (b == '\f') {
+  if (byte == '\f') {
     print_string("  \\f");
     return;
   }
-  if (b == '\r') {
+  if (byte == '\r') {
     print_string("  \\r");
     return;
   }
-  if (b >= 0x20 && b < 0x7f) {
+  if (byte >= 0x20 && byte < 0x7f) {
     print_char(' ');
     print_char(' ');
     print_char(' ');
-    print_char((char)b);
+    print_char((char)byte);
     return;
   }
   /* 3-digit octal */
   print_char(' ');
-  print_char('0' + ((b >> 6) & 7));
-  print_char('0' + ((b >> 3) & 7));
-  print_char('0' + (b & 7));
+  print_char('0' + ((byte >> 6) & 7));
+  print_char('0' + ((byte >> 3) & 7));
+  print_char('0' + (byte & 7));
 }
 
 int my_main(int argc, char** argv) {

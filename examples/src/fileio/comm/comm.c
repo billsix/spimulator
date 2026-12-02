@@ -46,31 +46,31 @@
 static char line_a[LINEMAX];
 static char line_b[LINEMAX];
 
-/* Read one line from fd into buf (up to cap-1 chars + NUL).
- * Returns line length on success, -1 on EOF before any byte.
- * Strips the trailing '\n'. */
-static int read_line(int fd, char* buf, int cap) {
+/* Read one line from file_descriptor into buffer (up to capacity-1 chars +
+ * NUL). Returns line length on success, -1 on EOF before any byte. Strips the
+ * trailing '\n'. */
+static int read_line(int file_descriptor, char* buffer, int capacity) {
   int len = 0;
   char c;
   long n;
-  while ((n = os_read(fd, &c, 1)) > 0) {
+  while ((n = os_read(file_descriptor, &c, 1)) > 0) {
     if (c == '\n') {
-      buf[len] = 0;
+      buffer[len] = 0;
       return len;
     }
-    if (len < cap - 1) buf[len++] = c;
+    if (len < capacity - 1) buffer[len++] = c;
   }
   if (len == 0) return -1; /* EOF and nothing in buffer */
-  buf[len] = 0;
+  buffer[len] = 0;
   return len;
 }
 
-static int line_cmp(const char* a, const char* b) {
-  while (*a && *a == *b) {
-    a++;
-    b++;
+static int line_cmp(const char* left, const char* right) {
+  while (*left && *left == *right) {
+    left++;
+    right++;
   }
-  return (unsigned char)*a - (unsigned char)*b;
+  return (unsigned char)*left - (unsigned char)*right;
 }
 
 int my_main(int argc, char** argv) {

@@ -59,8 +59,8 @@
 
 static char buf[BUFSIZE];
 
-static void flush_reversed(int len) {
-  for (int i = len - 1; i >= 0; i--) print_char(buf[i]);
+static void flush_reversed(int length) {
+  for (int i = length - 1; i >= 0; i--) print_char(buf[i]);
   print_char('\n');
 }
 

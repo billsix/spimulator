@@ -127,7 +127,7 @@ static void print_double(double value) {
 }
 
 /* True for the four binary operators this calculator understands. */
-static int is_operator(int c) {
+static int is_operator(int character) {
   int is_plus;
   int is_minus;
   int is_times;
@@ -136,10 +136,10 @@ static int is_operator(int c) {
   int times_or_divide;
   int result;
 
-  is_plus = c == '+';
-  is_minus = c == '-';
-  is_times = c == '*';
-  is_divide = c == '/';
+  is_plus = character == '+';
+  is_minus = character == '-';
+  is_times = character == '*';
+  is_divide = character == '/';
   plus_or_minus = is_plus || is_minus;
   times_or_divide = is_times || is_divide;
   result = plus_or_minus || times_or_divide;
@@ -150,7 +150,7 @@ static int is_operator(int c) {
  * Returns the top of the evaluation stack.  On an error it sets `status` to the
  * kind (and returns 0.0, which the caller ignores).  No I/O: tokens come from
  * the buffer via advance(), not from read_char(). */
-double eval(const char* expr) {
+double eval(const char* expression) {
   double stack[STACK_MAX];
   int depth = 0;
   int is_space;
@@ -161,7 +161,7 @@ double eval(const char* expr) {
   int tab_or_return;
   int is_whitespace;
 
-  cursor = expr;
+  cursor = expression;
   status = EVAL_OK;
   advance();
 

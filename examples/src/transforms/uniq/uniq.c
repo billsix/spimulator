@@ -48,10 +48,11 @@ static int prev_len = -1; /* -1 = "no previous line yet" */
 static char cur_line[LINEMAX];
 static int cur_len = 0;
 
-static int lines_equal(const char* a, int alen, const char* b, int blen) {
-  if (alen != blen) return 0;
-  for (int i = 0; i < alen; i++)
-    if (a[i] != b[i]) return 0;
+static int lines_equal(const char* left, int left_length, const char* right,
+                       int right_length) {
+  if (left_length != right_length) return 0;
+  for (int i = 0; i < left_length; i++)
+    if (left[i] != right[i]) return 0;
   return 1;
 }
 
