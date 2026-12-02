@@ -66,13 +66,13 @@
 
 static int data[N] = {5, 2, 8, 1, 9, 3};
 
-static void bubble_sort(int* a, int n) {
-  for (int i = 0; i < n - 1; i++) {
-    for (int j = 0; j < n - 1 - i; j++) {
-      if (a[j] > a[j + 1]) {
-        int t = a[j];
-        a[j] = a[j + 1];
-        a[j + 1] = t;
+static void bubble_sort(int* array, int count) {
+  for (int i = 0; i < count - 1; i++) {
+    for (int j = 0; j < count - 1 - i; j++) {
+      if (array[j] > array[j + 1]) {
+        int t = array[j];
+        array[j] = array[j + 1];
+        array[j + 1] = t;
       }
     }
   }

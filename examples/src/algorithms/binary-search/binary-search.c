@@ -102,12 +102,12 @@ static int binary_search(int target) {
   return -1;
 }
 
-static void print_result(const char* prefix, int idx) {
+static void print_result(const char* prefix, int index) {
   print_string(prefix);
-  if (idx < 0)
+  if (index < 0)
     print_string("not found");
   else
-    print_int(idx);
+    print_int(index);
   print_char('\n');
 }
 

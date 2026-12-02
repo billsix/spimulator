@@ -118,12 +118,12 @@ static const unsigned int crctab[256] = {
 /* cksum_of — the PURE core: POSIX CRC32 of a byte buffer, no I/O.  Runs each
  * byte through the 256-entry polynomial table, folds in the byte count one byte
  * at a time, and complements — identical to cksum's algorithm. */
-unsigned int cksum_of(const unsigned char* data, unsigned int len) {
+unsigned int cksum_of(const unsigned char* data, unsigned int length) {
   unsigned int ck = 0;
-  for (unsigned int i = 0; i < len; i++) {
+  for (unsigned int i = 0; i < length; i++) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ data[i]];
   }
-  unsigned int n = len;
+  unsigned int n = length;
   while (n != 0) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ (n & 0xff)];
     n = n >> 8;

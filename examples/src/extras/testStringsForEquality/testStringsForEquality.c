@@ -52,12 +52,12 @@
 
 #include "io.h"
 
-int str_eq(const char* s1, const char* s2) {
-  while (*s1 == *s2) {
+int str_eq(const char* left, const char* right) {
+  while (*left == *right) {
     /* end of both strings reached together => equal */
-    if (*s1 == 0) return 0;
-    s1++;
-    s2++;
+    if (*left == 0) return 0;
+    left++;
+    right++;
   }
   /* mismatch */
   return 1;

@@ -51,16 +51,18 @@ static int ring_len[MAX_N];
 static int cur_line_len = 0;
 static char cur_line[LINEMAX];
 
-static int str_eq(const char* a, const char* b) {
-  while (*a == *b) {
-    if (*a == 0) return 1;
-    a++;
-    b++;
+static int str_eq(const char* left, const char* right) {
+  while (*left == *right) {
+    if (*left == 0) return 1;
+    left++;
+    right++;
   }
   return 0;
 }
 
-static int is_dash(const char* s) { return s[0] == '-' && s[1] == 0; }
+static int is_dash(const char* string) {
+  return string[0] == '-' && string[1] == 0;
+}
 
 int my_main(int argc, char** argv) {
   int n = 10;

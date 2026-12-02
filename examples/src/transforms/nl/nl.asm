@@ -149,9 +149,9 @@ usage:
         syscall
 
 
-# ---------- print_padded(int n, int width) — register-based display helper ----
-# Count digits, emit (width - digits) leading spaces, then print_int(n).
-# Input:  $a0 = n, $a1 = width
+# ---------- print_padded(int number, int width) — register-based display helper ----
+# Count digits, emit (width - digits) leading spaces, then print_int(number).
+# Input:  $a0 = number, $a1 = width
 print_padded:
         move $t0, $a0                # save n
         move $t1, $a1                # save width

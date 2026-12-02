@@ -139,13 +139,13 @@ mt_done:
 
 # ======== eval core — rpn-eval.asm's routines, verbatim ========
 
-# ---------- eval($a0 = expr buffer) -> $f0  (sets `status`) ----------
+# ---------- eval($a0 = expression buffer) -> $f0  (sets `status`) ----------
 eval:
         addiu $sp, $sp, -8
         sw   $ra, 4($sp)             # -> -4($fp)
         sw   $fp, 0($sp)             # -> -8($fp)
         addiu $fp, $sp, 8
-        sw   $a0, cursor             # cursor = expr
+        sw   $a0, cursor             # cursor = expression
         sw   $zero, status           # status = OK
         sw   $zero, depth            # depth = 0
         jal  advance                 # prime the first lookahead

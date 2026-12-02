@@ -43,16 +43,16 @@
 
 #define PADWIDTH 6
 
-static void print_padded(int n, int width) {
+static void print_padded(int number, int width) {
   /* count digits */
   int digits = 1;
-  int t = n;
+  int t = number;
   while (t >= 10) {
     digits++;
     t /= 10;
   }
   for (int i = 0; i < width - digits; i++) print_char(' ');
-  print_int(n);
+  print_int(number);
 }
 
 int my_main(int argc, char** argv) {

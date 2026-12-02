@@ -146,10 +146,10 @@ static Node* make_neg(Node* child) {
   return n;
 }
 
-static Node* make_binop(int op, Node* left, Node* right) {
+static Node* make_binop(int operator, Node* left, Node* right) {
   Node* n = new_node();
   n->kind = NODE_BINOP;
-  n->op = op;
+  n->op = operator;
   n->left = left;
   n->right = right;
   return n;

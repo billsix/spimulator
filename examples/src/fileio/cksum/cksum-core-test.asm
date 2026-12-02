@@ -208,9 +208,9 @@ mt_done:
 
 # ======== cores — cksum-core.asm's routines, verbatim ========
 
-# ---------- unsigned int cksum_of(const uchar *data, unsigned int len) ------
+# ---------- unsigned int cksum_of(const uchar *data, unsigned int length) ------
 # The PURE core (no I/O).  Leaf (no jal) -> saves $fp but not $ra; ck and i
-# live in this frame, data/len stay in $a0/$a1.
+# live in this frame, data/length stay in $a0/$a1.
 cksum_of:
         addiu $sp, $sp, -12
         sw $fp, 8($sp)               # save caller's $fp -> -4($fp)
@@ -222,7 +222,7 @@ cksum_of:
 
 co_loop:
         lw   $t1, -12($fp)           # i
-        bge  $t1, $a1, co_fold       # while (i < len)
+        bge  $t1, $a1, co_fold       # while (i < length)
         lw   $t0, -8($fp)            # ck
         add  $t2, $a0, $t1           # &data[i]
         lbu  $t4, 0($t2)             # data[i]
@@ -241,7 +241,7 @@ co_loop:
         j    co_loop
 
 co_fold:
-        move $t4, $a1                # n = len (transient fold copy)
+        move $t4, $a1                # n = length (transient fold copy)
 cf_loop:
         beq  $t4, $0, cf_done
         lw   $t0, -8($fp)            # ck
