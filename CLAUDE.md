@@ -89,7 +89,8 @@ is for quick iteration only.
   commit the result with the data-file change (`README.md`, "Changing the opcode table").
 - `make shell` *(runs `format` first)* — dev shell.
 - `make format` — clang-format on the C engine, plus the ports' formatters: `ruff` (Python),
-  `cargo fmt` (Rust) and `ormolu` (Haskell), all in `entrypoint/format.sh`; `lint.sh` runs
+  `cargo fmt` (Rust) and `ormolu` (Haskell), and mdformat for the Markdown (88 columns, the root
+  `.mdformat.toml`), all in `entrypoint/format.sh`; `lint.sh` runs
   `clang-tidy`. Both run on shell exit. `make check-format` (CI) runs `format` and fails on any
   `git diff`.
 - `make image MINIMAL_IMAGE=1` — a lean image without Emacs or the book toolchain
