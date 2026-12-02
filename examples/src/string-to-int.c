@@ -13,16 +13,16 @@
 
 #include "io.h"
 
-int parse_int(const char* s) {
+int parse_int(const char* string) {
   int sign = 1;
-  if (*s == '-') {
+  if (*string == '-') {
     sign = -1;
-    s++;
+    string++;
   }
   int value = 0;
-  while (*s >= '0' && *s <= '9') {
-    value = value * 10 + (*s - '0');
-    s++;
+  while (*string >= '0' && *string <= '9') {
+    value = value * 10 + (*string - '0');
+    string++;
   }
   return sign * value;
 }

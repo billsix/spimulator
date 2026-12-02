@@ -28,13 +28,13 @@
 #ifndef LIBCTYPE_H
 #define LIBCTYPE_H
 
-int isdigit(int c);
-int isalpha(int c);
-int isalnum(int c);
-int isupper(int c);
-int islower(int c);
-int isspace(int c);
-int toupper(int c);
-int tolower(int c);
+int isdigit(int character);
+int isalpha(int character);
+int isalnum(int character);
+int isupper(int character);
+int islower(int character);
+int isspace(int character);
+int toupper(int character);
+int tolower(int character);
 
 #endif

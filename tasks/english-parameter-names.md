@@ -1,6 +1,6 @@
 # Spell out parameter names in the OS functions and the rest of the code
 
-**Status:** ready — no open questions
+**Status:** in progress — phase 1 (OS, I/O and library functions) done 2026-12-02; phase 2 below
 **Priority:** 5
 **Difficulty:** 6
 **Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
@@ -40,3 +40,33 @@ engine's gates pass.
    name the parameters.
 3. Then the rest of `examples/src/` and the engine's remaining abbreviations.
 4. Gate: `make test`, examples suites, `make format`.
+
+## Progress
+
+**Phase 1, done 2026-12-02 (agent, overnight batch).** Parameters of the functions every demo calls:
+`os.h` (`os_read`/`os_write`/`os_close`: `fd` → `file_descriptor`, `buf` → `buffer`, `len` →
+`length`; `os_brk`: `addr` → `address`, in every architecture's block), `io.h` and its `.c` files
+(`s` → `string`, `c` → `character`, `out` → `result`), `lib/libstr` (`dst`/`src` →
+`destination`/`source`, `n` → `count`, `s` → `string` or `memory`, `c` → `character` or `byte`,
+`strcmp`'s `a`/`b` → `left`/`right`), `lib/libctype` (`c` → `character`) and `lib/libstdlib`
+(`s` → `string`, `x` → `value`, `fn` → `function`, `bsearch`'s `base`/`nel`/`width`/`cmp` →
+`array`/`element_count`/`element_size`/`compare`). The library `.asm` files' comments (headers,
+C transcriptions, per-instruction notes) follow; no instruction changed. Locals (a demo's own `int
+fd`) are not parameters and keep their names. Verified: standalone build clean, `meson test`
+examples + regression 98 of 98, `tools/check_asm_canonical.py --all` all pass, `os.h` compiles with
+`clang --target` for i386, x86_64, aarch64, arm and mips. Discovery: `discover.py BUILDDIR` (clang
+`-ast-dump=json` `ParmVarDecl`s; the per-name counts of the 1,432 parameters are in
+`tasks/adhoc/english-parameter-names/data/parameters.tsv`); rename: `rename_library_parameters.py`
+(idempotent; a one-letter name is renamed in comments only where it touches C punctuation, so
+English words survive, and a path such as `musl src/string/` is left alone).
+
+**Phase 2, next.** The rest of the list in `data/parameters.tsv`:
+- **Examples' own functions** (about 60 sites): `bubble_sort(a, n)`, `gcd(a, b)`, `mxPlusB(m, x,
+  b)`, `queens` `row`/`col`, `cut`'s `lo`/`hi`, `od`'s `off`, `calc`/`rpn` `eval(expr)` and
+  `make_binop(op, ...)`, `comm`'s `read_line(fd, buf, cap)`. Each paired `.asm`'s SYMBOL TABLE names
+  these parameters, so its rows and comments change with the C (the rename script's asm rule needs
+  extending from the library header shape to the demos' tables).
+- **The engine** (`src/`, `include/`; about 40 names): `out`, `e`, `on`, `to`, `register_no`,
+  `null_term`, `v`/`v1`/`v2`, `l`, `d`, `w`, `f`, `i`, `slot_no`, `n_`, `has`, `low`, `end`, `why`,
+  `cap`. Follow `tasks/reference/spelled-out-names-glossary.md` (the math-style names in
+  `unsigned_multiply` stay, by its decision 5) and add the new spellings there.

@@ -34,15 +34,15 @@
 
 #include <stddef.h> /* size_t, NULL */
 
-size_t strlen(const char* s);
-int strcmp(const char* a, const char* b);
-int strncmp(const char* a, const char* b, size_t n);
-char* strcpy(char* dst, const char* src);
-char* strncpy(char* dst, const char* src, size_t n);
-char* strchr(const char* s, int c);
-void* memchr(const void* s, int c, size_t n);
-void* memcpy(void* dst, const void* src, size_t n);
-void* memset(void* s, int c, size_t n);
-void* memmove(void* dst, const void* src, size_t n);
+size_t strlen(const char* string);
+int strcmp(const char* left, const char* right);
+int strncmp(const char* left, const char* right, size_t count);
+char* strcpy(char* destination, const char* source);
+char* strncpy(char* destination, const char* source, size_t count);
+char* strchr(const char* string, int character);
+void* memchr(const void* memory, int byte, size_t count);
+void* memcpy(void* destination, const void* source, size_t count);
+void* memset(void* memory, int byte, size_t count);
+void* memmove(void* destination, const void* source, size_t count);
 
 #endif /* LIBSTR_H */

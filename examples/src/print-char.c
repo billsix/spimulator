@@ -6,4 +6,4 @@
 
 #include "io.h"
 
-void print_char(char c) { os_write(STDOUT, &c, 1); }
+void print_char(char character) { os_write(STDOUT, &character, 1); }

@@ -31,7 +31,7 @@
 
 #include "io.h"
 
-int read_int_from_stdin(int* out) {
+int read_int_from_stdin(int* result) {
   int ch;
   int is_space;
   int is_tab;
@@ -70,6 +70,6 @@ int read_int_from_stdin(int* out) {
     ch = read_char();
     if (ch < 0) break; /* EOF after digits is OK */
   }
-  *out = sign * value;
+  *result = sign * value;
   return 0;
 }

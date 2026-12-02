@@ -10,8 +10,8 @@
 #include "libctype.h"
 #include "os.h"
 
-/* atoi(s) — parse a leading optional sign and decimal digits
- * from s; return the int value.
+/* atoi(string) — parse a leading optional sign and decimal digits
+ * from string; return the int value.
  *
  * Adapted from musl src/stdlib/atoi.c.
  *
@@ -27,21 +27,21 @@
  * - Stop at the first non-digit; no error reporting (matches the
  *   C99 spec for atoi).
  */
-int atoi(const char* s) {
+int atoi(const char* string) {
   int n = 0, neg = 0;
-  while (isspace(*s)) s++;
-  switch (*s) {
+  while (isspace(*string)) string++;
+  switch (*string) {
     case '-':
       neg = 1;
       /* fallthrough */
     case '+':
-      s++;
+      string++;
   }
-  while (isdigit(*s)) n = 10 * n - (*s++ - '0');
+  while (isdigit(*string)) n = 10 * n - (*string++ - '0');
   return neg ? n : -n;
 }
 
-/* absolute(x) — absolute value of an int.
+/* absolute(value) — absolute value of an int.
  *
  * Equivalent to libc's abs(int).  Renamed in this library
  * because `abs` is a reserved MIPS pseudoinstruction in spim
@@ -56,9 +56,9 @@ int atoi(const char* s) {
  * (which spim and every real MIPS use), -INT_MIN wraps back to
  * INT_MIN, so absolute(-2147483648) returns -2147483648.  Same
  * wrinkle in the asm. */
-int absolute(int x) { return x > 0 ? x : -x; }
+int absolute(int value) { return value > 0 ? value : -value; }
 
-/* labsolute(x) — absolute value of a long.
+/* labsolute(value) — absolute value of a long.
  *
  * Equivalent to libc's labs(long).  On MIPS32, `long` is 32
  * bits (same as int), so labsolute is algorithmically and
@@ -66,7 +66,7 @@ int absolute(int x) { return x > 0 ? x : -x; }
  * single shared body — `labsolute` falls through to `absolute`.
  *
  * Adapted from musl src/stdlib/labs.c. */
-long labsolute(long x) { return x > 0 ? x : -x; }
+long labsolute(long value) { return value > 0 ? value : -value; }
 
 /* _Exit(status) — terminate immediately with the given exit status.
  *
@@ -79,26 +79,27 @@ long labsolute(long x) { return x > 0 ? x : -x; }
  * that we never fall off the end of _Exit. */
 __attribute__((noreturn)) void _Exit(int status) { os_exit(status); }
 
-/* bsearch(key, base, nel, width, cmp) — classic binary search.
+/* bsearch(key, array, element_count, element_size, compare) — classic binary
+ * search.
  *
  * Adapted from musl src/stdlib/bsearch.c (algorithm unchanged;
  * size_t → unsigned to avoid pulling in <stddef.h> in the
  * freestanding build).
  *
- * Returns pointer to the matching element, or NULL.  Calls cmp
- * exactly O(log2 nel) times.  Behavior with duplicate keys is
+ * Returns pointer to the matching element, or NULL.  Calls compare
+ * exactly O(log2 element_count) times.  Behavior with duplicate keys is
  * implementation-defined (POSIX): you get a pointer to ONE of
  * the matching elements, not necessarily the first or last. */
-void* bsearch(const void* key, const void* base, unsigned nel, unsigned width,
-              int (*cmp)(const void*, const void*)) {
-  while (nel > 0) {
-    void* try = (char*)base + width * (nel / 2);
-    int sign = cmp(key, try);
+void* bsearch(const void* key, const void* array, unsigned element_count,
+              unsigned element_size, int (*compare)(const void*, const void*)) {
+  while (element_count > 0) {
+    void* try = (char*)array + element_size * (element_count / 2);
+    int sign = compare(key, try);
     if (sign < 0) {
-      nel /= 2;
+      element_count /= 2;
     } else if (sign > 0) {
-      base = (char*)try + width;
-      nel -= nel / 2 + 1;
+      array = (char*)try + element_size;
+      element_count -= element_count / 2 + 1;
     } else {
       return try;
     }
@@ -121,9 +122,9 @@ void* bsearch(const void* key, const void* base, unsigned nel, unsigned width,
 static void (*handlers[MAX_ATEXIT])(void);
 static int handler_count = 0;
 
-int atexit(void (*fn)(void)) {
+int atexit(void (*function)(void)) {
   if (handler_count >= MAX_ATEXIT) return -1;
-  handlers[handler_count++] = fn;
+  handlers[handler_count++] = function;
   return 0;
 }
 
