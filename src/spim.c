@@ -161,9 +161,9 @@ static const char** label_names_cache = nullptr;
 static size_t label_names_cache_count = 0;
 static size_t label_names_cache_cap = 0;
 
-static void label_collect_callback(const label* l,
+static void label_collect_callback(const label* entry,
                                    [[maybe_unused]] void* context) {
-  if (l == nullptr || l->name == nullptr) return;
+  if (entry == nullptr || entry->name == nullptr) return;
   if (label_names_cache_count >= label_names_cache_cap) {
     const size_t new_cap =
         label_names_cache_cap == 0 ? 32 : label_names_cache_cap * 2;
@@ -173,7 +173,7 @@ static void label_collect_callback(const label* l,
     label_names_cache = new_array;
     label_names_cache_cap = new_cap;
   }
-  label_names_cache[label_names_cache_count++] = l->name;
+  label_names_cache[label_names_cache_count++] = entry->name;
 }
 
 static char* label_generator(const char* text, int state) {
@@ -255,11 +255,11 @@ static char** spim_completion(const char* text, int start,
 static void console_to_program(void);
 static void console_to_spim(void);
 [[noreturn]] static void control_c_seen(int argument);
-/* True, after reporting it, if flag argv[i] -- one that takes a value -- is the
-   last argument, so there is no value to read. */
-static bool flag_value_missing(int i, int argc, char** argv) {
-  if (i + 1 < argc) return false;
-  fprintf(stderr, "spimulator: %s requires a value\n", argv[i]);
+/* True, after reporting it, if flag argv[index] -- one that takes a value -- is
+   the last argument, so there is no value to read. */
+static bool flag_value_missing(int index, int argc, char** argv) {
+  if (index + 1 < argc) return false;
+  fprintf(stderr, "spimulator: %s requires a value\n", argv[index]);
   return true;
 }
 
@@ -272,7 +272,7 @@ static void print_floating_point_register(int register_no);
 static int print_register_from_string(char* register_name);
 static void print_all_registers(bool hex_flag);
 static int read_assembly_command(void);
-static bool string_prefix(char* s1, char* s2, int min_match);
+static bool string_prefix(char* prefix, char* command, int min_match);
 [[noreturn]] static void top_level(void);
 static int read_token(void);
 [[nodiscard]] static bool write_assembled_code(const char* program_name);
@@ -329,8 +329,8 @@ static void close_listing_file(void) {
   }
 }
 
-static const char* segment_name(assembler_segment s) {
-  switch (s) {
+static const char* segment_name(assembler_segment segment) {
+  switch (segment) {
     case ASSEMBLER_SEGMENT_TEXT:
       return "text";
     case ASSEMBLER_SEGMENT_DATA:
@@ -342,76 +342,83 @@ static const char* segment_name(assembler_segment s) {
     default:
       /* Never reached: the cases above list every assembler_segment, and the
        * build's -Wswitch-enum fails if a new one is added without a case. */
-      fatal_error("internal error: seg_name: unknown segment %d\n", (int)s);
+      fatal_error("internal error: seg_name: unknown segment %d\n",
+                  (int)segment);
   }
 }
 
-static void listing_observer(const assembler_event* e) {
+static void listing_observer(const assembler_event* event) {
   if (listing_file == nullptr) return;
-  switch (e->kind) {
+  switch (event->kind) {
     case ASSEMBLER_EVENT_LABEL_DEFINITION:
       fprintf(listing_file, "line %4d  label  %-24s defined at 0x%08x%s\n",
-              e->source_line, e->payload.label_definition.name, e->address,
-              e->payload.label_definition.global ? "  (global)" : "");
+              event->source_line, event->payload.label_definition.name,
+              event->address,
+              event->payload.label_definition.global ? "  (global)" : "");
       break;
     case ASSEMBLER_EVENT_TEXT_INSTRUCTION: {
-      char* const disassembly = instruction_to_string(e->address);
+      char* const disassembly = instruction_to_string(event->address);
       fprintf(listing_file, "line %4d  text   0x%08x  %-32s  0x%08x\n",
-              e->source_line, e->address, disassembly ? disassembly : "",
-              e->payload.text_instruction.encoding);
+              event->source_line, event->address,
+              disassembly ? disassembly : "",
+              event->payload.text_instruction.encoding);
       break;
     }
     case ASSEMBLER_EVENT_DATA_BYTE:
       fprintf(listing_file, "line %4d  data   0x%08x  byte    0x%02x\n",
-              e->source_line, e->address, e->payload.data_integer.value & 0xff);
+              event->source_line, event->address,
+              event->payload.data_integer.value & 0xff);
       break;
     case ASSEMBLER_EVENT_DATA_HALF:
       fprintf(listing_file, "line %4d  data   0x%08x  half    0x%04x\n",
-              e->source_line, e->address,
-              e->payload.data_integer.value & 0xffff);
+              event->source_line, event->address,
+              event->payload.data_integer.value & 0xffff);
       break;
     case ASSEMBLER_EVENT_DATA_WORD:
       fprintf(listing_file, "line %4d  data   0x%08x  word    0x%08x\n",
-              e->source_line, e->address,
-              (uint32_t)e->payload.data_integer.value);
+              event->source_line, event->address,
+              (uint32_t)event->payload.data_integer.value);
       break;
     case ASSEMBLER_EVENT_DATA_DOUBLE:
       fprintf(listing_file, "line %4d  data   0x%08x  double  %.18g\n",
-              e->source_line, e->address, e->payload.data_double.value);
+              event->source_line, event->address,
+              event->payload.data_double.value);
       break;
     case ASSEMBLER_EVENT_DATA_STRING:
       fprintf(listing_file, "line %4d  data   0x%08x  string  len=%d%s\n",
-              e->source_line, e->address, e->payload.data_string.length,
-              e->payload.data_string.null_term ? " (+\\0)" : "");
+              event->source_line, event->address,
+              event->payload.data_string.length,
+              event->payload.data_string.null_term ? " (+\\0)" : "");
       break;
     case ASSEMBLER_EVENT_ALIGN:
       fprintf(listing_file, "line %4d  align  0x%08x  +%d bytes in %s\n",
-              e->source_line, e->address,
-              e->payload.align.new_program_counter_offset,
-              segment_name(e->payload.align.segment));
+              event->source_line, event->address,
+              event->payload.align.new_program_counter_offset,
+              segment_name(event->payload.align.segment));
       break;
     case ASSEMBLER_EVENT_SEGMENT_CHANGE:
-      fprintf(listing_file, "line %4d  seg    %s  at 0x%08x\n", e->source_line,
-              segment_name(e->payload.segment_change.segment), e->address);
+      fprintf(
+          listing_file, "line %4d  seg    %s  at 0x%08x\n", event->source_line,
+          segment_name(event->payload.segment_change.segment), event->address);
       break;
     case ASSEMBLER_EVENT_FORWARD_REF:
       fprintf(listing_file,
               "line %4d  fref   0x%08x  uses unresolved symbol '%s'\n",
-              e->source_line, e->payload.forward_ref.from,
-              e->payload.forward_ref.symbol);
+              event->source_line, event->payload.forward_ref.from,
+              event->payload.forward_ref.symbol);
       break;
     case ASSEMBLER_EVENT_FORWARD_RESOLVED:
       fprintf(listing_file, "line %4d  fres   0x%08x  patched '%s' = 0x%08x\n",
-              e->source_line, e->payload.forward_resolved.at,
-              e->payload.forward_resolved.symbol,
-              (uint32_t)e->payload.forward_resolved.value);
+              event->source_line, event->payload.forward_resolved.at,
+              event->payload.forward_resolved.symbol,
+              (uint32_t)event->payload.forward_resolved.value);
       break;
     default:
       /* Never reached: the cases above list every assembler_event_kind, and the
        * build's -Wswitch-enum fails if a new one is added without a case. */
       fatal_error(
           "internal error: listing_observer: unknown assembler event kind %d\n",
-          (int)e->kind);
+          (int)event->kind);
   }
 }
 
@@ -1497,9 +1504,10 @@ static int read_assembly_command(void) {
 /* Return true if STRING1 is a prefix of STRING2 at least MIN_MATCH
    characters long. */
 
-static bool string_prefix(char* s1, char* s2, int min_match) {
-  for (; *s1 == *s2 && *s1 != '\0'; s1++, s2++) min_match--;
-  return (*s1 == '\0' && min_match <= 0);
+static bool string_prefix(char* prefix, char* command, int min_match) {
+  for (; *prefix == *command && *prefix != '\0'; prefix++, command++)
+    min_match--;
+  return (*prefix == '\0' && min_match <= 0);
 }
 
 /* Read and return an integer from the current line of input.  If the
@@ -1855,8 +1863,8 @@ char get_console_char(void) {
   return (buffer);
 }
 
-void put_console_char(char c) {
-  putc(c, console_out.file);
+void put_console_char(char character) {
+  putc(character, console_out.file);
   fflush(console_out.file);
 }
 

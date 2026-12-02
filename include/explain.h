@@ -58,10 +58,10 @@ typedef struct {
   register_word memory_value;
 } explain_snapshot;
 explain_snapshot explain_save_snapshot(void);
-void explain_restore_snapshot(const explain_snapshot* s);
+void explain_restore_snapshot(const explain_snapshot* snapshot);
 
 size_t explain_suggestion_count(void);
-const char* explain_suggestion(size_t i);
+const char* explain_suggestion(size_t index);
 void explain_clear_suggestions(void);
 
 #endif

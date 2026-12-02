@@ -1,6 +1,6 @@
 # Spell out parameter names in the OS functions and the rest of the code
 
-**Status:** in progress — phase 1 (OS, I/O and library functions) done 2026-12-02; phase 2 below
+**Status:** in progress — phase 1 (OS, I/O and library functions) and phase 2a (the engine) done 2026-12-02; phase 2b (the examples' own functions) below
 **Priority:** 5
 **Difficulty:** 6
 **Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
@@ -60,13 +60,23 @@ examples + regression 98 of 98, `tools/check_asm_canonical.py --all` all pass, `
 (idempotent; a one-letter name is renamed in comments only where it touches C punctuation, so
 English words survive, and a path such as `musl src/string/` is left alone).
 
-**Phase 2, next.** The rest of the list in `data/parameters.tsv`:
-- **Examples' own functions** (about 60 sites): `bubble_sort(a, n)`, `gcd(a, b)`, `mxPlusB(m, x,
-  b)`, `queens` `row`/`col`, `cut`'s `lo`/`hi`, `od`'s `off`, `calc`/`rpn` `eval(expr)` and
-  `make_binop(op, ...)`, `comm`'s `read_line(fd, buf, cap)`. Each paired `.asm`'s SYMBOL TABLE names
-  these parameters, so its rows and comments change with the C (the rename script's asm rule needs
-  extending from the library header shape to the demos' tables).
-- **The engine** (`src/`, `include/`; about 40 names): `out`, `e`, `on`, `to`, `register_no`,
-  `null_term`, `v`/`v1`/`v2`, `l`, `d`, `w`, `f`, `i`, `slot_no`, `n_`, `has`, `low`, `end`, `why`,
-  `cap`. Follow `tasks/reference/spelled-out-names-glossary.md` (the math-style names in
-  `unsigned_multiply` stay, by its decision 5) and add the new spellings there.
+**Phase 2a, the engine, done 2026-12-02 (agent, overnight batch).** About 70 parameters in `src/`
+and `include/`, each spelled by its role (the table is in `tasks/reference/spelled-out-names-glossary.md`,
+"Parameter names"): `out` → `output` (a `FILE*`), `result` (a pointer the function fills, a scanner's
+token) or `destination`; `on` → `enabled`; `n` → `count`, `condition_code`, `alignment_power`, `size`
+or `value`; `s` → `string`, `message`, `source`, `snapshot` or `segment`; `e` → `expression` or
+`event`; `v1`/`v2` → `multiplicand`/`multiplier`; and the rest. Kept: the English words `at`, `to`,
+`min`, `max`, `key`, `low`; readline's `start`/`end`; the multiply's locals (decision 5). Script:
+`rename_engine_parameters.py` (it reuses phase 1's matching rules, measures a function's span with
+string literals blanked, since the JSON printer's `"{"` threw the brace count off, and writes nothing
+when a new name collides with one in use; idempotent). Verified in the `spimulator` image through `make
+shell-exec`: clang-format, the build with zero warnings (core `-Werror`), and all 385 meson tests. Five
+`port-haskell` tests first timed out on the cold ghc build the image normally does beforehand (the race
+in `port/README.md`) and passed, 97 of 97, once the binary existed.
+
+**Phase 2b, next.** The examples' own functions (about 60 sites): `bubble_sort(a, n)`, `gcd(a, b)`,
+`mxPlusB(m, x, b)`, `queens` `row`/`col`, `cut`'s `lo`/`hi`, `od`'s `off`, `calc`/`rpn` `eval(expr)`
+and `make_binop(op, ...)`, `comm`'s `read_line(fd, buf, cap)`. Each paired `.asm`'s SYMBOL TABLE names
+these parameters, so its rows and comments change with the C (the rename script's asm rule needs
+extending from the library header shape to the demos' tables), and `tools/check_asm_canonical.py
+--all` must still pass.

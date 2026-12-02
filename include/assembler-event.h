@@ -115,7 +115,7 @@ void assembler_fire_data_byte(memory_address address, int value);
 void assembler_fire_data_half(memory_address address, int value);
 void assembler_fire_data_word(memory_address address, int value);
 void assembler_fire_data_double(memory_address address, double value);
-void assembler_fire_data_string(memory_address address, const char* s,
+void assembler_fire_data_string(memory_address address, const char* string,
                                 int length, bool null_term);
 void assembler_fire_forward_reference(memory_address from, const char* symbol);
 void assembler_fire_forward_resolved(memory_address at, const char* symbol,

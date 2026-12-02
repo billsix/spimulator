@@ -32,16 +32,16 @@ int parse_errors_seen = 0;         /* cumulative errors across the file */
  * warning channel that parse_error sits on top of.
  * ------------------------------------------------------------------ */
 
-void parse_warn(const char* s) {
-  error("spim: (parser) %s on line %d of file %s\n%s", s, line_no,
+void parse_warn(const char* message) {
+  error("spim: (parser) %s on line %d of file %s\n%s", message, line_no,
         input_file_name_get() ? input_file_name_get() : "(input)",
         erroneous_line());
 }
 
-void parse_error(const char* s) {
+void parse_error(const char* message) {
   parse_error_occurred = true;
   parse_errors_seen += 1;
-  parse_warn(s);
+  parse_warn(message);
 }
 
 /* ------------------------------------------------------------------ *

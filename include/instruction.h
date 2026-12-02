@@ -274,7 +274,7 @@ void free_instruction(mips_instruction* instruction);
    the outer one. */
 void expansion_begin(const char* mnemonic, bool is_pseudo);
 void expansion_end(void);
-void emit_source_set(const char* s);
+void emit_source_set(const char* source);
 void emit_source_clear(void);
 void i_type(int opcode, int target_register, int source_register,
             const immediate_expression* expression);

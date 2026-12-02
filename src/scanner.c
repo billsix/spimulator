@@ -189,8 +189,10 @@ static void maybe_snapshot_line(void) {
 /* --- token scanners --------------------------------------- */
 
 /* The value of hex digit C; the caller has checked isxdigit(C). */
-static inline int hex_digit_value(int c) {
-  return c <= '9' ? c - '0' : (c <= 'F' ? c - 'A' + 10 : c - 'a' + 10);
+static inline int hex_digit_value(int character) {
+  return character <= '9'
+             ? character - '0'
+             : (character <= 'F' ? character - 'A' + 10 : character - 'a' + 10);
 }
 
 /* Look-ahead: starting from line_position, decide if the next token
@@ -220,7 +222,7 @@ static int scan_floating_point_check(void) {
   return p;
 }
 
-static int scan_floating_point(int sign, int end_position, scan_token* out) {
+static int scan_floating_point(int sign, int end_position, scan_token* result) {
   static double scratch;
   /* Copy the literal text into a temp buffer for atof. */
   char buffer[64];
@@ -230,16 +232,16 @@ static int scan_floating_point(int sign, int end_position, scan_token* out) {
   buffer[length] = '\0';
   scratch = sign * atof(buffer);
   line_position = end_position;
-  *out = (scan_token){.type = TOKEN_FLOATING_POINT,
-                      .value.pointer = (void*)&scratch,
-                      .present = true};
+  *result = (scan_token){.type = TOKEN_FLOATING_POINT,
+                         .value.pointer = (void*)&scratch,
+                         .present = true};
   return TOKEN_FLOATING_POINT;
 }
 
 /* Scan an integer literal (decimal or hex).  Leading optional
    '-' has already been consumed if signed.  Returns TOKEN_INTEGER with
    scan_value.i set. */
-static int scan_integer(int sign, scan_token* out) {
+static int scan_integer(int sign, scan_token* result) {
   /* Accumulate in uint32_t: left-shifting/multiplying a signed int past
      its range is UB (e.g. 0x80000000, or a long decimal run).  Unsigned
      arithmetic is defined to wrap; convert to the signed value at the end. */
@@ -256,9 +258,9 @@ static int scan_integer(int sign, scan_token* out) {
       value = value * 10 + (uint32_t)(next_char() - '0');
     }
   }
-  *out = (scan_token){.type = TOKEN_INTEGER,
-                      .value.integer = (int32_t)((uint32_t)sign * value),
-                      .present = true};
+  *result = (scan_token){.type = TOKEN_INTEGER,
+                         .value.integer = (int32_t)((uint32_t)sign * value),
+                         .present = true};
   return TOKEN_INTEGER;
 }
 
@@ -401,7 +403,7 @@ static char* decode_string(const char* source, int length) {
 }
 
 /* Scan an identifier or keyword.  Returns the appropriate token. */
-static int scan_identifier(scan_token* out, bool force_identifier) {
+static int scan_identifier(scan_token* result, bool force_identifier) {
   /* Capture the identifier text. */
   const int start = line_position;
   while (peek_char() == '_' || peek_char() == '.' || isalnum(peek_char())) {
@@ -421,7 +423,7 @@ static int scan_identifier(scan_token* out, bool force_identifier) {
     const int token = check_keyword(
         identifier_buffer, !bare_machine && accept_pseudo_instructions);
     if (token != 0) {
-      *out =
+      *result =
           (scan_token){.type = token, .value.integer = token, .present = true};
       return token;
     }
@@ -430,21 +432,21 @@ static int scan_identifier(scan_token* out, bool force_identifier) {
   /* Defined-constant label? */
   label* const l = label_is_defined(identifier_buffer);
   if (l != nullptr && l->constant_flag) {
-    *out = (scan_token){.type = TOKEN_INTEGER,
-                        .value.integer = (int)l->address,
-                        .present = true};
+    *result = (scan_token){.type = TOKEN_INTEGER,
+                           .value.integer = (int)l->address,
+                           .present = true};
     return TOKEN_INTEGER;
   }
 
   /* Otherwise an identifier. */
-  *out = (scan_token){.type = TOKEN_IDENTIFIER,
-                      .value.pointer = (void*)strdup(identifier_buffer),
-                      .present = true};
+  *result = (scan_token){.type = TOKEN_IDENTIFIER,
+                         .value.pointer = (void*)strdup(identifier_buffer),
+                         .present = true};
   return TOKEN_IDENTIFIER;
 }
 
 /* Scan a $register reference. */
-static int scan_register(scan_token* out) {
+static int scan_register(scan_token* result) {
   next_char(); /* skip the $ */
   const int start = line_position;
   while (peek_char() == '_' || peek_char() == '.' || peek_char() == '$' ||
@@ -465,32 +467,32 @@ static int scan_register(scan_token* out) {
   /* FP register if leading is 'f' and not "fp" */
   if (register_no != -1 && register_buffer[0] == 'f' &&
       register_buffer[1] != 'p') {
-    *out = (scan_token){.type = TOKEN_FLOATING_POINT_REGISTER,
-                        .value.integer = register_no,
-                        .present = true};
+    *result = (scan_token){.type = TOKEN_FLOATING_POINT_REGISTER,
+                           .value.integer = register_no,
+                           .present = true};
     return TOKEN_FLOATING_POINT_REGISTER;
   } else if (register_no >= 0 && register_no < GENERAL_PURPOSE_REGISTER_COUNT) {
-    *out = (scan_token){
+    *result = (scan_token){
         .type = TOKEN_REGISTER, .value.integer = register_no, .present = true};
     return TOKEN_REGISTER;
   } else {
     /* Fall back to identifier-or-constant-label behavior. */
     label* const l = label_is_defined(register_buffer);
     if (l != nullptr && l->constant_flag)
-      *out = (scan_token){.type = TOKEN_INTEGER,
-                          .value.integer = (int)l->address,
-                          .present = true};
+      *result = (scan_token){.type = TOKEN_INTEGER,
+                             .value.integer = (int)l->address,
+                             .present = true};
     else
-      *out = (scan_token){.type = TOKEN_IDENTIFIER,
-                          .value.pointer = (void*)strdup(register_buffer),
-                          .present = true};
-    return out->type;
+      *result = (scan_token){.type = TOKEN_IDENTIFIER,
+                             .value.pointer = (void*)strdup(register_buffer),
+                             .present = true};
+    return result->type;
   }
 }
 
 /* Scan a string literal "...".  Returns TOKEN_STRING; scan_value.p is a
    heap-allocated decoded copy. */
-static int scan_string(scan_token* out) {
+static int scan_string(scan_token* result) {
   next_char(); /* skip opening " */
   const int start = line_position;
   /* Find closing quote, respecting \" escapes. */
@@ -505,7 +507,7 @@ static int scan_string(scan_token* out) {
   const int end = line_position;
   if (peek_char() == '"') next_char(); /* skip closing " */
 
-  *out = (scan_token){
+  *result = (scan_token){
       .type = TOKEN_STRING,
       .value.pointer = (void*)decode_string(line_buffer + start, end - start),
       .present = true};
@@ -514,7 +516,7 @@ static int scan_string(scan_token* out) {
 
 /* Scan a char literal '...'.  Returns TOKEN_INTEGER with the character
    value in scan_value.i. */
-static int scan_char(scan_token* out) {
+static int scan_char(scan_token* result) {
   next_char(); /* skip opening ' */
   int v;
   if (peek_char() == '\\') {
@@ -530,14 +532,14 @@ static int scan_char(scan_token* out) {
     v = next_char();
   }
   if (peek_char() == '\'') next_char(); /* skip closing ' */
-  *out =
+  *result =
       (scan_token){.type = TOKEN_INTEGER, .value.integer = v, .present = true};
   return TOKEN_INTEGER;
 }
 
-/* The main scanner: produce one token into *out.  Skips
+/* The main scanner: produce one token into *result.  Skips
    whitespace and comments first. */
-static void scan_one_token(scan_token* out) {
+static void scan_one_token(scan_token* result) {
   /* Force-identifier flag is consumed by this call (one-shot). */
   const bool force_identifier = force_identifier_next;
   force_identifier_next = false;
@@ -574,12 +576,12 @@ static void scan_one_token(scan_token* out) {
 
     /* Need a new line. */
     if (at_eof) {
-      *out = (scan_token){.type = TOKEN_EOF, .present = true};
+      *result = (scan_token){.type = TOKEN_EOF, .present = true};
       return;
     }
     fill_line_buffer();
     if (at_eof && line_length == 0) {
-      *out = (scan_token){.type = TOKEN_EOF, .present = true};
+      *result = (scan_token){.type = TOKEN_EOF, .present = true};
       return;
     }
     /* current_line snapshot will be re-taken at first token on the new line */
@@ -597,12 +599,12 @@ have_char:
     if (c == '\n') {
       next_char();
       line_no += 1;
-      *out = (scan_token){.type = TOKEN_NEWLINE, .present = true};
+      *result = (scan_token){.type = TOKEN_NEWLINE, .present = true};
       return;
     } else if (c == ';') {
       /* Semicolon also delimits a "line" for grammar purposes. */
       next_char();
-      *out = (scan_token){.type = TOKEN_NEWLINE, .present = true};
+      *result = (scan_token){.type = TOKEN_NEWLINE, .present = true};
       return;
     } else {
       /* From here, we have a real token char.  Snapshot the
@@ -614,55 +616,55 @@ have_char:
         next_char(); /* consume the '-' */
         const int floating_point_end = scan_floating_point_check();
         if (floating_point_end > line_position) {
-          scan_floating_point(-1, floating_point_end, out);
+          scan_floating_point(-1, floating_point_end, result);
           return;
         }
-        scan_integer(-1, out);
+        scan_integer(-1, result);
         return;
       } else if (isdigit(c)) {
         /* Positive number — could be int or FP. */
         const int floating_point_end = scan_floating_point_check();
         if (floating_point_end > line_position) {
-          scan_floating_point(1, floating_point_end, out);
+          scan_floating_point(1, floating_point_end, result);
           return;
         }
-        scan_integer(1, out);
+        scan_integer(1, result);
         return;
       } else if (c == '_' || c == '.' || isalpha(c)) {
         /* Identifier or keyword? */
-        scan_identifier(out, force_identifier);
+        scan_identifier(result, force_identifier);
         return;
       } else if (c == '$') {
         /* Register? */
-        scan_register(out);
+        scan_register(result);
         return;
       } else if (c == '"') {
         /* String literal? */
-        scan_string(out);
+        scan_string(result);
         return;
       } else if (c == '\'') {
         /* Char literal? */
-        scan_char(out);
+        scan_char(result);
         return;
       } else if (c == '?') {
         /* `?` returns TOKEN_IDENTIFIER for the REPL. */
         next_char();
         static char q[2] = "?";
-        *out = (scan_token){.type = TOKEN_IDENTIFIER,
-                            .value.pointer = (void*)strdup(q),
-                            .present = true};
+        *result = (scan_token){.type = TOKEN_IDENTIFIER,
+                               .value.pointer = (void*)strdup(q),
+                               .present = true};
         return;
       } else if (c == '*' || c == '/' || c == ':' || c == '(' || c == ')' ||
                  c == '+' || c == '-' || c == '>' || c == '=') {
         /* Plain punctuation tokens. */
         next_char();
-        *out = (scan_token){.type = c, .value.integer = c, .present = true};
+        *result = (scan_token){.type = c, .value.integer = c, .present = true};
         return;
       } else {
         /* Unknown character. */
         next_char();
         error("Unknown character in source: '%c' (0x%02x)\n", c, c);
-        *out = (scan_token){
+        *result = (scan_token){
             .type = TOKEN_NEWLINE,
             .present = true}; /* recover by treating as line terminator */
         return;
@@ -673,9 +675,9 @@ have_char:
 
 /* --- token-buffer machinery ------------------------------- */
 
-static void ensure_filled(int n) {
+static void ensure_filled(int count) {
   /* Make sure token_buffer[0..n-1] are populated. */
-  for (int i = 0; i < n; i++) {
+  for (int i = 0; i < count; i++) {
     if (!token_buffer[i].present) {
       scan_one_token(&token_buffer[i]);
     }

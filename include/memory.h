@@ -123,7 +123,7 @@ register_word memory_read_word(memory_address address);
    word. */
 [[nodiscard]] bool memory_peek_instruction(memory_address address,
                                            mips_instruction** out);
-bool memory_peek(memory_address address, int mask, register_word* out);
+bool memory_peek(memory_address address, int mask, register_word* result);
 void memory_write_instruction(memory_address address,
                               mips_instruction* instruction);
 void memory_write_byte(memory_address address, register_word value);

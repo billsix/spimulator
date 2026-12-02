@@ -307,6 +307,37 @@ MIPS32 manuals (sources in the archived task).
 | `xrealloc` | realloc that exits on failure | `reallocate_or_exit` |
 | `zmalloc` | zero-filling malloc that exits on failure | `allocate_zeroed_or_exit` |
 
+### Parameter names (2026-12-02)
+
+Parameters are named by their role in the function, so one short name can have several spellings
+(`tasks/archive/2026/12/02/english-parameter-names.md`; the examples' library spellings are in its
+phase 1).
+
+| Word | Meaning | Spelled as |
+| --- | --- | --- |
+| `a`, `b` | the two strings compared (`strings_equal`) | `left`, `right` |
+| `a`..`d` | the registers a try-it hint names (`say_try_registers`) | `first_register`..`fourth_register` |
+| `c` | a character | `character` |
+| `cap` | a buffer's capacity | `capacity` |
+| `d`, `w` | a double and its two words (`double_words`) | `value`, `words` |
+| `e` | an immediate expression; an assembler event | `expression`; `event` |
+| `f`, `x` | the value converted or tested | `value` |
+| `has` | whether a segment directive gives a start address | `has_start_address` |
+| `i` | an index | `index` |
+| `l` | a label table entry (`label` is the type) | `entry` |
+| `n` | a count; a condition-code number; `.align`'s power of two; a buffer size; the integer pushed | `count`; `condition_code`; `alignment_power`; `size`; `value` |
+| `on` | a print/show switch | `enabled` |
+| `out` | the `FILE*` printed to; a value returned through a pointer; the token a scanner fills; a bit-string buffer | `output`; `result`; `result`; `destination` |
+| `r` | a register number | `register_number` |
+| `s` | a string; a message; the source line; a snapshot; a segment | `string`; `message`; `source`; `snapshot`; `segment` |
+| `s1`, `s2` | the typed prefix and the command it abbreviates (`string_prefix`) | `prefix`, `command` |
+| `v` | a value; the `.space` size | `value`; `size` |
+| `v1`, `v2` | the multiply's operands (`signed_multiply`, `unsigned_multiply`) | `multiplicand`, `multiplier` |
+| `why` | why a try-it hint is offered | `reason` |
+
+Kept: `at`, `to`, `min`, `max`, `key` and `low` are English words; readline's completion callback
+dictates `start` and `end`; the long-hand multiply's locals stay by decision 5.
+
 ## The words that were kept
 
 | Word | Meaning | Why it stays |

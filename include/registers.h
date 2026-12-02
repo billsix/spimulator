@@ -246,29 +246,31 @@ constexpr int CONDITION_CODE_1_BIT = 25;
 /* The floating_point_control_status_register bit for condition code N (cc 0 is
    bit 23, cc 1..7 are bits 25..31; out-of-range N means cc 0).  1u: for n==7
    the shift is `1 << 31`, which is UB on a signed `1`. */
-static inline unsigned_register_word condition_code_mask(int n) {
-  return ((n == 0) || (n > 7)) ? (1u << CONDITION_CODE_0_BIT)
-                               : (1u << (CONDITION_CODE_1_BIT + n - 1));
+static inline unsigned_register_word condition_code_mask(int condition_code) {
+  return ((condition_code == 0) || (condition_code > 7))
+             ? (1u << CONDITION_CODE_0_BIT)
+             : (1u << (CONDITION_CODE_1_BIT + condition_code - 1));
 }
 
-static inline int floating_point_condition_code(int n) {
+static inline int floating_point_condition_code(int condition_code) {
   return (((unsigned_register_word)floating_point_control_status_register &
-           condition_code_mask(n)) == 0)
+           condition_code_mask(condition_code)) == 0)
              ? 0
              : 1;
 }
 
-static inline void set_floating_point_condition_code(int n, int v) {
-  if (v == 0)
+static inline void set_floating_point_condition_code(int condition_code,
+                                                     int value) {
+  if (value == 0)
     floating_point_control_status_register =
         (register_word)((unsigned_register_word)
                             floating_point_control_status_register &
-                        ~condition_code_mask(n));
+                        ~condition_code_mask(condition_code));
   else
     floating_point_control_status_register =
         (register_word)((unsigned_register_word)
                             floating_point_control_status_register |
-                        condition_code_mask(n));
+                        condition_code_mask(condition_code));
 }
 
 /* Floating point Cause (not implemented): */

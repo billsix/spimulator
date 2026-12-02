@@ -34,16 +34,18 @@ static void bump_coprocessor_0_timer(void);
 static void set_floating_point_unit_condition_code(int condition,
                                                    int condition_code, int less,
                                                    int equal, int unordered);
-static void signed_multiply(register_word v1, register_word v2);
+static void signed_multiply(register_word multiplicand,
+                            register_word multiplier);
 static void start_coprocessor_0_timer(void);
-static void unsigned_multiply(register_word v1, register_word v2);
+static void unsigned_multiply(register_word multiplicand,
+                              register_word multiplier);
 
 /* Extract bit 31 — used by the sign-aware branch instructions
    (bgez/bgtz/blez/bltz and their AL/L variants).  For arithmetic
    overflow detection on add/addi/sub, see ckd_add/ckd_sub from
    <stdckdint.h> at the relevant case bodies. */
-static inline unsigned_register_word sign_bit(unsigned_register_word x) {
-  return x & 0x80000000;
+static inline unsigned_register_word sign_bit(unsigned_register_word value) {
+  return value & 0x80000000;
 }
 
 /* True when delayed_branches is true and instruction is executing in delay
@@ -2011,13 +2013,14 @@ static void start_coprocessor_0_timer(void) {
  Since the algorithm is programmed in C, we need to be careful not to
  overflow. */
 
-static void unsigned_multiply(register_word v1, register_word v2) {
+static void unsigned_multiply(register_word multiplicand,
+                              register_word multiplier) {
   const unsigned_register_word a =
-      (unsigned_register_word)((v1 >> 16) & 0xffff);
-  const unsigned_register_word b = v1 & 0xffff;
+      (unsigned_register_word)((multiplicand >> 16) & 0xffff);
+  const unsigned_register_word b = multiplicand & 0xffff;
   const unsigned_register_word c =
-      (unsigned_register_word)((v2 >> 16) & 0xffff);
-  const unsigned_register_word d = v2 & 0xffff;
+      (unsigned_register_word)((multiplier >> 16) & 0xffff);
+  const unsigned_register_word d = multiplier & 0xffff;
 
   const unsigned_register_word bd = b * d;
   const unsigned_register_word ad = a * d;
@@ -2040,22 +2043,23 @@ static void unsigned_multiply(register_word v1, register_word v2) {
       (register_word)(ac + (carry_mid << 16) + ((mid2 >> 16) & 0xffff));
 }
 
-static void signed_multiply(register_word v1, register_word v2) {
+static void signed_multiply(register_word multiplicand,
+                            register_word multiplier) {
   bool neg_sign = false;
 
   /* Negate as unsigned: -v is UB when v == INT_MIN.  The two's-complement
      bit pattern (which unsigned_multiply consumes as a magnitude) is identical.
    */
-  if (v1 < 0) {
-    v1 = (register_word)(-(unsigned_register_word)v1);
+  if (multiplicand < 0) {
+    multiplicand = (register_word)(-(unsigned_register_word)multiplicand);
     neg_sign = true;
   }
-  if (v2 < 0) {
-    v2 = (register_word)(-(unsigned_register_word)v2);
+  if (multiplier < 0) {
+    multiplier = (register_word)(-(unsigned_register_word)multiplier);
     neg_sign = !neg_sign;
   }
 
-  unsigned_multiply(v1, v2);
+  unsigned_multiply(multiplicand, multiplier);
   if (neg_sign) {
     /* Two's-complement negation of the 64-bit HI:LO, in unsigned arithmetic
        (LO + 1 overflows int32_t when ~LO is INT32_MAX). */

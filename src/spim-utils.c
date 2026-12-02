@@ -24,8 +24,8 @@
 
 /* Internal functions: */
 
-static memory_address copy_integer_to_stack(int n);
-static memory_address copy_string_to_stack(const char* s);
+static memory_address copy_integer_to_stack(int value);
+static memory_address copy_string_to_stack(const char* string);
 static void delete_all_breakpoints(void);
 static bool load_embedded_exception_handler(bool print_message);
 
@@ -277,12 +277,12 @@ void initialize_run_stack(int argc, char** argv) {
       argc); /* Leave argc on stack */
 }
 
-static memory_address copy_string_to_stack(const char* s) {
-  int i = (int)strlen(s);
+static memory_address copy_string_to_stack(const char* string) {
+  int i = (int)strlen(string);
   while (i >= 0) {
     memory_write_byte(
         (memory_address)general_purpose_registers[STACK_POINTER_REGISTER],
-        s[i]);
+        string[i]);
     general_purpose_registers[STACK_POINTER_REGISTER] -= 1;
     i -= 1;
   }
@@ -290,9 +290,9 @@ static memory_address copy_string_to_stack(const char* s) {
           1); /* Leaves stack pointer byte-aligned!! */
 }
 
-static memory_address copy_integer_to_stack(int n) {
+static memory_address copy_integer_to_stack(int value) {
   memory_write_word(
-      (memory_address)general_purpose_registers[STACK_POINTER_REGISTER], n);
+      (memory_address)general_purpose_registers[STACK_POINTER_REGISTER], value);
   general_purpose_registers[STACK_POINTER_REGISTER] -= BYTES_PER_WORD;
   return ((memory_address)general_purpose_registers[STACK_POINTER_REGISTER] +
           BYTES_PER_WORD);

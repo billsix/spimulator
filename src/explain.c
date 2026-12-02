@@ -212,9 +212,9 @@ static void add_suggestion(const char* command) {
 
 size_t explain_suggestion_count(void) { return suggestion_count; }
 
-const char* explain_suggestion(size_t i) {
-  if (i >= suggestion_count) return nullptr;
-  return suggestions[i];
+const char* explain_suggestion(size_t index) {
+  if (index >= suggestion_count) return nullptr;
+  return suggestions[index];
 }
 
 /* ------------ pseudo-op narration ------------
@@ -438,11 +438,12 @@ static void horizontal_rule(void) {
 
 /* Input-side reads: always from snapshot_registers, since templates run after
    the dispatch and gpr[] now holds post-execute values. */
-static void say_input_register(int r) {
-  if (r == 0) return; /* $zero is always 0; saying so is noise */
+static void say_input_register(int register_number) {
+  if (register_number == 0) return; /* $zero is always 0; saying so is noise */
   write_output(message_out, "    $%s = 0x%08x  (decimal %d)\n",
-               integer_register_names[r], snapshot_registers[r],
-               snapshot_registers[r]);
+               integer_register_names[register_number],
+               snapshot_registers[register_number],
+               snapshot_registers[register_number]);
 }
 
 static void say_input_immediate(int immediate_signed) {
@@ -462,12 +463,15 @@ static bool immediate_not_sign_extended(int primary) {
    snapshot for the before value and the live register for the after.
    Marks the register as touched so the side-effect fallback doesn't
    duplicate it. */
-static void say_wrote_register(int r) {
-  if (r == 0) return; /* writes to $zero are discarded; nothing to show */
+static void say_wrote_register(int register_number) {
+  if (register_number == 0)
+    return; /* writes to $zero are discarded; nothing to show */
   write_output(message_out, "    $%s:  0x%08x  →  0x%08x   (decimal %d)\n",
-               integer_register_names[r], snapshot_registers[r],
-               general_purpose_registers[r], general_purpose_registers[r]);
-  touched_register[r] = true;
+               integer_register_names[register_number],
+               snapshot_registers[register_number],
+               general_purpose_registers[register_number],
+               general_purpose_registers[register_number]);
+  touched_register[register_number] = true;
 }
 
 static void say_wrote_multiply_divide_high(void) {
@@ -515,8 +519,10 @@ static int try_lines_emitted;
 
    `say_try_finish` is called by the dispatch wrapper at the end of each
    instruction's render to pad the block to a 3-line minimum. */
-static void say_try_registers(int a, int b, int c, int d) {
-  int registers[4] = {a, b, c, d};
+static void say_try_registers(int first_register, int second_register,
+                              int third_register, int fourth_register) {
+  int registers[4] = {first_register, second_register, third_register,
+                      fourth_register};
   write_output(message_out, "  Try it yourself:\n");
   try_block_active = true;
   try_lines_emitted = 0;
@@ -538,8 +544,8 @@ static void say_try_registers(int a, int b, int c, int d) {
 /* One-off "Try it yourself" line for hints that aren't a bare $reg —
    memory addresses, base+offset forms, etc. Writes the line aligned with
    a trailing # comment, and adds the bare cmd to suggestions. */
-static void say_try(const char* command, const char* why) {
-  write_output(message_out, "    %-22s # %s\n", command, why);
+static void say_try(const char* command, const char* reason) {
+  write_output(message_out, "    %-22s # %s\n", command, reason);
   add_suggestion(command);
   try_lines_emitted++;
 }
@@ -589,12 +595,12 @@ static void say_try_finish(void) {
    with concrete $a2 in the same sentence. Pass -1 for any field that doesn't
    apply to a given template. */
 
-static void substitute_field_registers(char* destination, size_t cap,
+static void substitute_field_registers(char* destination, size_t capacity,
                                        const char* source, int source_register,
                                        int target_register,
                                        int destination_register) {
   size_t i = 0;
-  while (*source && i + 1 < cap) {
+  while (*source && i + 1 < capacity) {
     if (source[0] == '$' && source[1] == 'r' &&
         (source[2] == 's' || source[2] == 't' || source[2] == 'd') &&
         !isalnum((unsigned char)source[3]) && source[3] != '_') {
@@ -617,10 +623,10 @@ static void substitute_field_registers(char* destination, size_t cap,
               source[2]);
       }
       if (r >= 0 && r < 32) {
-        const int n = snprintf(destination + i, cap - i, "$%s",
+        const int n = snprintf(destination + i, capacity - i, "$%s",
                                integer_register_names[r]);
         if (n > 0) i += (size_t)n;
-        if (i >= cap) i = cap - 1;
+        if (i >= capacity) i = capacity - 1;
         source += 3;
         continue;
       }
@@ -1283,13 +1289,14 @@ static void explain_syscall(int level) {
  *    same 6/5/5/16 split closely enough for a first look.)
  */
 
-static void write_bits(char* out, uint32_t value, int high, int low) {
+static void write_bits(char* destination, uint32_t value, int high, int low) {
   const int width = high - low + 1;
   for (int i = 0; i < width; i++) {
-    /* out[i] is bit `high - i`: the most significant bit comes first. */
-    out[i] = (value & (1u << (high - i))) ? '1' : '0';
+    /* destination[i] is bit `high - i`: the most significant bit comes first.
+     */
+    destination[i] = (value & (1u << (high - i))) ? '1' : '0';
   }
-  out[width] = '\0';
+  destination[width] = '\0';
 }
 
 /* Render an 8-column hex/binary table showing the 32-bit encoding
@@ -1943,14 +1950,14 @@ explain_snapshot explain_save_snapshot(void) {
   return s;
 }
 
-void explain_restore_snapshot(const explain_snapshot* s) {
-  memcpy(snapshot_registers, s->registers, sizeof(snapshot_registers));
-  snapshot_multiply_divide_high = s->multiply_divide_high;
-  snapshot_multiply_divide_low = s->multiply_divide_low;
-  snapshot_program_counter = s->program_counter;
-  snapshot_has_memory = s->has_memory;
-  snapshot_memory_address = s->memory_address;
-  snapshot_memory_value = s->memory_value;
+void explain_restore_snapshot(const explain_snapshot* snapshot) {
+  memcpy(snapshot_registers, snapshot->registers, sizeof(snapshot_registers));
+  snapshot_multiply_divide_high = snapshot->multiply_divide_high;
+  snapshot_multiply_divide_low = snapshot->multiply_divide_low;
+  snapshot_program_counter = snapshot->program_counter;
+  snapshot_has_memory = snapshot->has_memory;
+  snapshot_memory_address = snapshot->memory_address;
+  snapshot_memory_value = snapshot->memory_value;
 }
 
 /* ------------ Category preamble (L2+) ------------

@@ -44,11 +44,11 @@ void stream_clear(string_stream* stream) {
   stream_lazy_initialize(stream);
 }
 
-void stream_erase(string_stream* stream, int n) {
+void stream_erase(string_stream* stream, int count) {
   stream_lazy_initialize(stream);
   long position = ftell(stream->stream);
   if (position < 0) position = 0;
-  fseek(stream->stream, (position > n) ? position - n : 0, SEEK_SET);
+  fseek(stream->stream, (position > count) ? position - count : 0, SEEK_SET);
 }
 
 int stream_length(string_stream* stream) {
