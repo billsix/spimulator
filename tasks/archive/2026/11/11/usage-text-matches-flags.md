@@ -1,7 +1,9 @@
 # Made the usage text list every flag, in all four engines
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Found by:** `tasks/archive/2026/11/11/man-page-rewrite.md`
 
 ## Summary

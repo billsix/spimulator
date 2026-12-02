@@ -1,7 +1,9 @@
 # Removed seven uncalled core functions and the other dead code the 2026-11-10 review listed
 
 **Completed:** 2026-11-26
+
 **Created:** 2026-11-25 (William Emerison Six <billsix@gmail.com>, answering "do you want a task in spimulator to decide what happens to the seven uncalled functions?": "yes").
+
 **Source:** `tasks/review/2026/11/10/repo-review.md` §4.9; found again by `tasks/archive/2026/11/25/apply-naming-and-scope-rules-per-language.md` ("Found on the way"), which added `print_undefined_symbols`.
 
 ## Decisions

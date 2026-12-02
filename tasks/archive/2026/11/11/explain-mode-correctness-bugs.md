@@ -1,7 +1,9 @@
 # Fixed the teaching mode's correctness bugs
 
 **Created:** 2026-11-05 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Source:** tasks/review/2026/11/11/repo-review.md §4.1.2, §4.1.4 F10 (added 2026-11-11)
 
 ## Summary

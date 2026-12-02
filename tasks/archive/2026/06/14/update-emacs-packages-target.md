@@ -1,7 +1,9 @@
 # Add a `make update-emacs-packages` target (vendored Emacs refresh)
 
 **Status:** complete — 2026-06-14 (target added + dry-run verified; not executed, see below)
+
 **Created:** 2026-06-13
+
 **Completed:** 2026-06-14
 
 > **Done:** added the `update-emacs-packages` target (near-verbatim port of geometricalgebra's, since

@@ -1,6 +1,7 @@
 # Added incremental teaching versions of the worked examples
 
 **Completed:** 2026-10-30 (branch `incremental-example-versions`)
+
 **Method (durable):** `tasks/reference/incremental-example-decomposition.md`
 
 Several worked examples confronted a novice with several independent ideas at once; the calculator

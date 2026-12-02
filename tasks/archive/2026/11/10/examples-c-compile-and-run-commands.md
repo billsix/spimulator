@@ -1,9 +1,13 @@
 # Every example C program documents a one-line native compile and a spimulator run
 
 **Priority:** 3
+
 **Difficulty:** 3
+
 **Created:** 2026-11-10 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-10
+
 **Branch:** `c23-pass3-and-port-study`
 
 ## Outcome

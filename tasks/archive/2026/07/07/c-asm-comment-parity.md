@@ -13,6 +13,7 @@ flag to Bill separately if those should go too). Verified: all 55 demos load
 clean under spimulator, helloworld + bubble-sort produce correct output,
 regression suite 29/29. The reintroduction-checker (step 3) was skipped as
 not-yet-earning-its-keep; trivial to add later.
+
 **Created:** 2026-07-07
 
 ## Request (Bill, 2026-07-07, two rounds)

@@ -1,6 +1,7 @@
 # Add a local-only `make ci-local` target that runs every CI job
 
 **Archived:** 2026-12-01
+
 **Part of:** github.com/billsix/runClaudeInContainer `tasks/archive/2026/12/01/run-ci-jobs-locally-before-merge.md` (the rule and the tool)
 
 `make ci-local` runs every `make` line in `.github/workflows/checks.yml` the way CI runs it, with

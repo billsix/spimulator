@@ -1,8 +1,11 @@
 # Fix the port crashes on valid programs (sbrk, closed stdout, delay-slot recursion, Rust overflows)
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Source:** tasks/review/2026/11/11/repo-review.md §4.2, §4.5.1, §4.5.2, §6.3 F3
 
 ## Outcome

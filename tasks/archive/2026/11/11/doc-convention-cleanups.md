@@ -1,7 +1,9 @@
 # Fixed doc-convention drift in open tasks and reference docs
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Source:** tasks/review/2026/11/11/repo-review.md §1.4, §1.5, §9.4, §10.6 F23
 
 ## Summary

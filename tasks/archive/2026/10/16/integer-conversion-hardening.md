@@ -1,6 +1,7 @@
 # Hardened the core's integer conversions and gated `-Wconversion`/`-Wsign-conversion`
 
 **Created:** 2026-10-16 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-10-16
 
 The simulator core (`src/` + `include/`) was made clean under `-Wconversion -Wsign-conversion`,

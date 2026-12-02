@@ -1,8 +1,11 @@
 # More indirect references in the teaching tests and examples; name the syscall constants in explain mode
 
 **Status:** proposed — questions answered; ready to start on go-ahead
+
 **Priority:** 6
+
 **Difficulty:** 4
+
 **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

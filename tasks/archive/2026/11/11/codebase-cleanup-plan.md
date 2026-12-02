@@ -1,6 +1,7 @@
 # Finished the open items of the codebase cleanup plan
 
 **Completed:** 2026-11-11
+
 **Source:** the 2026-05 cleanup plan of the simulator core; trimmed to its open items 2026-11-11 by
 `tasks/archive/2026/11/11/backlog-rework-after-ports.md`.
 

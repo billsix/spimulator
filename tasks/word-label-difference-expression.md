@@ -1,8 +1,11 @@
 # `.word a - b` assembles to an address, not the difference of two labels
 
 **Status:** proposed — needs go-ahead
+
 **Priority:** 5
+
 **Difficulty:** 3
+
 **Created:** 2026-11-21 (William Emerison Six <billsix@gmail.com>), found while writing the Forth
 ladder (`tasks/archive/2026/11/21/forth-incremental-versions.md`).
 

@@ -2,8 +2,11 @@
 
 **Status:** DONE 2026-09-02 (William Emerison Six <billsix@gmail.com>) — shipped as
 `examples/src/algorithms/rpn/rpn.{c,asm}` + golden test, full suite 33/33 green.
+
 **Priority:** 6
+
 **Difficulty:** 5
+
 **Created:** 2026-07-07 (Bill)
 
 ## Done — what shipped (2026-09-02)

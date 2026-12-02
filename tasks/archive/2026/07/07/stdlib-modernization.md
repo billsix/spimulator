@@ -7,6 +7,7 @@ comparators, `zmalloc` is `calloc(3)`-backed (fatal wrapper kept), and
 codebase-cleanup-plan resolved per its recommendation).  Verified: full
 meson suite green and the 25-test regression suite green under the ASan
 build of spim.
+
 **Created:** 2026-07-07
 
 ## Request (Bill, 2026-07-07)

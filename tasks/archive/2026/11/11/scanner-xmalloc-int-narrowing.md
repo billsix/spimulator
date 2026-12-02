@@ -1,7 +1,9 @@
 # Review the `(int)(len + 16)` narrowing in scanner.c's line-buffer xmalloc
 
 **Created:** 2026-10-16 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
 
 ## Outcome

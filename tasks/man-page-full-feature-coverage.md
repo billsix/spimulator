@@ -1,8 +1,11 @@
 # Make the man page and docs cover the full feature set
 
 **Status:** proposed — needs go-ahead
+
 **Priority:** 5
+
 **Difficulty:** 3
+
 **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

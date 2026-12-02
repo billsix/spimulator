@@ -1,12 +1,16 @@
 # Step 5 — asm simplification rollout: extras/
 
 **Part of:** `asm-simplification-sweep.md`
+
 **Depends on:** Step 1 (the pilot + `tasks/reference/mips-asm-teaching-style.md`)
+
 **Next:** Step 6 — `fileio/` (first of the large topics)
 
 **Status:** done + archived 2026-10-31 — 3 demos converted, all byte-identical to
 pre-change output; comma + testStrings checker-green, print-out-ascii gated by equivalence.
+
 **Priority:** 5
+
 **Difficulty:** 4
 
 ## BLUF

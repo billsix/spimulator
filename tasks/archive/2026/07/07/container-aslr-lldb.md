@@ -5,6 +5,7 @@
 Verified in the rebuilt image: lldb launches spimulator, hits a breakpoint at
 `main`, no "personality set failed" error. (Reference repos weren't mounted
 this session; the setting is the standard fix and verified working here.)
+
 **Created:** 2026-07-07
 
 ## Problem

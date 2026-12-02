@@ -1,7 +1,9 @@
 # Use the shared dispatch checker instead of spimulator's own
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `dispatch-follow-ups`
 
 ## Outcome

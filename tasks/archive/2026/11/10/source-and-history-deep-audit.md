@@ -1,9 +1,13 @@
 # Deep audit of the simulator core and its full git history (C23 plan + port-behavior inventory)
 
 **Priority:** 3
+
 **Difficulty:** 6
+
 **Created:** 2026-11-10 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-10
+
 **Branch:** `c23-pass3-and-port-study`
 
 ## Outcome

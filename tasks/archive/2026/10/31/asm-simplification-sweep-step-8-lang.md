@@ -1,12 +1,16 @@
 # Step 8 — asm simplification rollout: lang/
 
 **Part of:** `asm-simplification-sweep.md`
+
 **Depends on:** Step 1 (the pilot + `tasks/reference/mips-asm-teaching-style.md`)
+
 **Next:** Step 9 — `algorithms/`
 
 **Status:** done + archived 2026-10-31 — all 10 calc demos converted, byte-identical to
 pre-change output, all 10 checker-green (8 share pinned goldens too).
+
 **Priority:** 5
+
 **Difficulty:** 8
 
 ## BLUF

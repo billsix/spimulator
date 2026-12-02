@@ -1,9 +1,13 @@
 # The other paired-single (`.ps`) instructions assemble but can't run
 
 **Status:** proposed — needs go-ahead
+
 **Priority:** 6
+
 **Difficulty:** 2
+
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Found by:** `tasks/archive/2026/11/11/paired-single-compare-encoding.md`, which removed the 16
 `c.cond.ps` compares
 

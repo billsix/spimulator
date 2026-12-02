@@ -1,11 +1,15 @@
 # Integer-conversion hardening for the big-endian build paths
 
 **Status:** blocked
+
 **Blocked on:** a big-endian build/host to compile and run the `#ifdef SPIM_BIGENDIAN`
 paths under the conversion gate (the maintainer has no big-endian hardware; considered unlikely).
+
 **Recheck:** build the core on (or cross-compiled for) a big-endian target with
 `-Wconversion -Wsign-conversion`; cleared when those paths compile warning-clean and the suite passes.
+
 **Priority:** 9 · **Difficulty:** 4
+
 **Created:** 2026-10-16 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

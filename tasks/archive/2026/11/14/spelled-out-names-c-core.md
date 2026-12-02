@@ -1,6 +1,7 @@
 # Spell out the abbreviated names in the C core (`src/`, `include/`)
 
 **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>)
+
 **Done:** 2026-11-14, on branch `spelled-out-names-c-core`
 
 ## Summary

@@ -1,12 +1,16 @@
 # Step 10 — asm simplification rollout: transforms/
 
 **Part of:** `asm-simplification-sweep.md`
+
 **Depends on:** Step 1 (the pilot + `tasks/reference/mips-asm-teaching-style.md`)
+
 **Next:** none — this is the final rollout topic.
 
 **Status:** done + archived 2026-10-31 — 14 demos converted (wc was the pilot's), all
 byte-identical to pre-change output; 10 checker-anchored, 4 gated by equivalence.
+
 **Priority:** 5
+
 **Difficulty:** 6
 
 ## BLUF

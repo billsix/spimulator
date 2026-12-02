@@ -1,7 +1,9 @@
 # AST column tracking
 
 **Status:** proposed — needs go-ahead (open question in §7)
+
 **Priority:** 6
+
 **Difficulty:** 6
 
 ## BLUF

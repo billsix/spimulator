@@ -1,7 +1,9 @@
 # Reworked the backlog after the ports
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Source:** tasks/review/2026/11/11/repo-review.md §9.1, §9.2, §9.3, §9.4, §1.1 F15
 
 ## Summary

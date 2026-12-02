@@ -1,7 +1,9 @@
 # Spell out the abbreviated names in the Python port (`port/python/`)
 
 **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>)
+
 **Done:** 2026-11-14, on branch `spelled-out-names-c-core` (commit `7f23a4b`)
+
 **Depended on:** `tasks/archive/2026/11/14/spelled-out-names-c-core.md`
 
 ## Summary

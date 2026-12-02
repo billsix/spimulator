@@ -5,6 +5,7 @@
 29/29; **and** confirmed in a full nested `make image` rebuild: inside the
 container `spimulator-example-*` is absent from PATH, 50 demos present in
 `/usr/local/libexec/spimulator/`, `spimulator` on PATH.
+
 **Created:** 2026-07-07
 
 ## Problem

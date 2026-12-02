@@ -1,7 +1,9 @@
 # Give every named binding in the Haskell port an explicit type, then write a Haskell coding standard
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branches:**
 - spimulator `haskell-annotate-bindings`, off `opcodes-generator`;
 - runClaudeInContainer `haskell-coding-standard`, off `master`;

@@ -1,7 +1,9 @@
 # Rewrote 13 archived tasks into done-records; repointed dangling paths; removed one-shot scripts
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Source:** tasks/review/2026/11/11/repo-review.md §10.1, §10.2, §10.3, §10.4, §10.6 F13
 
 ## Summary

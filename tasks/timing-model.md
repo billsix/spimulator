@@ -1,8 +1,11 @@
 # Optional timing model: make performance perceptible (H&P ch. 1)
 
 **Status:** proposed — investigate → plan → execute, in that order
+
 **Priority:** 6
+
 **Difficulty:** 7
+
 **Created:** 2026-07-07
 
 ## BLUF

@@ -1,9 +1,13 @@
 # `make image` failed on some machines: port builds and heavy checks ran out of test time
 
 **Status:** complete
+
 **Completed:** 2026-11-15
+
 **Priority:** 2
+
 **Difficulty:** 2
+
 **Created:** 2026-11-15 (William Emerison Six <billsix@gmail.com>)
 
 ## What this did

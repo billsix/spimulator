@@ -1,8 +1,11 @@
 # A static spimulator binary linked against musl
 
 **Status:** proposed — questions answered; ready to start on go-ahead
+
 **Priority:** 8
+
 **Difficulty:** 5
+
 **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

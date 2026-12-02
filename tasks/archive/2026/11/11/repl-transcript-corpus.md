@@ -1,7 +1,9 @@
 # Compared full REPL transcripts across the engines
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Source:** tasks/review/2026/11/11/repo-review.md §6.1, §10.2 F7
 
 ## Summary

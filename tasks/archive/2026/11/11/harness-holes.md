@@ -1,8 +1,11 @@
 # Close the harness holes: double timeouts, empty selections, missing pgu, stale Rust binary
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Source:** tasks/review/2026/11/11/repo-review.md §5.4, §5.5, §5.6 F9
 
 ## Outcome

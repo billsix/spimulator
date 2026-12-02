@@ -1,6 +1,7 @@
 # Ported the simulator engine to Python, equivalent to the C engine
 
 **Created:** 2026-11-10 · **Completed:** 2026-11-10 (William Emerison Six <billsix@gmail.com>)
+
 **Part of:** `tasks/archive/2026/11/10/engine-ports.md` · **Source:** tasks/review/2026/11/10/repo-review.md §5, §6, §7 F2
 
 ## Summary

@@ -1,8 +1,11 @@
 # `cop2` and `jalr.hb` assembled to nothing, silently
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `dispatch-follow-ups`
+
 **Found by:** `tasks/archive/2026/11/11/c-switch-and-else-if-chains.md`, while converting `parse_j`'s
 chains (`src/parser.c`) to `switch` statements
 

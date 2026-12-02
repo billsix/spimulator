@@ -1,7 +1,9 @@
 # Make upstream's ALU torture test `tt.alu.bare.s` run
 
 **Created:** 2026-11-10 (William Emerison Six <billsix@gmail.com>)
+
 **Done:** 2026-11-11
+
 **Source:** tasks/review/2026/11/10/repo-review.md §6.1 (F7)
 
 ## Summary

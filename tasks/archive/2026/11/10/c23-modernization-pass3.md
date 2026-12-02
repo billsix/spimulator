@@ -1,10 +1,15 @@
 # C23 modernization pass 3 — make the core as clean as C23 allows before any port
 
 **Priority:** 3
+
 **Difficulty:** 6
+
 **Created:** 2026-11-10 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-10
+
 **Branch:** `c23-pass3-and-port-study`
+
 **Source:** tasks/review/2026/11/10/repo-review.md §4.1, §4.2, §4.3, §4.4, §4.5, §4.6, §4.7, §4.8 F1
 
 ## Outcome

@@ -1,8 +1,11 @@
 # Plan: cross-compilers + qemu-user in the container
 
 **Status:** proposed — needs go-ahead
+
 **Depends on:** `tasks/examples-c-debug-build-via-meson.md` (its open questions 1-3 decide whether this task is kept)
+
 **Priority:** 5
+
 **Difficulty:** 4
 
 ## BLUF

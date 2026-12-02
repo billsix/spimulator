@@ -1,12 +1,16 @@
 # Step 7 — asm simplification rollout: lib/
 
 **Part of:** `asm-simplification-sweep.md`
+
 **Depends on:** Step 1 (the pilot + `tasks/reference/mips-asm-teaching-style.md`)
+
 **Next:** Step 8 — `lang/`
 
 **Status:** done + archived 2026-10-31 — 7 driver demos converted, all byte-identical to
 pre-change output (incl. exit statuses); the 4 library files left register-based, untouched.
+
 **Priority:** 5
+
 **Difficulty:** 6
 
 ## BLUF

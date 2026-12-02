@@ -1,13 +1,17 @@
 # Step 6 — asm simplification rollout: fileio/
 
 **Part of:** `asm-simplification-sweep.md`
+
 **Depends on:** Step 1 (the pilot + `tasks/reference/mips-asm-teaching-style.md`)
+
 **Next:** Step 7 — `lib/`
 
 **Status:** done + archived 2026-10-31 — all 9 demos converted, byte-identical to pre-change
 output (cp/tee files md5-identical), checker green on all 7 annotated ones; the 3 cksum goldens
 unaffected (outputs byte-identical to the pinned goldens).
+
 **Priority:** 5
+
 **Difficulty:** 6
 
 ## BLUF

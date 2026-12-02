@@ -1,8 +1,11 @@
 # The "immediate value out of range" error named the line after the bad one
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Found by:** `tasks/archive/2026/11/11/alu-bare-test-assembler-strictness.md`
 
 ## Outcome

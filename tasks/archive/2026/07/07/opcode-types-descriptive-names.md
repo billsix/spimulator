@@ -12,6 +12,7 @@ kept (already legible).  All ~290 uses swept across src/, include/, and the
 tree-sitter extractor comment; every stale "op.h" self-reference now says
 `opcodes.h` (the extractor keys only on the mnemonic column, so the
 grammar is unaffected).  Suite green.
+
 **Created:** 2026-07-07
 
 ## Request (Bill, 2026-07-07)

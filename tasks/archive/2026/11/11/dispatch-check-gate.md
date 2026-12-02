@@ -1,8 +1,11 @@
 # Make `parse_j` pass the dispatch check, and run the checker in meson
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Source:** tasks/review/2026/11/11/repo-review.md §4.1.1, §2.3 F5
 
 ## Outcome

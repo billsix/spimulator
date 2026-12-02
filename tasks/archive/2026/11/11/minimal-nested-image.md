@@ -1,6 +1,7 @@
 # Retired: a lean image for nested-podman builds
 
 **Created:** 2026-09-10 (William Emerison Six <billsix@gmail.com>)
+
 **Retired:** 2026-11-11 (William Emerison Six <billsix@gmail.com>; decision 1 of
 `tasks/archive/2026/11/11/backlog-rework-after-ports.md`)
 

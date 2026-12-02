@@ -2,9 +2,13 @@
 
 **Status:** audit COMPLETE 2026-07-07 — **no stops-short bug found**; open
 pending the maintainer's pointer to what they observed (question at bottom).
+
 **Priority:** 7
+
 **Difficulty:** 2
+
 **Created:** 2026-07-07
+
 **Scope note (William Emerison Six <billsix@gmail.com>):** the suspected bug is in the **example code**, not in
 spimulator itself.
 

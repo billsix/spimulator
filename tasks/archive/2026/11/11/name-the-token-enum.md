@@ -1,7 +1,9 @@
 # Name the token enum, so switches on a token are checked by the compiler — declined
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Closed:** 2026-11-11, declined, with no work done
+
 **Split out of:** `tasks/archive/2026/11/11/c-switch-and-else-if-chains.md` (its decision 4)
 
 ## What was proposed

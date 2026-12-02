@@ -1,7 +1,9 @@
 # Task: implement the ALU in C, bit-level, per H&P
 
 **Status:** proposed — investigate first, then plan, then build
+
 **Priority:** 6
+
 **Difficulty:** 8
 
 ## BLUF

@@ -1,9 +1,13 @@
 # AST nodes get the next line's number when their last operand ends the line
 
 **Status:** proposed — needs go-ahead
+
 **Priority:** 5
+
 **Difficulty:** 3
+
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Source:** conversation, 2026-11-11 (found during the session-end sweep, while refreshing
 `examples/TEACHING-ASSEMBLER-INTERNALS.md`)
 

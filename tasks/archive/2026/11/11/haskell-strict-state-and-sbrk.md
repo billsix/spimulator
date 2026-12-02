@@ -1,8 +1,11 @@
 # Make the Haskell port's register writes strict, and its sbrk non-quadratic
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Source:** tasks/review/2026/11/11/repo-review.md §4.4.1, §4.4.2 F4
 
 ## Outcome

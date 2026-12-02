@@ -1,7 +1,9 @@
 # Step 1: Piloted the asm simplification style and wrote the reference doc
 
 **Part of:** `tasks/archive/2026/10/31/asm-simplification-sweep.md`
+
 **Next:** the per-topic rollout, steps 2–10 (listed in the umbrella)
+
 **Completed:** 2026-10-31
 
 The Shape-B style decided in the umbrella (every C local stack-homed, a per-routine columnar SYMBOL

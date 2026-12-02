@@ -1,8 +1,11 @@
 # Investigate a GUI front end with every command-line feature, and an imgui view of memory
 
 **Status:** proposed — investigate first (needs go-ahead)
+
 **Priority:** 7
+
 **Difficulty:** 8
+
 **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

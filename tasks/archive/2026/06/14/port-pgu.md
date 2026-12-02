@@ -1,6 +1,7 @@
 # Port "Programming from the Ground Up" to MIPS / spim
 
 **Status:** COMPLETE (2026-05-25) — all chapters/appendices ported to MIPS/spimulator, 11 examples written+tested, dead x86 .s removed, book builds clean. See tasks/port-pgu-worklog.md for the blow-by-blow.
+
 **Started:** 2026-05-25
 
 ## Goal

@@ -1,6 +1,7 @@
 # Simplified the MIPS assembly demos for novices (umbrella)
 
 **Completed:** 2026-10-31
+
 **Durable style:** `tasks/reference/mips-asm-teaching-style.md`
 
 Every non-exempt hand-written MIPS `.asm` teaching demo was rewritten so a novice sees C values

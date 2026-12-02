@@ -1,6 +1,7 @@
 # Ported the simulator engine to Rust, equivalent to the C engine
 
 **Created:** 2026-11-10 · **Completed:** 2026-11-10 (William Emerison Six <billsix@gmail.com>)
+
 **Part of:** `tasks/archive/2026/11/10/engine-ports.md`
 
 ## Summary

@@ -1,8 +1,11 @@
 # C23 modernization pass 4: `const` wherever it can go in `src/` and `include/`
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `c23-const-correctness-pass`
+
 **Follows:** `tasks/archive/2026/11/10/c23-modernization-pass3.md`
 
 ## Outcome

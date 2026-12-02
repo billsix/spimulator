@@ -1,10 +1,15 @@
 # Investigate porting the simulator engine from C to another language
 
 **Priority:** 5
+
 **Difficulty:** 7
+
 **Created:** 2026-11-10 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-10
+
 **Branch:** `c23-pass3-and-port-study`
+
 **Source:** tasks/review/2026/11/10/repo-review.md §1, §5, §6, §7 F2
 
 ## Outcome

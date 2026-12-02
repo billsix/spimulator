@@ -1,6 +1,7 @@
 # Write the core's struct tables with designated initializers
 
 **Done:** 2026-11-14. **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>).
+
 **Branch:** `c23-designated-initializers`. The rule and its checker: `CLAUDE.md` › Conventions, and the
 `c-coding-standard.md` reference doc of github.com/billsix/runClaudeInContainer ("Use designated
 initializers").

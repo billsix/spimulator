@@ -1,8 +1,11 @@
 # Compare port floats numerically, and gate the ports' float formatters
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Source:** tasks/review/2026/11/11/repo-review.md §5.1, §5.2, §1.2 F2
 
 ## Outcome

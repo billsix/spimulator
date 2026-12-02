@@ -1,7 +1,9 @@
 # Modernize the simulator core to modern C — `src/` + `include/`
 
 **Status:** COMPLETE (2026-10-16)
+
 **Priority:** 5 · **Difficulty:** 7
+
 **Created:** 2026-06-16 · **Rescoped & executed:** 2026-10-16 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

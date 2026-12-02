@@ -1,12 +1,16 @@
 # Step 3 — asm simplification rollout: arguments/
 
 **Part of:** `asm-simplification-sweep.md`
+
 **Depends on:** Step 1 (the pilot + `tasks/reference/mips-asm-teaching-style.md`)
+
 **Next:** Step 4 — `recursion/`
 
 **Status:** done + archived 2026-10-31 — 4 demos converted, all byte-identical to
 pre-change output, all 4 checker-anchored (3 by `#CANONICAL`, tee via a stdout-only anchor).
+
 **Priority:** 5
+
 **Difficulty:** 4
 
 ## BLUF

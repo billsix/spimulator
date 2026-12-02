@@ -1,12 +1,16 @@
 # Step 9 — asm simplification rollout: algorithms/
 
 **Part of:** `asm-simplification-sweep.md`
+
 **Depends on:** Step 1 (the pilot + `tasks/reference/mips-asm-teaching-style.md`)
+
 **Next:** Step 10 — `transforms/` (last topic)
 
 **Status:** done + archived 2026-10-31 — 9 demos converted, all byte-identical to pre-change
 output; the 4 `$sp`-operand-stack rpn rungs left exempt.
+
 **Priority:** 5
+
 **Difficulty:** 6
 
 ## BLUF

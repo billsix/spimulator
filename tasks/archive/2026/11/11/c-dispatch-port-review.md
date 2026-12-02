@@ -1,8 +1,11 @@
 # Review the C dispatch changes for anything the Python, Haskell and Rust ports should follow
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `dispatch-follow-ups`
+
 **Follows:** `tasks/archive/2026/11/11/c-switch-and-else-if-chains.md`
 
 ## Outcome

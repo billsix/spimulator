@@ -1,12 +1,16 @@
 # Step 4 — asm simplification rollout: recursion/
 
 **Part of:** `asm-simplification-sweep.md`
+
 **Depends on:** Step 1 (the pilot + `tasks/reference/mips-asm-teaching-style.md`)
+
 **Next:** Step 5 — `extras/`
 
 **Status:** done + archived 2026-10-31 — 3 demos converted, all byte-identical to
 pre-change output; fibonacci + hanoi checker-green, queens gated by before/after equivalence.
+
 **Priority:** 5
+
 **Difficulty:** 5
 
 ## BLUF

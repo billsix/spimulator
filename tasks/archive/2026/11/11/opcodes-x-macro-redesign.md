@@ -1,7 +1,9 @@
 # One opcode data file, one generator, and generated C, Python, Haskell and Rust tables
 
 **Created:** 2026-10-16 (William Emerison Six <billsix@gmail.com>); reframed 2026-11-11 after the engine ports
+
 **Completed:** 2026-11-11
+
 **Branch:** `opcodes-generator`
 
 ## Outcome

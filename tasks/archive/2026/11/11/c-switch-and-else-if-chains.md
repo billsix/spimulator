@@ -1,7 +1,9 @@
 # Use `switch` for the C engine's dispatch chains, and `else if` for its guard runs
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** spimulator `c-switch-and-else-if-chains`
 
 ## Outcome

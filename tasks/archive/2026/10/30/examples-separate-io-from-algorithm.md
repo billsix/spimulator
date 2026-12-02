@@ -1,6 +1,7 @@
 # Separated I/O from the algorithm in the calculator example (`calc-eval` + unit tests)
 
 **Completed:** 2026-10-30
+
 **Related:** `tasks/archive/2026/10/30/incremental-example-versions.md` (the orthogonal ladder
 axis), `tasks/reference/incremental-example-decomposition.md` (method)
 

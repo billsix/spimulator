@@ -6,7 +6,9 @@ gate (examples suite 55/55 + both sanitizer regression runs; native listings + b
 both new demos). Committed and merged by the maintainer (William Emerison Six
 <billsix@gmail.com>). Durable lessons harvested into
 `tasks/reference/incremental-example-decomposition.md`.
+
 **Priority:** 4
+
 **Difficulty:** 4
 
 ## BLUF

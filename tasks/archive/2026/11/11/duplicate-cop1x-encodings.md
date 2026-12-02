@@ -1,7 +1,9 @@
 # Gave the xc1/prefx and madd/msub rows their real COP1X encodings
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Source:** tasks/review/2026/11/11/repo-review.md §4.1.3 F11
 
 ## Summary

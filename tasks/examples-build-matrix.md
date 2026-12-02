@@ -1,8 +1,11 @@
 # Plan: clang cross-compile-to-assembly matrix in the Docker image
 
 **Status:** proposed — needs go-ahead
+
 **Depends on:** `tasks/examples-c-debug-build-via-meson.md` (its open questions 1-3 decide whether this task is kept)
+
 **Priority:** 6
+
 **Difficulty:** 5
 
 ## BLUF

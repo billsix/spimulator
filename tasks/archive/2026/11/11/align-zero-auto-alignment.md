@@ -1,8 +1,11 @@
 # Decide what `.align 0` means in text: disable auto-alignment, or not
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Source:** tasks/review/2026/11/11/repo-review.md §10.5 F16
 
 ## Outcome

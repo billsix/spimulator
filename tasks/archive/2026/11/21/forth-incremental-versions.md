@@ -1,7 +1,9 @@
 # A Forth for spim, modelled on jonesforth, built as an incremental ladder like the calculator
 
 **Status:** done 2026-11-21
+
 **Created:** 2026-11-21 (William Emerison Six <billsix@gmail.com>)
+
 **Done by:** Claude, on branch `forth-incremental-versions`, while the maintainer (William Emerison
 Six <billsix@gmail.com>) was away and had authorized the whole task.
 

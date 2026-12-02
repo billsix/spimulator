@@ -1,6 +1,7 @@
 # UBSan sweep — make the codebase clean under `-fsanitize=undefined`
 
 **Status:** DONE (2026-06-16)
+
 **Created:** 2026-06-16
 
 ## Primer: what are ASan / UBSan (and friends)?

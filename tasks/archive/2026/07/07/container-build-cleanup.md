@@ -7,6 +7,7 @@ shell now propagates 7); Fedora version factored into one Makefile
 Dockerfile `FROM` tag via `--build-arg` (the open question below, answered
 yes). Verified via a full nested `make image` (suite + sanitizer gate green).
 The same exit-trap bug in texExpToPng is tracked in that repo, not here.
+
 **Created:** 2026-06-13
 
 ## Goal

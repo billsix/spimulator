@@ -1,6 +1,7 @@
 # Folded the inherited-idiosyncrasy correctness fixes into the C23 modernization pass
 
 **Created:** 2026-08-27 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-10-16 (superseded)
 
 This task was opened to apply the mechanical correctness fixes found by the audit recorded in

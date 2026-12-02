@@ -1,8 +1,11 @@
 # Examples: build with clang, and compile the assembly listings in debug mode
 
 **Status:** proposed — needs go-ahead (open questions below)
+
 **Priority:** 5
+
 **Difficulty:** 3
+
 **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>)
 
 ## BLUF

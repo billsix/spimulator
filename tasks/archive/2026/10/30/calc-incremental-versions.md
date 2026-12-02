@@ -1,8 +1,11 @@
 # Built the calc incremental teaching ladder (the exemplar)
 
 **Completed:** 2026-10-30
+
 **Part of:** `tasks/archive/2026/10/30/incremental-example-versions.md`
+
 **Method:** `tasks/reference/incremental-example-decomposition.md`
+
 **Durable spec:** `tasks/reference/calc-incremental-versions.md` (per-rung grammar, goldens, and the
 one-line diff from the previous rung)
 

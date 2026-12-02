@@ -1,8 +1,11 @@
 # Fix the Dockerfile's masked base-install status, and declare each ARG at first use
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Source:** tasks/review/2026/11/11/repo-review.md §8.1, §8.3, §8.2 F14
 
 ## Outcome

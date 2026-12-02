@@ -1,8 +1,11 @@
 # Rewrite Documentation/spim.1 from the flag parser, and install it as spimulator.1
 
 **Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+
 **Completed:** 2026-11-11
+
 **Branch:** `review-2026-11-11-batch`
+
 **Source:** tasks/review/2026/11/11/repo-review.md §2.2 F17
 
 ## Outcome

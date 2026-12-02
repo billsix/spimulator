@@ -1,6 +1,7 @@
 # GitHub Actions CI: check formatting and run the tests on every push, driven by make
 
 **Done:** 2026-11-13. **Created:** 2026-11-13 (William Emerison Six <billsix@gmail.com>).
+
 **Prerequisite (done first, same branch):**
 `tasks/archive/2026/11/13/remove-tty-flag-from-batch-make-targets.md`.
 
