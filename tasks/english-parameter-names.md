@@ -1,6 +1,6 @@
 # Spell out parameter names in the OS functions and the rest of the code
 
-**Status:** in progress — phase 1 (OS, I/O and library functions) and phase 2a (the engine) done 2026-12-02; phase 2b (the examples' own functions) below
+**Status:** in progress — phase 1 (OS, I/O and library functions) and phase 2a (the engine) done 2026-12-02; phase 2b (the examples' own functions) waits on open question 1
 **Priority:** 5
 **Difficulty:** 6
 **Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
@@ -80,3 +80,26 @@ and `make_binop(op, ...)`, `comm`'s `read_line(fd, buf, cap)`. Each paired `.asm
 these parameters, so its rows and comments change with the C (the rename script's asm rule needs
 extending from the library header shape to the demos' tables), and `tools/check_asm_canonical.py
 --all` must still pass.
+
+Found while sizing it (2026-12-02): `argc`/`argv` stay (C's own names). About 45 parameters remain in
+some 30 demos. Their paired `.asm` files spell each name into hand-aligned SYMBOL TABLE rows, the
+stack-frame SNAPSHOT boxes and C-transcription comments, sometimes for a function the asm inlines into
+`main` (`gcd.asm` keeps `a` and `b` in `main`'s frame), and a one-letter name such as `a` is also an
+English word in those comments. So each demo is a hand edit plus a re-alignment checked by
+`tools/check_asm_canonical.py --all`, not a script run. Many of the names are math-style, which the
+engine keeps by glossary decision 5, hence the question below.
+
+## Open questions
+
+1. **Do the examples' math-style parameter names stay, by glossary decision 5?** The math-style ones:
+   `gcd(a, b)`, `mxPlusB(m, x, b)`, `factorial(n)`, `fib_iter(n)`/`fib_rec(n)`, `hanoi(n, src, dst,
+   tmp)`, `queens`'s `safe(row, col)`/`solve(row)`. Recommendation: yes, they stay (they match the
+   formula or the puzzle's own vocabulary), and phase 2b renames the rest: `bubble_sort`/`print_ints`
+   `(a, n)` → `(array, count)`, `comm`'s `read_line(fd, buf, cap)` → `(file_descriptor, buffer,
+   capacity)` and `line_cmp(a, b)` → `(left, right)`, `cut`'s `parse_range(s, lo, hi)` → `(text, low,
+   high)`, `od`'s `print_offset(off)` → `(offset)` and `print_byte_c(b)` → `(byte)`, `uniq`'s
+   `lines_equal(a, alen, b, blen)` → `(left, left_length, right, right_length)`, `str_eq(a, b)`/`(s1,
+   s2)` → `(left, right)`, `is_dash(s)` → `(string)`, `is_operator(c)`/`emit(c)` → `(character)`,
+   `eval(expr)` → `(expression)`, `make_binop(op, ...)` → `(operator, ...)`, `cksum_of(data, len)` →
+   `(data, length)`, `print_result(idx)` → `(index)`, `print_padded(n)` → `(number)`,
+   `flush_reversed(len)` → `(length)`.
