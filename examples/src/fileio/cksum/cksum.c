@@ -109,6 +109,7 @@ static const unsigned int crctab[256] = {
 };
 
 int my_main(int argc, char** argv) {
+  int open_file;
   int fd = STDIN;
   const char* filename = 0;
 
@@ -116,7 +117,17 @@ int my_main(int argc, char** argv) {
     print_string("usage: cksum [FILE|-]\n");
     return 1;
   }
-  if (argc == 2 && !(argv[1][0] == '-' && argv[1][1] == 0)) {
+  /* Open argv[1], unless it is exactly "-" (which means stdin). */
+  open_file = 0;
+  if (argc == 2) {
+    open_file = 1;
+    if (argv[1][0] == '-') {
+      if (argv[1][1] == 0) {
+        open_file = 0;
+      }
+    }
+  }
+  if (open_file) {
     filename = argv[1];
     fd = (int)os_open(filename, OS_O_RDONLY, 0);
     if (fd < 0) {

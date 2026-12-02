@@ -65,13 +65,24 @@ static void flush_reversed(int len) {
 }
 
 int my_main(int argc, char** argv) {
+  int open_file;
   int fd = STDIN;
 
   if (argc > 2) {
     print_string("usage: rev [FILE|-]\n");
     return 1;
   }
-  if (argc == 2 && !(argv[1][0] == '-' && argv[1][1] == 0)) {
+  /* Open argv[1], unless it is exactly "-" (which means stdin). */
+  open_file = 0;
+  if (argc == 2) {
+    open_file = 1;
+    if (argv[1][0] == '-') {
+      if (argv[1][1] == 0) {
+        open_file = 0;
+      }
+    }
+  }
+  if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string("rev: cannot open ");

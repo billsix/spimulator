@@ -30,13 +30,13 @@ typedef union {
   void* pointer;
 } integer_or_pointer_union;
 
-static inline bool strings_equal(const char* a, const char* b) {
-  return strcmp(a, b) == 0;
+static inline bool strings_equal(const char* left, const char* right) {
+  return strcmp(left, right) == 0;
 }
 
 /* Sign-extend the low 16 bits of x to a 32-bit signed integer.
    Casting through int16_t lets the compiler emit a single movsx. */
-static inline int32_t sign_ex(int x) { return (int32_t)(int16_t)x; }
+static inline int32_t sign_ex(int value) { return (int32_t)(int16_t)value; }
 
 /* MIN/MAX/ROUND macros use C23-standardized typeof to capture each
    argument into a local before comparing, so the arguments are
@@ -157,8 +157,8 @@ int console_input_available(void);
 [[noreturn, gnu::format(printf, 1, 2)]] void fatal_error(const char* format,
                                                          ...);
 char get_console_char(void);
-void put_console_char(char c);
-int read_input(char* string, int n); /* Returns bytes read (0 on EOF). */
+void put_console_char(char character);
+int read_input(char* string, int size); /* Returns bytes read (0 on EOF). */
 [[nodiscard]] int read_integer_input(
     long* value); /* Scanf-style int read for syscall 5.
        Returns 1 on success, 0 on EOF/garbage. */

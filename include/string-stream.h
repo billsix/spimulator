@@ -20,7 +20,7 @@ typedef struct string_stream {
 
 void stream_initialize(string_stream* stream);
 void stream_clear(string_stream* stream);
-void stream_erase(string_stream* stream, int n);
+void stream_erase(string_stream* stream, int count);
 int stream_length(string_stream* stream);
 [[nodiscard]] char* stream_to_string(string_stream* stream);
 [[nodiscard]] char* stream_take_string(string_stream* stream);

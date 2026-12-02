@@ -31,14 +31,28 @@
 
 #include "io.h"
 
-int read_int_from_stdin(int* out) {
+int read_int_from_stdin(int* result) {
   int ch;
+  int is_space;
+  int is_tab;
+  int is_newline;
+  int is_return;
+  int space_or_tab;
+  int newline_or_return;
+  int is_whitespace;
 
   /* Skip leading whitespace, including any blank lines. */
   do {
     ch = read_char();
     if (ch < 0) return -1; /* EOF before any digit */
-  } while (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r');
+    is_space = ch == ' ';
+    is_tab = ch == '\t';
+    is_newline = ch == '\n';
+    is_return = ch == '\r';
+    space_or_tab = is_space || is_tab;
+    newline_or_return = is_newline || is_return;
+    is_whitespace = space_or_tab || newline_or_return;
+  } while (is_whitespace);
 
   int sign = 1;
   if (ch == '-') {
@@ -56,6 +70,6 @@ int read_int_from_stdin(int* out) {
     ch = read_char();
     if (ch < 0) break; /* EOF after digits is OK */
   }
-  *out = sign * value;
+  *result = sign * value;
   return 0;
 }

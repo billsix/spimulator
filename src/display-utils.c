@@ -25,13 +25,13 @@ static memory_address format_partial_line(string_stream* stream,
    variety of formats. */
 
 /* The bit patterns of FP register contents, for hex display. */
-static void double_words(double d, int32_t w[2]) {
-  memcpy(w, &d, 2 * sizeof w[0]);
+static void double_words(double value, int32_t words[2]) {
+  memcpy(words, &value, 2 * sizeof words[0]);
 }
 
-static int32_t float_bits(float f) {
+static int32_t float_bits(float value) {
   int32_t bits;
-  memcpy(&bits, &f, sizeof bits);
+  memcpy(&bits, &value, sizeof bits);
   return bits;
 }
 

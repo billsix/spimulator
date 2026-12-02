@@ -9,11 +9,11 @@
  * error-exit, ...).
  */
 
-int count_chars(const char* s) {
+int count_chars(const char* string) {
   int count = 0;
-  while (*s != '\0') {
+  while (*string != '\0') {
     count++;
-    s++;
+    string++;
   }
   return count;
 }

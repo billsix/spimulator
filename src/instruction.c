@@ -159,9 +159,9 @@ void user_kernel_text_segment(bool to_kernel) { in_kernel = to_kernel; }
 static bool emit_source_active = false;
 static const char* emit_source_text = nullptr;
 
-void emit_source_set(const char* s) {
+void emit_source_set(const char* source) {
   emit_source_active = true;
-  emit_source_text = s;
+  emit_source_text = source;
 }
 
 void emit_source_clear(void) {

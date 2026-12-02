@@ -26,7 +26,7 @@
 #ifndef LIBSTDLIB_H
 #define LIBSTDLIB_H
 
-int atoi(const char* s);
+int atoi(const char* string);
 
 /* absolute / labsolute: this library exposes these functions
  * under longer names instead of the standard C library's
@@ -40,8 +40,8 @@ int atoi(const char* s);
  * Library mapping:  absolute  <->  C library's abs(int)
  *                   labsolute <->  C library's labs(long)
  */
-int absolute(int x);
-long labsolute(long x);
+int absolute(int value);
+long labsolute(long value);
 
 /* _Exit(status) — terminate the program immediately with the
  * given exit status visible to the parent process (the shell's
@@ -61,31 +61,31 @@ long labsolute(long x);
  */
 __attribute__((noreturn)) void _Exit(int status);
 
-/* bsearch(key, base, nel, width, cmp) — binary search a sorted
- * array.  Returns a pointer to the matching element, or NULL.
+/* bsearch(key, array, element_count, element_size, compare) — binary search a
+ * sorted array.  Returns a pointer to the matching element, or NULL.
  *
  *   key   address of the value to find
- *   base  start of the sorted array
- *   nel   number of elements
- *   width sizeof each element
- *   cmp   comparator returning <0, 0, >0 like strcmp
+ *   array  start of the sorted array
+ *   element_count   number of elements
+ *   element_size sizeof each element
+ *   compare   comparator returning <0, 0, >0 like strcmp
  *
  * Note for the asm-side reader: bsearch takes FIVE arguments,
  * but the MIPS o32 ABI passes only four in $a0..$a3.  The 5th
- * arg (cmp) is passed on the caller's stack at 16($sp) — the
+ * arg (compare) is passed on the caller's stack at 16($sp) — the
  * first time in this curriculum we use the "args 5+ on stack"
  * rule.  The asm bsearch's first instruction reads it from
  * there.
  *
- * The other novelty: cmp is a function pointer.  The asm calls
+ * The other novelty: compare is a function pointer.  The asm calls
  * it via `jalr $sX` rather than `jal label` — the first indirect
  * call in this curriculum.  Function pointers in libc happen
  * surprisingly often (qsort, bsearch, signal, atexit, ...);
  * jalr is the gateway. */
-void* bsearch(const void* key, const void* base, unsigned nel, unsigned width,
-              int (*cmp)(const void*, const void*));
+void* bsearch(const void* key, const void* array, unsigned element_count,
+              unsigned element_size, int (*compare)(const void*, const void*));
 
-/* atexit(fn) — register fn to be called when the program exits
+/* atexit(function) — register function to be called when the program exits
  * normally (via exit() or a return from main).  Up to 32 handlers
  * can be registered; returns 0 on success, -1 if full.
  *
@@ -106,7 +106,7 @@ void* bsearch(const void* key, const void* base, unsigned nel, unsigned width,
  *   $v0 goes straight to spim's __start which calls syscall 17.
  *   To benefit from the chain you must explicitly call exit().
  */
-int atexit(void (*fn)(void));
+int atexit(void (*function)(void));
 __attribute__((noreturn)) void exit(int status);
 
 #endif

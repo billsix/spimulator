@@ -23,25 +23,25 @@
 
 /* If true, after a successful parse_file, dump the AST to ast_print_out
    (or stderr if null) BEFORE emitting any code.  Used by -print-ast. */
-void parser_set_print_ast(bool on, FILE* out);
+void parser_set_print_ast(bool enabled, FILE* output);
 
 /* If true, after printing the AST (if -print-ast was set), skip the
    emit phase entirely.  Lets students see the tree without spim
    committing anything to memory.  Used by -print-ast. */
-void parser_set_print_ast_only(bool on);
+void parser_set_print_ast_only(bool enabled);
 bool parser_get_print_ast_only(void);
 
 /* If true, after the parse completes, dump just the pseudo-op wrappers
    (each AST_PSEUDO plus its expanded children) to ast_print_out.  Skips
    the rest of the tree.  Used by -show-expansion to give a focused view
    of what each pseudo-op actually becomes in the parser. */
-void parser_set_show_expansion(bool on, FILE* out);
+void parser_set_show_expansion(bool enabled, FILE* output);
 
-/* If true, after parse_file completes, dump the AST as JSON to `out`
+/* If true, after parse_file completes, dump the AST as JSON to `output`
    (default stderr).  Output is one line per file.  Drives external
    tooling — GUI scrubber, listing-to-html converter, static-analysis
    exercise framework. */
-void parser_set_print_ast_json(bool on, FILE* out);
+void parser_set_print_ast_json(bool enabled, FILE* output);
 
 /* Parse the file currently bound to the scanner.  Returns the number
    of parse errors encountered (0 on success).  Drives the scanner
@@ -56,7 +56,7 @@ void parser_initialize(FILE* input, char* file_name);
 
 void fix_current_label_address(memory_address new_address);
 int immediate_opcode_to_opcode(int opcode);
-void parse_error(const char* s);
+void parse_error(const char* message);
 
 /* Name of the current input file (set by parser_initialize).  May be null
    when assembling from a non-file stream. */

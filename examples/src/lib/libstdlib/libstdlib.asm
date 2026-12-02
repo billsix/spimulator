@@ -33,17 +33,17 @@
         .text
 
 #--------------------------------------------------------------
-# atoi(s) — parse a leading sign + decimal digits from s.
+# atoi(string) — parse a leading sign + decimal digits from s.
 # Returns int.  Stops at the first non-digit.  Whitespace skipped.
 #
 # Adapted from musl src/stdlib/atoi.c.
 # C:
-#   int atoi(const char *s) {
+#   int atoi(const char *string) {
 #       int n=0, neg=0;
-#       while (isspace(*s)) s++;
-#       switch (*s) { case '-': neg=1; case '+': s++; }
-#       while (isdigit(*s))
-#           n = 10*n - (*s++ - '0');
+#       while (isspace(*string)) string++;
+#       switch (*string) { case '-': neg=1; case '+': string++; }
+#       while (isdigit(*string))
+#           n = 10*n - (*string++ - '0');
 #       return neg ? n : -n;
 #   }
 #
@@ -56,7 +56,7 @@
 #
 # Frame layout (20 bytes):
 #   0($sp)  saved $ra
-#   4($sp)  saved $s0   (string pointer, s)
+#   4($sp)  saved $s0   (the string pointer)
 #   8($sp)  saved $s1   (accumulator n, kept NEGATIVE)
 #   12($sp) saved $s2   (sign flag — 0 = positive, 1 = negative)
 #   16($sp) (unused; rounds frame to 5 words for alignment habit)
@@ -70,21 +70,21 @@ atoi:
         sw      $s1, 8($sp)
         sw      $s2, 12($sp)
 
-        # Initialize: $s0 = s, $s1 = 0 (n), $s2 = 0 (neg)
+        # Initialize: $s0 = string, $s1 = 0 (n), $s2 = 0 (neg)
         move    $s0, $a0
         li      $s1, 0
         li      $s2, 0
 
-        # ── Skip whitespace: while (isspace(*s)) s++; ──
+        # ── Skip whitespace: while (isspace(*string)) string++; ──
 atoi_ws:
-        lbu     $a0, 0($s0)         # load *s as unsigned byte
+        lbu     $a0, 0($s0)         # load *string as unsigned byte
         jal     isspace
         beqz    $v0, atoi_ws_done   # not whitespace -> exit loop
-        addiu   $s0, $s0, 1         # s++
+        addiu   $s0, $s0, 1         # string++
         j       atoi_ws
 atoi_ws_done:
 
-        # ── Optional sign: switch (*s) { case '-': neg=1; case '+': s++; } ──
+        # ── Optional sign: switch (*string) { case '-': neg=1; case '+': string++; } ──
         lbu     $t0, 0($s0)
         li      $t1, '-'
         beq     $t0, $t1, atoi_sign_neg
@@ -94,9 +94,9 @@ atoi_ws_done:
 atoi_sign_neg:
         li      $s2, 1              # neg = 1
 atoi_sign_pos:
-        addiu   $s0, $s0, 1         # s++ (consume the sign char in either case)
+        addiu   $s0, $s0, 1         # string++ (consume the sign char in either case)
 
-        # ── Accumulate digits: while (isdigit(*s)) n = 10*n - (*s++ - '0'); ──
+        # ── Accumulate digits: while (isdigit(*string)) n = 10*n - (*string++ - '0'); ──
         # n is kept NEGATIVE throughout so we can represent INT_MIN
         # exactly (a positive accumulator would overflow on it).
 atoi_digits:
@@ -104,7 +104,7 @@ atoi_digits:
         jal     isdigit
         beqz    $v0, atoi_digits_done
         lbu     $t0, 0($s0)
-        addiu   $t0, $t0, -48       # $t0 = *s - '0'  ('0' = 48)
+        addiu   $t0, $t0, -48       # $t0 = *string - '0'  ('0' = 48)
         # 10*n via shift+add: 10n = 8n + 2n = (n<<3) + (n<<1)
         sll     $t1, $s1, 1         # $t1 = 2*n
         sll     $t2, $s1, 3         # $t2 = 8*n
@@ -131,8 +131,8 @@ atoi_done:
         jr      $ra
 
 #--------------------------------------------------------------
-# absolute(x)  — absolute value of an int.
-# labsolute(x) — absolute value of a long.
+# absolute(value)  — absolute value of an int.
+# labsolute(value) — absolute value of a long.
 #
 # Library names for what the C standard library calls abs() and
 # labs().  See the header note at the top of this file for the
@@ -207,7 +207,7 @@ _Exit:
         # execution before that matters.
 
 #--------------------------------------------------------------
-# bsearch(key, base, nel, width, cmp) — binary search a sorted
+# bsearch(key, array, element_count, element_size, compare) — binary search a sorted
 # array; returns pointer to match or NULL.
 #
 # Adapted from musl src/stdlib/bsearch.c.
@@ -218,7 +218,7 @@ _Exit:
 #
 #    MIPS o32 passes args 1..4 in $a0..$a3.  Args 5+ go on the
 #    caller's stack, at offset 16 from the caller's $sp at the
-#    moment of `jal bsearch`.  bsearch reads cmp from there as
+#    moment of `jal bsearch`.  bsearch reads compare from there as
 #    its FIRST instruction, BEFORE allocating its own frame
 #    (since after `addiu $sp, $sp, -N` the caller's slot is at
 #    16+N($sp), an extra layer of arithmetic).  The caller is
@@ -230,19 +230,19 @@ _Exit:
 #    time, `jalr $reg` calls whatever address is in $reg —
 #    decided at runtime.  This is how every "callback" mechanism
 #    in C (qsort, bsearch, signal, atexit, GTK signals, vtables,
-#    ...) ultimately works.  bsearch keeps cmp in $s4 so it
+#    ...) ultimately works.  bsearch keeps compare in $s4 so it
 #    survives across loop iterations, and does `jalr $s4` once
 #    per iteration.
 #
 # Frame layout (32 bytes):
 #   0($sp)  $ra
 #   4($sp)  $s0 — key (pointer)
-#   8($sp)  $s1 — base (pointer, may advance)
-#   12($sp) $s2 — nel  (element count, shrinks)
-#   16($sp) $s3 — width (sizeof each element)
-#   20($sp) $s4 — cmp  (function pointer)
+#   8($sp)  $s1 — array (pointer, may advance)
+#   12($sp) $s2 — element_count  (element count, shrinks)
+#   16($sp) $s3 — element_size (sizeof each element)
+#   20($sp) $s4 — compare  (function pointer)
 #   24($sp) $s5 — try  (current candidate pointer, kept across
-#                       the cmp call so we can return it on hit
+#                       the compare call so we can return it on hit
 #                       or advance past it on greater-than)
 #   28($sp) (padding — keeps 8-byte alignment habit)
 #--------------------------------------------------------------
@@ -250,10 +250,10 @@ _Exit:
 bsearch:
         # ── Read the 5th arg BEFORE allocating our frame ──
         # At entry, $sp is unchanged from the caller; the caller
-        # put cmp at 16($sp).  After our frame alloc it would be
+        # put compare at 16($sp).  After our frame alloc it would be
         # at 16+32 = 48($sp), but reading now is one fewer
         # constant to remember.
-        lw      $t0, 16($sp)        # $t0 = cmp pointer (5th arg)
+        lw      $t0, 16($sp)        # $t0 = compare pointer (5th arg)
 
         # ── Prologue ──
         addiu   $sp, $sp, -32
@@ -266,21 +266,21 @@ bsearch:
         sw      $s5, 24($sp)
 
         move    $s0, $a0            # key
-        move    $s1, $a1            # base
-        move    $s2, $a2            # nel
-        move    $s3, $a3            # width
-        move    $s4, $t0            # cmp
+        move    $s1, $a1            # array
+        move    $s2, $a2            # element_count
+        move    $s3, $a3            # element_size
+        move    $s4, $t0            # compare
 
 bsearch_loop:
-        beqz    $s2, bsearch_null   # nel == 0  -> not found
+        beqz    $s2, bsearch_null   # element_count == 0  -> not found
 
-        # try = base + width * (nel/2)
+        # try = array + element_size * (nel/2)
         srl     $t0, $s2, 1         # mid = nel/2
-        mult    $t0, $s3            # mid * width  -> HI:LO
-        mflo    $t1                 # $t1 = mid * width
-        addu    $s5, $s1, $t1       # try = base + offset  (kept in $s5)
+        mult    $t0, $s3            # mid * element_size  -> HI:LO
+        mflo    $t1                 # $t1 = mid * element_size
+        addu    $s5, $s1, $t1       # try = array + offset  (kept in $s5)
 
-        # Call cmp(key, try).
+        # Call compare(key, try).
         move    $a0, $s0
         move    $a1, $s5
         jalr    $s4                 # *** the indirect call ***
@@ -293,18 +293,18 @@ bsearch_loop:
         j       bsearch_done
 
 bsearch_less:
-        # nel = nel / 2  (key < *try, search lower half)
+        # element_count = element_count / 2  (key < *try, search lower half)
         srl     $s2, $s2, 1
         j       bsearch_loop
 
 bsearch_greater:
-        # base = try + width,  nel -= (nel/2 + 1)
+        # array = try + element_size,  element_count -= (nel/2 + 1)
         # (key > *try, search upper half above try)
-        addu    $s1, $s5, $s3       # base = try + width
+        addu    $s1, $s5, $s3       # array = try + element_size
         srl     $t0, $s2, 1         # recompute old_mid (cheap; $t* may
-                                    # have been clobbered by cmp)
+                                    # have been clobbered by compare)
         addiu   $t0, $t0, 1
-        subu    $s2, $s2, $t0       # nel -= mid + 1
+        subu    $s2, $s2, $t0       # element_count -= mid + 1
         j       bsearch_loop
 
 bsearch_null:
@@ -345,7 +345,7 @@ handler_count:   .word  0
         .text
 
 #--------------------------------------------------------------
-# atexit(fn) — append fn to handlers[]; return 0 on success,
+# atexit(function) — append function to handlers[]; return 0 on success,
 # -1 if the table is full.
 #
 # Pure leaf — no jal, no $ra save, no $s* touched.
@@ -355,7 +355,7 @@ atexit:
         lw      $t0, handler_count
         li      $t1, 32             # MAX_ATEXIT
         bge     $t0, $t1, atexit_full
-        # handlers[count] = fn
+        # handlers[count] = function
         sll     $t2, $t0, 2         # offset = count * 4
         la      $t3, handlers
         addu    $t3, $t3, $t2

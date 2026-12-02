@@ -104,7 +104,21 @@ static void advance(void) { cur = read_char(); }
 /* Skip spaces and tabs WITHIN a line — a newline ends an expression, so it is
  * deliberately not skipped here. */
 static void skip_blanks(void) {
-  while (cur == ' ' || cur == '\t' || cur == '\r') {
+  int is_space;
+  int is_tab;
+  int is_return;
+  int space_or_tab;
+  int is_blank;
+
+  while (1) {
+    is_space = cur == ' ';
+    is_tab = cur == '\t';
+    is_return = cur == '\r';
+    space_or_tab = is_space || is_tab;
+    is_blank = space_or_tab || is_return;
+    if (!is_blank) {
+      break;
+    }
     advance();
   }
 }
@@ -175,6 +189,12 @@ static Node* parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := NUMBER | '-' factor | '(' expr ')' — returns the subtree. */
 static Node* parse_factor(void) {
+  int at_least_zero;
+  int at_most_nine;
+  int is_digit;
+  int is_point;
+  int starts_number;
+
   skip_blanks();
   if (cur == '-') {
     advance();
@@ -191,7 +211,12 @@ static Node* parse_factor(void) {
     }
     return node;
   }
-  if ((cur >= '0' && cur <= '9') || cur == '.') {
+  at_least_zero = cur >= '0';
+  at_most_nine = cur <= '9';
+  is_digit = at_least_zero && at_most_nine;
+  is_point = cur == '.';
+  starts_number = is_digit || is_point;
+  if (starts_number) {
     double mantissa = 0.0;
     int fractional_digits = 0;
     int seen_digit = 0;

@@ -33,6 +33,8 @@
 # SYMBOL TABLE  (C variable -> MIPS location)
 #   depth -> $s2 ; c (lookahead) -> $s3 ; saved $ra -> $s0 ; stack base -> $s1
 #   a parsed integer -> $t2
+#   is_space..is_return -> $t1..$t4 ; space_or_newline -> $t5 ; tab_or_return -> $t6
+#   is_whitespace -> $t7
 
         .text
         .globl main
@@ -47,14 +49,14 @@ main:
 read_loop:
         li   $t0, -1
         beq  $s3, $t0, at_eof         # while (c != EOF)
-        li   $t0, ' '
-        beq  $s3, $t0, skip_ws
-        li   $t0, 10
-        beq  $s3, $t0, skip_ws
-        li   $t0, 9
-        beq  $s3, $t0, skip_ws
-        li   $t0, 13
-        beq  $s3, $t0, skip_ws
+        seq  $t1, $s3, ' '           # is_space = c == ' ';
+        seq  $t2, $s3, 10            # is_newline = c == '\n';
+        seq  $t3, $s3, 9             # is_tab = c == '\t';
+        seq  $t4, $s3, 13            # is_return = c == '\r';
+        or   $t5, $t1, $t2           # space_or_newline = is_space || is_newline;
+        or   $t6, $t3, $t4           # tab_or_return = is_tab || is_return;
+        or   $t7, $t5, $t6           # is_whitespace = space_or_newline || tab_or_return;
+        bnez $t7, skip_ws            # if (is_whitespace) ...
         li   $t0, '0'                # digit? -> parse a number
         blt  $s3, $t0, skip_other
         li   $t0, '9'

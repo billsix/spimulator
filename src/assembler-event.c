@@ -25,10 +25,10 @@ assembler_event_observer assembler_set_observer(
 /* Stamp the source position every event carries, then hand the event
    to the observer.  Callers check for a null observer first, so the
    no-observer fast path builds nothing. */
-static void fire(assembler_event e) {
-  e.source_line = line_no;
-  e.source_file = input_file_name_get();
-  current_observer(&e);
+static void fire(assembler_event event) {
+  event.source_line = line_no;
+  event.source_file = input_file_name_get();
+  current_observer(&event);
 }
 
 void assembler_fire_label_definition(memory_address address, const char* name,
@@ -76,13 +76,13 @@ void assembler_fire_data_double(memory_address address, double value) {
                          .payload.data_double = {.value = value}});
 }
 
-void assembler_fire_data_string(memory_address address, const char* s,
+void assembler_fire_data_string(memory_address address, const char* string,
                                 int length, bool null_term) {
   if (current_observer == nullptr) return;
   fire((assembler_event){
       .kind = ASSEMBLER_EVENT_DATA_STRING,
       .address = address,
-      .payload.data_string = {.string = s,
+      .payload.data_string = {.string = string,
                               .length = length,
                               .null_term = null_term},
   });

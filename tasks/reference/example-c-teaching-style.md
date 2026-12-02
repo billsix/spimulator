@@ -30,6 +30,17 @@ Most idioms the standard calls good actively obscure the C→asm mapping a demo 
 - **Keep the control flow flat and explicit** — a plain `for`/`while`/`if` maps to visible
   branches and labels. Helper extraction, early-return restructuring, and clever expressions move or
   hide the codegen the demo is tracing.
+- **One operation per step in a compound condition.** A condition with more than one `&&`/`||`,
+  or a `!` over a parenthesised one, is split into named variables, each one comparison or one
+  `&&`/`||` of two values (`is_space = c == ' ';` … `is_whitespace = space_or_newline ||
+  tab_or_return;`), and the `if`/`while` tests the last one. Each line is then one `seq`/`sge`/
+  `sle`/`and`/`or` in the `.asm`. Where `&&` short-circuit guards a read (`argv[1][1]` only once
+  `argv[1][0] == '-'`; `lo` only once `parse_range` succeeded), the guarded step stays inside a
+  nested `if` on the guard, and a flag (`open_file`, `range_ok`) carries the result. A single
+  comparison or one `&&` of two comparisons (`c >= '0' && c <= '9'`) stays as it is. (William
+  Emerison Six <billsix@gmail.com>, 2026-12-02; applied to the RPN and calc ladders, `read-int.c`
+  and the argv checks of the fileio/transforms demos. The `libstr-demo` assertion lines and the
+  musl-derived `libstr` were left as written.)
 - **Avoid idioms with no obvious asm shadow** — heavy `const`, designated / compound-literal
   initializers, `typeof`/`auto`, and `_Generic` either compile away or complicate the mapping without
   teaching anything about the machine. Leave them out.

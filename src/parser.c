@@ -44,7 +44,7 @@ static bool null_term;
 
 /* ------- Forward declarations for items defined below ------ */
 
-static void prepend_label(label* l);
+static void prepend_label(label* entry);
 static bool auto_align; /* defined as static further down */
 
 /* ------- Parser mode and AST state ------------------------- */
@@ -95,59 +95,59 @@ static void ast_append(ast_node* node) {
 
 void emit_ast(const ast_node* file, const ast_node* after);
 
-void parser_set_print_ast(bool on, FILE* out) {
-  print_ast_after_parse = on;
-  ast_print_out = (out != nullptr) ? out : stderr;
+void parser_set_print_ast(bool enabled, FILE* output) {
+  print_ast_after_parse = enabled;
+  ast_print_out = (output != nullptr) ? output : stderr;
 }
 
 static bool show_expansion_after_parse = false;
 static FILE* show_expansion_out = nullptr;
 
-void parser_set_show_expansion(bool on, FILE* out) {
-  show_expansion_after_parse = on;
-  show_expansion_out = (out != nullptr) ? out : stderr;
+void parser_set_show_expansion(bool enabled, FILE* output) {
+  show_expansion_after_parse = enabled;
+  show_expansion_out = (output != nullptr) ? output : stderr;
 }
 
 static bool print_ast_json_after_parse = false;
 static FILE* ast_json_out = nullptr;
 
-void parser_set_print_ast_json(bool on, FILE* out) {
-  print_ast_json_after_parse = on;
-  ast_json_out = (out != nullptr) ? out : stderr;
+void parser_set_print_ast_json(bool enabled, FILE* output) {
+  print_ast_json_after_parse = enabled;
+  ast_json_out = (output != nullptr) ? output : stderr;
 }
 
 /* Walk the AST and print just the AST_PSEUDO wrappers + their
    expanded children.  Used by -show-expansion. */
-static void print_pseudo_walk(const ast_node* node, FILE* out);
-static void print_pseudo_in_chain(const ast_node* head, FILE* out) {
+static void print_pseudo_walk(const ast_node* node, FILE* output);
+static void print_pseudo_in_chain(const ast_node* head, FILE* output) {
   for (const ast_node* n = head; n != nullptr; n = n->next)
-    print_pseudo_walk(n, out);
+    print_pseudo_walk(n, output);
 }
-static void print_pseudo_walk(const ast_node* node, FILE* out) {
+static void print_pseudo_walk(const ast_node* node, FILE* output) {
   if (node == nullptr) return;
   if (node->kind == AST_PSEUDO) {
     /* ast_print already knows how to render a pseudo node + its
        children.  Reuse it. */
-    ast_print(node, out);
+    ast_print(node, output);
   } else if (node->kind == AST_FILE) {
-    print_pseudo_in_chain(node->payload.file.child, out);
+    print_pseudo_in_chain(node->payload.file.child, output);
   } else {
     /* Other node kinds are skipped — -show-expansion is a focused view. */
   }
 }
 
-void parser_set_print_ast_only(bool on) { print_ast_only_ = on; }
+void parser_set_print_ast_only(bool enabled) { print_ast_only_ = enabled; }
 
 bool parser_get_print_ast_only(void) { return print_ast_only_; }
 
 /* Deep-copy an immediate_expression so the AST can own its own copy independent
    of the one the action helper sees. */
 static immediate_expression* duplicate_immediate(
-    const immediate_expression* e) {
-  if (e == nullptr) return nullptr;
+    const immediate_expression* expression) {
+  if (expression == nullptr) return nullptr;
   immediate_expression* c =
       (immediate_expression*)allocate_or_exit(sizeof(immediate_expression));
-  *c = *e;
+  *c = *expression;
   return c;
 }
 
@@ -330,9 +330,9 @@ static void data_floating_point_finalize(void) {
   data_floating_point_count = 0;
 }
 
-static void emit_data_string(const char* s, int length,
+static void emit_data_string(const char* string, int length,
                              bool add_null_terminator) {
-  ast_append(ast_make_data_string(s, length, add_null_terminator));
+  ast_append(ast_make_data_string(string, length, add_null_terminator));
 }
 
 /* ----- label + directive dispatch helpers ------------------ */
@@ -341,20 +341,20 @@ static void emit_label_normal(const char* name) {
   ast_append(ast_make_label_normal(name));
 }
 
-static void emit_label_constant(const char* name, int v) {
-  ast_append(ast_make_label_constant(name, v));
+static void emit_label_constant(const char* name, int value) {
+  ast_append(ast_make_label_constant(name, value));
 }
 
 static void emit_directive_globl(const char* name) {
   ast_append(ast_make_directive_globl(name));
 }
 
-static void emit_directive_align(int n) {
-  ast_append(ast_make_directive_align(n));
+static void emit_directive_align(int alignment_power) {
+  ast_append(ast_make_directive_align(alignment_power));
 }
 
-static void emit_directive_space(int v) {
-  ast_append(ast_make_directive_space(v));
+static void emit_directive_space(int size) {
+  ast_append(ast_make_directive_space(size));
 }
 
 static void emit_directive_extern(const char* symbol, int size) {
@@ -427,9 +427,9 @@ static label_cell* this_line_labels = nullptr;
    Cleared by `.align 0`, set by `.data` / `.kdata`. */
 static bool auto_align = true;
 
-static void prepend_label(label* l) {
+static void prepend_label(label* entry) {
   label_cell* c = (label_cell*)allocate_or_exit(sizeof(label_cell));
-  c->label = l;
+  c->label = entry;
   c->next = this_line_labels;
   this_line_labels = c;
 }

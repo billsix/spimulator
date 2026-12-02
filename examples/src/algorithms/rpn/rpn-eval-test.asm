@@ -154,14 +154,14 @@ ev_loop:
         lw   $t0, curchar
         li   $t1, -1
         beq  $t0, $t1, ev_eof        # while (cur != -1)
-        li   $t1, ' '
-        beq  $t0, $t1, ev_ws
-        li   $t1, 10
-        beq  $t0, $t1, ev_ws
-        li   $t1, 9
-        beq  $t0, $t1, ev_ws
-        li   $t1, 13
-        beq  $t0, $t1, ev_ws
+        seq  $t1, $t0, ' '           # is_space = cur == ' ';
+        seq  $t2, $t0, 10            # is_newline = cur == '\n';
+        seq  $t3, $t0, 9             # is_tab = cur == '\t';
+        seq  $t4, $t0, 13            # is_return = cur == '\r';
+        or   $t5, $t1, $t2           # space_or_newline = is_space || is_newline;
+        or   $t6, $t3, $t4           # tab_or_return = is_tab || is_return;
+        or   $t7, $t5, $t6           # is_whitespace = space_or_newline || tab_or_return;
+        bnez $t7, ev_ws              # if (is_whitespace) ...
         li   $t1, '0'
         blt  $t0, $t1, ev_op
         li   $t1, '9'
@@ -171,14 +171,14 @@ ev_ws:
         jal  advance
         j    ev_loop
 ev_op:
-        li   $t1, '+'
-        beq  $t0, $t1, ev_do_op
-        li   $t1, '-'
-        beq  $t0, $t1, ev_do_op
-        li   $t1, '*'
-        beq  $t0, $t1, ev_do_op
-        li   $t1, '/'
-        beq  $t0, $t1, ev_do_op
+        seq  $t1, $t0, '+'           # is_plus = c == '+';
+        seq  $t2, $t0, '-'           # is_minus = c == '-';
+        seq  $t3, $t0, '*'           # is_times = c == '*';
+        seq  $t4, $t0, '/'           # is_divide = c == '/';
+        or   $t5, $t1, $t2           # plus_or_minus = is_plus || is_minus;
+        or   $t6, $t3, $t4           # times_or_divide = is_times || is_divide;
+        or   $t7, $t5, $t6           # result = plus_or_minus || times_or_divide;
+        bnez $t7, ev_do_op           # if (is_operator(c)): its body, inlined
         li   $t1, 3                  # unknown character -> bad input
         sw   $t1, status
         j    ev_ret

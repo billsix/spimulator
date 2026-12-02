@@ -52,8 +52,8 @@
         .text
 
 #--------------------------------------------------------------
-# isdigit_def(c) — defensive version of isdigit.
-# C: return (unsigned)c - '0' < 10;
+# isdigit_def(character) — defensive version of isdigit.
+# C: return (unsigned)character - '0' < 10;
 #--------------------------------------------------------------
         .globl  isdigit_def
 isdigit_def:
@@ -91,8 +91,8 @@ isdigit_def:
         jr      $ra
 
 #--------------------------------------------------------------
-# isalpha_def(c) — defensive version of isalpha.
-# C: return ((unsigned)c | 32) - 'a' < 26;
+# isalpha_def(character) — defensive version of isalpha.
+# C: return ((unsigned)character | 32) - 'a' < 26;
 #--------------------------------------------------------------
         .globl  isalpha_def
 isalpha_def:
@@ -128,8 +128,8 @@ isalpha_def:
         jr      $ra
 
 #--------------------------------------------------------------
-# isalnum_def(c) — defensive version of isalnum.
-# C: return isalpha(c) || isdigit(c);
+# isalnum_def(character) — defensive version of isalnum.
+# C: return isalpha(character) || isdigit(character);
 # Inlines both checks (same as lean version) to stay a leaf.
 #--------------------------------------------------------------
         .globl  isalnum_def
@@ -173,8 +173,8 @@ isalnum_def_done:
         jr      $ra
 
 #--------------------------------------------------------------
-# isupper_def(c) — defensive version of isupper.
-# C: return (unsigned)c - 'A' < 26;
+# isupper_def(character) — defensive version of isupper.
+# C: return (unsigned)character - 'A' < 26;
 #--------------------------------------------------------------
         .globl  isupper_def
 isupper_def:
@@ -209,8 +209,8 @@ isupper_def:
         jr      $ra
 
 #--------------------------------------------------------------
-# islower_def(c) — defensive version of islower.
-# C: return (unsigned)c - 'a' < 26;
+# islower_def(character) — defensive version of islower.
+# C: return (unsigned)character - 'a' < 26;
 #--------------------------------------------------------------
         .globl  islower_def
 islower_def:
@@ -245,8 +245,8 @@ islower_def:
         jr      $ra
 
 #--------------------------------------------------------------
-# isspace_def(c) — defensive version of isspace.
-# C: return c == ' ' || (unsigned)c - '\t' < 5;
+# isspace_def(character) — defensive version of isspace.
+# C: return character == ' ' || (unsigned)character - '\t' < 5;
 #--------------------------------------------------------------
         .globl  isspace_def
 isspace_def:
@@ -287,8 +287,8 @@ isspace_def_done:
         jr      $ra
 
 #--------------------------------------------------------------
-# toupper_def(c) — defensive version of toupper.
-# C: if (islower(c)) return c & 0x5f; return c;
+# toupper_def(character) — defensive version of toupper.
+# C: if (islower(c)) return character & 0x5f; return character;
 #--------------------------------------------------------------
         .globl  toupper_def
 toupper_def:
@@ -329,8 +329,8 @@ toupper_def_done:
         jr      $ra
 
 #--------------------------------------------------------------
-# tolower_def(c) — defensive version of tolower.
-# C: if (isupper(c)) return c | 32; return c;
+# tolower_def(character) — defensive version of tolower.
+# C: if (isupper(c)) return character | 32; return character;
 #--------------------------------------------------------------
         .globl  tolower_def
 tolower_def:

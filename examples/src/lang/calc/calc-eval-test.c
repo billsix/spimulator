@@ -78,7 +78,21 @@ static void advance(void) {
 }
 
 static void skip_blanks(void) {
-  while (cur == ' ' || cur == '\t' || cur == '\r') {
+  int is_space;
+  int is_tab;
+  int is_return;
+  int space_or_tab;
+  int is_blank;
+
+  while (1) {
+    is_space = cur == ' ';
+    is_tab = cur == '\t';
+    is_return = cur == '\r';
+    space_or_tab = is_space || is_tab;
+    is_blank = space_or_tab || is_return;
+    if (!is_blank) {
+      break;
+    }
     advance();
   }
 }

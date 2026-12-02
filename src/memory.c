@@ -49,7 +49,7 @@ static void bad_memory_write(memory_address address, memory_word value,
 static mips_instruction* bad_text_read(memory_address address);
 static void bad_text_write(memory_address address,
                            const mips_instruction* instruction);
-static void free_instructions(mips_instruction** instruction, int n);
+static void free_instructions(mips_instruction** instruction, int count);
 static memory_word read_memory_mapped_IO(memory_address address);
 static void write_memory_mapped_IO(memory_address address, memory_word value);
 
@@ -177,8 +177,8 @@ void make_memory(int text_size, int data_size, int data_limit, int stack_size,
 
 /* Free the storage used by the old instructions in memory. */
 
-static void free_instructions(mips_instruction** instruction, int n) {
-  for (; n > 0; n--, instruction++)
+static void free_instructions(mips_instruction** instruction, int count) {
+  for (; count > 0; count--, instruction++)
     if (*instruction) free_instruction(*instruction);
 }
 
@@ -338,22 +338,23 @@ register_word memory_read_word(memory_address address) {
     return bad_memory_read(address, 0x3);
 }
 
-bool memory_peek_instruction(memory_address address, mips_instruction** out) {
+bool memory_peek_instruction(memory_address address,
+                             mips_instruction** result) {
   if ((address & 0x3) != 0) {
     return false;
   } else if ((address >= TEXT_BOTTOM) && (address < text_top)) {
-    *out = text_segment[(address - TEXT_BOTTOM) >> 2];
+    *result = text_segment[(address - TEXT_BOTTOM) >> 2];
     return true;
   } else if ((address >= KERNEL_TEXT_BOTTOM) && (address < kernel_text_top)) {
-    *out = kernel_text_segment[(address - KERNEL_TEXT_BOTTOM) >> 2];
+    *result = kernel_text_segment[(address - KERNEL_TEXT_BOTTOM) >> 2];
     return true;
   } else {
     return false;
   }
 }
 
-bool memory_peek(memory_address address, int mask, register_word* out) {
-  *out = 0;
+bool memory_peek(memory_address address, int mask, register_word* result) {
+  *result = 0;
   if ((address & (memory_address)mask) != 0) {
     return false;
   } else if (((address >= DATA_BOTTOM) && (address < data_top)) ||
@@ -362,13 +363,13 @@ bool memory_peek(memory_address address, int mask, register_word* out) {
     /* In range and aligned, so the reader takes its plain path. */
     switch (mask) {
       case 0x0:
-        *out = memory_read_byte(address);
+        *result = memory_read_byte(address);
         return true;
       case 0x1:
-        *out = memory_read_half(address);
+        *result = memory_read_half(address);
         return true;
       case 0x3:
-        *out = memory_read_word(address);
+        *result = memory_read_word(address);
         return true;
       default:
         return false;
@@ -376,7 +377,7 @@ bool memory_peek(memory_address address, int mask, register_word* out) {
   } else if ((address >= TEXT_BOTTOM) && (address < text_top)) {
     /* bad_memory_read's text-segment branch reads the encoding and has no
        side effects for an aligned address. */
-    *out = bad_memory_read(address, mask);
+    *result = bad_memory_read(address, mask);
     return true;
   } else {
     return false;
