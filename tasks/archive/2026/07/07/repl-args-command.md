@@ -1,13 +1,12 @@
 # Task: `args` REPL command (gdb-style `set args`)
 
-**Status: DONE — archived 2026-07-07.** Shipped: `ARGS_CMD` in `src/spim.c`
-with the `tests/tt.args-cmd.s` regression.
+**Status: DONE — archived 2026-07-07.** Shipped: `ARGS_CMD` in `src/spim.c` with the
+`tests/tt.args-cmd.s` regression.
 
 ## Goal
 
-Let a student at the `(spim)` prompt change the arguments their
-program will receive on the next `run`, without quitting and
-restarting spim.
+Let a student at the `(spim)` prompt change the arguments their program will receive on
+the next `run`, without quitting and restarting spim.
 
 Target session:
 
@@ -25,21 +24,20 @@ $ spimulator
 1932053504
 ```
 
-Same shape as gdb's `set args` (and `run arg1 arg2 ...` shortcut),
-but adapted to spim's command vocabulary.
+Same shape as gdb's `set args` (and `run arg1 arg2 ...` shortcut), but adapted to spim's
+command vocabulary.
 
 ## Why this is worth doing
 
 Now that command-line argv works (see
 [`argv-command-line-handling.md`](archive/2026/05/23/argv-command-line-handling.md)),
-students iterating on numeric inputs for `factorial`, `gcd`,
-`fizzbuzz`, etc. have to keep `quit`-ing spim and re-invoking it
-with a different command line.  Each restart loses breakpoints,
-register watches, and any explain-mode context.
+students iterating on numeric inputs for `factorial`, `gcd`, `fizzbuzz`, etc. have to
+keep `quit`-ing spim and re-invoking it with a different command line. Each restart
+loses breakpoints, register watches, and any explain-mode context.
 
-`(spim) args N` keeps the same session.  Pedagogically this is
-exactly the gdb workflow students will eventually use elsewhere,
-which is good — they're learning a transferable habit.
+`(spim) args N` keeps the same session. Pedagogically this is exactly the gdb workflow
+students will eventually use elsewhere, which is good — they're learning a transferable
+habit.
 
 ## State of the world today
 
@@ -56,18 +54,17 @@ case RUN_CMD: {
 }
 ```
 
-The `run` command's optional argument is a *start address*, not
-program args.  `program_argc` and `program_argv` are global file-
-scope variables set ONLY by the command-line parser at startup.
-There is no REPL command that touches them — they're effectively
-frozen the moment spim launches.
+The `run` command's optional argument is a *start address*, not program args.
+`program_argc` and `program_argv` are global file- scope variables set ONLY by the
+command-line parser at startup. There is no REPL command that touches them — they're
+effectively frozen the moment spim launches.
 
-The REPL's full command list lives in two places that must stay
-in sync (per the existing comment at `spim.c:110`):
+The REPL's full command list lives in two places that must stay in sync (per the
+existing comment at `spim.c:110`):
 
 1. `spim_commands[]` — the tab-completion table.
-2. `read_assembly_command()` — the `str_prefix` dispatch that
-   maps typed strings to `*_CMD` enum values.
+2. `read_assembly_command()` — the `str_prefix` dispatch that maps typed strings to
+   `*_CMD` enum values.
 
 The switch in `top_level()` handles each enum value.
 
@@ -75,15 +72,14 @@ The switch in `top_level()` handles each enum value.
 
 ### 1. New enum value
 
-In the existing `enum`/`#define` block that names the `_CMD`
-values (search for `RUN_CMD` to find it), add `ARGS_CMD`.
+In the existing `enum`/`#define` block that names the `_CMD` values (search for
+`RUN_CMD` to find it), add `ARGS_CMD`.
 
 ### 2. Tab completion
 
-Insert `"args"` into `spim_commands[]` (`spim.c:113`) in
-alphabetical position (between `"add"`-ish — actually after
-`"args"` ought to sort right after the start; alphabetically
-`args` precedes `breakpoint`).
+Insert `"args"` into `spim_commands[]` (`spim.c:113`) in alphabetical position (between
+`"add"`-ish — actually after `"args"` ought to sort right after the start;
+alphabetically `args` precedes `breakpoint`).
 
 ### 3. Command dispatch in `read_assembly_command()`
 
@@ -94,8 +90,8 @@ else if (str_prefix((char*)yylval.p, "run", 2))
   return RUN_CMD;
 ```
 
-Add (note: minimum match should be unambiguous — `a`-prefix
-otherwise hits `add`-ish commands; pick at least 2 chars):
+Add (note: minimum match should be unambiguous — `a`-prefix otherwise hits `add`-ish
+commands; pick at least 2 chars):
 
 ```c
 else if (str_prefix((char*)yylval.p, "args", 2))
@@ -148,15 +144,14 @@ case ARGS_CMD: {
 }
 ```
 
-(The `strdup_token_text` helper is a small new function that
-returns a printable rendering of a non-string scanner token — for
-integers it'd be the decimal text, etc.  If the scanner already
-preserves the source text, this could be even simpler.)
+(The `strdup_token_text` helper is a small new function that returns a printable
+rendering of a non-string scanner token — for integers it'd be the decimal text, etc. If
+the scanner already preserves the source text, this could be even simpler.)
 
 ### 5. Help text
 
-`spim.c` prints a one-line summary per command (search for the
-existing `help` command's output).  Add:
+`spim.c` prints a one-line summary per command (search for the existing `help` command's
+output). Add:
 
 ```
 args [ARG ...]   Set the args the next `run` will pass to the program
@@ -165,9 +160,8 @@ args [ARG ...]   Set the args the next `run` will pass to the program
 
 ## Test plan
 
-New file: `tests/tt.args-cmd.s` that just prints the byte at
-`argv[1][0]` and exits.  Driven from the REPL by piping commands
-via stdin:
+New file: `tests/tt.args-cmd.s` that just prints the byte at `argv[1][0]` and exits.
+Driven from the REPL by piping commands via stdin:
 
 ```sh
 printf 'read "tt.args-cmd.s"\nargs zebra\nrun\n' \
@@ -179,9 +173,8 @@ printf 'read "tt.args-cmd.s"\nargs amber\nrun\n' \
 grep -q '^a$' test.out || exit 1
 ```
 
-Two invocations of the same `tt.args-cmd.s` in the same spim
-session would prove that `args` between `run`s actually takes
-effect.  Could be one batched script:
+Two invocations of the same `tt.args-cmd.s` in the same spim session would prove that
+`args` between `run`s actually takes effect. Could be one batched script:
 
 ```sh
 printf 'read "tt.args-cmd.s"\nargs zebra\nrun\nargs amber\nrun\nquit\n' \
@@ -189,37 +182,32 @@ printf 'read "tt.args-cmd.s"\nargs zebra\nrun\nargs amber\nrun\nquit\n' \
 [ "$(cat test.out | tr -d '\n')" = "(spim) (spim) z(spim) (spim) a(spim) " ] || exit 1
 ```
 
-(The exact match string depends on whether `-quiet` is in
-effect; pick whatever's deterministic.)
+(The exact match string depends on whether `-quiet` is in effect; pick whatever's
+deterministic.)
 
-Add the new test invocation to `Dockerfile` next to the existing
-test block.
+Add the new test invocation to `Dockerfile` next to the existing test block.
 
 ## Out of scope
 
-- **`show args`** companion command.  Useful but not strictly
-  needed; can come in a follow-up.
-- **`run arg1 arg2 ...`** (gdb's shortcut form).  `run`'s optional
-  argument is already used for a start address; making it both
-  would be ambiguous (`run 0x400024` vs `run 5` — is `5` an
-  address or an arg?).  Keep `args` and `run` separate.
-- **Quoted args** (`args "two words"`).  spim's scanner already
-  recognises `Y_STR` for quoted tokens; the prototype above
-  handles them.  But escapes in those strings (`\n`, `\xff`) are
-  out of scope for v1.
-- **Environment variables** (gdb's `set env`).  Spim's runtime
-  arranges envp in registers, but no /examples demo uses it; punt.
-- **Clearing args.**  `args` with no operands could either clear
-  the args or print the current ones.  Pick one in v1 — gdb's
-  `set args` (no value) clears; we could match.  Or have empty-
-  args mean "show current."  Decide before implementing.
+- **`show args`** companion command. Useful but not strictly needed; can come in a
+  follow-up.
+- **`run arg1 arg2 ...`** (gdb's shortcut form). `run`'s optional argument is already
+  used for a start address; making it both would be ambiguous (`run 0x400024` vs `run 5`
+  — is `5` an address or an arg?). Keep `args` and `run` separate.
+- **Quoted args** (`args "two words"`). spim's scanner already recognises `Y_STR` for
+  quoted tokens; the prototype above handles them. But escapes in those strings (`\n`,
+  `\xff`) are out of scope for v1.
+- **Environment variables** (gdb's `set env`). Spim's runtime arranges envp in
+  registers, but no /examples demo uses it; punt.
+- **Clearing args.** `args` with no operands could either clear the args or print the
+  current ones. Pick one in v1 — gdb's `set args` (no value) clears; we could match. Or
+  have empty- args mean "show current." Decide before implementing.
 
 ## Verification expected
 
 - `meson compile -C builddir` clean.
-- All existing tests (`tt.bare.s`, `tt.core.s`, `tt.le.s`,
-  `tt.argv.s`) still pass.
-- New `tt.args-cmd.s` driven via stdin produces the expected
-  output across multiple `args`/`run` cycles in one session.
-- Manual: walk through the "target session" listed at the top of
-  this doc and confirm the outputs match.
+- All existing tests (`tt.bare.s`, `tt.core.s`, `tt.le.s`, `tt.argv.s`) still pass.
+- New `tt.args-cmd.s` driven via stdin produces the expected output across multiple
+  `args`/`run` cycles in one session.
+- Manual: walk through the "target session" listed at the top of this doc and confirm
+  the outputs match.

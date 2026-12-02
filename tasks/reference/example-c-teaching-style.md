@@ -1,74 +1,82 @@
 # Example C is written for C→asm legibility, not modern-C style
 
-**Reference document** — read before modernizing, reformatting, or "cleaning up" any C under
-`examples/` or `pgu/`, and before writing a new paired demo. States a deliberate opt-out, not an
-oversight. Update in place. (Written 2026-10-16 — William Emerison Six <billsix@gmail.com> — when
-the simulator-core modernization was scoped to `src/`+`include/` only.)
+**Reference document** — read before modernizing, reformatting, or "cleaning up" any C
+under `examples/` or `pgu/`, and before writing a new paired demo. States a deliberate
+opt-out, not an oversight. Update in place. (Written 2026-10-16 — William Emerison Six
+<billsix@gmail.com> — when the simulator-core modernization was scoped to
+`src/`+`include/` only.)
 
 ## The rule
 
-The teaching C — every `examples/src/**/*.c` and the C under `pgu/` — is a **paired C + MIPS-asm
-demo**: a student reads the `.c` next to the compiler's generated assembly (and next to the
-hand-written `.asm` port) to learn how a high-level construct becomes machine code. That purpose,
-not modern-C style, is the contract. **Do not apply the shared C coding standard
-(`github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md`) to this code.** Modernization is scoped to the
-simulator core (`src/`+`include/`).
+The teaching C — every `examples/src/**/*.c` and the C under `pgu/` — is a **paired C +
+MIPS-asm demo**: a student reads the `.c` next to the compiler's generated assembly (and
+next to the hand-written `.asm` port) to learn how a high-level construct becomes
+machine code. That purpose, not modern-C style, is the contract. **Do not apply the
+shared C coding standard
+(`github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md`) to this
+code.** Modernization is scoped to the simulator core (`src/`+`include/`).
 
-The correctness bar here is the examples test suite (`examples/tests/run-demo.sh`, which diffs both
-the native C binary and the asm-under-spim against a pinned golden). The *style* bar is: a student
-can trace each line of C to the asm it produces.
+The correctness bar here is the examples test suite (`examples/tests/run-demo.sh`, which
+diffs both the native C binary and the asm-under-spim against a pinned golden). The
+*style* bar is: a student can trace each line of C to the asm it produces.
 
 ## Why — "good modern C" and "legible codegen" pull apart
 
-Most idioms the standard calls good actively obscure the C→asm mapping a demo exists to show:
+Most idioms the standard calls good actively obscure the C→asm mapping a demo exists to
+show:
 
-- **Declare all locals at the top of the function** — do NOT declare-at-first-use here. A block of
-  declarations at the top mirrors how the compiler reserves the stack frame in the prologue, so a
-  student can line each local up with its frame slot (`addi $sp, $sp, -N` and the offsets off `$sp`).
-  Declare-at-first-use scatters the frame across the body and breaks that correspondence. This is the
-  canonical case and the reason this doc exists.
-- **Keep the control flow flat and explicit** — a plain `for`/`while`/`if` maps to visible
-  branches and labels. Helper extraction, early-return restructuring, and clever expressions move or
-  hide the codegen the demo is tracing.
-- **One operation per step in a compound condition.** A condition with more than one `&&`/`||`,
-  or a `!` over a parenthesised one, is split into named variables, each one comparison or one
-  `&&`/`||` of two values (`is_space = c == ' ';` … `is_whitespace = space_or_newline ||
-  tab_or_return;`), and the `if`/`while` tests the last one. Each line is then one `seq`/`sge`/
-  `sle`/`and`/`or` in the `.asm`. Where `&&` short-circuit guards a read (`argv[1][1]` only once
-  `argv[1][0] == '-'`; `lo` only once `parse_range` succeeded), the guarded step stays inside a
-  nested `if` on the guard, and a flag (`open_file`, `range_ok`) carries the result. A single
-  comparison or one `&&` of two comparisons (`c >= '0' && c <= '9'`) stays as it is. (William
-  Emerison Six <billsix@gmail.com>, 2026-12-02; applied to the RPN and calc ladders, `read-int.c`
-  and the argv checks of the fileio/transforms demos. The `libstr-demo` assertion lines and the
-  musl-derived `libstr` were left as written.)
-- **Avoid idioms with no obvious asm shadow** — heavy `const`, designated / compound-literal
-  initializers, `typeof`/`auto`, and `_Generic` either compile away or complicate the mapping without
-  teaching anything about the machine. Leave them out.
-- **Match the asm port and the native build.** The `.c` and its `.asm` sibling are meant to read as
-  one lesson, and the C is also compiled freestanding (`-nostdlib`, `-O0`, own `_start`); keep the C
-  simple enough that `-O0` output stays a faithful line-by-line image of the source.
-- **Keep it inside the subset the course's own compiler parses.** The example C is the input of
-  `tasks/mini-c-compiler.md`, a small C compiler the students write that targets spim, which only
-  has to accept the constructs the examples use. Every construct a demo adds is one more the
-  compiler must parse, so a new demo uses only what the others already use (today: no `struct`,
-  `typedef`, `enum` or `goto`; declarations first). (William Emerison Six <billsix@gmail.com>,
-  2026-11-14.)
+- **Declare all locals at the top of the function** — do NOT declare-at-first-use here.
+  A block of declarations at the top mirrors how the compiler reserves the stack frame
+  in the prologue, so a student can line each local up with its frame slot
+  (`addi $sp, $sp, -N` and the offsets off `$sp`). Declare-at-first-use scatters the
+  frame across the body and breaks that correspondence. This is the canonical case and
+  the reason this doc exists.
+- **Keep the control flow flat and explicit** — a plain `for`/`while`/`if` maps to
+  visible branches and labels. Helper extraction, early-return restructuring, and clever
+  expressions move or hide the codegen the demo is tracing.
+- **One operation per step in a compound condition.** A condition with more than one
+  `&&`/`||`, or a `!` over a parenthesised one, is split into named variables, each one
+  comparison or one `&&`/`||` of two values (`is_space = c == ' ';` …
+  `is_whitespace = space_or_newline || tab_or_return;`), and the `if`/`while` tests the
+  last one. Each line is then one `seq`/`sge`/ `sle`/`and`/`or` in the `.asm`. Where
+  `&&` short-circuit guards a read (`argv[1][1]` only once `argv[1][0] == '-'`; `lo`
+  only once `parse_range` succeeded), the guarded step stays inside a nested `if` on the
+  guard, and a flag (`open_file`, `range_ok`) carries the result. A single comparison or
+  one `&&` of two comparisons (`c >= '0' && c <= '9'`) stays as it is. (William Emerison
+  Six <billsix@gmail.com>, 2026-12-02; applied to the RPN and calc ladders, `read-int.c`
+  and the argv checks of the fileio/transforms demos. The `libstr-demo` assertion lines
+  and the musl-derived `libstr` were left as written.)
+- **Avoid idioms with no obvious asm shadow** — heavy `const`, designated /
+  compound-literal initializers, `typeof`/`auto`, and `_Generic` either compile away or
+  complicate the mapping without teaching anything about the machine. Leave them out.
+- **Match the asm port and the native build.** The `.c` and its `.asm` sibling are meant
+  to read as one lesson, and the C is also compiled freestanding (`-nostdlib`, `-O0`,
+  own `_start`); keep the C simple enough that `-O0` output stays a faithful
+  line-by-line image of the source.
+- **Keep it inside the subset the course's own compiler parses.** The example C is the
+  input of `tasks/mini-c-compiler.md`, a small C compiler the students write that
+  targets spim, which only has to accept the constructs the examples use. Every
+  construct a demo adds is one more the compiler must parse, so a new demo uses only
+  what the others already use (today: no `struct`, `typedef`, `enum` or `goto`;
+  declarations first). (William Emerison Six <billsix@gmail.com>, 2026-11-14.)
 
-This is the `c-modernization-sweep.md` principle ("opt out in place where the obvious fix destroys
-something valuable") applied at the whole-subtree level: the valuable thing is the C→asm pedagogy.
+This is the `c-modernization-sweep.md` principle ("opt out in place where the obvious
+fix destroys something valuable") applied at the whole-subtree level: the valuable thing
+is the C→asm pedagogy.
 
 ## What still applies
 
-Legibility is not an excuse for defects. Real bugs, UB the sanitizer gate would catch, and
-comment/code drift are still worth fixing — but behavior- and shape-preservingly, the same way
-`c-modernization-sweep.md` treats a deliberate teaching artifact. The inherited-idiosyncrasies audit
-already found the demo/book layers clean (`tasks/reference/inherited-idiosyncrasies.md`: argc/argv
-legitimate, byte buffers already unsigned, no K&R residue), so there is little to do here anyway.
+Legibility is not an excuse for defects. Real bugs, UB the sanitizer gate would catch,
+and comment/code drift are still worth fixing — but behavior- and shape-preservingly,
+the same way `c-modernization-sweep.md` treats a deliberate teaching artifact. The
+inherited-idiosyncrasies audit already found the demo/book layers clean
+(`tasks/reference/inherited-idiosyncrasies.md`: argc/argv legitimate, byte buffers
+already unsigned, no K&R residue), so there is little to do here anyway.
 
 ## Every demo documents how to build and run it
 
-Each teaching `.c` under `examples/src/` (not the IO helpers, the three library sources or the
-template) carries a BUILD AND RUN comment block just before its first `#include`:
+Each teaching `.c` under `examples/src/` (not the IO helpers, the three library sources
+or the template) carries a BUILD AND RUN comment block just before its first `#include`:
 
 ```c
 /* clang-format off */
@@ -87,35 +95,37 @@ template) carries a BUILD AND RUN comment block just before its first `#include`
 /* clang-format on */
 ```
 
-- The compile line is **one self-contained command**: no Makefile, no environment variable; it
-  names exactly the helper and library sources the demo links (its undefined symbols, followed
-  transitively), the `-I` directories it needs, `-std=gnu23` and `-nostdlib` (each demo has its own
-  `_start`).
-- A demo whose assembly comes in numbered versions (`NAME-1.asm`, `NAME-2.asm`) lists one
-  spimulator line per version; library demos load the library `.asm` files first, in the order
-  `examples/tests/run-demo.sh` uses. A version whose run is not meant to match the C says why in a
-  note under its line.
-- After the spimulator line(s), each finished port of the engine (`port/README.md`) repeats them
-  with its own command (`spimulator-python`), under "the same assembly, in the Python port:"
-  ("the same assembly versions" when there are several); a new port adds its block when its task
-  reaches the examples step (`tasks/reference/engine-ports-design.md`).
-- The `clang-format off/on` guards are required: `format.sh` reformats every `.c` on shell exit, and
-  clang-format's comment reflow would split the one-line command.
-- `tools/check_example_commands.py` runs the documented lines verbatim from each demo's directory
-  (in a scratch copy) and requires the compile to succeed and every spimulator run to print the same
-  stdout and exit status as the native run; a `spimulator-NAME` line runs the port named by
-  `--port NAME=PATH`, and is skipped (with a count in the summary) without it. Versions that
-  differ on purpose are listed, with the reason, in its `DIFFERS_ON_PURPOSE`. It runs as the
-  `documented-commands` test of the examples meson suite (about a second), and with `--port` as
-  each port's `<name>-documented` test (`port/meson.build`). A new demo needs the block, or the
-  test fails to find it.
+- The compile line is **one self-contained command**: no Makefile, no environment
+  variable; it names exactly the helper and library sources the demo links (its
+  undefined symbols, followed transitively), the `-I` directories it needs, `-std=gnu23`
+  and `-nostdlib` (each demo has its own `_start`).
+- A demo whose assembly comes in numbered versions (`NAME-1.asm`, `NAME-2.asm`) lists
+  one spimulator line per version; library demos load the library `.asm` files first, in
+  the order `examples/tests/run-demo.sh` uses. A version whose run is not meant to match
+  the C says why in a note under its line.
+- After the spimulator line(s), each finished port of the engine (`port/README.md`)
+  repeats them with its own command (`spimulator-python`), under "the same assembly, in
+  the Python port:" ("the same assembly versions" when there are several); a new port
+  adds its block when its task reaches the examples step
+  (`tasks/reference/engine-ports-design.md`).
+- The `clang-format off/on` guards are required: `format.sh` reformats every `.c` on
+  shell exit, and clang-format's comment reflow would split the one-line command.
+- `tools/check_example_commands.py` runs the documented lines verbatim from each demo's
+  directory (in a scratch copy) and requires the compile to succeed and every spimulator
+  run to print the same stdout and exit status as the native run; a `spimulator-NAME`
+  line runs the port named by `--port NAME=PATH`, and is skipped (with a count in the
+  summary) without it. Versions that differ on purpose are listed, with the reason, in
+  its `DIFFERS_ON_PURPOSE`. It runs as the `documented-commands` test of the examples
+  meson suite (about a second), and with `--port` as each port's `<name>-documented`
+  test (`port/meson.build`). A new demo needs the block, or the test fails to find it.
 
 ## Cross-links
 
-- `github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md` — the standard this subtree is exempt from (applies to
-  `src/`+`include/`).
-- `github.com/billsix/runClaudeInContainer:tasks/reference/c-modernization-sweep.md` — the opt-out-in-place principle this specializes.
-- `tasks/reference/mips-fpu-and-float-demos.md` — how to author a floating-point demo (the C↔asm
-  byte-matching technique).
-- `examples/READING-ORDER.md`, `examples/TEACHING-ASSEMBLER-INTERNALS.md` — the student-facing
-  curriculum and the assembler-internals tour.
+- `github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md` — the
+  standard this subtree is exempt from (applies to `src/`+`include/`).
+- `github.com/billsix/runClaudeInContainer:tasks/reference/c-modernization-sweep.md` —
+  the opt-out-in-place principle this specializes.
+- `tasks/reference/mips-fpu-and-float-demos.md` — how to author a floating-point demo
+  (the C↔asm byte-matching technique).
+- `examples/READING-ORDER.md`, `examples/TEACHING-ASSEMBLER-INTERNALS.md` — the
+  student-facing curriculum and the assembler-internals tour.
