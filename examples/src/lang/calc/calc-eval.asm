@@ -140,17 +140,18 @@ mdone:
 
 # ---------- blank_line() -> $v0 (1 if lineBuf is empty or all blanks) ----------
 # Leaf helper: walks lineBuf in a scratch register.
+#   is_space $t3, is_tab $t4, is_return $t5, space_or_tab $t6, is_blank $t7
 blank_line:
         la   $t0, lineBuf
 bl_loop:
         lbu  $t1, 0($t0)
         beqz $t1, bl_blank
-        li   $t2, ' '
-        beq  $t1, $t2, bl_next
-        li   $t2, 9
-        beq  $t1, $t2, bl_next
-        li   $t2, 13
-        beq  $t1, $t2, bl_next
+        seq  $t3, $t1, ' '           # is_space = *p == ' ';
+        seq  $t4, $t1, 9             # is_tab = *p == '\t';
+        seq  $t5, $t1, 13            # is_return = *p == '\r';
+        or   $t6, $t3, $t4           # space_or_tab = is_space || is_tab;
+        or   $t7, $t6, $t5           # is_blank = space_or_tab || is_return;
+        bnez $t7, bl_next            # if (!is_blank) return 0; else next
         li   $v0, 0                  # a non-blank character
         jr   $ra
 bl_next:
@@ -204,19 +205,21 @@ adv_eof:
 
 
 # ---------- skip_blanks() — skip ' ' '\t' '\r' (NOT '\n') ----------
+#   is_space $t1, is_tab $t2, is_return $t3, space_or_tab $t4, is_blank $t5
+#   (each step is used once, right after it is made, so it stays in a register)
 skip_blanks:
         addiu $sp, $sp, -8
         sw   $ra, 4($sp)             # -> -4($fp)
         sw   $fp, 0($sp)             # -> -8($fp)
         addiu $fp, $sp, 8
-sb_loop:
+sb_loop:                             # while (1) {
         lw   $t0, curchar
-        li   $t1, ' '
-        beq  $t0, $t1, sb_adv
-        li   $t1, 9
-        beq  $t0, $t1, sb_adv
-        li   $t1, 13
-        beq  $t0, $t1, sb_adv
+        seq  $t1, $t0, ' '           # is_space = cur == ' ';
+        seq  $t2, $t0, 9             # is_tab = cur == '\t';
+        seq  $t3, $t0, 13            # is_return = cur == '\r';
+        or   $t4, $t1, $t2           # space_or_tab = is_space || is_tab;
+        or   $t5, $t4, $t3           # is_blank = space_or_tab || is_return;
+        bnez $t5, sb_adv             # blank: go advance; otherwise break
         lw   $ra, -4($fp)
         lw   $fp, -8($fp)
         addiu $sp, $sp, 8
@@ -261,12 +264,12 @@ pf_paren_err:
         ldc1 $f0, -16($fp)
         j    pf_ret
 pf_not_paren:
-        li   $t1, '.'                # NUMBER starts with a digit or '.'
-        beq  $t0, $t1, pf_number
-        li   $t1, '0'
-        blt  $t0, $t1, pf_bad
-        li   $t1, '9'
-        bgt  $t0, $t1, pf_bad
+        sge  $t1, $t0, '0'           # at_least_zero = cur >= '0';
+        sle  $t2, $t0, '9'           # at_most_nine = cur <= '9';
+        and  $t3, $t1, $t2           # is_digit = at_least_zero && at_most_nine;
+        seq  $t4, $t0, '.'           # is_point = cur == '.';
+        or   $t5, $t3, $t4           # starts_number = is_digit || is_point;
+        beqz $t5, pf_bad             # if (starts_number) ... else bad
 pf_number:
         mtc1 $zero, $f0
         cvt.d.w $f0, $f0             # mantissa = 0.0

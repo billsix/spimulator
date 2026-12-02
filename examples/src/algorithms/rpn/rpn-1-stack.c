@@ -65,10 +65,24 @@ int my_main(int argc, char** argv) {
 
   int stack[STACK_MAX];
   int depth = 0;
+  int is_space;
+  int is_newline;
+  int is_tab;
+  int is_return;
+  int space_or_newline;
+  int tab_or_return;
+  int is_whitespace;
   int c = read_char();
 
   while (c != -1) {
-    if (c == ' ' || c == '\n' || c == '\t' || c == '\r') {
+    is_space = c == ' ';
+    is_newline = c == '\n';
+    is_tab = c == '\t';
+    is_return = c == '\r';
+    space_or_newline = is_space || is_newline;
+    tab_or_return = is_tab || is_return;
+    is_whitespace = space_or_newline || tab_or_return;
+    if (is_whitespace) {
       c = read_char();
       continue;
     }

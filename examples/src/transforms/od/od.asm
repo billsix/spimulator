@@ -69,9 +69,9 @@ main:
         lw $t0, 4($a1)
         sw $t0, -16($fp)             # argv1
         lb $t1, 0($t0)
-        bne $t1, '-', do_open
+        bne $t1, '-', do_open        # if (argv[1][0] == '-'): else open_file stays 1
         lb $t1, 1($t0)
-        beq $t1, $0, read_loop
+        beq $t1, $0, read_loop       # if (argv[1][1] == 0) open_file = 0: stdin
 
 do_open:
         lw $a0, -16($fp)

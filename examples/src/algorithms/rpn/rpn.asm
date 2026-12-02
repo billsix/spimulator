@@ -63,6 +63,11 @@
 #     ten (10.0)         $f4
 #     digit-as-double    $f2
 #     fractional_digits  $t2
+#     is_space..is_return     $t1..$t4  (one seq each)
+#     space_or_newline        $t5
+#     tab_or_return           $t6
+#     is_whitespace           $t7
+#     is_operator's steps     $t1..$t7  (same shape, inlined)
 #   In print_double:
 #     value              $f12                (argument)
 #     zero (0.0)         $f14
@@ -93,14 +98,14 @@ read_loop:
         beq  $s3, $t0, at_eof        # while (c != EOF)
 
         # --- whitespace: ' '(32) '\n'(10) '\t'(9) '\r'(13) ---
-        li   $t0, ' '
-        beq  $s3, $t0, skip_ws
-        li   $t0, 10
-        beq  $s3, $t0, skip_ws
-        li   $t0, 9
-        beq  $s3, $t0, skip_ws
-        li   $t0, 13
-        beq  $s3, $t0, skip_ws
+        seq  $t1, $s3, ' '           # is_space = c == ' ';
+        seq  $t2, $s3, 10            # is_newline = c == '\n';
+        seq  $t3, $s3, 9             # is_tab = c == '\t';
+        seq  $t4, $s3, 13            # is_return = c == '\r';
+        or   $t5, $t1, $t2           # space_or_newline = is_space || is_newline;
+        or   $t6, $t3, $t4           # tab_or_return = is_tab || is_return;
+        or   $t7, $t5, $t6           # is_whitespace = space_or_newline || tab_or_return;
+        bnez $t7, skip_ws            # if (is_whitespace) ...
 
         # --- digit? '0'(48)..'9'(57) ---
         li   $t0, '0'
@@ -116,14 +121,14 @@ skip_ws:
         j    read_loop
 
 check_op:
-        li   $t0, '+'
-        beq  $s3, $t0, do_op
-        li   $t0, '-'
-        beq  $s3, $t0, do_op
-        li   $t0, '*'
-        beq  $s3, $t0, do_op
-        li   $t0, '/'
-        beq  $s3, $t0, do_op
+        seq  $t1, $s3, '+'           # is_plus = c == '+';
+        seq  $t2, $s3, '-'           # is_minus = c == '-';
+        seq  $t3, $s3, '*'           # is_times = c == '*';
+        seq  $t4, $s3, '/'           # is_divide = c == '/';
+        or   $t5, $t1, $t2           # plus_or_minus = is_plus || is_minus;
+        or   $t6, $t3, $t4           # times_or_divide = is_times || is_divide;
+        or   $t7, $t5, $t6           # result = plus_or_minus || times_or_divide;
+        bnez $t7, do_op              # if (is_operator(c)): its body, inlined
         # unknown character -> "bad input", exit 1
         li   $v0, 4
         la   $a0, badMsg

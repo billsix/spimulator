@@ -65,20 +65,62 @@ static int parse_range(const char* s, int* lo, int* hi) {
 }
 
 int my_main(int argc, char** argv) {
+  int open_file;
+  int enough_arguments;
+  int not_too_many;
+  int argument_count_ok;
+  int usage_ok;
+  int parsed;
+  int lo_positive;
+  int in_order;
+  int range_ok;
   /* Require: cut -c N-M [FILE|-] */
-  if (argc < 3 || argc > 4 || argv[1][0] != '-' || argv[1][1] != 'c' ||
-      argv[1][2] != 0) {
+  enough_arguments = argc >= 3;
+  not_too_many = argc <= 4;
+  argument_count_ok = enough_arguments && not_too_many;
+  usage_ok = 0;
+  if (argument_count_ok) {
+    /* argv[1] must be exactly "-c"; each byte is read only after the one
+     * before it matched, so a short argument is never read past its end. */
+    if (argv[1][0] == '-') {
+      if (argv[1][1] == 'c') {
+        if (argv[1][2] == 0) {
+          usage_ok = 1;
+        }
+      }
+    }
+  }
+  if (!usage_ok) {
     print_string("usage: cut -c N-M [FILE|-]\n");
     return 1;
   }
   int lo, hi;
-  if (parse_range(argv[2], &lo, &hi) < 0 || lo < 1 || hi < lo) {
+  /* parse_range sets lo and hi only when it succeeds, so test them only
+   * after it does. */
+  range_ok = 0;
+  parsed = parse_range(argv[2], &lo, &hi);
+  if (parsed >= 0) {
+    lo_positive = lo >= 1;
+    in_order = lo <= hi;
+    range_ok = lo_positive && in_order;
+  }
+  if (!range_ok) {
     print_string("cut: bad range; need N-M with 1<=N<=M\n");
     return 1;
   }
 
   int fd = STDIN;
-  if (argc == 4 && !(argv[3][0] == '-' && argv[3][1] == 0)) {
+  /* Open argv[3], unless it is exactly "-" (which means stdin). */
+  open_file = 0;
+  if (argc == 4) {
+    open_file = 1;
+    if (argv[3][0] == '-') {
+      if (argv[3][1] == 0) {
+        open_file = 0;
+      }
+    }
+  }
+  if (open_file) {
     fd = (int)os_open(argv[3], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string("cut: cannot open ");

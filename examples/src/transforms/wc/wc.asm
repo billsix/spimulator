@@ -48,6 +48,7 @@
 #
 #  C variable   | memory addr | register   | C type    | bytes | role / notes
 #  -------------+-------------+------------+-----------+-------+-------------------------
+#  open_file   | (a branch)  | —          | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  argc         | —           | $a0        | int       |   4   | entry only; argc dispatch
 #  argv         | —           | $a1        | char **   |   4   | entry only; argv[1] read
 #  fd           | -8($fp)     | $t0 (copy) | int       |   4   | 0 = STDIN, else open()'s return
@@ -114,9 +115,9 @@ main:
         lw $t1, 4($a1)               # $t1 = argv[1] address
         sw $t1, -20($fp)             # file_arg = argv[1]
         lb $t0, 0($t1)
-        bne $t0, '-', do_open        # doesn't start with '-' -> filename
+        bne $t0, '-', do_open        # if (argv[1][0] == '-'): else open_file stays 1
         lb $t0, 1($t1)
-        beq $t0, $0, read_setup      # argv[1] is exactly "-" -> stdin
+        beq $t0, $0, read_setup      # if (argv[1][1] == 0) open_file = 0: stdin
 
 do_open:
         # fd = open(file_arg, O_RDONLY, 0)

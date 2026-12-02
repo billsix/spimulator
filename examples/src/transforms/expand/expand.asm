@@ -42,6 +42,7 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
+#  open_file   | (a branch)  | —          | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  fd          | -8($fp)     | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
 #  argv1       | -12($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  col         | -16($fp)    | $t0 (copy) | int       |   4   | current output column (resets at '\n')
@@ -74,9 +75,9 @@ main:
         lw $t0, 4($a1)
         sw $t0, -12($fp)             # argv1
         lb $t1, 0($t0)
-        bne $t1, '-', do_open
+        bne $t1, '-', do_open        # if (argv[1][0] == '-'): else open_file stays 1
         lb $t1, 1($t0)
-        beq $t1, $0, read_setup
+        beq $t1, $0, read_setup      # if (argv[1][1] == 0) open_file = 0: stdin
 
 do_open:
         lw $a0, -12($fp)

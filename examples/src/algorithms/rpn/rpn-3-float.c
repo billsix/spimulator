@@ -96,7 +96,22 @@ static void print_double(double value) {
 
 /* True for the four binary operators this calculator understands. */
 static int is_operator(int c) {
-  return c == '+' || c == '-' || c == '*' || c == '/';
+  int is_plus;
+  int is_minus;
+  int is_times;
+  int is_divide;
+  int plus_or_minus;
+  int times_or_divide;
+  int result;
+
+  is_plus = c == '+';
+  is_minus = c == '-';
+  is_times = c == '*';
+  is_divide = c == '/';
+  plus_or_minus = is_plus || is_minus;
+  times_or_divide = is_times || is_divide;
+  result = plus_or_minus || times_or_divide;
+  return result;
 }
 
 int my_main(int argc, char** argv) {
@@ -105,10 +120,24 @@ int my_main(int argc, char** argv) {
 
   double stack[STACK_MAX];
   int depth = 0;
+  int is_space;
+  int is_newline;
+  int is_tab;
+  int is_return;
+  int space_or_newline;
+  int tab_or_return;
+  int is_whitespace;
   int c = read_char();
 
   while (c != -1) {
-    if (c == ' ' || c == '\n' || c == '\t' || c == '\r') {
+    is_space = c == ' ';
+    is_newline = c == '\n';
+    is_tab = c == '\t';
+    is_return = c == '\r';
+    space_or_newline = is_space || is_newline;
+    tab_or_return = is_tab || is_return;
+    is_whitespace = space_or_newline || tab_or_return;
+    if (is_whitespace) {
       c = read_char();
       continue;
     }

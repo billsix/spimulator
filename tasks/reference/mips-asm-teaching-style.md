@@ -85,6 +85,14 @@ in `$t2`. The symbol table lists `t` with `—` in `memory addr` and a "transien
 note. (This boundary is the maintainer's for the pilot to confirm; if full memory-machine
 spilling is wanted later, `t` too would get a slot.)
 
+**Named condition steps are transient temporaries too.** When the C splits a compound
+condition into named steps (`example-c-teaching-style.md`, "One operation per step"), each step
+is made by one `seq`/`sge`/`sle`/`and`/`or` and used by the next line, so the steps live in `$t`
+registers and a `bnez`/`beqz` tests the last one; each instruction carries the C line as its
+comment, and the routine's SYMBOL TABLE (or header comment) lists the registers. A flag that only
+records which way nested tests went (`open_file` in the fileio/transforms demos) is the branch
+taken, not a stored value; the table row says so.
+
 **Shared leaf helpers stay register-based.** `atoi`/`print_uint` take their arg in `$a0`,
 return in `$v0`, call nothing, and are repeated verbatim across demos by the self-contained
 convention. They keep their register implementation and say so in their table header

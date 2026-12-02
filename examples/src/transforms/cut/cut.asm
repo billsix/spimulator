@@ -28,6 +28,8 @@
 #
 #  C variable  | memory addr  | register   | C type    | bytes | role / notes
 #  ------------+--------------+------------+-----------+-------+---------------------------
+#  usage_ok, range_ok, open_file and their steps: branches, not slots (each is tested once,
+#              right where it is made; the comments on the branches below name them)
 #  lo          | -12($fp)     | $t1 (copy) | int       |   4   | range start (1-indexed)
 #  hi          | -16($fp)     | $t1 (copy) | int       |   4   | range end (1-indexed, inclusive)
 #  fd          | -20($fp)     | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
@@ -60,7 +62,7 @@ main:
         sw $fp, 24($sp)              # -> -8($fp)
         addiu $fp, $sp, 32
 
-        # Need argc 3 or 4
+        # argument_count_ok = argc >= 3 && argc <= 4 (here: argc is 3 or 4)
         li $t0, 3
         beq $a0, $t0, argc_ok
         li $t0, 4
@@ -71,11 +73,11 @@ argc_ok:
         # argv[1] must be exactly "-c"
         lw $t0, 4($a1)
         lb $t1, 0($t0)
-        bne $t1, '-', usage
+        bne $t1, '-', usage          # if (argv[1][0] == '-')
         lb $t1, 1($t0)
-        bne $t1, 'c', usage
+        bne $t1, 'c', usage          #   if (argv[1][1] == 'c')
         lb $t1, 2($t0)
-        bnez $t1, usage
+        bnez $t1, usage              #     if (argv[1][2] == 0) usage_ok = 1
 
         # Parse argv[2] = "N-M"   (argc stays in $a0 for the fd choice below)
         sw $a1, -24($fp)             # argv
@@ -115,11 +117,11 @@ parse_hi:
 
 range_done:
         sw $t1, -16($fp)             # hi
-        # bounds: 1 <= lo <= hi
+        # range_ok = lo_positive && in_order   (each failed test -> bad_range)
         lw $t1, -12($fp)             # lo
-        blez $t1, bad_range
+        blez $t1, bad_range          # lo_positive = lo >= 1
         lw $t2, -16($fp)             # hi
-        blt $t2, $t1, bad_range
+        blt $t2, $t1, bad_range      # in_order = lo <= hi
 
         # fd selection
         li $t0, 0
@@ -130,9 +132,9 @@ range_done:
         lw $t0, -24($fp)             # argv
         lw $t0, 12($t0)              # argv[3]
         lb $t1, 0($t0)
-        bne $t1, '-', do_open
+        bne $t1, '-', do_open        # if (argv[3][0] == '-'): else open_file stays 1
         lb $t1, 1($t0)
-        beq $t1, $0, read_setup
+        beq $t1, $0, read_setup      # if (argv[3][1] == 0) open_file = 0: stdin
 
 do_open:
         move $a0, $t0                # argv[3]
