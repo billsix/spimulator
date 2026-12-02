@@ -1,37 +1,31 @@
 # Put the engine ports on the PATH, compiled
 
-**Status:** ready — no open questions
-**Priority:** 3
-**Difficulty:** 2
-**Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>)
+**Created:** 2026-12-02 (William Emerison Six <billsix@gmail.com>). **Done:** 2026-12-02.
 
-## BLUF
+## Outcome
 
-The examples and docs tell the reader to run `spimulator-python`, `spimulator-rust` and
-`spimulator-haskell`, but in the container none of them is on the `PATH`: the launchers live in
-`port/python/`, `port/rust/` and `port/haskell/` under the source tree only. Done means a fresh
-`make shell` can run all three by name, with the Rust and Haskell ones already compiled by the image
-build (no compile on first use), and a check in the image build fails if any of the three is
-missing from the `PATH`.
+The examples' headers told the reader to run `spimulator-python`, `spimulator-rust` and
+`spimulator-haskell`, but none was on the container's `PATH`; the launchers existed only under
+`port/` in the source tree (request, William Emerison Six <billsix@gmail.com>, 2026-12-02).
 
-## Context
+`port/install.sh` now runs in the image build, right after the layer that compiles the Rust and
+Haskell ports. It copies the ports into `/usr/local/libexec/spimulator/`, laid out as in the repo
+(`port/<language>/` plus `src/exceptions.s`), and links each `spimulator-<language>` from
+`/usr/local/bin`, beside the C `spimulator`. It then runs `helloworld.s` with each command and fails the
+build unless stdout and exit status match the C engine's.
 
-- Request (William Emerison Six <billsix@gmail.com>, 2026-12-02): "Make the ports compiled and on
-  the path. For example, if you look at the example programs, they talk about running
-  spimulator-python, spimulator-rust, spimulator-haskell, but none of those exist on the path."
-- `port/README.md` lists the three ports and their commands. The image already compiles the Rust and
-  Haskell binaries in a Dockerfile layer (`port/haskell/build.sh`, cargo offline), and
-  `port/check-binaries-fresh.sh` fails the build if they are missing or stale.
-- The C examples' header comments name the port commands (e.g. `git grep -l spimulator-python --
-  examples/src`).
-- The C engine is installed system-wide by meson; the ports are not installed anywhere.
+- **Why copies, not links into the source tree:** `make shell` mounts the host checkout over
+  `/spimulator`, which hides the image's compiled binaries (`target/`, `build/` are gitignored), so a
+  link into the tree would have pointed at nothing, or at an uncompiled tree.
+- **Why the repo-shaped layout:** the first attempt copied the binaries straight to `/usr/local/bin`,
+  and the new check failed the build: the Python port reads the trap handler from three directories
+  above its package (`spim_utils.EXCEPTIONS_FILE`), and the Haskell port walks up from its resolved
+  executable looking for `src/exceptions.s` (`Main.defaultHandler`). Mirroring the repo layout under
+  `libexec` satisfies both without changing any port. The Rust port embeds the file.
+- The installed commands are the image's build, like the installed C engine. After editing a port in
+  `make shell`, its in-tree launcher rebuilds it; the tests keep calling the in-tree launchers.
+  `port/README.md` and `CLAUDE.md` say so.
 
-## Plan
-
-1. Find where the C `spimulator` is installed in the image (meson install prefix) and how the
-   source tree is laid out in the image (`SPIM_SRC_DIR`).
-2. Install each port launcher onto the `PATH` in the image (a symlink into `/usr/local/bin`, or a
-   meson `install_symlink`), keeping the launcher's own lookup of its compiled binary working.
-3. Add a build-time check (`command -v` for all three) next to `check-binaries-fresh.sh`.
-4. Update `port/README.md` and `README.md` if they say otherwise.
-5. Gate: `make image` and `make test`.
+Verified 2026-12-02: `make image` passed (every meson suite, sanitizer gate, the new install check);
+in the image, from `/tmp`, all four engines printed `hello world` with exit 0 for
+`examples/src/intro/helloworld/helloworld.asm`.

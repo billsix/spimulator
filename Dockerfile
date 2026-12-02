@@ -131,6 +131,11 @@ RUN cd ${SPIM_SRC_DIR} && \
     port/haskell/build.sh && \
     cargo build --release --offline --quiet --manifest-path port/rust/Cargo.toml
 
+# Put the ports on the PATH beside the C engine (spimulator-python,
+# spimulator-rust, spimulator-haskell, the commands the examples' headers
+# show), and fail unless each runs helloworld.s as the C engine does.
+RUN ${SPIM_SRC_DIR}/port/install.sh ${SPIM_PREFIX}
+
 # Execute the full test suite via `meson test`.  Fails the image
 # build if any test fails.  Two suites run here:
 #   - 'regression' (spim itself): inventory in meson.build under

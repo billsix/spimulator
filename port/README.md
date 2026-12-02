@@ -14,6 +14,13 @@ warning. Rules, ordering and decisions: `tasks/reference/engine-ports-design.md`
 Each port takes the C engine's flags and arguments. The teaching mode (`-explain`) is not ported
 yet.
 
+In the container all three commands are on the `PATH` beside the C `spimulator` (in `/usr/local/bin`),
+so `spimulator-rust -f helloworld.asm` works from any directory. They are the image's build:
+`port/install.sh` copies the compiled Rust and Haskell binaries and the Python package there during
+`make image`, then fails the build unless each runs `helloworld.s` as the C engine does. After editing a
+port in `make shell`, run its in-tree launcher (`port/rust/spimulator-rust` and so on), which rebuilds
+when a source file is newer than its binary; the tests always call the in-tree launchers.
+
 Each port's opcode table is generated from `include/opcodes.tsv` by `tools/gen_opcodes.py`
 (`make generate`), like the C engine's. A port in a new language adds an emitter there:
 `tasks/reference/opcode-table-generator.md`, "Adding an engine port in a new language".

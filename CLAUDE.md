@@ -56,7 +56,8 @@ port of the *Programming from the Ground Up* book, an editor grammar, and a
   from `include/opcodes.tsv`, so they stay in sync.
 - `tests/` — regression suite (`run-test.sh`, `tt.*.s` / `tt.*.in`).
 - `port/` — the engine ported to Python (`port/python/`), GHC Haskell (`port/haskell/`) and Rust
-  (`port/rust/`), each a `spimulator-<language>` command with the C engine's flags. **The C engine is
+  (`port/rust/`), each a `spimulator-<language>` command with the C engine's flags, installed on the
+  image's `PATH` by `port/install.sh` (the tests call the in-tree launchers). **The C engine is
   the standard**: every port must give the same stdout, stderr and exit status (a float printed with
   different digits is only a warning). `port/meson.build` runs the C engine's own suites against each
   port, plus `port/harness/` (case-by-case, whole-tree and REPL-transcript comparisons with C). The teaching mode is not
