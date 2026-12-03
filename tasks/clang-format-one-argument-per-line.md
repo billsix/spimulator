@@ -1,86 +1,56 @@
 # clang-format: one argument per line when a call does not fit
 
-**Status:** ready — questions answered 2026-12-03
+**Created:** 2026-12-03 (William Emerison Six <billsix@gmail.com>) — **done**
+2026-12-03.
 
-**Priority:** 4
+**Follow-on:** github.com/billsix/runClaudeInContainer
+`tasks/clang-format-one-argument-per-line-default.md` (blocked until the maintainer has
+lived with this style; then it becomes the fleet default).
 
-**Difficulty:** 3
+## What was done
 
-**Created:** 2026-12-03 (William Emerison Six <billsix@gmail.com>)
+`.clang-format` was Google style with `SortIncludes: Never`, which bin-packs a long
+call's arguments across lines. The maintainer wanted the Lisp layout instead: a call,
+declaration or brace list that does not fit on one line gets one item per line, aligned
+under the first. Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-03): apply
+it to declarations too, apply it to brace lists after measuring the churn, and no
+`AlignConsecutive*` for now.
 
-**Next:** github.com/billsix/runClaudeInContainer
-`tasks/clang-format-one-argument-per-line-default.md` (blocked until the maintainer is
-happy with this style; then it becomes the fleet default).
-
-## BLUF
-
-Today `.clang-format` is Google style with `SortIncludes: Never`, which bin-packs a long
-call's arguments (3 on one line, 4 on the next, 2 on the next). The maintainer wants
-Lisp-like layout: if the arguments do not fit on one line, **each goes on its own line,
-aligned under the first**. Done = the new `.clang-format` is committed, the tree is
-reformatted in one commit listed in `.git-blame-ignore-revs`, and the build and tests
-pass.
-
-## Context
-
-- Current file: `.clang-format` (`BasedOnStyle: google`, `SortIncludes: Never`).
-  `pgu/.clang-format` is a separate file for the book's code (indent 4); leave it alone
-  unless the maintainer says otherwise.
-
-- clang-format in the image: Fedora 45, 23.1.6. In 23 the options are spelled
-  `PackArguments: {BinPack: OnePerLine}` / `PackParameters: {BinPack: OnePerLine}`; the
-  older `BinPackArguments: false` / `BinPackParameters: false` still work and are
-  understood by older clang-format too (e.g. a Mac's Homebrew copy). Tested 2026-12-03
-  with the proposal below:
-
-  ```c
-  some_function_name(first_argument,
-                     second_argument,
-                     third_argument,
-                     fourth_argument,
-                     fifth_argument);
-  short_call(a, b);
-  ```
-
-## Proposal
+The file now reads:
 
 ```yaml
 BasedOnStyle: google
 SortIncludes: Never
-# A call or declaration that does not fit on one line gets one argument per line,
-# aligned under the first (Lisp style).
 BinPackArguments: false
 BinPackParameters: false
 AllowAllArgumentsOnNextLine: false
 AllowAllParametersOfDeclarationOnNextLine: false
 AlignAfterOpenBracket: Align
+BinPackLongBracedList: false
 ```
 
-Other recommendations to consider, in the same Lisp spirit (each is a question below
-only if it changes much):
+clang-format 23 (Fedora 45's 23.1.6) also spells the first two
+`PackArguments`/`PackParameters: {BinPack: OnePerLine}`. The `BinPack…: false` form was
+kept because older clang-format (a Mac's Homebrew copy) also reads it.
+`pgu/.clang-format`, the book's own style, was left alone.
 
-- `BinPackLongBracedList: false` so long brace initialisers also go one element per line
-  (the designated-initialiser checker, `tools/c_designated_init_check.py`, already
-  pushes toward one field per line).
-- `AlignConsecutiveMacros`, `AlignConsecutiveAssignments` (`Consecutive`) for table-like
-  blocks, the way Lisp `let` bindings line up. These cause wide diffs when one name
-  changes length; measure the churn before adopting.
-- Keep Google's 80 columns and 2-space indent.
+**Churn, measured before committing** (tracked C sources, `git diff --shortstat`):
 
-## Plan
+| Variant | Lines |
+| -- | -- |
+| arguments and parameters only | +1939 / −847 |
+| plus `BinPackLongBracedList: false` | +3080 / −1054 |
+| plus the opt-out below (committed) | +2072 / −882 (38 files) |
 
-1. Write the file, run `make format` (or the repo's clang-format step) on a scratch
-   branch, review a sample of the diff for surprises (macros, the opcode tables, nested
-   calls), measure the line-count churn.
-2. Build and test in the container; reformat commit; add its SHA to
-   `.git-blame-ignore-revs`.
+Almost all of the brace-list cost came from the four 256-entry `crctab` tables in
+`examples/src/fileio/cksum/{cksum-1-stdin,cksum-core-test,cksum-core,cksum}.c`, which
+went from 8 columns to one number per line. Each table is now fenced with a comment
+giving the reason, then `/* clang-format off */` … `/* clang-format on */`. The marker
+has to be a comment on its own: clang-format ignored it when reason text followed "off"
+inside one multi-line comment. The opcode tables stayed readable at one element per line
+and were not exempted.
 
-## Decisions
-
-All three as recommended (William Emerison Six <billsix@gmail.com>, 2026-12-03):
-
-1. Declarations too: `BinPackParameters: false`.
-2. Brace initialiser lists one element per line (`BinPackLongBracedList: false`), after
-   measuring the churn on the opcode tables (record the numbers here; if it is huge, say
-   so before committing).
-3. No `AlignConsecutiveAssignments` / `AlignConsecutiveMacros` for now.
+Three commits on the branch: the config (plus the `CLAUDE.md` conventions line), the
+reformat (a second `format.sh` run changes nothing), and the reformat's SHA added to
+`.git-blame-ignore-revs`. The image gate (`make image`: 385 tests, then the UBSan and
+ASan regression suites, 54 each) passed on the reformatted tree.
