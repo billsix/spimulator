@@ -113,8 +113,9 @@ void increment_data_location(int delta) {
   if (in_kernel) {
     next_kernel_data_location += (memory_address)delta;
     if (kernel_data_top <= next_kernel_data_location)
-      expand_kernel_data((int)ROUND_UP(
-          next_kernel_data_location - kernel_data_top + 1, 64 * kilo));
+      expand_kernel_data(
+          (int)ROUND_UP(next_kernel_data_location - kernel_data_top + 1,
+                        64 * kilo));
   } else {
     next_data_location += (memory_address)delta;
     if (data_top <= next_data_location)

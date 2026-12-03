@@ -25,6 +25,7 @@ int stream_length(string_stream* stream);
 [[nodiscard]] char* stream_to_string(string_stream* stream);
 [[nodiscard]] char* stream_take_string(string_stream* stream);
 [[gnu::format(printf, 2, 3)]] void stream_printf(string_stream* stream,
-                                                 const char* format, ...);
+                                                 const char* format,
+                                                 ...);
 
 #endif

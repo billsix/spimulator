@@ -90,8 +90,11 @@ __attribute__((noreturn)) void _Exit(int status) { os_exit(status); }
  * exactly O(log2 element_count) times.  Behavior with duplicate keys is
  * implementation-defined (POSIX): you get a pointer to ONE of
  * the matching elements, not necessarily the first or last. */
-void* bsearch(const void* key, const void* array, unsigned element_count,
-              unsigned element_size, int (*compare)(const void*, const void*)) {
+void* bsearch(const void* key,
+              const void* array,
+              unsigned element_count,
+              unsigned element_size,
+              int (*compare)(const void*, const void*)) {
   while (element_count > 0) {
     void* try = (char*)array + element_size * (element_count / 2);
     int sign = compare(key, try);

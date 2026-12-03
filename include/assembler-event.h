@@ -108,17 +108,21 @@ assembler_event_observer assembler_set_observer(
    from the current line_no / input_file_name_get() and the per-kind
    payload, then calls the installed observer (no-op fast path if
    none). */
-void assembler_fire_label_definition(memory_address address, const char* name,
+void assembler_fire_label_definition(memory_address address,
+                                     const char* name,
                                      bool global);
 void assembler_fire_text_instruction(memory_address address, uint32_t encoding);
 void assembler_fire_data_byte(memory_address address, int value);
 void assembler_fire_data_half(memory_address address, int value);
 void assembler_fire_data_word(memory_address address, int value);
 void assembler_fire_data_double(memory_address address, double value);
-void assembler_fire_data_string(memory_address address, const char* string,
-                                int length, bool null_term);
+void assembler_fire_data_string(memory_address address,
+                                const char* string,
+                                int length,
+                                bool null_term);
 void assembler_fire_forward_reference(memory_address from, const char* symbol);
-void assembler_fire_forward_resolved(memory_address at, const char* symbol,
+void assembler_fire_forward_resolved(memory_address at,
+                                     const char* symbol,
                                      int32_t value);
 
 #endif

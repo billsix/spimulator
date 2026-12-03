@@ -31,7 +31,8 @@ static void fire(assembler_event event) {
   current_observer(&event);
 }
 
-void assembler_fire_label_definition(memory_address address, const char* name,
+void assembler_fire_label_definition(memory_address address,
+                                     const char* name,
                                      bool global) {
   if (current_observer == nullptr) return;
   fire((assembler_event){
@@ -76,8 +77,10 @@ void assembler_fire_data_double(memory_address address, double value) {
                          .payload.data_double = {.value = value}});
 }
 
-void assembler_fire_data_string(memory_address address, const char* string,
-                                int length, bool null_term) {
+void assembler_fire_data_string(memory_address address,
+                                const char* string,
+                                int length,
+                                bool null_term) {
   if (current_observer == nullptr) return;
   fire((assembler_event){
       .kind = ASSEMBLER_EVENT_DATA_STRING,
@@ -96,7 +99,8 @@ void assembler_fire_forward_reference(memory_address from, const char* symbol) {
       .payload.forward_ref = {.symbol = symbol, .from = from}});
 }
 
-void assembler_fire_forward_resolved(memory_address at, const char* symbol,
+void assembler_fire_forward_resolved(memory_address at,
+                                     const char* symbol,
                                      int32_t value) {
   if (current_observer == nullptr) return;
   fire((assembler_event){

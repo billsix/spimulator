@@ -259,7 +259,8 @@ void align_text(int alignment);
     const mips_instruction* instruction);
 memory_address current_text_location(void);
 int32_t evaluate_immediate_expression(const immediate_expression* expression);
-void format_an_instruction(string_stream* stream, mips_instruction* instruction,
+void format_an_instruction(string_stream* stream,
+                           mips_instruction* instruction,
                            memory_address address);
 void free_instruction(mips_instruction* instruction);
 /* Override the source-line text store_instruction records, for deferred
@@ -276,12 +277,17 @@ void expansion_begin(const char* mnemonic, bool is_pseudo);
 void expansion_end(void);
 void emit_source_set(const char* source);
 void emit_source_clear(void);
-void i_type(int opcode, int target_register, int source_register,
+void i_type(int opcode,
+            int target_register,
+            int source_register,
             const immediate_expression* expression);
-void i_type_free(int opcode, int target_register, int source_register,
+void i_type_free(int opcode,
+                 int target_register,
+                 int source_register,
                  immediate_expression* expression);
 [[nodiscard]] immediate_expression* increment_expression_offset(
-    const immediate_expression* expression, int32_t value);
+    const immediate_expression* expression,
+    int32_t value);
 [[nodiscard]] mips_instruction* instruction_decode(int32_t value);
 int32_t instruction_encode(const mips_instruction* instruction);
 bool instruction_is_breakpoint(memory_address address);
@@ -296,7 +302,9 @@ void kernel_text_begins_at_point(memory_address address);
                                                           const char* symbol,
                                                           int register_no);
 [[nodiscard]] immediate_expression* make_immediate_expression(
-    int offset, const char* symbol, bool is_program_counter_relative);
+    int offset,
+    const char* symbol,
+    bool is_program_counter_relative);
 bool opcode_is_branch(int opcode);
 bool opcode_is_nullified_branch(int opcode);
 bool opcode_is_true_branch(int opcode);
@@ -304,13 +312,21 @@ bool opcode_is_jump(int opcode);
 bool opcode_is_load_store(int opcode);
 void print_instruction(memory_address address);
 [[nodiscard]] char* instruction_to_string(memory_address address);
-void r_coprocessor_type(int opcode, int floating_point_destination,
-                        int floating_point_source, int floating_point_target);
-void r_condition_type(int opcode, int floating_point_source,
-                      int floating_point_target, int condition_code);
-void r_shift_amount_type(int opcode, int destination_register,
-                         int target_register, int shift_amount);
-void r_type(int opcode, int destination_register, int source_register,
+void r_coprocessor_type(int opcode,
+                        int floating_point_destination,
+                        int floating_point_source,
+                        int floating_point_target);
+void r_condition_type(int opcode,
+                      int floating_point_source,
+                      int floating_point_target,
+                      int condition_code);
+void r_shift_amount_type(int opcode,
+                         int destination_register,
+                         int target_register,
+                         int shift_amount);
+void r_type(int opcode,
+            int destination_register,
+            int source_register,
             int target_register);
 void raise_exception(mips_exception_code exception_code);
 [[nodiscard]] mips_instruction* set_breakpoint(memory_address address);

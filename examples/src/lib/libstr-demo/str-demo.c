@@ -71,8 +71,9 @@ __attribute__((noreturn)) void _start(void) {
 
   /* ---- strncpy: bounded copy, NUL-padded ---- */
   strncpy(buf, "hi", 5); /* -> 'h','i','\0','\0','\0' */
-  report("strncpy_pad", buf[0] == 'h' && buf[1] == 'i' && buf[2] == '\0' &&
-                            buf[3] == '\0' && buf[4] == '\0');
+  report("strncpy_pad",
+         buf[0] == 'h' && buf[1] == 'i' && buf[2] == '\0' && buf[3] == '\0' &&
+             buf[4] == '\0');
   strncpy(buf, "hello", 3); /* -> 'h','e','l' with NO terminator */
   report("strncpy_trunc", buf[0] == 'h' && buf[1] == 'e' && buf[2] == 'l');
 
@@ -104,14 +105,14 @@ __attribute__((noreturn)) void _start(void) {
   /* ---- memmove: overlap-aware copy ---- */
   char fwd[8] = {'a', 'b', 'c', 'd', 'e', 'f', 0, 0};
   memmove(fwd, fwd + 1, 4); /* dst<src, forward -> "bcdeef" */
-  report("memmove_fwd_overlap", fwd[0] == 'b' && fwd[1] == 'c' &&
-                                    fwd[2] == 'd' && fwd[3] == 'e' &&
-                                    fwd[4] == 'e' && fwd[5] == 'f');
+  report("memmove_fwd_overlap",
+         fwd[0] == 'b' && fwd[1] == 'c' && fwd[2] == 'd' && fwd[3] == 'e' &&
+             fwd[4] == 'e' && fwd[5] == 'f');
   char bwd[8] = {'a', 'b', 'c', 'd', 'e', 'f', 0, 0};
   memmove(bwd + 1, bwd, 4); /* dst>src, backward -> "aabcdf" */
-  report("memmove_bwd_overlap", bwd[0] == 'a' && bwd[1] == 'a' &&
-                                    bwd[2] == 'b' && bwd[3] == 'c' &&
-                                    bwd[4] == 'd' && bwd[5] == 'f');
+  report("memmove_bwd_overlap",
+         bwd[0] == 'a' && bwd[1] == 'a' && bwd[2] == 'b' && bwd[3] == 'c' &&
+             bwd[4] == 'd' && bwd[5] == 'f');
   char dst2[8];
   memmove(dst2, "xyz", 4); /* non-overlapping -> "xyz\0" */
   report("memmove_nonoverlap",

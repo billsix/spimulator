@@ -32,3 +32,6 @@ ced34978d7d88181a5445be08d339d072f7ca948
 
 # Markdown: rewrap to 88 columns with mdformat
 4001a67b50c761ead8c6304ceffa2da91124beb0
+
+# Reformat the C sources with the one-item-per-line clang-format
+21865054818ca1e2040a5ad9705917b9a432bb27

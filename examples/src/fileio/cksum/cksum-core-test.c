@@ -61,6 +61,9 @@
 #include "io.h"
 #include "crt0.h"
 
+/* A 256-entry table reads better packed in columns than one entry per line
+   (.clang-format sets BinPackLongBracedList: false), so it is left as is. */
+/* clang-format off */
 static const unsigned int crctab[256] = {
     0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc, 0x17c56b6b,
     0x1a864db2, 0x1e475005, 0x2608edb8, 0x22c9f00f, 0x2f8ad6d6, 0x2b4bcb61,
@@ -106,6 +109,7 @@ static const unsigned int crctab[256] = {
     0x933eb0bb, 0x97ffad0c, 0xafb010b1, 0xab710d06, 0xa6322bdf, 0xa2f33668,
     0xbcb4666d, 0xb8757bda, 0xb5365d03, 0xb1f740b4,
 };
+/* clang-format on */
 
 /* The pure core under test (cksum-core's cksum_of, verbatim). */
 unsigned int cksum_of(const unsigned char* data, unsigned int length) {
@@ -125,11 +129,17 @@ unsigned int cksum_of(const unsigned char* data, unsigned int length) {
  * string literal's trailing NUL — the count is explicit so a buffer may contain
  * a newline, as "hello\n" does).  Expected values are from system `cksum`. */
 static const char* labels[] = {
-    "\"\"", "\"a\"", "\"abc\"", "\"hello\"+LF", "\"123456789\"",
+    "\"\"",
+    "\"a\"",
+    "\"abc\"",
+    "\"hello\"+LF",
+    "\"123456789\"",
 };
 static const unsigned char* datas[] = {
-    (const unsigned char*)"",          (const unsigned char*)"a",
-    (const unsigned char*)"abc",       (const unsigned char*)"hello\n",
+    (const unsigned char*)"",
+    (const unsigned char*)"a",
+    (const unsigned char*)"abc",
+    (const unsigned char*)"hello\n",
     (const unsigned char*)"123456789",
 };
 static const unsigned int lens[] = {0, 1, 3, 6, 9};

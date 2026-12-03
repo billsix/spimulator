@@ -28,7 +28,8 @@ bool do_syscall(void) {
 
   switch (general_purpose_registers[VALUE_REGISTER_0]) {
     case PRINT_INT_SYSCALL:
-      write_output(console_out, "%d",
+      write_output(console_out,
+                   "%d",
                    general_purpose_registers[ARGUMENT_REGISTER_0]);
       break;
 
@@ -42,13 +43,15 @@ bool do_syscall(void) {
 
     case PRINT_DOUBLE_SYSCALL:
       write_output(
-          console_out, "%.18g",
+          console_out,
+          "%.18g",
           floating_point_double_view[FLOATING_POINT_ARGUMENT_REGISTER_0 / 2]);
       break;
 
     case PRINT_STRING_SYSCALL:
       write_output(
-          console_out, "%s",
+          console_out,
+          "%s",
           (char*)memory_reference(
               (memory_address)general_purpose_registers[ARGUMENT_REGISTER_0]));
       break;
@@ -103,7 +106,8 @@ bool do_syscall(void) {
     }
 
     case PRINT_CHARACTER_SYSCALL:
-      write_output(console_out, "%c",
+      write_output(console_out,
+                   "%c",
                    general_purpose_registers[ARGUMENT_REGISTER_0]);
       break;
 

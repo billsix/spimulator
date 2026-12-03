@@ -31,9 +31,11 @@ extern char SPIM_DEFAULT_EXCEPTIONS_SENTINEL[];
 void add_breakpoint(memory_address address);
 void delete_breakpoint(memory_address address);
 void format_data_segments(string_stream* stream);
-void format_instructions(string_stream* stream, memory_address from,
+void format_instructions(string_stream* stream,
+                         memory_address from,
                          memory_address to);
-void format_memory(string_stream* stream, memory_address from,
+void format_memory(string_stream* stream,
+                   memory_address from,
                    memory_address to);
 void print_text_listing(void);
 void format_registers(string_stream* stream,
@@ -44,12 +46,18 @@ void initialize_run_stack(int argc, char** argv);
 void initialize_world(const char* exception_file_names, bool print_message);
 void list_breakpoints(void);
 const name_value_value* map_integer_to_name_value_value(
-    const name_value_value table[], int table_length, int number);
+    const name_value_value table[],
+    int table_length,
+    int number);
 const name_value_value* map_string_to_name_value_value(
-    const name_value_value table[], int table_length, const char* identifier);
+    const name_value_value table[],
+    int table_length,
+    const char* identifier);
 [[nodiscard]] bool read_assembly_file(char* name);
-[[nodiscard]] bool run_program(memory_address program_counter, int steps,
-                               bool display, bool continue_breakpoint,
+[[nodiscard]] bool run_program(memory_address program_counter,
+                               int steps,
+                               bool display,
+                               bool continue_breakpoint,
                                bool* continuable);
 memory_address starting_address(void);
 /* The status the program exits with: its exit/exit2 value, or 128 + the

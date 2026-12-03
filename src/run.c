@@ -32,8 +32,10 @@ bool force_break =
 
 static void bump_coprocessor_0_timer(void);
 static void set_floating_point_unit_condition_code(int condition,
-                                                   int condition_code, int less,
-                                                   int equal, int unordered);
+                                                   int condition_code,
+                                                   int less,
+                                                   int equal,
+                                                   int unordered);
 static void signed_multiply(register_word multiplicand,
                             register_word multiplier);
 static void start_coprocessor_0_timer(void);
@@ -135,7 +137,8 @@ static bool running_in_delay_slot = false;
    each instruction before it executes. Return true if program's
    execution can continue. */
 
-bool run_spim(memory_address initial_program_counter, int steps_to_run,
+bool run_spim(memory_address initial_program_counter,
+              int steps_to_run,
               bool display) {
   mips_instruction* instruction;
   static register_word *delayed_load_address1 = nullptr, delayed_load_value1;
@@ -216,7 +219,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
                  EXPRESSION(instruction)->symbol != nullptr &&
                  EXPRESSION(instruction)->symbol->address == 0) {
         run_error("Instruction references undefined symbol at 0x%08x\n  %s",
-                  PROGRAM_COUNTER, instruction_to_string(PROGRAM_COUNTER));
+                  PROGRAM_COUNTER,
+                  instruction_to_string(PROGRAM_COUNTER));
         return false;
       }
 
@@ -288,14 +292,16 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
           BRANCH_INSTRUCTION(
               general_purpose_registers[SOURCE_REGISTER(instruction)] ==
                   general_purpose_registers[TARGET_REGISTER(instruction)],
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 0);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              0);
           break;
 
         case TOKEN_BEQL_OPCODE:
           BRANCH_INSTRUCTION(
               general_purpose_registers[SOURCE_REGISTER(instruction)] ==
                   general_purpose_registers[TARGET_REGISTER(instruction)],
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 1);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              1);
           break;
 
         case TOKEN_BGEZ_OPCODE:
@@ -303,7 +309,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               sign_bit((unsigned_register_word)
                            general_purpose_registers[SOURCE_REGISTER(
                                instruction)]) == 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 0);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              0);
           break;
 
         case TOKEN_BGEZL_OPCODE:
@@ -311,7 +318,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               sign_bit((unsigned_register_word)
                            general_purpose_registers[SOURCE_REGISTER(
                                instruction)]) == 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 1);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              1);
           break;
 
         case TOKEN_BGEZAL_OPCODE:
@@ -323,7 +331,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               sign_bit((unsigned_register_word)
                            general_purpose_registers[SOURCE_REGISTER(
                                instruction)]) == 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 0);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              0);
           break;
 
         case TOKEN_BGEZALL_OPCODE:
@@ -335,7 +344,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               sign_bit((unsigned_register_word)
                            general_purpose_registers[SOURCE_REGISTER(
                                instruction)]) == 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 1);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              1);
           break;
 
         case TOKEN_BGTZ_OPCODE:
@@ -344,7 +354,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
                   sign_bit((unsigned_register_word)
                                general_purpose_registers[SOURCE_REGISTER(
                                    instruction)]) == 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 0);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              0);
           break;
 
         case TOKEN_BGTZL_OPCODE:
@@ -353,7 +364,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
                   sign_bit((unsigned_register_word)
                                general_purpose_registers[SOURCE_REGISTER(
                                    instruction)]) == 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 1);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              1);
           break;
 
         case TOKEN_BLEZ_OPCODE:
@@ -362,7 +374,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
                   sign_bit((unsigned_register_word)
                                general_purpose_registers[SOURCE_REGISTER(
                                    instruction)]) != 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 0);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              0);
           break;
 
         case TOKEN_BLEZL_OPCODE:
@@ -371,7 +384,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
                   sign_bit((unsigned_register_word)
                                general_purpose_registers[SOURCE_REGISTER(
                                    instruction)]) != 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 1);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              1);
           break;
 
         case TOKEN_BLTZ_OPCODE:
@@ -379,7 +393,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               sign_bit((unsigned_register_word)
                            general_purpose_registers[SOURCE_REGISTER(
                                instruction)]) != 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 0);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              0);
           break;
 
         case TOKEN_BLTZL_OPCODE:
@@ -387,7 +402,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               sign_bit((unsigned_register_word)
                            general_purpose_registers[SOURCE_REGISTER(
                                instruction)]) != 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 1);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              1);
           break;
 
         case TOKEN_BLTZAL_OPCODE:
@@ -399,7 +415,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               sign_bit((unsigned_register_word)
                            general_purpose_registers[SOURCE_REGISTER(
                                instruction)]) != 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 0);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              0);
           break;
 
         case TOKEN_BLTZALL_OPCODE:
@@ -411,21 +428,24 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               sign_bit((unsigned_register_word)
                            general_purpose_registers[SOURCE_REGISTER(
                                instruction)]) != 0,
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 1);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              1);
           break;
 
         case TOKEN_BNE_OPCODE:
           BRANCH_INSTRUCTION(
               general_purpose_registers[SOURCE_REGISTER(instruction)] !=
                   general_purpose_registers[TARGET_REGISTER(instruction)],
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 0);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              0);
           break;
 
         case TOKEN_BNEL_OPCODE:
           BRANCH_INSTRUCTION(
               general_purpose_registers[SOURCE_REGISTER(instruction)] !=
                   general_purpose_registers[TARGET_REGISTER(instruction)],
-              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction), 1);
+              PROGRAM_COUNTER + (memory_address)BRANCH_OFFSET(instruction),
+              1);
           break;
 
         case TOKEN_BREAK_OPCODE:
@@ -705,7 +725,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
             }
 #endif
           LOAD_INSTRUCTION_BASE(
-              &general_purpose_registers[TARGET_REGISTER(instruction)], word);
+              &general_purpose_registers[TARGET_REGISTER(instruction)],
+              word);
           break;
         }
 
@@ -776,7 +797,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
             }
 #endif
           LOAD_INSTRUCTION_BASE(
-              &general_purpose_registers[TARGET_REGISTER(instruction)], word);
+              &general_purpose_registers[TARGET_REGISTER(instruction)],
+              word);
           break;
         }
 
@@ -1472,11 +1494,17 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
             if ((uint32_t)condition & CONDITION_INVALID) {
               RAISE_EXCEPTION(EXCEPTION_CODE_FLOATING_POINT_EXCEPTION, break);
             }
-            set_floating_point_unit_condition_code(condition, condition_code, 0,
-                                                   0, 1);
+            set_floating_point_unit_condition_code(condition,
+                                                   condition_code,
+                                                   0,
+                                                   0,
+                                                   1);
           } else {
-            set_floating_point_unit_condition_code(condition, condition_code,
-                                                   v1 < v2, v1 == v2, 0);
+            set_floating_point_unit_condition_code(condition,
+                                                   condition_code,
+                                                   v1 < v2,
+                                                   v1 == v2,
+                                                   0);
           }
         } break;
 
@@ -1507,11 +1535,17 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
             if ((uint32_t)condition & CONDITION_INVALID) {
               RAISE_EXCEPTION(EXCEPTION_CODE_FLOATING_POINT_EXCEPTION, break);
             }
-            set_floating_point_unit_condition_code(condition, condition_code, 0,
-                                                   0, 1);
+            set_floating_point_unit_condition_code(condition,
+                                                   condition_code,
+                                                   0,
+                                                   0,
+                                                   1);
           } else {
-            set_floating_point_unit_condition_code(condition, condition_code,
-                                                   v1 < v2, v1 == v2, 0);
+            set_floating_point_unit_condition_code(condition,
+                                                   condition_code,
+                                                   v1 < v2,
+                                                   v1 == v2,
+                                                   0);
           }
         } break;
 
@@ -1545,7 +1579,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_WORD(
-              FLOATING_POINT_DESTINATION(instruction), (int32_t)ceil(value));
+              FLOATING_POINT_DESTINATION(instruction),
+              (int32_t)ceil(value));
           break;
         }
 
@@ -1554,7 +1589,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_WORD(
-              FLOATING_POINT_DESTINATION(instruction), (int32_t)ceil(value));
+              FLOATING_POINT_DESTINATION(instruction),
+              (int32_t)ceil(value));
           break;
         }
 
@@ -1563,7 +1599,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_DOUBLE(
-              FLOATING_POINT_DESTINATION(instruction), value);
+              FLOATING_POINT_DESTINATION(instruction),
+              value);
           break;
         }
 
@@ -1572,7 +1609,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_DOUBLE(
-              FLOATING_POINT_DESTINATION(instruction), value);
+              FLOATING_POINT_DESTINATION(instruction),
+              value);
           break;
         }
 
@@ -1581,7 +1619,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_SINGLE(
-              FLOATING_POINT_DESTINATION(instruction), value);
+              FLOATING_POINT_DESTINATION(instruction),
+              value);
           break;
         }
 
@@ -1590,7 +1629,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_SINGLE(
-              FLOATING_POINT_DESTINATION(instruction), value);
+              FLOATING_POINT_DESTINATION(instruction),
+              value);
           break;
         }
 
@@ -1599,7 +1639,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_WORD(
-              FLOATING_POINT_DESTINATION(instruction), value);
+              FLOATING_POINT_DESTINATION(instruction),
+              value);
           break;
         }
 
@@ -1608,7 +1649,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_WORD(
-              FLOATING_POINT_DESTINATION(instruction), value);
+              FLOATING_POINT_DESTINATION(instruction),
+              value);
           break;
         }
 
@@ -1635,7 +1677,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_WORD(
-              FLOATING_POINT_DESTINATION(instruction), (int32_t)floor(value));
+              FLOATING_POINT_DESTINATION(instruction),
+              (int32_t)floor(value));
           break;
         }
 
@@ -1644,7 +1687,8 @@ bool run_spim(memory_address initial_program_counter, int steps_to_run,
               FLOATING_POINT_SOURCE(instruction));
 
           SET_FLOATING_POINT_REGISTER_WORD(
-              FLOATING_POINT_DESTINATION(instruction), (int32_t)floor(value));
+              FLOATING_POINT_DESTINATION(instruction),
+              (int32_t)floor(value));
           break;
         }
 
@@ -2072,8 +2116,10 @@ static void signed_multiply(register_word multiplicand,
 }
 
 static void set_floating_point_unit_condition_code(int condition,
-                                                   int condition_code, int less,
-                                                   int equal, int unordered) {
+                                                   int condition_code,
+                                                   int less,
+                                                   int equal,
+                                                   int unordered) {
   int result = 0;
 
   if ((uint32_t)condition & CONDITION_LESS_THAN) result |= less;
@@ -2109,8 +2155,9 @@ void raise_exception(mips_exception_code exception_code) {
       if (((uint32_t)coprocessor_0_status &
            COPROCESSOR_0_STATUS_EXCEPTION_LEVEL) == 0) {
         /* Branch's addr */
-        coprocessor_0_exception_program_counter = (register_word)ROUND_DOWN(
-            PROGRAM_COUNTER - BYTES_PER_WORD, BYTES_PER_WORD);
+        coprocessor_0_exception_program_counter =
+            (register_word)ROUND_DOWN(PROGRAM_COUNTER - BYTES_PER_WORD,
+                                      BYTES_PER_WORD);
         /* Set BD bit to record that instruction is in delay slot */
         coprocessor_0_cause =
             (register_word)((unsigned_register_word)coprocessor_0_cause |

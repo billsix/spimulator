@@ -46,8 +46,10 @@ static ast_node* new_node(ast_node initialize) {
 /* Instruction constructors                                            */
 /* ------------------------------------------------------------------ */
 
-ast_node* ast_make_instruction_r(int opcode, int destination_register,
-                                 int source_register, int target_register) {
+ast_node* ast_make_instruction_r(int opcode,
+                                 int destination_register,
+                                 int source_register,
+                                 int target_register) {
   return new_node((ast_node){
       .kind = AST_INSTRUCTION_R,
       .payload.instruction_r = {.opcode = opcode,
@@ -57,8 +59,10 @@ ast_node* ast_make_instruction_r(int opcode, int destination_register,
   });
 }
 
-ast_node* ast_make_instruction_r_shift(int opcode, int destination_register,
-                                       int target_register, int shift_amount) {
+ast_node* ast_make_instruction_r_shift(int opcode,
+                                       int destination_register,
+                                       int target_register,
+                                       int shift_amount) {
   return new_node((ast_node){
       .kind = AST_INSTRUCTION_R_SHIFT,
       .payload.instruction_r_shift = {.opcode = opcode,
@@ -69,7 +73,8 @@ ast_node* ast_make_instruction_r_shift(int opcode, int destination_register,
   });
 }
 
-ast_node* ast_make_instruction_i(int opcode, int target_register,
+ast_node* ast_make_instruction_i(int opcode,
+                                 int target_register,
                                  int source_register,
                                  immediate_expression* immediate) {
   return new_node((ast_node){
@@ -127,7 +132,8 @@ ast_node* ast_make_pseudo(const char* mnemonic) {
 /* Data constructors                                                   */
 /* ------------------------------------------------------------------ */
 
-static ast_node* make_data_integer(ast_kind kind, int count,
+static ast_node* make_data_integer(ast_kind kind,
+                                   int count,
                                    immediate_expression** expressions) {
   return new_node((ast_node){
       .kind = kind,
@@ -147,7 +153,8 @@ ast_node* ast_make_data_word(int count, immediate_expression** expressions) {
   return make_data_integer(AST_DATA_WORD, count, expressions);
 }
 
-static ast_node* make_data_floating_point(ast_kind kind, int count,
+static ast_node* make_data_floating_point(ast_kind kind,
+                                          int count,
                                           double* values) {
   return new_node((ast_node){
       .kind = kind,
@@ -181,7 +188,8 @@ ast_node* ast_make_data_string(const char* bytes, int length, bool null_term) {
 /* Directive constructors                                              */
 /* ------------------------------------------------------------------ */
 
-static ast_node* make_directive_segment(ast_kind kind, bool has_start_address,
+static ast_node* make_directive_segment(ast_kind kind,
+                                        bool has_start_address,
                                         memory_address address) {
   return new_node((ast_node){
       .kind = kind,
@@ -192,25 +200,29 @@ static ast_node* make_directive_segment(ast_kind kind, bool has_start_address,
 
 ast_node* ast_make_directive_text(bool has_start_address,
                                   memory_address start_address) {
-  return make_directive_segment(AST_DIRECTIVE_TEXT, has_start_address,
+  return make_directive_segment(AST_DIRECTIVE_TEXT,
+                                has_start_address,
                                 start_address);
 }
 
 ast_node* ast_make_directive_data(bool has_start_address,
                                   memory_address start_address) {
-  return make_directive_segment(AST_DIRECTIVE_DATA, has_start_address,
+  return make_directive_segment(AST_DIRECTIVE_DATA,
+                                has_start_address,
                                 start_address);
 }
 
 ast_node* ast_make_directive_ktext(bool has_start_address,
                                    memory_address start_address) {
-  return make_directive_segment(AST_DIRECTIVE_KTEXT, has_start_address,
+  return make_directive_segment(AST_DIRECTIVE_KTEXT,
+                                has_start_address,
                                 start_address);
 }
 
 ast_node* ast_make_directive_kdata(bool has_start_address,
                                    memory_address start_address) {
-  return make_directive_segment(AST_DIRECTIVE_KDATA, has_start_address,
+  return make_directive_segment(AST_DIRECTIVE_KDATA,
+                                has_start_address,
                                 start_address);
 }
 
@@ -452,14 +464,16 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
 
   switch (node->kind) {
     case AST_FILE:
-      fprintf(output, "FILE source=%s\n",
+      fprintf(output,
+              "FILE source=%s\n",
               node->payload.file.source_file ? node->payload.file.source_file
                                              : "(stdin)");
       print_chain(node->payload.file.child, output, depth + 1);
       return;
 
     case AST_INSTRUCTION_R:
-      fprintf(output, "INST_R op=%s rd=%d rs=%d rt=%d\n",
+      fprintf(output,
+              "INST_R op=%s rd=%d rs=%d rt=%d\n",
               opcode_token_name(node->payload.instruction_r.opcode),
               node->payload.instruction_r.destination_register,
               node->payload.instruction_r.source_register,
@@ -467,7 +481,8 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
       return;
 
     case AST_INSTRUCTION_R_SHIFT:
-      fprintf(output, "INST_R_SHIFT op=%s rd=%d rt=%d shamt=%d\n",
+      fprintf(output,
+              "INST_R_SHIFT op=%s rd=%d rt=%d shamt=%d\n",
               opcode_token_name(node->payload.instruction_r_shift.opcode),
               node->payload.instruction_r_shift.destination_register,
               node->payload.instruction_r_shift.target_register,
@@ -475,7 +490,8 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
       return;
 
     case AST_INSTRUCTION_I:
-      fprintf(output, "INST_I op=%s rt=%d rs=%d imm=",
+      fprintf(output,
+              "INST_I op=%s rt=%d rs=%d imm=",
               opcode_token_name(node->payload.instruction_i.opcode),
               node->payload.instruction_i.target_register,
               node->payload.instruction_i.source_register);
@@ -484,7 +500,8 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
       return;
 
     case AST_INSTRUCTION_J:
-      fprintf(output, "INST_J op=%s target=",
+      fprintf(output,
+              "INST_J op=%s target=",
               opcode_token_name(node->payload.instruction_j.opcode));
       print_immediate(node->payload.instruction_j.target, output);
       fputc('\n', output);
@@ -492,7 +509,8 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
 
     case AST_INSTRUCTION_FLOATING_POINT_R:
       fprintf(
-          output, "INST_FP_R op=%s fd=%d fs=%d ft=%d\n",
+          output,
+          "INST_FP_R op=%s fd=%d fs=%d ft=%d\n",
           opcode_token_name(node->payload.instruction_floating_point_r.opcode),
           node->payload.instruction_floating_point_r.floating_point_destination,
           node->payload.instruction_floating_point_r.floating_point_source,
@@ -500,7 +518,8 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
       return;
 
     case AST_INSTRUCTION_FLOATING_POINT_COMPARE:
-      fprintf(output, "INST_FP_COMPARE op=%s fs=%d ft=%d cc=%d\n",
+      fprintf(output,
+              "INST_FP_COMPARE op=%s fs=%d ft=%d cc=%d\n",
               opcode_token_name(
                   node->payload.instruction_floating_point_compare.opcode),
               node->payload.instruction_floating_point_compare
@@ -521,7 +540,9 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
       const char* const tag = node->kind == AST_DATA_BYTE   ? "DATA_BYTE"
                               : node->kind == AST_DATA_HALF ? "DATA_HALF"
                                                             : "DATA_WORD";
-      fprintf(output, "%s count=%d values=[", tag,
+      fprintf(output,
+              "%s count=%d values=[",
+              tag,
               node->payload.data_integer.count);
       for (int i = 0; i < node->payload.data_integer.count; i++) {
         if (i > 0) fputs(", ", output);
@@ -535,7 +556,9 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
     case AST_DATA_DOUBLE: {
       const char* const tag =
           node->kind == AST_DATA_FLOAT ? "DATA_FLOAT" : "DATA_DOUBLE";
-      fprintf(output, "%s count=%d values=[", tag,
+      fprintf(output,
+              "%s count=%d values=[",
+              tag,
               node->payload.data_floating_point.count);
       for (int i = 0; i < node->payload.data_floating_point.count; i++) {
         if (i > 0) fputs(", ", output);
@@ -546,7 +569,8 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
     }
 
     case AST_DATA_STRING:
-      fprintf(output, "DATA_STRING len=%d null_term=%s value=\"",
+      fprintf(output,
+              "DATA_STRING len=%d null_term=%s value=\"",
               node->payload.data_string.length,
               node->payload.data_string.null_terminate ? "yes" : "no");
       for (int i = 0; i < node->payload.data_string.length; i++) {
@@ -575,7 +599,9 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
                               : node->kind == AST_DIRECTIVE_KTEXT ? "DIR_KTEXT"
                                                                   : "DIR_KDATA";
       if (node->payload.directive_segment.has_start_address)
-        fprintf(output, "%s start=0x%08x\n", tag,
+        fprintf(output,
+                "%s start=0x%08x\n",
+                tag,
                 node->payload.directive_segment.start_address);
       else
         fprintf(output, "%s\n", tag);
@@ -583,17 +609,20 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
     }
 
     case AST_DIRECTIVE_ALIGN:
-      fprintf(output, "DIR_ALIGN n=%d\n",
+      fprintf(output,
+              "DIR_ALIGN n=%d\n",
               node->payload.directive_align.alignment_power);
       return;
 
     case AST_DIRECTIVE_SPACE:
-      fprintf(output, "DIR_SPACE size=%d\n",
+      fprintf(output,
+              "DIR_SPACE size=%d\n",
               node->payload.directive_space.size);
       return;
 
     case AST_DIRECTIVE_GLOBL:
-      fprintf(output, "DIR_GLOBL name=%s\n",
+      fprintf(output,
+              "DIR_GLOBL name=%s\n",
               node->payload.directive_globl.name);
       return;
 
@@ -601,7 +630,9 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
     case AST_DIRECTIVE_COMM: {
       const char* const tag =
           node->kind == AST_DIRECTIVE_EXTERN ? "DIR_EXTERN" : "DIR_COMM";
-      fprintf(output, "%s name=%s size=%d\n", tag,
+      fprintf(output,
+              "%s name=%s size=%d\n",
+              tag,
               node->payload.directive_named_size.name,
               node->payload.directive_named_size.size);
       return;
@@ -609,16 +640,19 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
 
     case AST_LABEL_DEFINITION:
       if (node->payload.label_definition.kind == AST_LABEL_NORMAL)
-        fprintf(output, "LABEL_DEF name=%s (placement)\n",
+        fprintf(output,
+                "LABEL_DEF name=%s (placement)\n",
                 node->payload.label_definition.name);
       else
-        fprintf(output, "LABEL_DEF name=%s = %d (constant)\n",
+        fprintf(output,
+                "LABEL_DEF name=%s = %d (constant)\n",
                 node->payload.label_definition.name,
                 node->payload.label_definition.value);
       return;
 
     case AST_ERROR:
-      fprintf(output, "ERROR %s\n",
+      fprintf(output,
+              "ERROR %s\n",
               node->payload.error.message ? node->payload.error.message
                                           : "(no message)");
       return;
@@ -812,7 +846,8 @@ static void json_chain(const ast_node* head, FILE* output) {
   fputc(']', output);
 }
 
-static void json_immediate_array(immediate_expression* const* array, int count,
+static void json_immediate_array(immediate_expression* const* array,
+                                 int count,
                                  FILE* output) {
   fputc('[', output);
   for (int i = 0; i < count; i++) {
@@ -841,22 +876,28 @@ static void json_node(const ast_node* node, FILE* output) {
 
     case AST_INSTRUCTION_R:
       fprintf(output,
-              ",\"op\":%d,\"mnemonic\":", node->payload.instruction_r.opcode);
+              ",\"op\":%d,\"mnemonic\":",
+              node->payload.instruction_r.opcode);
       json_escape_string(opcode_token_name(node->payload.instruction_r.opcode),
-                         -1, output);
-      fprintf(output, ",\"rd\":%d,\"rs\":%d,\"rt\":%d",
+                         -1,
+                         output);
+      fprintf(output,
+              ",\"rd\":%d,\"rs\":%d,\"rt\":%d",
               node->payload.instruction_r.destination_register,
               node->payload.instruction_r.source_register,
               node->payload.instruction_r.target_register);
       break;
 
     case AST_INSTRUCTION_R_SHIFT:
-      fprintf(output, ",\"op\":%d,\"mnemonic\":",
+      fprintf(output,
+              ",\"op\":%d,\"mnemonic\":",
               node->payload.instruction_r_shift.opcode);
       json_escape_string(
-          opcode_token_name(node->payload.instruction_r_shift.opcode), -1,
+          opcode_token_name(node->payload.instruction_r_shift.opcode),
+          -1,
           output);
-      fprintf(output, ",\"rd\":%d,\"rt\":%d,\"shamt\":%d",
+      fprintf(output,
+              ",\"rd\":%d,\"rt\":%d,\"shamt\":%d",
               node->payload.instruction_r_shift.destination_register,
               node->payload.instruction_r_shift.target_register,
               node->payload.instruction_r_shift.shift_amount);
@@ -864,10 +905,13 @@ static void json_node(const ast_node* node, FILE* output) {
 
     case AST_INSTRUCTION_I:
       fprintf(output,
-              ",\"op\":%d,\"mnemonic\":", node->payload.instruction_i.opcode);
+              ",\"op\":%d,\"mnemonic\":",
+              node->payload.instruction_i.opcode);
       json_escape_string(opcode_token_name(node->payload.instruction_i.opcode),
-                         -1, output);
-      fprintf(output, ",\"rt\":%d,\"rs\":%d,\"imm\":",
+                         -1,
+                         output);
+      fprintf(output,
+              ",\"rt\":%d,\"rs\":%d,\"imm\":",
               node->payload.instruction_i.target_register,
               node->payload.instruction_i.source_register);
       json_immediate(node->payload.instruction_i.immediate, output);
@@ -875,34 +919,42 @@ static void json_node(const ast_node* node, FILE* output) {
 
     case AST_INSTRUCTION_J:
       fprintf(output,
-              ",\"op\":%d,\"mnemonic\":", node->payload.instruction_j.opcode);
+              ",\"op\":%d,\"mnemonic\":",
+              node->payload.instruction_j.opcode);
       json_escape_string(opcode_token_name(node->payload.instruction_j.opcode),
-                         -1, output);
+                         -1,
+                         output);
       fputs(",\"target\":", output);
       json_immediate(node->payload.instruction_j.target, output);
       break;
 
     case AST_INSTRUCTION_FLOATING_POINT_R:
-      fprintf(output, ",\"op\":%d,\"mnemonic\":",
+      fprintf(output,
+              ",\"op\":%d,\"mnemonic\":",
               node->payload.instruction_floating_point_r.opcode);
       json_escape_string(
           opcode_token_name(node->payload.instruction_floating_point_r.opcode),
-          -1, output);
+          -1,
+          output);
       fprintf(
-          output, ",\"fd\":%d,\"fs\":%d,\"ft\":%d",
+          output,
+          ",\"fd\":%d,\"fs\":%d,\"ft\":%d",
           node->payload.instruction_floating_point_r.floating_point_destination,
           node->payload.instruction_floating_point_r.floating_point_source,
           node->payload.instruction_floating_point_r.floating_point_target);
       break;
 
     case AST_INSTRUCTION_FLOATING_POINT_COMPARE:
-      fprintf(output, ",\"op\":%d,\"mnemonic\":",
+      fprintf(output,
+              ",\"op\":%d,\"mnemonic\":",
               node->payload.instruction_floating_point_compare.opcode);
       json_escape_string(
           opcode_token_name(
               node->payload.instruction_floating_point_compare.opcode),
-          -1, output);
-      fprintf(output, ",\"fs\":%d,\"ft\":%d,\"cc\":%d",
+          -1,
+          output);
+      fprintf(output,
+              ",\"fs\":%d,\"ft\":%d,\"cc\":%d",
               node->payload.instruction_floating_point_compare
                   .floating_point_source,
               node->payload.instruction_floating_point_compare
@@ -921,14 +973,17 @@ static void json_node(const ast_node* node, FILE* output) {
     case AST_DATA_HALF:
     case AST_DATA_WORD:
       fprintf(output,
-              ",\"count\":%d,\"values\":", node->payload.data_integer.count);
+              ",\"count\":%d,\"values\":",
+              node->payload.data_integer.count);
       json_immediate_array(node->payload.data_integer.expressions,
-                           node->payload.data_integer.count, output);
+                           node->payload.data_integer.count,
+                           output);
       break;
 
     case AST_DATA_FLOAT:
     case AST_DATA_DOUBLE: {
-      fprintf(output, ",\"count\":%d,\"values\":[",
+      fprintf(output,
+              ",\"count\":%d,\"values\":[",
               node->payload.data_floating_point.count);
       for (int i = 0; i < node->payload.data_floating_point.count; i++) {
         if (i > 0) fputc(',', output);
@@ -939,11 +994,13 @@ static void json_node(const ast_node* node, FILE* output) {
     }
 
     case AST_DATA_STRING:
-      fprintf(output, ",\"length\":%d,\"null_terminate\":%s,\"value\":",
+      fprintf(output,
+              ",\"length\":%d,\"null_terminate\":%s,\"value\":",
               node->payload.data_string.length,
               node->payload.data_string.null_terminate ? "true" : "false");
       json_escape_string(node->payload.data_string.bytes,
-                         node->payload.data_string.length, output);
+                         node->payload.data_string.length,
+                         output);
       break;
 
     case AST_DIRECTIVE_TEXT:
@@ -951,13 +1008,15 @@ static void json_node(const ast_node* node, FILE* output) {
     case AST_DIRECTIVE_KTEXT:
     case AST_DIRECTIVE_KDATA:
       if (node->payload.directive_segment.has_start_address) {
-        fprintf(output, ",\"start_addr\":%u",
+        fprintf(output,
+                ",\"start_addr\":%u",
                 (unsigned)node->payload.directive_segment.start_address);
       }
       break;
 
     case AST_DIRECTIVE_ALIGN:
-      fprintf(output, ",\"n\":%d",
+      fprintf(output,
+              ",\"n\":%d",
               node->payload.directive_align.alignment_power);
       break;
 
@@ -994,7 +1053,8 @@ static void json_node(const ast_node* node, FILE* output) {
     case AST_ERROR:
       fputs(",\"message\":", output);
       json_escape_string(
-          node->payload.error.message ? node->payload.error.message : "", -1,
+          node->payload.error.message ? node->payload.error.message : "",
+          -1,
           output);
       break;
     default:

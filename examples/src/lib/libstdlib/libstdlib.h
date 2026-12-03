@@ -82,8 +82,11 @@ __attribute__((noreturn)) void _Exit(int status);
  * call in this curriculum.  Function pointers in libc happen
  * surprisingly often (qsort, bsearch, signal, atexit, ...);
  * jalr is the gateway. */
-void* bsearch(const void* key, const void* array, unsigned element_count,
-              unsigned element_size, int (*compare)(const void*, const void*));
+void* bsearch(const void* key,
+              const void* array,
+              unsigned element_count,
+              unsigned element_size,
+              int (*compare)(const void*, const void*));
 
 /* atexit(function) — register function to be called when the program exits
  * normally (via exit() or a return from main).  Up to 32 handlers

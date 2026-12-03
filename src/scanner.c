@@ -27,23 +27,40 @@ scan_value_t scan_value = {};
    explain.c also call register_name_to_number, independent of the
    scanner's internal keyword table. */
 static const name_value_value register_table[] = {
-    {.name = "a0", .value1 = 4},   {.name = "a1", .value1 = 5},
-    {.name = "a2", .value1 = 6},   {.name = "a3", .value1 = 7},
-    {.name = "at", .value1 = 1},   {.name = "fp", .value1 = 30},
-    {.name = "gp", .value1 = 28},  {.name = "k0", .value1 = 26},
-    {.name = "k1", .value1 = 27},  {.name = "kt0", .value1 = 26},
-    {.name = "kt1", .value1 = 27}, {.name = "ra", .value1 = 31},
-    {.name = "s0", .value1 = 16},  {.name = "s1", .value1 = 17},
-    {.name = "s2", .value1 = 18},  {.name = "s3", .value1 = 19},
-    {.name = "s4", .value1 = 20},  {.name = "s5", .value1 = 21},
-    {.name = "s6", .value1 = 22},  {.name = "s7", .value1 = 23},
-    {.name = "s8", .value1 = 30},  {.name = "sp", .value1 = 29},
-    {.name = "t0", .value1 = 8},   {.name = "t1", .value1 = 9},
-    {.name = "t2", .value1 = 10},  {.name = "t3", .value1 = 11},
-    {.name = "t4", .value1 = 12},  {.name = "t5", .value1 = 13},
-    {.name = "t6", .value1 = 14},  {.name = "t7", .value1 = 15},
-    {.name = "t8", .value1 = 24},  {.name = "t9", .value1 = 25},
-    {.name = "v0", .value1 = 2},   {.name = "v1", .value1 = 3},
+    {.name = "a0", .value1 = 4},
+    {.name = "a1", .value1 = 5},
+    {.name = "a2", .value1 = 6},
+    {.name = "a3", .value1 = 7},
+    {.name = "at", .value1 = 1},
+    {.name = "fp", .value1 = 30},
+    {.name = "gp", .value1 = 28},
+    {.name = "k0", .value1 = 26},
+    {.name = "k1", .value1 = 27},
+    {.name = "kt0", .value1 = 26},
+    {.name = "kt1", .value1 = 27},
+    {.name = "ra", .value1 = 31},
+    {.name = "s0", .value1 = 16},
+    {.name = "s1", .value1 = 17},
+    {.name = "s2", .value1 = 18},
+    {.name = "s3", .value1 = 19},
+    {.name = "s4", .value1 = 20},
+    {.name = "s5", .value1 = 21},
+    {.name = "s6", .value1 = 22},
+    {.name = "s7", .value1 = 23},
+    {.name = "s8", .value1 = 30},
+    {.name = "sp", .value1 = 29},
+    {.name = "t0", .value1 = 8},
+    {.name = "t1", .value1 = 9},
+    {.name = "t2", .value1 = 10},
+    {.name = "t3", .value1 = 11},
+    {.name = "t4", .value1 = 12},
+    {.name = "t5", .value1 = 13},
+    {.name = "t6", .value1 = 14},
+    {.name = "t7", .value1 = 15},
+    {.name = "t8", .value1 = 24},
+    {.name = "t9", .value1 = 25},
+    {.name = "v0", .value1 = 2},
+    {.name = "v1", .value1 = 3},
     {.name = "zero", .value1 = 0}};
 
 int register_name_to_number(const char* name) {
@@ -58,7 +75,8 @@ int register_name_to_number(const char* name) {
     return floating_point_register <= 31 ? (int)floating_point_register : -1;
   } else {
     const name_value_value* const entry = map_string_to_name_value_value(
-        register_table, sizeof(register_table) / sizeof(name_value_value),
+        register_table,
+        sizeof(register_table) / sizeof(name_value_value),
         name);
     return entry ? entry->value1 : -1;
   }
@@ -420,8 +438,9 @@ static int scan_identifier(scan_token* result, bool force_identifier) {
 
   /* Keyword lookup (unless force_identifier). */
   if (!force_identifier) {
-    const int token = check_keyword(
-        identifier_buffer, !bare_machine && accept_pseudo_instructions);
+    const int token =
+        check_keyword(identifier_buffer,
+                      !bare_machine && accept_pseudo_instructions);
     if (token != 0) {
       *result =
           (scan_token){.type = token, .value.integer = token, .present = true};
@@ -472,8 +491,9 @@ static int scan_register(scan_token* result) {
                            .present = true};
     return TOKEN_FLOATING_POINT_REGISTER;
   } else if (register_no >= 0 && register_no < GENERAL_PURPOSE_REGISTER_COUNT) {
-    *result = (scan_token){
-        .type = TOKEN_REGISTER, .value.integer = register_no, .present = true};
+    *result = (scan_token){.type = TOKEN_REGISTER,
+                           .value.integer = register_no,
+                           .present = true};
     return TOKEN_REGISTER;
   } else {
     /* Fall back to identifier-or-constant-label behavior. */
@@ -755,7 +775,8 @@ void scanner_push_source(FILE* input_stream) {
   s->line_length = line_length;
   s->at_eof = at_eof;
   s->line_no = line_no;
-  memcpy(s->current_line_buffer, current_line_buffer,
+  memcpy(s->current_line_buffer,
+         current_line_buffer,
          sizeof(current_line_buffer));
   s->current_line_no_saved = current_line_no_saved;
   s->current_line_saved = current_line_saved;
@@ -779,7 +800,8 @@ void scanner_pop_source(void) {
   line_length = s->line_length;
   at_eof = s->at_eof;
   line_no = s->line_no;
-  memcpy(current_line_buffer, s->current_line_buffer,
+  memcpy(current_line_buffer,
+         s->current_line_buffer,
          sizeof(current_line_buffer));
   current_line_no_saved = s->current_line_no_saved;
   current_line_saved = s->current_line_saved;
@@ -806,7 +828,10 @@ char* source_line(void) {
   const size_t length = strlen(current_line_buffer);
   /* "NNN: " prefix — up to 10 digits + ": " + line + NUL */
   char* const r = (char*)allocate_or_exit(length + 16);
-  snprintf(r, length + 16, "%d: %s", current_line_no_saved,
+  snprintf(r,
+           length + 16,
+           "%d: %s",
+           current_line_no_saved,
            current_line_buffer);
   return r;
 }

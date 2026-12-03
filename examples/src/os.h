@@ -68,26 +68,29 @@
 #define _NR_BRK 45
 
 ALWAYS_INLINE static inline long os_write(int file_descriptor,
-                                          const void* buffer, size_t length) {
+                                          const void* buffer,
+                                          size_t length) {
   long ret;
-  __asm__ volatile("int $0x80"
-                   : "=a"(ret)
-                   : "0"(_NR_WRITE), "b"(file_descriptor), "c"(buffer),
-                     "d"(length)
-                   : "memory");
+  __asm__ volatile(
+      "int $0x80"
+      : "=a"(ret)
+      : "0"(_NR_WRITE), "b"(file_descriptor), "c"(buffer), "d"(length)
+      : "memory");
   return ret;
 }
-ALWAYS_INLINE static inline long os_read(int file_descriptor, void* buffer,
+ALWAYS_INLINE static inline long os_read(int file_descriptor,
+                                         void* buffer,
                                          size_t length) {
   long ret;
-  __asm__ volatile("int $0x80"
-                   : "=a"(ret)
-                   : "0"(_NR_READ), "b"(file_descriptor), "c"(buffer),
-                     "d"(length)
-                   : "memory");
+  __asm__ volatile(
+      "int $0x80"
+      : "=a"(ret)
+      : "0"(_NR_READ), "b"(file_descriptor), "c"(buffer), "d"(length)
+      : "memory");
   return ret;
 }
-ALWAYS_INLINE static inline long os_open(const char* path, int flags,
+ALWAYS_INLINE static inline long os_open(const char* path,
+                                         int flags,
                                          int mode) {
   long ret;
   __asm__ volatile("int $0x80"
@@ -129,33 +132,40 @@ ALWAYS_INLINE static inline void* os_brk(void* address) {
 #define _NR_EXIT 60
 
 ALWAYS_INLINE static inline long os_write(int file_descriptor,
-                                          const void* buffer, size_t length) {
+                                          const void* buffer,
+                                          size_t length) {
   long ret;
   __asm__ volatile("syscall"
                    : "=a"(ret)
-                   : "0"((long)_NR_WRITE), "D"((long)file_descriptor),
-                     "S"(buffer), "d"(length)
+                   : "0"((long)_NR_WRITE),
+                     "D"((long)file_descriptor),
+                     "S"(buffer),
+                     "d"(length)
                    : "rcx", "r11", "memory");
   return ret;
 }
-ALWAYS_INLINE static inline long os_read(int file_descriptor, void* buffer,
+ALWAYS_INLINE static inline long os_read(int file_descriptor,
+                                         void* buffer,
                                          size_t length) {
   long ret;
   __asm__ volatile("syscall"
                    : "=a"(ret)
-                   : "0"((long)_NR_READ), "D"((long)file_descriptor),
-                     "S"(buffer), "d"(length)
+                   : "0"((long)_NR_READ),
+                     "D"((long)file_descriptor),
+                     "S"(buffer),
+                     "d"(length)
                    : "rcx", "r11", "memory");
   return ret;
 }
-ALWAYS_INLINE static inline long os_open(const char* path, int flags,
+ALWAYS_INLINE static inline long os_open(const char* path,
+                                         int flags,
                                          int mode) {
   long ret;
-  __asm__ volatile("syscall"
-                   : "=a"(ret)
-                   : "0"((long)_NR_OPEN), "D"(path), "S"((long)flags),
-                     "d"((long)mode)
-                   : "rcx", "r11", "memory");
+  __asm__ volatile(
+      "syscall"
+      : "=a"(ret)
+      : "0"((long)_NR_OPEN), "D"(path), "S"((long)flags), "d"((long)mode)
+      : "rcx", "r11", "memory");
   return ret;
 }
 ALWAYS_INLINE static inline long os_close(int file_descriptor) {
@@ -195,7 +205,8 @@ ALWAYS_INLINE static inline void* os_brk(void* address) {
 #define _NR_BRK 45
 
 ALWAYS_INLINE static inline long os_write(int file_descriptor,
-                                          const void* buffer, size_t length) {
+                                          const void* buffer,
+                                          size_t length) {
   register long _r0 __asm__("r0") = file_descriptor;
   register long _r1 __asm__("r1") = (long)buffer;
   register long _r2 __asm__("r2") = length;
@@ -206,7 +217,8 @@ ALWAYS_INLINE static inline long os_write(int file_descriptor,
                    : "memory");
   return _r0;
 }
-ALWAYS_INLINE static inline long os_read(int file_descriptor, void* buffer,
+ALWAYS_INLINE static inline long os_read(int file_descriptor,
+                                         void* buffer,
                                          size_t length) {
   register long _r0 __asm__("r0") = file_descriptor;
   register long _r1 __asm__("r1") = (long)buffer;
@@ -218,7 +230,8 @@ ALWAYS_INLINE static inline long os_read(int file_descriptor, void* buffer,
                    : "memory");
   return _r0;
 }
-ALWAYS_INLINE static inline long os_open(const char* path, int flags,
+ALWAYS_INLINE static inline long os_open(const char* path,
+                                         int flags,
                                          int mode) {
   register long _r0 __asm__("r0") = (long)path;
   register long _r1 __asm__("r1") = flags;
@@ -266,7 +279,8 @@ ALWAYS_INLINE static inline void* os_brk(void* address) {
 #define _AT_FDCWD (-100)
 
 ALWAYS_INLINE static inline long os_write(int file_descriptor,
-                                          const void* buffer, size_t length) {
+                                          const void* buffer,
+                                          size_t length) {
   register long _x0 __asm__("x0") = file_descriptor;
   register long _x1 __asm__("x1") = (long)buffer;
   register long _x2 __asm__("x2") = length;
@@ -277,7 +291,8 @@ ALWAYS_INLINE static inline long os_write(int file_descriptor,
                    : "memory");
   return _x0;
 }
-ALWAYS_INLINE static inline long os_read(int file_descriptor, void* buffer,
+ALWAYS_INLINE static inline long os_read(int file_descriptor,
+                                         void* buffer,
                                          size_t length) {
   register long _x0 __asm__("x0") = file_descriptor;
   register long _x1 __asm__("x1") = (long)buffer;
@@ -289,7 +304,8 @@ ALWAYS_INLINE static inline long os_read(int file_descriptor, void* buffer,
                    : "memory");
   return _x0;
 }
-ALWAYS_INLINE static inline long os_open(const char* path, int flags,
+ALWAYS_INLINE static inline long os_open(const char* path,
+                                         int flags,
                                          int mode) {
   register long _x0 __asm__("x0") = _AT_FDCWD;
   register long _x1 __asm__("x1") = (long)path;
@@ -345,7 +361,8 @@ ALWAYS_INLINE static inline void* os_brk(void* address) {
       "$24", "$25", "hi", "lo"
 
 ALWAYS_INLINE static inline long os_write(int file_descriptor,
-                                          const void* buffer, size_t length) {
+                                          const void* buffer,
+                                          size_t length) {
   register long _v0 __asm__("$2") = _NR_WRITE;
   register long _a0 __asm__("$4") = file_descriptor;
   register long _a1 __asm__("$5") = (long)buffer;
@@ -357,7 +374,8 @@ ALWAYS_INLINE static inline long os_write(int file_descriptor,
                    : _MIPS_CLOBBERS);
   return _a3 ? -_v0 : _v0;
 }
-ALWAYS_INLINE static inline long os_read(int file_descriptor, void* buffer,
+ALWAYS_INLINE static inline long os_read(int file_descriptor,
+                                         void* buffer,
                                          size_t length) {
   register long _v0 __asm__("$2") = _NR_READ;
   register long _a0 __asm__("$4") = file_descriptor;
@@ -370,7 +388,8 @@ ALWAYS_INLINE static inline long os_read(int file_descriptor, void* buffer,
                    : _MIPS_CLOBBERS);
   return _a3 ? -_v0 : _v0;
 }
-ALWAYS_INLINE static inline long os_open(const char* path, int flags,
+ALWAYS_INLINE static inline long os_open(const char* path,
+                                         int flags,
                                          int mode) {
   register long _v0 __asm__("$2") = _NR_OPEN;
   register long _a0 __asm__("$4") = (long)path;

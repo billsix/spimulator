@@ -36,27 +36,39 @@ static immediate_expression* upper_bits_of_expression(
 static void format_immediate_expression(string_stream* stream,
                                         immediate_expression* expression,
                                         int base_register);
-static void i_type_full_word(int opcode, int target_register,
+static void i_type_full_word(int opcode,
+                             int target_register,
                              int source_register,
                              const immediate_expression* expression,
-                             bool value_known, int32_t value);
-static mips_instruction* make_r_type(int opcode, int destination_register,
-                                     int source_register, int target_register);
-static mips_instruction* make_i_instruction(int32_t value, int opcode,
+                             bool value_known,
+                             int32_t value);
+static mips_instruction* make_r_type(int opcode,
+                                     int destination_register,
+                                     int source_register,
+                                     int target_register);
+static mips_instruction* make_i_instruction(int32_t value,
+                                            int opcode,
                                             int source_register,
-                                            int target_register, int offset);
-static mips_instruction* make_j_instruction(int32_t value, int opcode,
+                                            int target_register,
+                                            int offset);
+static mips_instruction* make_j_instruction(int32_t value,
+                                            int opcode,
                                             int target);
-static mips_instruction* make_r_instruction(int32_t value, int opcode,
+static mips_instruction* make_r_instruction(int32_t value,
+                                            int opcode,
                                             int source_register,
                                             int target_register,
                                             int destination_register,
                                             int shift_amount);
 static mips_instruction* make_coprocessor_r_instruction(
-    int32_t value, int opcode, int floating_point_destination,
-    int floating_point_source, int floating_point_target);
+    int32_t value,
+    int opcode,
+    int floating_point_destination,
+    int floating_point_source,
+    int floating_point_target);
 static void produce_immediate(const immediate_expression* expression,
-                              int target_register, bool value_known,
+                              int target_register,
+                              bool value_known,
                               int32_t value);
 
 /* Local variables: */
@@ -240,7 +252,9 @@ static void store_instruction(mips_instruction* instruction) {
   }
 }
 
-void i_type_free(int opcode, int target_register, int source_register,
+void i_type_free(int opcode,
+                 int target_register,
+                 int source_register,
                  immediate_expression* expression) {
   i_type(opcode, target_register, source_register, expression);
   free(expression);
@@ -252,7 +266,9 @@ void i_type_free(int opcode, int target_register, int source_register,
    machine, we resolve symbolic address, but they better produce values
    that fit into instruction's immediate field. */
 
-void i_type(int opcode, int target_register, int source_register,
+void i_type(int opcode,
+            int target_register,
+            int source_register,
             const immediate_expression* expression) {
   mips_instruction* instruction =
       (mips_instruction*)allocate_zeroed_or_exit(sizeof(mips_instruction));
@@ -279,8 +295,12 @@ void i_type(int opcode, int target_register, int source_register,
               : ((unsigned int)value & 0xffff0000) != 0))) {
       // Non-immediate value
       free_instruction(instruction);
-      i_type_full_word(opcode, target_register, source_register, expression,
-                       true, value);
+      i_type_full_word(opcode,
+                       target_register,
+                       source_register,
+                       expression,
+                       true,
+                       value);
       return;
     } else
       resolve_a_label(expression->symbol, instruction);
@@ -294,8 +314,12 @@ void i_type(int opcode, int target_register, int source_register,
        sequence for 32 bit value. */
     free_instruction(instruction);
 
-    i_type_full_word(opcode, target_register, source_register, expression,
-                     false, 0);
+    i_type_full_word(opcode,
+                     target_register,
+                     source_register,
+                     expression,
+                     false,
+                     0);
     return;
   }
 
@@ -305,10 +329,12 @@ void i_type(int opcode, int target_register, int source_register,
 /* The immediate value for an instruction will (or may) not fit in 16 bits.
    Build the value from its piece with separate instructions. */
 
-static void i_type_full_word(int opcode, int target_register,
+static void i_type_full_word(int opcode,
+                             int target_register,
                              int source_register,
                              const immediate_expression* expression,
-                             bool value_known, int32_t value) {
+                             bool value_known,
+                             int32_t value) {
   if (opcode_is_load_store(opcode)) {
     int32_t offset;
 
@@ -317,7 +343,9 @@ static void i_type_full_word(int opcode, int target_register,
         IMMEDIATE_MIN <= (offset = (int32_t)(expression->symbol->address +
                                              expression->offset)) &&
         offset <= IMMEDIATE_MAX) {
-      i_type_free(opcode, target_register, GLOBAL_POINTER_REGISTER,
+      i_type_free(opcode,
+                  target_register,
+                  GLOBAL_POINTER_REGISTER,
                   make_immediate_expression(offset, nullptr, false));
     } else if (value_known) {
       int high = (value >> 16) & 0xffff;
@@ -331,7 +359,9 @@ static void i_type_full_word(int opcode, int target_register,
           high += 1;
         }
 
-        i_type_free(TOKEN_LUI_OPCODE, 1, 0,
+        i_type_free(TOKEN_LUI_OPCODE,
+                    1,
+                    0,
                     constant_immediate_expression(high));
         if (source_register != 0) /* Base register */
         {
@@ -342,12 +372,16 @@ static void i_type_full_word(int opcode, int target_register,
            — free the intermediate. */
         immediate_expression* const low_expression =
             constant_immediate_expression(low);
-        i_type_free(opcode, target_register, 1,
+        i_type_free(opcode,
+                    target_register,
+                    1,
                     lower_bits_of_expression(low_expression));
         free(low_expression);
       } else {
         /* Special case, sign-extension of low 16 bits sets high to 0xffff */
-        i_type_free(opcode, target_register, source_register,
+        i_type_free(opcode,
+                    target_register,
+                    source_register,
                     constant_immediate_expression(low));
       }
     } else {
@@ -358,12 +392,16 @@ static void i_type_full_word(int opcode, int target_register,
       {
         r_type(TOKEN_ADDU_OPCODE, 1, 1, source_register);
       }
-      i_type_free(opcode, target_register, 1,
+      i_type_free(opcode,
+                  target_register,
+                  1,
                   lower_bits_of_expression(expression));
     }
   } else if (opcode_is_branch(opcode)) {
     /* This only allows branches +/- 32K, which is not correct! */
-    i_type_free(opcode, target_register, source_register,
+    i_type_free(opcode,
+                target_register,
+                source_register,
                 lower_bits_of_expression(expression));
   } else
   /* Computation instruction */
@@ -376,7 +414,8 @@ static void i_type_full_word(int opcode, int target_register,
                                              expression->offset)) &&
         offset <= IMMEDIATE_MAX) {
       i_type_free((opcode == TOKEN_LUI_OPCODE ? TOKEN_ADDIU_OPCODE : opcode),
-                  target_register, GLOBAL_POINTER_REGISTER,
+                  target_register,
+                  GLOBAL_POINTER_REGISTER,
                   make_immediate_expression(offset, nullptr, false));
     } else {
       /* Use $at */
@@ -386,25 +425,34 @@ static void i_type_full_word(int opcode, int target_register,
         produce_immediate(expression, target_register, value_known, value);
       } else {
         produce_immediate(expression, 1, value_known, value);
-        r_type(immediate_opcode_to_opcode(opcode), target_register,
-               source_register, 1);
+        r_type(immediate_opcode_to_opcode(opcode),
+               target_register,
+               source_register,
+               1);
       }
     }
   }
 }
 
 static void produce_immediate(const immediate_expression* expression,
-                              int target_register, bool value_known,
+                              int target_register,
+                              bool value_known,
                               int32_t value) {
   if (value_known && (value & 0xffff) == 0) {
-    i_type_free(TOKEN_LUI_OPCODE, target_register, 0,
+    i_type_free(TOKEN_LUI_OPCODE,
+                target_register,
+                0,
                 upper_bits_of_expression(expression));
   } else if (value_known && ((unsigned int)value & 0xffff0000) == 0) {
-    i_type_free(TOKEN_ORI_OPCODE, target_register, 0,
+    i_type_free(TOKEN_ORI_OPCODE,
+                target_register,
+                0,
                 lower_bits_of_expression(expression));
   } else {
     i_type_free(TOKEN_LUI_OPCODE, 1, 0, upper_bits_of_expression(expression));
-    i_type_free(TOKEN_ORI_OPCODE, target_register, 1,
+    i_type_free(TOKEN_ORI_OPCODE,
+                target_register,
+                1,
                 lower_bits_of_expression(expression));
   }
 }
@@ -431,8 +479,10 @@ void j_type(int opcode, immediate_expression* target) {
 /* Return a register-type instruction with the given OPCODE, RD, RS, and RT
    fields. */
 
-static mips_instruction* make_r_type(int opcode, int destination_register,
-                                     int source_register, int target_register) {
+static mips_instruction* make_r_type(int opcode,
+                                     int destination_register,
+                                     int source_register,
+                                     int target_register) {
   mips_instruction* instruction =
       (mips_instruction*)allocate_zeroed_or_exit(sizeof(mips_instruction));
 
@@ -446,17 +496,23 @@ static mips_instruction* make_r_type(int opcode, int destination_register,
 /* Return a register-type instruction with the given OPCODE, RD, RS, and RT
    fields. */
 
-void r_type(int opcode, int destination_register, int source_register,
+void r_type(int opcode,
+            int destination_register,
+            int source_register,
             int target_register) {
-  store_instruction(make_r_type(opcode, destination_register, source_register,
+  store_instruction(make_r_type(opcode,
+                                destination_register,
+                                source_register,
                                 target_register));
 }
 
 /* Return a register-type instruction with the given OPCODE, FD, FS, and FT
    fields. */
 
-void r_coprocessor_type(int opcode, int floating_point_destination,
-                        int floating_point_source, int floating_point_target) {
+void r_coprocessor_type(int opcode,
+                        int floating_point_destination,
+                        int floating_point_source,
+                        int floating_point_target) {
   mips_instruction* instruction =
       make_r_type(opcode, floating_point_source, 0, floating_point_target);
   SET_FLOATING_POINT_DESTINATION(instruction, floating_point_destination);
@@ -466,8 +522,10 @@ void r_coprocessor_type(int opcode, int floating_point_destination,
 /* Return a register-shift instruction with the given opcode, destination
    register, target register and shift amount fields. */
 
-void r_shift_amount_type(int opcode, int destination_register,
-                         int target_register, int shift_amount) {
+void r_shift_amount_type(int opcode,
+                         int destination_register,
+                         int target_register,
+                         int shift_amount) {
   mips_instruction* instruction =
       make_r_type(opcode, destination_register, 0, target_register);
   SET_SHIFT_AMOUNT(instruction, shift_amount & 0x1f);
@@ -477,8 +535,10 @@ void r_shift_amount_type(int opcode, int destination_register,
 /* Return a floating-point compare instruction with the given OPCODE,
    FS, FT, and CC fields.*/
 
-void r_condition_type(int opcode, int floating_point_source,
-                      int floating_point_target, int condition_code) {
+void r_condition_type(int opcode,
+                      int floating_point_source,
+                      int floating_point_target,
+                      int condition_code) {
   mips_instruction* instruction =
       make_r_type(opcode, floating_point_source, 0, floating_point_target);
   SET_FLOATING_POINT_DESTINATION(instruction, condition_code << 2);
@@ -504,8 +564,9 @@ void r_condition_type(int opcode, int floating_point_source,
 
     case TOKEN_C_NGE_D_OPCODE:
     case TOKEN_C_NGE_S_OPCODE: {
-      SET_CONDITION(instruction, CONDITION_INVALID | CONDITION_LESS_THAN |
-                                     CONDITION_UNORDERED);
+      SET_CONDITION(
+          instruction,
+          CONDITION_INVALID | CONDITION_LESS_THAN | CONDITION_UNORDERED);
       break;
     }
 
@@ -524,8 +585,9 @@ void r_condition_type(int opcode, int floating_point_source,
 
     case TOKEN_C_NGT_D_OPCODE:
     case TOKEN_C_NGT_S_OPCODE: {
-      SET_CONDITION(instruction, CONDITION_INVALID | CONDITION_LESS_THAN |
-                                     CONDITION_EQUAL | CONDITION_UNORDERED);
+      SET_CONDITION(instruction,
+                    CONDITION_INVALID | CONDITION_LESS_THAN | CONDITION_EQUAL |
+                        CONDITION_UNORDERED);
       break;
     }
 
@@ -573,8 +635,9 @@ void r_condition_type(int opcode, int floating_point_source,
 
     case TOKEN_C_ULE_D_OPCODE:
     case TOKEN_C_ULE_S_OPCODE: {
-      SET_CONDITION(instruction, CONDITION_LESS_THAN | CONDITION_EQUAL |
-                                     CONDITION_UNORDERED);
+      SET_CONDITION(
+          instruction,
+          CONDITION_LESS_THAN | CONDITION_EQUAL | CONDITION_UNORDERED);
       break;
     }
 
@@ -634,8 +697,10 @@ void print_instruction(memory_address address) {
    pointer is owned by the static opcode_table and must not be freed. */
 const char* instruction_opcode_name(const mips_instruction* instruction) {
   if (instruction == nullptr) return "<null>";
-  const name_value_value* const entry = map_integer_to_name_value_value(
-      opcode_table, OPCODE_COUNT, OPCODE(instruction));
+  const name_value_value* const entry =
+      map_integer_to_name_value_value(opcode_table,
+                                      OPCODE_COUNT,
+                                      OPCODE(instruction));
   return entry ? entry->name : "<unknown>";
 }
 
@@ -667,7 +732,8 @@ char* instruction_to_string(memory_address address) {
   return stream_take_string(&stream);
 }
 
-void format_an_instruction(string_stream* stream, mips_instruction* instruction,
+void format_an_instruction(string_stream* stream,
+                           mips_instruction* instruction,
                            memory_address address) {
   const name_value_value* entry;
   const int line_start = stream_length(stream);
@@ -686,84 +752,100 @@ void format_an_instruction(string_stream* stream, mips_instruction* instruction,
     return;
   }
 
-  entry = map_integer_to_name_value_value(opcode_table, OPCODE_COUNT,
+  entry = map_integer_to_name_value_value(opcode_table,
+                                          OPCODE_COUNT,
                                           OPCODE(instruction));
   if (entry == nullptr) {
     stream_printf(stream, "<unknown instruction %d>\n", OPCODE(instruction));
     return;
   }
 
-  stream_printf(stream, "0x%08x  %s", (uint32_t)ENCODING(instruction),
+  stream_printf(stream,
+                "0x%08x  %s",
+                (uint32_t)ENCODING(instruction),
                 entry->name);
   switch (entry->value2) {
     case BRANCH_COPROCESSOR_CONDITION_INSTRUCTION:
-      stream_printf(stream, "%d %d", CONDITION_CODE(instruction),
+      stream_printf(stream,
+                    "%d %d",
+                    CONDITION_CODE(instruction),
                     (int)BRANCH_OFFSET(instruction));
       break;
 
     case BRANCH_SOURCE_REGISTER_LABEL_INSTRUCTION:
-      stream_printf(stream, " $%s %d",
+      stream_printf(stream,
+                    " $%s %d",
                     integer_register_names[SOURCE_REGISTER(instruction)],
                     (int)BRANCH_OFFSET(instruction));
       break;
 
     case SOURCE_REGISTER_IMMEDIATE_INSTRUCTION:
-      stream_printf(stream, " $%s, %d",
+      stream_printf(stream,
+                    " $%s, %d",
                     integer_register_names[SOURCE_REGISTER(instruction)],
                     IMMEDIATE(instruction));
       break;
 
     case TARGET_REGISTER_IMMEDIATE_INSTRUCTION:
-      stream_printf(stream, " $%s, %d",
+      stream_printf(stream,
+                    " $%s, %d",
                     integer_register_names[TARGET_REGISTER(instruction)],
                     IMMEDIATE(instruction));
       break;
 
     case TARGET_REGISTER_SOURCE_REGISTER_IMMEDIATE_INSTRUCTION:
-      stream_printf(stream, " $%s, $%s, %d",
+      stream_printf(stream,
+                    " $%s, $%s, %d",
                     integer_register_names[TARGET_REGISTER(instruction)],
                     integer_register_names[SOURCE_REGISTER(instruction)],
                     IMMEDIATE(instruction));
       break;
 
     case BRANCH_SOURCE_REGISTER_TARGET_REGISTER_LABEL_INSTRUCTION:
-      stream_printf(stream, " $%s, $%s, %d",
+      stream_printf(stream,
+                    " $%s, $%s, %d",
                     integer_register_names[SOURCE_REGISTER(instruction)],
                     integer_register_names[TARGET_REGISTER(instruction)],
                     (int)BRANCH_OFFSET(instruction));
       break;
 
     case TARGET_REGISTER_ADDRESS_INSTRUCTION:
-      stream_printf(stream, " $%s, %d($%s)",
+      stream_printf(stream,
+                    " $%s, %d($%s)",
                     integer_register_names[TARGET_REGISTER(instruction)],
                     IMMEDIATE(instruction),
                     integer_register_names[BASE(instruction)]);
       break;
 
     case SOURCE_REGISTER_INSTRUCTION:
-      stream_printf(stream, " $%s",
+      stream_printf(stream,
+                    " $%s",
                     integer_register_names[SOURCE_REGISTER(instruction)]);
       break;
 
     case DESTINATION_REGISTER_INSTRUCTION:
-      stream_printf(stream, " $%s",
+      stream_printf(stream,
+                    " $%s",
                     integer_register_names[DESTINATION_REGISTER(instruction)]);
       break;
 
     case TARGET_REGISTER_COPROCESSOR_REGISTER_INSTRUCTION:
-      stream_printf(stream, " $%s, $%s",
+      stream_printf(stream,
+                    " $%s, $%s",
                     integer_register_names[TARGET_REGISTER(instruction)],
                     integer_register_names[DESTINATION_REGISTER(instruction)]);
       break;
 
     case SOURCE_REGISTER_TARGET_REGISTER_INSTRUCTION:
-      stream_printf(stream, " $%s, $%s",
+      stream_printf(stream,
+                    " $%s, $%s",
                     integer_register_names[SOURCE_REGISTER(instruction)],
                     integer_register_names[TARGET_REGISTER(instruction)]);
       break;
 
     case DESTINATION_REGISTER_SOURCE_REGISTER_INSTRUCTION:
-      stream_printf(stream, " $%s, $%s",
+      stream_printf(stream,
+                    " $%s, $%s",
                     integer_register_names[DESTINATION_REGISTER(instruction)],
                     integer_register_names[SOURCE_REGISTER(instruction)]);
       break;
@@ -778,64 +860,76 @@ void format_an_instruction(string_stream* stream, mips_instruction* instruction,
         stream_erase(stream, 3); /* zap sll */
         stream_printf(stream, "nop");
       } else
-        stream_printf(stream, " $%s, $%s, %d",
+        stream_printf(stream,
+                      " $%s, $%s, %d",
                       integer_register_names[DESTINATION_REGISTER(instruction)],
                       integer_register_names[TARGET_REGISTER(instruction)],
                       SHIFT_AMOUNT(instruction));
       break;
 
     case DESTINATION_REGISTER_SOURCE_REGISTER_TARGET_REGISTER_INSTRUCTION:
-      stream_printf(stream, " $%s, $%s, $%s",
+      stream_printf(stream,
+                    " $%s, $%s, $%s",
                     integer_register_names[DESTINATION_REGISTER(instruction)],
                     integer_register_names[SOURCE_REGISTER(instruction)],
                     integer_register_names[TARGET_REGISTER(instruction)]);
       break;
 
     case DESTINATION_REGISTER_TARGET_REGISTER_SOURCE_REGISTER_INSTRUCTION:
-      stream_printf(stream, " $%s, $%s, $%s",
+      stream_printf(stream,
+                    " $%s, $%s, $%s",
                     integer_register_names[DESTINATION_REGISTER(instruction)],
                     integer_register_names[TARGET_REGISTER(instruction)],
                     integer_register_names[SOURCE_REGISTER(instruction)]);
       break;
 
     case FLOATING_POINT_TARGET_ADDRESS_INSTRUCTION:
-      stream_printf(stream, " $f%d, %d($%s)",
-                    FLOATING_POINT_TARGET(instruction), IMMEDIATE(instruction),
+      stream_printf(stream,
+                    " $f%d, %d($%s)",
+                    FLOATING_POINT_TARGET(instruction),
+                    IMMEDIATE(instruction),
                     integer_register_names[BASE(instruction)]);
       break;
 
     case FLOATING_POINT_DESTINATION_SOURCE_INSTRUCTION:
-      stream_printf(stream, " $f%d, $f%d",
+      stream_printf(stream,
+                    " $f%d, $f%d",
                     FLOATING_POINT_DESTINATION(instruction),
                     FLOATING_POINT_SOURCE(instruction));
       break;
 
     case FLOATING_POINT_TARGET_REGISTER_COPROCESSOR_REGISTER_INSTRUCTION:
-      stream_printf(stream, " $%s, $f%d",
+      stream_printf(stream,
+                    " $%s, $f%d",
                     integer_register_names[TARGET_REGISTER(instruction)],
                     FLOATING_POINT_SOURCE(instruction));
       break;
 
     case FLOATING_POINT_COMPARE_SOURCE_TARGET_INSTRUCTION:
       if (FLOATING_POINT_DESTINATION(instruction) == 0)
-        stream_printf(stream, " $f%d, $f%d", FLOATING_POINT_SOURCE(instruction),
+        stream_printf(stream,
+                      " $f%d, $f%d",
+                      FLOATING_POINT_SOURCE(instruction),
                       FLOATING_POINT_TARGET(instruction));
       else
-        stream_printf(stream, " %d, $f%d, $f%d",
+        stream_printf(stream,
+                      " %d, $f%d, $f%d",
                       FLOATING_POINT_DESTINATION(instruction) >> 2,
                       FLOATING_POINT_SOURCE(instruction),
                       FLOATING_POINT_TARGET(instruction));
       break;
 
     case FLOATING_POINT_DESTINATION_SOURCE_TARGET_INSTRUCTION:
-      stream_printf(stream, " $f%d, $f%d, $f%d",
+      stream_printf(stream,
+                    " $f%d, $f%d, $f%d",
                     FLOATING_POINT_DESTINATION(instruction),
                     FLOATING_POINT_SOURCE(instruction),
                     FLOATING_POINT_TARGET(instruction));
       break;
 
     case MOVE_CONDITIONAL_TYPE_INSTRUCTION:
-      stream_printf(stream, " $%s, $%s, %d",
+      stream_printf(stream,
+                    " $%s, $%s, %d",
                     integer_register_names[DESTINATION_REGISTER(instruction)],
                     integer_register_names[SOURCE_REGISTER(instruction)],
                     TARGET_REGISTER(instruction) >> 2);
@@ -848,14 +942,16 @@ void format_an_instruction(string_stream* stream, mips_instruction* instruction,
         case TOKEN_MOVZ_S_OPCODE:
         case TOKEN_MOVZ_D_OPCODE:
           /* movn/movz test a general register */
-          stream_printf(stream, " $f%d, $f%d, $%s",
+          stream_printf(stream,
+                        " $f%d, $f%d, $%s",
                         FLOATING_POINT_DESTINATION(instruction),
                         FLOATING_POINT_SOURCE(instruction),
                         integer_register_names[TARGET_REGISTER(instruction)]);
           break;
         default:
           /* movf/movt test a condition code */
-          stream_printf(stream, " $f%d, $f%d, %d",
+          stream_printf(stream,
+                        " $f%d, $f%d, %d",
                         FLOATING_POINT_DESTINATION(instruction),
                         FLOATING_POINT_SOURCE(instruction),
                         CONDITION_CODE(instruction));
@@ -878,7 +974,8 @@ void format_an_instruction(string_stream* stream, mips_instruction* instruction,
       EXPRESSION(instruction)->symbol != nullptr) {
     stream_printf(stream, " [");
     if (opcode_is_load_store(OPCODE(instruction)))
-      format_immediate_expression(stream, EXPRESSION(instruction),
+      format_immediate_expression(stream,
+                                  EXPRESSION(instruction),
                                   BASE(instruction));
     else
       format_immediate_expression(stream, EXPRESSION(instruction), -1);
@@ -1065,7 +1162,9 @@ mips_instruction* set_breakpoint(memory_address address) {
 /* Make and return a new immediate expression */
 
 immediate_expression* make_immediate_expression(
-    int offset, const char* symbol, bool is_program_counter_relative) {
+    int offset,
+    const char* symbol,
+    bool is_program_counter_relative) {
   immediate_expression* expression =
       (immediate_expression*)allocate_or_exit(sizeof(immediate_expression));
 
@@ -1122,7 +1221,8 @@ immediate_expression* constant_immediate_expression(int32_t value) {
    incremented by the given amount. */
 
 immediate_expression* increment_expression_offset(
-    const immediate_expression* expression, int32_t value) {
+    const immediate_expression* expression,
+    int32_t value) {
   immediate_expression* new_expression = copy_immediate_expression(expression);
 
   new_expression->offset += value;
@@ -1162,10 +1262,14 @@ static void format_immediate_expression(string_stream* stream,
   if (expression->program_counter_relative)
     stream_printf(stream, "-0x%08x", (unsigned int)-expression->offset);
   else if (expression->offset < -10)
-    stream_printf(stream, "-%d (-0x%08x)", -expression->offset,
+    stream_printf(stream,
+                  "-%d (-0x%08x)",
+                  -expression->offset,
                   (unsigned int)-expression->offset);
   else if (expression->offset > 10)
-    stream_printf(stream, "+%d (0x%08x)", expression->offset,
+    stream_printf(stream,
+                  "+%d (0x%08x)",
+                  expression->offset,
                   (unsigned int)expression->offset);
   else {
     /* An offset from -10 to 10 is not printed. */
@@ -1190,7 +1294,8 @@ bool is_zero_immediate(const immediate_expression* expression) {
 /* Return an address expression of the form SYMBOL +/- IMMEDIATE_OFFSET
    (REGISTER). Any of the three parts may be omitted. */
 
-address_expression* make_address_expression(int offset, const char* symbol,
+address_expression* make_address_expression(int offset,
+                                            const char* symbol,
                                             int register_no) {
   address_expression* expression =
       (address_expression*)allocate_or_exit(sizeof(address_expression));
@@ -1202,7 +1307,8 @@ address_expression* make_address_expression(int offset, const char* symbol,
         .register_no = GLOBAL_POINTER_REGISTER,
         .immediate = make_immediate_expression(
             (int)(offset + looked_up->address - global_pointer_midpoint),
-            nullptr, false),
+            nullptr,
+            false),
     };
   } else {
     /* make_immediate_expression only reads `sym` (via lookup_label) and stores
@@ -1235,12 +1341,15 @@ int address_expression_register(const address_expression* expression) {
 int32_t instruction_encode(const mips_instruction* instruction) {
   if (instruction == nullptr) return (0);
 
-  const name_value_value* entry = map_integer_to_name_value_value(
-      opcode_encoding_table, OPCODE_COUNT, OPCODE(instruction));
+  const name_value_value* entry =
+      map_integer_to_name_value_value(opcode_encoding_table,
+                                      OPCODE_COUNT,
+                                      OPCODE(instruction));
   if (entry == nullptr) return 0;
 
   const int32_t table_opcode = entry->value2;
-  entry = map_integer_to_name_value_value(opcode_table, OPCODE_COUNT,
+  entry = map_integer_to_name_value_value(opcode_table,
+                                          OPCODE_COUNT,
                                           OPCODE(instruction));
 
   switch (entry->value2) {
@@ -1385,108 +1494,157 @@ mips_instruction* instruction_decode(int32_t value) {
       break;
   }
 
-  const name_value_value* const entry = map_integer_to_name_value_value(
-      opcode_decode_table, OPCODE_DECODE_COUNT, table_opcode);
+  const name_value_value* const entry =
+      map_integer_to_name_value_value(opcode_decode_table,
+                                      OPCODE_DECODE_COUNT,
+                                      table_opcode);
   if (entry == nullptr)
     return (make_r_instruction(value, 0, 0, 0, 0, 0)); /* Invalid instruction */
 
   const int32_t instruction_opcode = entry->value2;
 
-  switch (map_integer_to_name_value_value(opcode_table, OPCODE_COUNT,
+  switch (map_integer_to_name_value_value(opcode_table,
+                                          OPCODE_COUNT,
                                           instruction_opcode)
               ->value2) {
     case BRANCH_COPROCESSOR_CONDITION_INSTRUCTION:
-      return (make_i_instruction(
-          value, instruction_opcode, BINARY_SOURCE_REGISTER(value),
-          BINARY_TARGET_REGISTER(value), value & 0xffff));
+      return (make_i_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_SOURCE_REGISTER(value),
+                                 BINARY_TARGET_REGISTER(value),
+                                 value & 0xffff));
 
     case BRANCH_SOURCE_REGISTER_LABEL_INSTRUCTION:
-      return (make_i_instruction(value, instruction_opcode,
-                                 BINARY_SOURCE_REGISTER(value), 0,
+      return (make_i_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_SOURCE_REGISTER(value),
+                                 0,
                                  value & 0xffff));
 
     case SOURCE_REGISTER_IMMEDIATE_INSTRUCTION:
-      return (make_i_instruction(value, instruction_opcode,
-                                 BINARY_SOURCE_REGISTER(value), 0,
+      return (make_i_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_SOURCE_REGISTER(value),
+                                 0,
                                  value & 0xffff));
 
     case TARGET_REGISTER_IMMEDIATE_INSTRUCTION:
-      return (make_i_instruction(
-          value, instruction_opcode, BINARY_SOURCE_REGISTER(value),
-          BINARY_TARGET_REGISTER(value), value & 0xffff));
+      return (make_i_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_SOURCE_REGISTER(value),
+                                 BINARY_TARGET_REGISTER(value),
+                                 value & 0xffff));
 
     case TARGET_REGISTER_SOURCE_REGISTER_IMMEDIATE_INSTRUCTION:
     case BRANCH_SOURCE_REGISTER_TARGET_REGISTER_LABEL_INSTRUCTION:
-      return (make_i_instruction(
-          value, instruction_opcode, BINARY_SOURCE_REGISTER(value),
-          BINARY_TARGET_REGISTER(value), value & 0xffff));
+      return (make_i_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_SOURCE_REGISTER(value),
+                                 BINARY_TARGET_REGISTER(value),
+                                 value & 0xffff));
 
     case TARGET_REGISTER_ADDRESS_INSTRUCTION:
-      return (make_i_instruction(
-          value, instruction_opcode, BINARY_SOURCE_REGISTER(value),
-          BINARY_TARGET_REGISTER(value), value & 0xffff));
+      return (make_i_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_SOURCE_REGISTER(value),
+                                 BINARY_TARGET_REGISTER(value),
+                                 value & 0xffff));
 
     case SOURCE_REGISTER_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode,
-                                 BINARY_SOURCE_REGISTER(value), 0, 0, 0));
+      return (make_r_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_SOURCE_REGISTER(value),
+                                 0,
+                                 0,
+                                 0));
 
     case DESTINATION_REGISTER_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode, 0, 0,
-                                 BINARY_DESTINATION_REGISTER(value), 0));
+      return (make_r_instruction(value,
+                                 instruction_opcode,
+                                 0,
+                                 0,
+                                 BINARY_DESTINATION_REGISTER(value),
+                                 0));
 
     case TARGET_REGISTER_COPROCESSOR_REGISTER_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode, 0,
+      return (make_r_instruction(value,
+                                 instruction_opcode,
+                                 0,
                                  BINARY_TARGET_REGISTER(value),
-                                 BINARY_DESTINATION_REGISTER(value), 0));
+                                 BINARY_DESTINATION_REGISTER(value),
+                                 0));
 
     case SOURCE_REGISTER_TARGET_REGISTER_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode,
+      return (make_r_instruction(value,
+                                 instruction_opcode,
                                  BINARY_SOURCE_REGISTER(value),
-                                 BINARY_TARGET_REGISTER(value), 0, 0));
+                                 BINARY_TARGET_REGISTER(value),
+                                 0,
+                                 0));
 
     case DESTINATION_REGISTER_SOURCE_REGISTER_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode,
-                                 BINARY_SOURCE_REGISTER(value), 0,
-                                 BINARY_DESTINATION_REGISTER(value), 0));
+      return (make_r_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_SOURCE_REGISTER(value),
+                                 0,
+                                 BINARY_DESTINATION_REGISTER(value),
+                                 0));
 
     case DESTINATION_REGISTER_TARGET_REGISTER_SHIFT_AMOUNT_INSTRUCTION:
-      return (make_r_instruction(
-          value, instruction_opcode, 0, BINARY_TARGET_REGISTER(value),
-          BINARY_DESTINATION_REGISTER(value), BINARY_SHIFT_AMOUNT(value)));
+      return (make_r_instruction(value,
+                                 instruction_opcode,
+                                 0,
+                                 BINARY_TARGET_REGISTER(value),
+                                 BINARY_DESTINATION_REGISTER(value),
+                                 BINARY_SHIFT_AMOUNT(value)));
 
     case DESTINATION_REGISTER_SOURCE_REGISTER_TARGET_REGISTER_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode,
+      return (make_r_instruction(value,
+                                 instruction_opcode,
                                  BINARY_SOURCE_REGISTER(value),
                                  BINARY_TARGET_REGISTER(value),
-                                 BINARY_DESTINATION_REGISTER(value), 0));
+                                 BINARY_DESTINATION_REGISTER(value),
+                                 0));
 
     case DESTINATION_REGISTER_TARGET_REGISTER_SOURCE_REGISTER_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode,
+      return (make_r_instruction(value,
+                                 instruction_opcode,
                                  BINARY_SOURCE_REGISTER(value),
                                  BINARY_TARGET_REGISTER(value),
-                                 BINARY_DESTINATION_REGISTER(value), 0));
+                                 BINARY_DESTINATION_REGISTER(value),
+                                 0));
 
     case FLOATING_POINT_TARGET_ADDRESS_INSTRUCTION:
-      return (make_i_instruction(value, instruction_opcode, BINARY_BASE(value),
+      return (make_i_instruction(value,
+                                 instruction_opcode,
+                                 BINARY_BASE(value),
                                  BINARY_FLOATING_POINT_TARGET(value),
                                  value & 0xffff));
 
     case FLOATING_POINT_DESTINATION_SOURCE_INSTRUCTION:
       return (make_coprocessor_r_instruction(
-          value, instruction_opcode, BINARY_FLOATING_POINT_SOURCE(value), 0,
+          value,
+          instruction_opcode,
+          BINARY_FLOATING_POINT_SOURCE(value),
+          0,
           BINARY_FLOATING_POINT_DESTINATION(value)));
 
     case FLOATING_POINT_TARGET_REGISTER_COPROCESSOR_REGISTER_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode, 0,
+      return (make_r_instruction(value,
+                                 instruction_opcode,
+                                 0,
                                  BINARY_TARGET_REGISTER(value),
-                                 BINARY_FLOATING_POINT_SOURCE(value), 0));
+                                 BINARY_FLOATING_POINT_SOURCE(value),
+                                 0));
 
     case FLOATING_POINT_COMPARE_SOURCE_TARGET_INSTRUCTION: {
       /* make_coprocessor_r_instruction, not make_r_instruction: FS lives in the
          rd slot, so passing FD as rd would overwrite it.  The condition goes in
          the rs slot. */
       mips_instruction* instruction = make_coprocessor_r_instruction(
-          value, instruction_opcode, BINARY_FLOATING_POINT_SOURCE(value),
+          value,
+          instruction_opcode,
+          BINARY_FLOATING_POINT_SOURCE(value),
           BINARY_FLOATING_POINT_TARGET(value),
           BINARY_FLOATING_POINT_DESTINATION(value));
       SET_CONDITION(instruction, value & 0xf);
@@ -1495,21 +1653,27 @@ mips_instruction* instruction_decode(int32_t value) {
 
     case FLOATING_POINT_DESTINATION_SOURCE_TARGET_INSTRUCTION:
       return (make_coprocessor_r_instruction(
-          value, instruction_opcode, BINARY_FLOATING_POINT_SOURCE(value),
+          value,
+          instruction_opcode,
+          BINARY_FLOATING_POINT_SOURCE(value),
           BINARY_FLOATING_POINT_TARGET(value),
           BINARY_FLOATING_POINT_DESTINATION(value)));
 
     case MOVE_CONDITIONAL_TYPE_INSTRUCTION:
-      return (make_r_instruction(value, instruction_opcode,
+      return (make_r_instruction(value,
+                                 instruction_opcode,
                                  BINARY_SOURCE_REGISTER(value),
                                  BINARY_TARGET_REGISTER(value),
-                                 BINARY_DESTINATION_REGISTER(value), 0));
+                                 BINARY_DESTINATION_REGISTER(value),
+                                 0));
 
     case FLOATING_POINT_MOVE_CONDITIONAL_TYPE_INSTRUCTION:
       /* FS in the rd slot, the GPR (movn/movz) or cc<<2|tf (movf/movt) in rt,
          FD in shamt -- the layout emit_floating_point_r builds. */
       return (make_coprocessor_r_instruction(
-          value, instruction_opcode, BINARY_FLOATING_POINT_SOURCE(value),
+          value,
+          instruction_opcode,
+          BINARY_FLOATING_POINT_SOURCE(value),
           BINARY_TARGET_REGISTER(value),
           BINARY_FLOATING_POINT_DESTINATION(value)));
 
@@ -1533,7 +1697,8 @@ mips_instruction* instruction_decode(int32_t value) {
    initializer would restate that mapping at every site. allocate_zeroed_or_exit
    supplies the zero fill. */
 
-static mips_instruction* make_r_instruction(int32_t value, int opcode,
+static mips_instruction* make_r_instruction(int32_t value,
+                                            int opcode,
                                             int source_register,
                                             int target_register,
                                             int destination_register,
@@ -1552,8 +1717,11 @@ static mips_instruction* make_r_instruction(int32_t value, int opcode,
 }
 
 static mips_instruction* make_coprocessor_r_instruction(
-    int32_t value, int opcode, int floating_point_source,
-    int floating_point_target, int floating_point_destination) {
+    int32_t value,
+    int opcode,
+    int floating_point_source,
+    int floating_point_target,
+    int floating_point_destination) {
   mips_instruction* instruction =
       (mips_instruction*)allocate_zeroed_or_exit(sizeof(mips_instruction));
 
@@ -1566,9 +1734,11 @@ static mips_instruction* make_coprocessor_r_instruction(
   return (instruction);
 }
 
-static mips_instruction* make_i_instruction(int32_t value, int opcode,
+static mips_instruction* make_i_instruction(int32_t value,
+                                            int opcode,
                                             int source_register,
-                                            int target_register, int offset) {
+                                            int target_register,
+                                            int offset) {
   mips_instruction* instruction =
       (mips_instruction*)allocate_zeroed_or_exit(sizeof(mips_instruction));
 
@@ -1581,7 +1751,8 @@ static mips_instruction* make_i_instruction(int32_t value, int opcode,
   return (instruction);
 }
 
-static mips_instruction* make_j_instruction(int32_t value, int opcode,
+static mips_instruction* make_j_instruction(int32_t value,
+                                            int opcode,
                                             int target) {
   mips_instruction* instruction =
       (mips_instruction*)allocate_zeroed_or_exit(sizeof(mips_instruction));

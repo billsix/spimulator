@@ -26,3 +26,6 @@ spimulator-*.tar
 
 # Python bytecode caches (port/harness, tools/)
 __pycache__/
+
+# clangd background index
+.cache/
