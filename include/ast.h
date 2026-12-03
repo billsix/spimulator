@@ -226,31 +226,39 @@ struct ast_node {
                                                      int destination_register,
                                                      int target_register,
                                                      int shift_amount);
-[[nodiscard]] ast_node* ast_make_instruction_i(int opcode, int target_register,
+[[nodiscard]] ast_node* ast_make_instruction_i(int opcode,
+                                               int target_register,
                                                int source_register,
                                                immediate_expression* immediate);
 [[nodiscard]] ast_node* ast_make_instruction_j(int opcode,
                                                immediate_expression* target);
 [[nodiscard]] ast_node* ast_make_instruction_floating_point_r(
-    int opcode, int floating_point_destination, int floating_point_source,
+    int opcode,
+    int floating_point_destination,
+    int floating_point_source,
     int floating_point_target);
 [[nodiscard]] ast_node* ast_make_instruction_floating_point_compare(
-    int opcode, int floating_point_source, int floating_point_target,
+    int opcode,
+    int floating_point_source,
+    int floating_point_target,
     int condition_code);
 [[nodiscard]] ast_node* ast_make_pseudo(
     const char* mnemonic); /* mnemonic dup'd */
 
 /* Data */
 [[nodiscard]] ast_node* ast_make_data_byte(
-    int count, immediate_expression** expressions); /* takes ownership */
+    int count,
+    immediate_expression** expressions); /* takes ownership */
 [[nodiscard]] ast_node* ast_make_data_half(int count,
                                            immediate_expression** expressions);
 [[nodiscard]] ast_node* ast_make_data_word(int count,
                                            immediate_expression** expressions);
 [[nodiscard]] ast_node* ast_make_data_float(
-    int count, double* values); /* takes ownership */
+    int count,
+    double* values); /* takes ownership */
 [[nodiscard]] ast_node* ast_make_data_double(int count, double* values);
-[[nodiscard]] ast_node* ast_make_data_string(const char* bytes, int length,
+[[nodiscard]] ast_node* ast_make_data_string(const char* bytes,
+                                             int length,
                                              bool null_term);
 
 /* Segment + layout */

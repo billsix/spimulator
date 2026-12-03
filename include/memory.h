@@ -106,8 +106,13 @@ void check_memory_mapped_IO(void);
 void expand_data(int additional_bytes);
 void expand_kernel_data(int additional_bytes);
 void expand_stack(int additional_bytes);
-void make_memory(int text_size, int data_size, int data_limit, int stack_size,
-                 int stack_limit, int kernel_text_size, int kernel_data_size,
+void make_memory(int text_size,
+                 int data_size,
+                 int data_limit,
+                 int stack_size,
+                 int stack_limit,
+                 int kernel_text_size,
+                 int kernel_data_size,
                  int kernel_data_limit);
 void* memory_reference(memory_address address);
 void print_memory(memory_address address);

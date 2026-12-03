@@ -86,9 +86,13 @@ void initialize_world(const char* exception_file_names, bool print_message) {
     floating_point_double_view = (double*)allocate_or_exit(
         FLOATING_POINT_REGISTER_LENGTH * sizeof(double));
   /* Allocate the memory */
-  make_memory(initial_text_size, initial_data_size, (int)initial_data_limit,
-              initial_stack_size, (int)initial_stack_limit,
-              initial_kernel_text_size, initial_kernel_data_size,
+  make_memory(initial_text_size,
+              initial_data_size,
+              (int)initial_data_limit,
+              initial_stack_size,
+              (int)initial_stack_limit,
+              initial_kernel_text_size,
+              initial_kernel_data_size,
               (int)initial_kernel_data_limit);
   initialize_registers();
   initialize_symbol_table();
@@ -149,12 +153,14 @@ void write_startup_message(void) {
 }
 
 void initialize_registers(void) {
-  memset(floating_point_double_view, 0,
+  memset(floating_point_double_view,
+         0,
          FLOATING_POINT_REGISTER_LENGTH * sizeof(double));
   floating_point_single_view = (float*)floating_point_double_view;
   floating_point_integer_view = (int32_t*)floating_point_double_view;
 
-  memset(general_purpose_registers, 0,
+  memset(general_purpose_registers,
+         0,
          GENERAL_PURPOSE_REGISTER_COUNT * sizeof(register_word));
   general_purpose_registers[STACK_POINTER_REGISTER] =
       STACK_TOP - BYTES_PER_WORD - 4096; /* Initialize $sp */
@@ -209,7 +215,8 @@ bool read_assembly_file(char* name) {
    fails (effectively never on Linux). */
 static bool load_embedded_exception_handler(bool print_message) {
   FILE* const file = fmemopen((void*)embedded_exceptions_bytes,
-                              sizeof(embedded_exceptions_bytes), "rt");
+                              sizeof(embedded_exceptions_bytes),
+                              "rt");
   if (file == nullptr) return false;
 
   parser_initialize(file, "<embedded exceptions.s>");
@@ -292,7 +299,8 @@ static memory_address copy_string_to_stack(const char* string) {
 
 static memory_address copy_integer_to_stack(int value) {
   memory_write_word(
-      (memory_address)general_purpose_registers[STACK_POINTER_REGISTER], value);
+      (memory_address)general_purpose_registers[STACK_POINTER_REGISTER],
+      value);
   general_purpose_registers[STACK_POINTER_REGISTER] -= BYTES_PER_WORD;
   return ((memory_address)general_purpose_registers[STACK_POINTER_REGISTER] +
           BYTES_PER_WORD);
@@ -303,8 +311,11 @@ static memory_address copy_integer_to_stack(int value) {
    true, then step through a breakpoint. CONTINUABLE is true if
    execution can continue. Return true if breakpoint is encountered. */
 
-bool run_program(memory_address program_counter, int steps, bool display,
-                 bool continue_breakpoint, bool* continuable) {
+bool run_program(memory_address program_counter,
+                 int steps,
+                 bool display,
+                 bool continue_breakpoint,
+                 bool* continuable) {
   if (continue_breakpoint && instruction_is_breakpoint(program_counter)) {
     const memory_address address =
         PROGRAM_COUNTER == 0 ? program_counter : PROGRAM_COUNTER;
@@ -415,9 +426,14 @@ static int compare_key_to_name(const void* key, const void* elem) {
 }
 
 const name_value_value* map_string_to_name_value_value(
-    const name_value_value table[], int table_length, const char* identifier) {
-  return bsearch(identifier, table, (size_t)table_length,
-                 sizeof(name_value_value), compare_key_to_name);
+    const name_value_value table[],
+    int table_length,
+    const char* identifier) {
+  return bsearch(identifier,
+                 table,
+                 (size_t)table_length,
+                 sizeof(name_value_value),
+                 compare_key_to_name);
 }
 
 /* Return the entry in the linear TABLE of length LENGTH with VALUE1 field NUM.
@@ -432,8 +448,13 @@ static int compare_key_to_value1(const void* key, const void* elem) {
 }
 
 const name_value_value* map_integer_to_name_value_value(
-    const name_value_value table[], int table_length, int number) {
-  return bsearch(&number, table, (size_t)table_length, sizeof(name_value_value),
+    const name_value_value table[],
+    int table_length,
+    int number) {
+  return bsearch(&number,
+                 table,
+                 (size_t)table_length,
+                 sizeof(name_value_value),
                  compare_key_to_value1);
 }
 

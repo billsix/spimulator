@@ -153,30 +153,46 @@ static immediate_expression* duplicate_immediate(
 
 /* ----- instruction dispatch helpers ------------------------ */
 
-void emit_r(int opcode, int destination_register, int source_register,
+void emit_r(int opcode,
+            int destination_register,
+            int source_register,
             int target_register) {
-  ast_append(ast_make_instruction_r(opcode, destination_register,
-                                    source_register, target_register));
+  ast_append(ast_make_instruction_r(opcode,
+                                    destination_register,
+                                    source_register,
+                                    target_register));
 }
 
-void emit_r_shift(int opcode, int destination_register, int target_register,
+void emit_r_shift(int opcode,
+                  int destination_register,
+                  int target_register,
                   int shift_amount) {
-  ast_append(ast_make_instruction_r_shift(opcode, destination_register,
-                                          target_register, shift_amount));
+  ast_append(ast_make_instruction_r_shift(opcode,
+                                          destination_register,
+                                          target_register,
+                                          shift_amount));
 }
 
 /* emit_i: caller keeps ownership of imm (the AST takes its own copy). */
-void emit_i(int opcode, int target_register, int source_register,
+void emit_i(int opcode,
+            int target_register,
+            int source_register,
             const immediate_expression* immediate) {
-  ast_append(ast_make_instruction_i(opcode, target_register, source_register,
+  ast_append(ast_make_instruction_i(opcode,
+                                    target_register,
+                                    source_register,
                                     duplicate_immediate(immediate)));
 }
 
 /* emit_i_free: caller transfers ownership of imm.  The AST takes a copy,
    so the original is freed here. */
-void emit_i_free(int opcode, int target_register, int source_register,
+void emit_i_free(int opcode,
+                 int target_register,
+                 int source_register,
                  immediate_expression* immediate) {
-  ast_append(ast_make_instruction_i(opcode, target_register, source_register,
+  ast_append(ast_make_instruction_i(opcode,
+                                    target_register,
+                                    source_register,
                                     duplicate_immediate(immediate)));
   free(immediate);
 }
@@ -186,19 +202,24 @@ void emit_j(int opcode, const immediate_expression* target) {
   ast_append(ast_make_instruction_j(opcode, duplicate_immediate(target)));
 }
 
-void emit_floating_point_r(int opcode, int floating_point_destination,
+void emit_floating_point_r(int opcode,
+                           int floating_point_destination,
                            int floating_point_source,
                            int floating_point_target) {
-  ast_append(ast_make_instruction_floating_point_r(
-      opcode, floating_point_destination, floating_point_source,
-      floating_point_target));
+  ast_append(ast_make_instruction_floating_point_r(opcode,
+                                                   floating_point_destination,
+                                                   floating_point_source,
+                                                   floating_point_target));
 }
 
-void emit_floating_point_compare(int opcode, int floating_point_source,
+void emit_floating_point_compare(int opcode,
+                                 int floating_point_source,
                                  int floating_point_target,
                                  int condition_code) {
-  ast_append(ast_make_instruction_floating_point_compare(
-      opcode, floating_point_source, floating_point_target, condition_code));
+  ast_append(ast_make_instruction_floating_point_compare(opcode,
+                                                         floating_point_source,
+                                                         floating_point_target,
+                                                         condition_code));
 }
 
 /* ----- data dispatch helpers ------------------------------- */
@@ -237,7 +258,8 @@ static void data_integer_push(int value) {
     immediate_expression** const grow =
         (immediate_expression**)allocate_or_exit((size_t)data_integer_capacity *
                                                  sizeof(immediate_expression*));
-    memcpy(grow, data_integer_buffer,
+    memcpy(grow,
+           data_integer_buffer,
            (size_t)data_integer_count * sizeof(immediate_expression*));
     free(data_integer_buffer);
     data_integer_buffer = grow;
@@ -261,7 +283,8 @@ static void data_integer_finalize(void) {
   immediate_expression** const expressions =
       (immediate_expression**)allocate_or_exit((size_t)data_integer_count *
                                                sizeof(immediate_expression*));
-  memcpy(expressions, data_integer_buffer,
+  memcpy(expressions,
+         data_integer_buffer,
          (size_t)data_integer_count * sizeof(immediate_expression*));
   ast_node* node;
   /* Integer values are only collected after data_integer_begin, whose callers
@@ -305,7 +328,8 @@ static void data_floating_point_push(double value) {
     data_floating_point_capacity *= 2;
     double* const grow = (double*)allocate_or_exit(
         (size_t)data_floating_point_capacity * sizeof(double));
-    memcpy(grow, data_floating_point_buffer,
+    memcpy(grow,
+           data_floating_point_buffer,
            (size_t)data_floating_point_count * sizeof(double));
     free(data_floating_point_buffer);
     data_floating_point_buffer = grow;
@@ -319,7 +343,8 @@ static void data_floating_point_finalize(void) {
   }
   double* const values = (double*)allocate_or_exit(
       (size_t)data_floating_point_count * sizeof(double));
-  memcpy(values, data_floating_point_buffer,
+  memcpy(values,
+         data_floating_point_buffer,
          (size_t)data_floating_point_count * sizeof(double));
   ast_node* node =
       (data_integer_kind == AST_DATA_FLOAT)
@@ -330,7 +355,8 @@ static void data_floating_point_finalize(void) {
   data_floating_point_count = 0;
 }
 
-static void emit_data_string(const char* string, int length,
+static void emit_data_string(const char* string,
+                             int length,
                              bool add_null_terminator) {
   ast_append(ast_make_data_string(string, length, add_null_terminator));
 }
@@ -365,7 +391,8 @@ static void emit_directive_comm(const char* symbol, int size) {
   ast_append(ast_make_directive_comm(symbol, size));
 }
 
-static void emit_directive_segment(ast_kind kind, bool has_address,
+static void emit_directive_segment(ast_kind kind,
+                                   bool has_address,
                                    memory_address address) {
   /* The kernel/user distinction is implied by `kind` (KTEXT/KDATA vs
      TEXT/DATA) in the AST node; the segment switch happens at emit time. */
@@ -462,7 +489,9 @@ void fix_current_label_address(memory_address new_address) {
 static void parse_error_on_line(const char* message, int line) {
   parse_error_occurred = true;
   parse_errors_seen += 1;
-  error("spim: (parser) %s on line %d of file %s\n", message, line,
+  error("spim: (parser) %s on line %d of file %s\n",
+        message,
+        line,
         input_file_name ? input_file_name : "(stdin)");
 }
 
@@ -698,8 +727,10 @@ static immediate_expression* parse_immediate16(void) {
 static immediate_expression* parse_unsigned_immediate16(void) {
   const int line = line_no; /* as in parse_immediate16 */
   immediate_expression* const e = parse_immediate32();
-  check_unsigned_immediate_range(e, UNSIGNED_IMMEDIATE_MIN,
-                                 UNSIGNED_IMMEDIATE_MAX, line);
+  check_unsigned_immediate_range(e,
+                                 UNSIGNED_IMMEDIATE_MIN,
+                                 UNSIGNED_IMMEDIATE_MAX,
+                                 line);
   return e;
 }
 
@@ -852,7 +883,8 @@ static void parse_r3(int opcode) {
       const int value = evaluate_immediate_expression(immediate);
       emit_i(
           opcode == TOKEN_SUB_OPCODE ? TOKEN_ADDI_OPCODE : TOKEN_ADDIU_OPCODE,
-          destination_register, destination_register,
+          destination_register,
+          destination_register,
           make_immediate_expression(-value, nullptr, false));
       free(immediate);
       return;
@@ -866,7 +898,8 @@ static void parse_r3(int opcode) {
       const int value = evaluate_immediate_expression(immediate);
       emit_i(
           opcode == TOKEN_SUB_OPCODE ? TOKEN_ADDI_OPCODE : TOKEN_ADDIU_OPCODE,
-          destination_register, source_register,
+          destination_register,
+          source_register,
           make_immediate_expression(-value, nullptr, false));
       free(immediate);
     }
@@ -875,8 +908,10 @@ static void parse_r3(int opcode) {
     /* Two-operand form: <op> DEST, IMMEDIATE */
     if (scanner_peek() != TOKEN_REGISTER) {
       immediate_expression* const immediate = parse_immediate32();
-      emit_i_free(opcode_to_immediate_opcode(opcode), destination_register,
-                  destination_register, immediate);
+      emit_i_free(opcode_to_immediate_opcode(opcode),
+                  destination_register,
+                  destination_register,
+                  immediate);
       return;
     }
     const int source_register = parse_register();
@@ -887,8 +922,10 @@ static void parse_r3(int opcode) {
       emit_r(opcode, destination_register, source_register, target_register);
     } else {
       immediate_expression* const immediate = parse_immediate32();
-      emit_i_free(opcode_to_immediate_opcode(opcode), destination_register,
-                  source_register, immediate);
+      emit_i_free(opcode_to_immediate_opcode(opcode),
+                  destination_register,
+                  source_register,
+                  immediate);
     }
     return;
   } else {
@@ -954,7 +991,9 @@ static void parse_i1t(int opcode) {
 static void parse_i2a(int opcode) {
   const int target_register = parse_register();
   address_expression* const address = parse_address();
-  emit_i(opcode, target_register, address_expression_register(address),
+  emit_i(opcode,
+         target_register,
+         address_expression_register(address),
          address_expression_immediate(address));
   /* Bison frees the address_expression's inner imm + the address_expression; do
      the same.  spim runtime exposes free_imm_expr but not free_addr_expr — see
@@ -1102,7 +1141,8 @@ static void parse_directive_data(bool kernel) {
     address = (memory_address)scan_value.integer;
   }
   emit_directive_segment(kernel ? AST_DIRECTIVE_KDATA : AST_DIRECTIVE_DATA,
-                         has_address, address);
+                         has_address,
+                         address);
 }
 
 static void parse_directive_text(bool kernel) {
@@ -1114,7 +1154,8 @@ static void parse_directive_text(bool kernel) {
     address = (memory_address)scan_value.integer;
   }
   emit_directive_segment(kernel ? AST_DIRECTIVE_KTEXT : AST_DIRECTIVE_TEXT,
-                         has_address, address);
+                         has_address,
+                         address);
 }
 
 static void parse_directive_globl(void) {
@@ -1381,11 +1422,15 @@ static void do_parse_pseudo(int opcode) {
         emit_r(TOKEN_SUBU_OPCODE, 1, 0, target_register);
         if (opcode == TOKEN_ROR_PSEUDO_OP) {
           emit_r(TOKEN_SLLV_OPCODE, 1, 1, source_register);
-          emit_r(TOKEN_SRLV_OPCODE, destination_register, target_register,
+          emit_r(TOKEN_SRLV_OPCODE,
+                 destination_register,
+                 target_register,
                  source_register);
         } else {
           emit_r(TOKEN_SRLV_OPCODE, 1, 1, source_register);
-          emit_r(TOKEN_SLLV_OPCODE, destination_register, target_register,
+          emit_r(TOKEN_SLLV_OPCODE,
+                 destination_register,
+                 target_register,
                  source_register);
         }
         emit_r(TOKEN_OR_OPCODE, destination_register, destination_register, 1);
@@ -1396,11 +1441,15 @@ static void do_parse_pseudo(int opcode) {
         check_immediate_range(immediate, 0, 31, line);
         if (opcode == TOKEN_ROR_PSEUDO_OP) {
           emit_r_shift(TOKEN_SLL_OPCODE, 1, source_register, -distance);
-          emit_r_shift(TOKEN_SRL_OPCODE, destination_register, source_register,
+          emit_r_shift(TOKEN_SRL_OPCODE,
+                       destination_register,
+                       source_register,
                        distance);
         } else {
           emit_r_shift(TOKEN_SRL_OPCODE, 1, source_register, -distance);
-          emit_r_shift(TOKEN_SLL_OPCODE, destination_register, source_register,
+          emit_r_shift(TOKEN_SLL_OPCODE,
+                       destination_register,
+                       source_register,
                        distance);
         }
         emit_r(TOKEN_OR_OPCODE, destination_register, destination_register, 1);
@@ -1437,22 +1486,30 @@ static void do_parse_pseudo(int opcode) {
       switch (opcode) {
         case TOKEN_SLE_PSEUDO_OP:
         case TOKEN_SLEU_PSEUDO_OP:
-          set_less_or_equal_instruction(opcode, destination_register,
-                                        source_register, target_register);
+          set_less_or_equal_instruction(opcode,
+                                        destination_register,
+                                        source_register,
+                                        target_register);
           break;
         case TOKEN_SGT_PSEUDO_OP:
         case TOKEN_SGTU_PSEUDO_OP:
-          set_greater_than_instruction(opcode, destination_register,
-                                       source_register, target_register);
+          set_greater_than_instruction(opcode,
+                                       destination_register,
+                                       source_register,
+                                       target_register);
           break;
         case TOKEN_SGE_PSEUDO_OP:
         case TOKEN_SGEU_PSEUDO_OP:
-          set_greater_or_equal_instruction(opcode, destination_register,
-                                           source_register, target_register);
+          set_greater_or_equal_instruction(opcode,
+                                           destination_register,
+                                           source_register,
+                                           target_register);
           break;
         case TOKEN_SEQ_PSEUDO_OP:
         case TOKEN_SNE_PSEUDO_OP:
-          set_equal_instruction(opcode, destination_register, source_register,
+          set_equal_instruction(opcode,
+                                destination_register,
+                                source_register,
                                 target_register);
           break;
         default:
@@ -1490,15 +1547,21 @@ static void do_parse_pseudo(int opcode) {
       const int source_register = parse_register();
       if (scanner_peek() == TOKEN_REGISTER) {
         const int target_register = parse_register();
-        divide_instruction(opcode, destination_register, source_register,
-                           target_register, 0);
+        divide_instruction(opcode,
+                           destination_register,
+                           source_register,
+                           target_register,
+                           0);
       } else {
         immediate_expression* const immediate = parse_immediate32();
         if (is_zero_immediate(immediate)) {
           parse_error_at("Divide by zero");
         } else {
           emit_i_free(TOKEN_ORI_OPCODE, 1, 0, immediate);
-          divide_instruction(opcode, destination_register, source_register, 1,
+          divide_instruction(opcode,
+                             destination_register,
+                             source_register,
+                             1,
                              1);
         }
       }
@@ -1511,7 +1574,9 @@ static void do_parse_pseudo(int opcode) {
       const int source_register = parse_register();
       if (scanner_peek() == TOKEN_REGISTER) {
         const int target_register = parse_register();
-        multiply_instruction(opcode, destination_register, source_register,
+        multiply_instruction(opcode,
+                             destination_register,
+                             source_register,
                              target_register);
       } else {
         immediate_expression* const immediate = parse_immediate32();
@@ -1520,7 +1585,9 @@ static void do_parse_pseudo(int opcode) {
           emit_i_free(TOKEN_ORI_OPCODE, destination_register, 0, immediate);
         } else {
           emit_i_free(TOKEN_ORI_OPCODE, 1, 0, immediate);
-          multiply_instruction(opcode, destination_register, source_register,
+          multiply_instruction(opcode,
+                               destination_register,
+                               source_register,
                                1);
         }
       }
@@ -1541,9 +1608,13 @@ static void do_parse_pseudo(int opcode) {
                             line);
         break;
       }
-      emit_floating_point_r(TOKEN_MFC1_OPCODE, 0, coprocessor_register,
+      emit_floating_point_r(TOKEN_MFC1_OPCODE,
+                            0,
+                            coprocessor_register,
                             register_number);
-      emit_floating_point_r(TOKEN_MFC1_OPCODE, 0, coprocessor_register + 1,
+      emit_floating_point_r(TOKEN_MFC1_OPCODE,
+                            0,
+                            coprocessor_register + 1,
                             register_number + 1);
       break;
     }
@@ -1562,9 +1633,13 @@ static void do_parse_pseudo(int opcode) {
                             line);
         break;
       }
-      emit_floating_point_r(TOKEN_MTC1_OPCODE, 0, coprocessor_register,
+      emit_floating_point_r(TOKEN_MTC1_OPCODE,
+                            0,
+                            coprocessor_register,
                             register_number);
-      emit_floating_point_r(TOKEN_MTC1_OPCODE, 0, coprocessor_register + 1,
+      emit_floating_point_r(TOKEN_MTC1_OPCODE,
+                            0,
+                            coprocessor_register + 1,
                             register_number + 1);
       break;
     }
@@ -1581,14 +1656,22 @@ static void do_parse_pseudo(int opcode) {
       memcpy(words, scan_value.pointer, sizeof words);
       /* emit_i_free (not emit_i): the constant_immediate_expression node is
          allocated inline with no other owner, so transfer it to be freed. */
-      emit_i_free(TOKEN_ORI_OPCODE, 1, 0,
+      emit_i_free(TOKEN_ORI_OPCODE,
+                  1,
+                  0,
                   constant_immediate_expression(words[0]));
-      emit_floating_point_r(TOKEN_MTC1_OPCODE, 0, floating_point_destination,
+      emit_floating_point_r(TOKEN_MTC1_OPCODE,
+                            0,
+                            floating_point_destination,
                             1);
-      emit_i_free(TOKEN_ORI_OPCODE, 1, 0,
+      emit_i_free(TOKEN_ORI_OPCODE,
+                  1,
+                  0,
                   constant_immediate_expression(words[1]));
-      emit_floating_point_r(TOKEN_MTC1_OPCODE, 0,
-                            floating_point_destination + 1, 1);
+      emit_floating_point_r(TOKEN_MTC1_OPCODE,
+                            0,
+                            floating_point_destination + 1,
+                            1);
       break;
     }
     case TOKEN_LI_S_PSEUDO_OP: {
@@ -1607,7 +1690,9 @@ static void do_parse_pseudo(int opcode) {
       /* emit_i_free: inline constant_immediate_expression node has no other
        * owner. */
       emit_i_free(TOKEN_ORI_OPCODE, 1, 0, constant_immediate_expression(bits));
-      emit_floating_point_r(TOKEN_MTC1_OPCODE, 0, floating_point_destination,
+      emit_floating_point_r(TOKEN_MTC1_OPCODE,
+                            0,
+                            floating_point_destination,
                             1);
       break;
     }
@@ -1615,7 +1700,8 @@ static void do_parse_pseudo(int opcode) {
       /* l.d F_DEST ADDRESS  →  ldc1. */
       const int floating_point_addend = parse_floating_point_register();
       address_expression* const address = parse_address();
-      emit_i(TOKEN_LDC1_OPCODE, floating_point_addend,
+      emit_i(TOKEN_LDC1_OPCODE,
+             floating_point_addend,
              address_expression_register(address),
              address_expression_immediate(address));
       free(address_expression_immediate(address));
@@ -1626,7 +1712,8 @@ static void do_parse_pseudo(int opcode) {
       /* l.s F_DEST ADDRESS  →  lwc1. */
       const int floating_point_addend = parse_floating_point_register();
       address_expression* const address = parse_address();
-      emit_i(TOKEN_LWC1_OPCODE, floating_point_addend,
+      emit_i(TOKEN_LWC1_OPCODE,
+             floating_point_addend,
              address_expression_register(address),
              address_expression_immediate(address));
       free(address_expression_immediate(address));
@@ -1637,7 +1724,8 @@ static void do_parse_pseudo(int opcode) {
       /* s.d F_SRC1 ADDRESS  →  sdc1. */
       const int floating_point_addend = parse_floating_point_register();
       address_expression* const address = parse_address();
-      emit_i(TOKEN_SDC1_OPCODE, floating_point_addend,
+      emit_i(TOKEN_SDC1_OPCODE,
+             floating_point_addend,
              address_expression_register(address),
              address_expression_immediate(address));
       free(address_expression_immediate(address));
@@ -1648,7 +1736,8 @@ static void do_parse_pseudo(int opcode) {
       /* s.s F_SRC1 ADDRESS  →  swc1. */
       const int floating_point_addend = parse_floating_point_register();
       address_expression* const address = parse_address();
-      emit_i(TOKEN_SWC1_OPCODE, floating_point_addend,
+      emit_i(TOKEN_SWC1_OPCODE,
+             floating_point_addend,
              address_expression_register(address),
              address_expression_immediate(address));
       free(address_expression_immediate(address));
@@ -1669,13 +1758,16 @@ static void do_parse_pseudo(int opcode) {
         free(address);
         break;
       }
-      emit_i(TOKEN_LW_OPCODE, target_register,
+      emit_i(TOKEN_LW_OPCODE,
+             target_register,
              address_expression_register(address),
              address_expression_immediate(address));
-      emit_i_free(TOKEN_LW_OPCODE, target_register + 1,
-                  address_expression_register(address),
-                  increment_expression_offset(
-                      address_expression_immediate(address), 4));
+      emit_i_free(
+          TOKEN_LW_OPCODE,
+          target_register + 1,
+          address_expression_register(address),
+          increment_expression_offset(address_expression_immediate(address),
+                                      4));
       free(address_expression_immediate(address));
       free(address);
       break;
@@ -1693,13 +1785,16 @@ static void do_parse_pseudo(int opcode) {
         free(address);
         break;
       }
-      emit_i(TOKEN_SW_OPCODE, target_register,
+      emit_i(TOKEN_SW_OPCODE,
+             target_register,
              address_expression_register(address),
              address_expression_immediate(address));
-      emit_i_free(TOKEN_SW_OPCODE, target_register + 1,
-                  address_expression_register(address),
-                  increment_expression_offset(
-                      address_expression_immediate(address), 4));
+      emit_i_free(
+          TOKEN_SW_OPCODE,
+          target_register + 1,
+          address_expression_register(address),
+          increment_expression_offset(address_expression_immediate(address),
+                                      4));
       free(address_expression_immediate(address));
       free(address);
       break;
@@ -1710,11 +1805,14 @@ static void do_parse_pseudo(int opcode) {
          offset bumped by 3 on the LWL. */
       const int target_register = parse_register();
       address_expression* const address = parse_address();
-      emit_i_free(TOKEN_LWL_OPCODE, target_register,
-                  address_expression_register(address),
-                  increment_expression_offset(
-                      address_expression_immediate(address), 3));
-      emit_i(TOKEN_LWR_OPCODE, target_register,
+      emit_i_free(
+          TOKEN_LWL_OPCODE,
+          target_register,
+          address_expression_register(address),
+          increment_expression_offset(address_expression_immediate(address),
+                                      3));
+      emit_i(TOKEN_LWR_OPCODE,
+             target_register,
              address_expression_register(address),
              address_expression_immediate(address));
       free(address_expression_immediate(address));
@@ -1728,10 +1826,13 @@ static void do_parse_pseudo(int opcode) {
       address_expression* const address = parse_address();
       emit_i_free(
           opcode == TOKEN_ULH_PSEUDO_OP ? TOKEN_LB_OPCODE : TOKEN_LBU_OPCODE,
-          target_register, address_expression_register(address),
+          target_register,
+          address_expression_register(address),
           increment_expression_offset(address_expression_immediate(address),
                                       1));
-      emit_i(TOKEN_LBU_OPCODE, 1, address_expression_register(address),
+      emit_i(TOKEN_LBU_OPCODE,
+             1,
+             address_expression_register(address),
              address_expression_immediate(address));
       emit_r_shift(TOKEN_SLL_OPCODE, target_register, target_register, 8);
       emit_r(TOKEN_OR_OPCODE, target_register, target_register, 1);
@@ -1743,11 +1844,14 @@ static void do_parse_pseudo(int opcode) {
       /* Unaligned store word.  LE path. */
       const int target_register = parse_register();
       address_expression* const address = parse_address();
-      emit_i_free(TOKEN_SWL_OPCODE, target_register,
-                  address_expression_register(address),
-                  increment_expression_offset(
-                      address_expression_immediate(address), 3));
-      emit_i(TOKEN_SWR_OPCODE, target_register,
+      emit_i_free(
+          TOKEN_SWL_OPCODE,
+          target_register,
+          address_expression_register(address),
+          increment_expression_offset(address_expression_immediate(address),
+                                      3));
+      emit_i(TOKEN_SWR_OPCODE,
+             target_register,
              address_expression_register(address),
              address_expression_immediate(address));
       free(address_expression_immediate(address));
@@ -1759,17 +1863,20 @@ static void do_parse_pseudo(int opcode) {
          high byte, ROR. */
       const int target_register = parse_register();
       address_expression* const address = parse_address();
-      emit_i(TOKEN_SB_OPCODE, target_register,
+      emit_i(TOKEN_SB_OPCODE,
+             target_register,
              address_expression_register(address),
              address_expression_immediate(address));
       /* ROL SRC, SRC, 8 (via SLL+SRL+OR) */
       emit_r_shift(TOKEN_SLL_OPCODE, 1, target_register, 24);
       emit_r_shift(TOKEN_SRL_OPCODE, target_register, target_register, 8);
       emit_r(TOKEN_OR_OPCODE, target_register, target_register, 1);
-      emit_i_free(TOKEN_SB_OPCODE, target_register,
-                  address_expression_register(address),
-                  increment_expression_offset(
-                      address_expression_immediate(address), 1));
+      emit_i_free(
+          TOKEN_SB_OPCODE,
+          target_register,
+          address_expression_register(address),
+          increment_expression_offset(address_expression_immediate(address),
+                                      1));
       /* ROR SRC, SRC, 8 (via SRL+SLL+OR) */
       emit_r_shift(TOKEN_SRL_OPCODE, 1, target_register, 24);
       emit_r_shift(TOKEN_SLL_OPCODE, target_register, target_register, 8);
@@ -1785,11 +1892,14 @@ static void do_parse_pseudo(int opcode) {
       const int target_register = parse_register();
       address_expression* const address = parse_address();
       if (address_expression_register(address)) {
-        emit_i(TOKEN_ADDI_OPCODE, target_register,
+        emit_i(TOKEN_ADDI_OPCODE,
+               target_register,
                address_expression_register(address),
                address_expression_immediate(address));
       } else {
-        emit_i(TOKEN_ORI_OPCODE, target_register, 0,
+        emit_i(TOKEN_ORI_OPCODE,
+               target_register,
+               0,
                address_expression_immediate(address));
       }
       free(address_expression_immediate(address));
@@ -1829,7 +1939,9 @@ static void do_parse_pseudo(int opcode) {
         immediate_expression* const target = parse_label();
         emit_r(opcode == TOKEN_BGT_PSEUDO_OP ? TOKEN_SLT_OPCODE
                                              : TOKEN_SLTU_OPCODE,
-               1, target_register, source_register);
+               1,
+               target_register,
+               source_register);
         emit_i_free(TOKEN_BNE_OPCODE, 0, 1, target);
       } else {
         /* Immediate form — see */
@@ -1838,7 +1950,9 @@ static void do_parse_pseudo(int opcode) {
         if (opcode == TOKEN_BGT_PSEUDO_OP) {
           immediate_expression* const immediate_increment =
               increment_expression_offset(immediate, 1);
-          emit_i_free(TOKEN_SLTI_OPCODE, 1, source_register,
+          emit_i_free(TOKEN_SLTI_OPCODE,
+                      1,
+                      source_register,
                       immediate_increment);
           emit_i(TOKEN_BEQ_OPCODE, 0, 1, target);
         } else {
@@ -1862,14 +1976,18 @@ static void do_parse_pseudo(int opcode) {
         immediate_expression* const target = parse_label();
         emit_r(opcode == TOKEN_BGE_PSEUDO_OP ? TOKEN_SLT_OPCODE
                                              : TOKEN_SLTU_OPCODE,
-               1, source_register, target_register);
+               1,
+               source_register,
+               target_register);
         emit_i_free(TOKEN_BEQ_OPCODE, 0, 1, target);
       } else {
         immediate_expression* const immediate = parse_immediate32();
         immediate_expression* const target = parse_label();
         emit_i(opcode == TOKEN_BGE_PSEUDO_OP ? TOKEN_SLTI_OPCODE
                                              : TOKEN_SLTIU_OPCODE,
-               1, source_register, immediate);
+               1,
+               source_register,
+               immediate);
         emit_i_free(TOKEN_BEQ_OPCODE, 0, 1, target);
         free(immediate);
       }
@@ -1885,14 +2003,18 @@ static void do_parse_pseudo(int opcode) {
         immediate_expression* const target = parse_label();
         emit_r(opcode == TOKEN_BLT_PSEUDO_OP ? TOKEN_SLT_OPCODE
                                              : TOKEN_SLTU_OPCODE,
-               1, source_register, target_register);
+               1,
+               source_register,
+               target_register);
         emit_i_free(TOKEN_BNE_OPCODE, 0, 1, target);
       } else {
         immediate_expression* const immediate = parse_immediate32();
         immediate_expression* const target = parse_label();
         emit_i(opcode == TOKEN_BLT_PSEUDO_OP ? TOKEN_SLTI_OPCODE
                                              : TOKEN_SLTIU_OPCODE,
-               1, source_register, immediate);
+               1,
+               source_register,
+               immediate);
         emit_i_free(TOKEN_BNE_OPCODE, 0, 1, target);
         free(immediate);
       }
@@ -1908,7 +2030,9 @@ static void do_parse_pseudo(int opcode) {
         immediate_expression* const target = parse_label();
         emit_r(opcode == TOKEN_BLE_PSEUDO_OP ? TOKEN_SLT_OPCODE
                                              : TOKEN_SLTU_OPCODE,
-               1, target_register, source_register);
+               1,
+               target_register,
+               source_register);
         emit_i_free(TOKEN_BEQ_OPCODE, 0, 1, target);
       } else {
         immediate_expression* const immediate = parse_immediate32();
@@ -1916,7 +2040,9 @@ static void do_parse_pseudo(int opcode) {
         if (opcode == TOKEN_BLE_PSEUDO_OP) {
           immediate_expression* const immediate_increment =
               increment_expression_offset(immediate, 1);
-          emit_i_free(TOKEN_SLTI_OPCODE, 1, source_register,
+          emit_i_free(TOKEN_SLTI_OPCODE,
+                      1,
+                      source_register,
                       immediate_increment);
           emit_i(TOKEN_BNE_OPCODE, 0, 1, target);
         } else {
@@ -2088,8 +2214,10 @@ static void parse_assembly_code(void) {
         }
         scanner_advance();
         const int shift_amount = scan_value.integer;
-        emit_r_shift(opcode_to_immediate_opcode(opcode), destination_register,
-                     source_register, shift_amount);
+        emit_r_shift(opcode_to_immediate_opcode(opcode),
+                     destination_register,
+                     source_register,
+                     shift_amount);
       }
       break;
     }
@@ -2133,7 +2261,9 @@ static void parse_assembly_code(void) {
         scanner_advance();
         condition_code = scan_value.integer;
       }
-      emit_r(opcode, destination_register, source_register,
+      emit_r(opcode,
+             destination_register,
+             source_register,
              (condition_code & 0x7) << 2);
       break;
     }
@@ -2144,8 +2274,10 @@ static void parse_assembly_code(void) {
          etc.: emit_floating_point_r($1, $2, $3, 0). */
       const int floating_point_destination = parse_floating_point_register();
       const int floating_point_source = parse_floating_point_register();
-      emit_floating_point_r(opcode, floating_point_destination,
-                            floating_point_source, 0);
+      emit_floating_point_r(opcode,
+                            floating_point_destination,
+                            floating_point_source,
+                            0);
       break;
     }
     case FLOATING_POINT_DESTINATION_SOURCE_TARGET_INSTRUCTION: {
@@ -2154,8 +2286,10 @@ static void parse_assembly_code(void) {
       const int floating_point_destination = parse_floating_point_register();
       const int floating_point_source = parse_floating_point_register();
       const int floating_point_target = parse_floating_point_register();
-      emit_floating_point_r(opcode, floating_point_destination,
-                            floating_point_source, floating_point_target);
+      emit_floating_point_r(opcode,
+                            floating_point_destination,
+                            floating_point_source,
+                            floating_point_target);
       break;
     }
     case FLOATING_POINT_COMPARE_SOURCE_TARGET_INSTRUCTION: {
@@ -2169,8 +2303,10 @@ static void parse_assembly_code(void) {
       }
       const int floating_point_source = parse_floating_point_register();
       const int floating_point_target = parse_floating_point_register();
-      emit_floating_point_compare(opcode, floating_point_source,
-                                  floating_point_target, condition_code);
+      emit_floating_point_compare(opcode,
+                                  floating_point_source,
+                                  floating_point_target,
+                                  condition_code);
       break;
     }
     case FLOATING_POINT_MOVE_CONDITIONAL_TYPE_INSTRUCTION: {
@@ -2185,18 +2321,23 @@ static void parse_assembly_code(void) {
       const int floating_point_source = parse_floating_point_register();
       if (scanner_peek() == TOKEN_REGISTER) {
         const int target_register = parse_register();
-        emit_floating_point_r(opcode, floating_point_destination,
-                              floating_point_source, target_register);
+        emit_floating_point_r(opcode,
+                              floating_point_destination,
+                              floating_point_source,
+                              target_register);
       } else if (scanner_peek() == TOKEN_INTEGER) {
         scanner_advance();
         const int condition_code = scan_value.integer;
-        emit_floating_point_r(opcode, floating_point_destination,
+        emit_floating_point_r(opcode,
+                              floating_point_destination,
                               floating_point_source,
                               (condition_code & 0x7) << 2);
       } else {
         /* No third operand (movf/movt with implicit cc=0). */
-        emit_floating_point_r(opcode, floating_point_destination,
-                              floating_point_source, 0);
+        emit_floating_point_r(opcode,
+                              floating_point_destination,
+                              floating_point_source,
+                              0);
       }
       break;
     }
@@ -2205,7 +2346,8 @@ static void parse_assembly_code(void) {
        */
       const int floating_point_addend = parse_floating_point_register();
       address_expression* const address = parse_address();
-      emit_i(opcode, floating_point_addend,
+      emit_i(opcode,
+             floating_point_addend,
              address_expression_register(address),
              address_expression_immediate(address));
       free(address_expression_immediate(address));
@@ -2509,7 +2651,8 @@ void emit_ast(const ast_node* file, const ast_node* after) {
    and record the use at the (now-correct) data PC; the existing
    resolve_label_uses mechanism patches it when the label is later
    defined. */
-static void emit_data_integer_node(const ast_node* node, void (*store)(int),
+static void emit_data_integer_node(const ast_node* node,
+                                   void (*store)(int),
                                    int width) {
   for (int i = 0; i < node->payload.data_integer.count; i++) {
     immediate_expression* const e = node->payload.data_integer.expressions[i];
@@ -2518,7 +2661,9 @@ static void emit_data_integer_node(const ast_node* node, void (*store)(int),
       continue;
     }
     if (e->symbol != nullptr && !SYMBOL_IS_DEFINED(e->symbol)) {
-      record_data_uses_symbol(current_data_location(), e->symbol, e->offset,
+      record_data_uses_symbol(current_data_location(),
+                              e->symbol,
+                              e->offset,
                               width);
       store(e->offset);
     } else {
@@ -2680,13 +2825,16 @@ static void emit_node(const ast_node* node) {
       if (node->payload.label_definition.kind == AST_LABEL_NORMAL) {
         const memory_address address =
             text_directive ? current_text_location() : current_data_location();
-        label* const l = record_label(
-            (char*)node->payload.label_definition.name, address, false);
+        label* const l =
+            record_label((char*)node->payload.label_definition.name,
+                         address,
+                         false);
         prepend_label(l);
       } else {
-        label* l = record_label(
-            (char*)node->payload.label_definition.name,
-            (memory_address)node->payload.label_definition.value, true);
+        label* l =
+            record_label((char*)node->payload.label_definition.name,
+                         (memory_address)node->payload.label_definition.value,
+                         true);
         l->constant_flag = true;
       }
       return;
@@ -2713,7 +2861,8 @@ static void emit_node(const ast_node* node) {
           duplicate_immediate(node->payload.instruction_i.immediate);
       i_type_free(node->payload.instruction_i.opcode,
                   node->payload.instruction_i.target_register,
-                  node->payload.instruction_i.source_register, copy);
+                  node->payload.instruction_i.source_register,
+                  copy);
       return;
     }
     case AST_INSTRUCTION_J: {

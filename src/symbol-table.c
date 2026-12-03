@@ -117,7 +117,8 @@ label* lookup_label(const char* name) {
 /* Record that the label named NAME refers to ADDRESS.	If RESOLVE_USES is
    true, resolve all references to it.  Return the label structure. */
 
-label* record_label(const char* name, memory_address address,
+label* record_label(const char* name,
+                    memory_address address,
                     bool resolve_uses) {
   label* l = lookup_label(name);
 
@@ -172,8 +173,10 @@ void record_instruction_uses_symbol(mips_instruction* instruction,
 /* Record that the WIDTH-byte datum at memory LOCATION holds the as-yet
    undefined SYMBOL plus OFFSET. */
 
-void record_data_uses_symbol(memory_address location, label* symbol,
-                             int32_t offset, int width) {
+void record_data_uses_symbol(memory_address location,
+                             label* symbol,
+                             int32_t offset,
+                             int width) {
   label_use* u = (label_use*)allocate_or_exit(sizeof(label_use));
 
   *u = (label_use){.address = location,
@@ -208,7 +211,8 @@ void resolve_label_uses(label* symbol) {
 
   for (label_use* use = symbol->uses; use != nullptr; use = next_use) {
     if (use->instruction == nullptr)
-      write_data_value(use->address, (int32_t)symbol->address + use->offset,
+      write_data_value(use->address,
+                       (int32_t)symbol->address + use->offset,
                        use->width);
     else
       resolve_a_label_subtract(symbol, use->instruction, use->address);
@@ -217,7 +221,8 @@ void resolve_label_uses(label* symbol) {
       memory_write_word(use->address, instruction_encode(use->instruction));
       free_instruction(use->instruction);
     }
-    assembler_fire_forward_resolved(use->address, symbol->name,
+    assembler_fire_forward_resolved(use->address,
+                                    symbol->name,
                                     (int32_t)symbol->address);
     next_use = use->next;
     free(use);
@@ -229,7 +234,8 @@ void resolve_label_uses(label* symbol) {
 
 void resolve_a_label(label* symbol, mips_instruction* instruction) {
   resolve_a_label_subtract(
-      symbol, instruction,
+      symbol,
+      instruction,
       (data_directive ? current_data_location() : current_text_location()));
 }
 
@@ -382,8 +388,10 @@ memory_address find_symbol_address(const char* symbol) {
 void print_symbols(void) {
   for (int i = 0; i < LABEL_HASH_TABLE_SIZE; i++)
     for (label* l = label_hash_table[i]; l != nullptr; l = l->next)
-      write_output(message_out, "%s%s at 0x%08x\n",
-                   l->global_flag ? "g\t" : "\t", l->name,
+      write_output(message_out,
+                   "%s%s at 0x%08x\n",
+                   l->global_flag ? "g\t" : "\t",
+                   l->name,
                    (unsigned)l->address);
 }
 

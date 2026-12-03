@@ -72,12 +72,26 @@ static void save_history_at_exit(void) {
  * spim_commands must stay in sync with read_assembly_command()'s
  * string_prefix table further below. Alphabetical order so the listing
  * libedit prints on Tab-Tab reads cleanly. */
-static const char* const spim_commands[] = {
-    "args",           "breakpoint",    "continue",   "delete",
-    "disasm",         "dump",          "dumpnative", "exit",
-    "help",           "list",          "load",       "print",
-    "print_all_regs", "print_symbols", "quit",       "read",
-    "reinitialize",   "run",           "step",       nullptr};
+static const char* const spim_commands[] = {"args",
+                                            "breakpoint",
+                                            "continue",
+                                            "delete",
+                                            "disasm",
+                                            "dump",
+                                            "dumpnative",
+                                            "exit",
+                                            "help",
+                                            "list",
+                                            "load",
+                                            "print",
+                                            "print_all_regs",
+                                            "print_symbols",
+                                            "quit",
+                                            "read",
+                                            "reinitialize",
+                                            "run",
+                                            "step",
+                                            nullptr};
 
 static char* command_generator(const char* text, int state) {
   static size_t index;
@@ -139,7 +153,10 @@ static bool line_starts_with_command(const char* const* commands) {
    followed by whitespace — those are the prompts where the student
    expects libedit's default filename completion to kick in. */
 static bool line_is_file_command(void) {
-  static const char* const commands[] = {"load", "read", "dump", "dumpnative",
+  static const char* const commands[] = {"load",
+                                         "read",
+                                         "dump",
+                                         "dumpnative",
                                          nullptr};
   return line_starts_with_command(commands);
 }
@@ -192,7 +209,8 @@ static char* label_generator(const char* text, int state) {
   return nullptr;
 }
 
-static char** spim_completion(const char* text, int start,
+static char** spim_completion(const char* text,
+                              int start,
                               [[maybe_unused]] int end) {
   /* Reset append-character to the default (space) per call — we'll
      override below for the quoted-filename case so the closing `"` is
@@ -351,65 +369,86 @@ static void listing_observer(const assembler_event* event) {
   if (listing_file == nullptr) return;
   switch (event->kind) {
     case ASSEMBLER_EVENT_LABEL_DEFINITION:
-      fprintf(listing_file, "line %4d  label  %-24s defined at 0x%08x%s\n",
-              event->source_line, event->payload.label_definition.name,
+      fprintf(listing_file,
+              "line %4d  label  %-24s defined at 0x%08x%s\n",
+              event->source_line,
+              event->payload.label_definition.name,
               event->address,
               event->payload.label_definition.global ? "  (global)" : "");
       break;
     case ASSEMBLER_EVENT_TEXT_INSTRUCTION: {
       char* const disassembly = instruction_to_string(event->address);
-      fprintf(listing_file, "line %4d  text   0x%08x  %-32s  0x%08x\n",
-              event->source_line, event->address,
+      fprintf(listing_file,
+              "line %4d  text   0x%08x  %-32s  0x%08x\n",
+              event->source_line,
+              event->address,
               disassembly ? disassembly : "",
               event->payload.text_instruction.encoding);
       break;
     }
     case ASSEMBLER_EVENT_DATA_BYTE:
-      fprintf(listing_file, "line %4d  data   0x%08x  byte    0x%02x\n",
-              event->source_line, event->address,
+      fprintf(listing_file,
+              "line %4d  data   0x%08x  byte    0x%02x\n",
+              event->source_line,
+              event->address,
               event->payload.data_integer.value & 0xff);
       break;
     case ASSEMBLER_EVENT_DATA_HALF:
-      fprintf(listing_file, "line %4d  data   0x%08x  half    0x%04x\n",
-              event->source_line, event->address,
+      fprintf(listing_file,
+              "line %4d  data   0x%08x  half    0x%04x\n",
+              event->source_line,
+              event->address,
               event->payload.data_integer.value & 0xffff);
       break;
     case ASSEMBLER_EVENT_DATA_WORD:
-      fprintf(listing_file, "line %4d  data   0x%08x  word    0x%08x\n",
-              event->source_line, event->address,
+      fprintf(listing_file,
+              "line %4d  data   0x%08x  word    0x%08x\n",
+              event->source_line,
+              event->address,
               (uint32_t)event->payload.data_integer.value);
       break;
     case ASSEMBLER_EVENT_DATA_DOUBLE:
-      fprintf(listing_file, "line %4d  data   0x%08x  double  %.18g\n",
-              event->source_line, event->address,
+      fprintf(listing_file,
+              "line %4d  data   0x%08x  double  %.18g\n",
+              event->source_line,
+              event->address,
               event->payload.data_double.value);
       break;
     case ASSEMBLER_EVENT_DATA_STRING:
-      fprintf(listing_file, "line %4d  data   0x%08x  string  len=%d%s\n",
-              event->source_line, event->address,
+      fprintf(listing_file,
+              "line %4d  data   0x%08x  string  len=%d%s\n",
+              event->source_line,
+              event->address,
               event->payload.data_string.length,
               event->payload.data_string.null_term ? " (+\\0)" : "");
       break;
     case ASSEMBLER_EVENT_ALIGN:
-      fprintf(listing_file, "line %4d  align  0x%08x  +%d bytes in %s\n",
-              event->source_line, event->address,
+      fprintf(listing_file,
+              "line %4d  align  0x%08x  +%d bytes in %s\n",
+              event->source_line,
+              event->address,
               event->payload.align.new_program_counter_offset,
               segment_name(event->payload.align.segment));
       break;
     case ASSEMBLER_EVENT_SEGMENT_CHANGE:
-      fprintf(
-          listing_file, "line %4d  seg    %s  at 0x%08x\n", event->source_line,
-          segment_name(event->payload.segment_change.segment), event->address);
+      fprintf(listing_file,
+              "line %4d  seg    %s  at 0x%08x\n",
+              event->source_line,
+              segment_name(event->payload.segment_change.segment),
+              event->address);
       break;
     case ASSEMBLER_EVENT_FORWARD_REF:
       fprintf(listing_file,
               "line %4d  fref   0x%08x  uses unresolved symbol '%s'\n",
-              event->source_line, event->payload.forward_ref.from,
+              event->source_line,
+              event->payload.forward_ref.from,
               event->payload.forward_ref.symbol);
       break;
     case ASSEMBLER_EVENT_FORWARD_RESOLVED:
-      fprintf(listing_file, "line %4d  fres   0x%08x  patched '%s' = 0x%08x\n",
-              event->source_line, event->payload.forward_resolved.at,
+      fprintf(listing_file,
+              "line %4d  fres   0x%08x  patched '%s' = 0x%08x\n",
+              event->source_line,
+              event->payload.forward_resolved.at,
               event->payload.forward_resolved.symbol,
               (uint32_t)event->payload.forward_resolved.value);
       break;
@@ -784,7 +823,10 @@ int main(int argc, char** argv) {
         /* Batch mode: breakpoint-hit return is meaningless here (no REPL
            to drop into); status flows out via spim_return_value. */
         (void)run_program(find_symbol_address(DEFAULT_RUN_LOCATION),
-                          DEFAULT_RUN_STEPS, false, false, &continuable);
+                          DEFAULT_RUN_STEPS,
+                          false,
+                          false,
+                          &continuable);
       } else if (spim_return_value == 0) {
         /* run_error stopped the run (it printed why, e.g. a stack that cannot
            grow): exit 1, as a run-time error while loading does, unless the
@@ -864,7 +906,9 @@ static char* read_command_line(void) {
   using_history();
   const char* home = getenv("HOME");
   if (home != nullptr) {
-    snprintf(history_path, sizeof(history_path), "%s/.spimulator_history",
+    snprintf(history_path,
+             sizeof(history_path),
+             "%s/.spimulator_history",
              home);
     read_history(history_path);
     atexit(save_history_at_exit);
@@ -1059,7 +1103,8 @@ static bool parse_spim_command(bool redo) {
         }
 
         if (run_program(address, DEFAULT_RUN_STEPS, false, false, &continuable))
-          write_output(message_out, "Breakpoint encountered at 0x%08x\n",
+          write_output(message_out,
+                       "Breakpoint encountered at 0x%08x\n",
                        PROGRAM_COUNTER);
       }
       console_to_spim();
@@ -1072,9 +1117,13 @@ static bool parse_spim_command(bool redo) {
       if (PROGRAM_COUNTER != 0) {
         bool continuable;
         console_to_program();
-        if (run_program(PROGRAM_COUNTER, DEFAULT_RUN_STEPS, false, true,
+        if (run_program(PROGRAM_COUNTER,
+                        DEFAULT_RUN_STEPS,
+                        false,
+                        true,
                         &continuable))
-          write_output(message_out, "Breakpoint encountered at 0x%08x\n",
+          write_output(message_out,
+                       "Breakpoint encountered at 0x%08x\n",
                        PROGRAM_COUNTER);
         console_to_spim();
       }
@@ -1094,7 +1143,8 @@ static bool parse_spim_command(bool redo) {
         bool continuable;
         console_to_program();
         if (run_program(address, steps, true, true, &continuable))
-          write_output(message_out, "Breakpoint encountered at 0x%08x\n",
+          write_output(message_out,
+                       "Breakpoint encountered at 0x%08x\n",
                        PROGRAM_COUNTER);
         console_to_spim();
       }
@@ -1393,7 +1443,8 @@ static bool parse_spim_command(bool redo) {
       else if (token == TOKEN_NEWLINE)
         filename = "spim.dump";
       else {
-        fprintf(stderr, "usage: %s [ \"filename\" ]\n",
+        fprintf(stderr,
+                "usage: %s [ \"filename\" ]\n",
                 (command == DUMP_TEXT_COMMAND ? "dump" : "dumpnative"));
         return (0);
       }
@@ -1421,8 +1472,11 @@ static bool parse_spim_command(bool redo) {
       }
 
       fclose(file);
-      fprintf(stderr, "Dumped %d words starting at 0x%08x to file %s\n", words,
-              (unsigned int)dump_start, filename);
+      fprintf(stderr,
+              "Dumped %d words starting at 0x%08x to file %s\n",
+              words,
+              (unsigned int)dump_start,
+              filename);
 
       previous_command = command;
       return (0);
@@ -1538,16 +1592,22 @@ static void flush_to_newline(void) {
 /* Print register number N. */
 
 static void print_register(int register_no) {
-  write_output(message_out, "Reg %d = 0x%08x (%d)\n", register_no,
+  write_output(message_out,
+               "Reg %d = 0x%08x (%d)\n",
+               register_no,
                general_purpose_registers[register_no],
                general_purpose_registers[register_no]);
 }
 
 static void print_floating_point_register(int register_no) {
   if ((register_no & 1) == 0)
-    write_output(message_out, "FP reg %d = %g (double)\n", register_no,
+    write_output(message_out,
+                 "FP reg %d = %g (double)\n",
+                 register_no,
                  FLOATING_POINT_REGISTER_DOUBLE(register_no));
-  write_output(message_out, "FP reg %d = %g (single)\n", register_no,
+  write_output(message_out,
+               "FP reg %d = %g (single)\n",
+               register_no,
                FLOATING_POINT_REGISTER_SINGLE(register_no));
 }
 
@@ -1566,30 +1626,43 @@ static int print_register_from_string(char* register_name) {
     s1 = s;
 
   if (strings_equal(s1, "pc"))
-    write_output(message_out, "PC = 0x%08x (%d)\n", PROGRAM_COUNTER,
+    write_output(message_out,
+                 "PC = 0x%08x (%d)\n",
+                 PROGRAM_COUNTER,
                  PROGRAM_COUNTER);
   else if (strings_equal(s1, "hi"))
-    write_output(message_out, "HI = 0x%08x (%d)\n", MULTIPLY_DIVIDE_HIGH,
+    write_output(message_out,
+                 "HI = 0x%08x (%d)\n",
+                 MULTIPLY_DIVIDE_HIGH,
                  MULTIPLY_DIVIDE_HIGH);
   else if (strings_equal(s1, "lo"))
-    write_output(message_out, "LO = 0x%08x (%d)\n", MULTIPLY_DIVIDE_LOW,
+    write_output(message_out,
+                 "LO = 0x%08x (%d)\n",
+                 MULTIPLY_DIVIDE_LOW,
                  MULTIPLY_DIVIDE_LOW);
   else if (strings_equal(s1, "fpcond"))
-    write_output(message_out, "FCSR = 0x%08x (%d)\n",
+    write_output(message_out,
+                 "FCSR = 0x%08x (%d)\n",
                  floating_point_control_status_register,
                  floating_point_control_status_register);
   else if (strings_equal(s1, "cause"))
-    write_output(message_out, "Cause = 0x%08x (%d)\n", coprocessor_0_cause,
+    write_output(message_out,
+                 "Cause = 0x%08x (%d)\n",
+                 coprocessor_0_cause,
                  coprocessor_0_cause);
   else if (strings_equal(s1, "epc"))
-    write_output(message_out, "EPC = 0x%08x (%d)\n",
+    write_output(message_out,
+                 "EPC = 0x%08x (%d)\n",
                  coprocessor_0_exception_program_counter,
                  coprocessor_0_exception_program_counter);
   else if (strings_equal(s1, "status"))
-    write_output(message_out, "Status = 0x%08x (%d)\n", coprocessor_0_status,
+    write_output(message_out,
+                 "Status = 0x%08x (%d)\n",
+                 coprocessor_0_status,
                  coprocessor_0_status);
   else if (strings_equal(s1, "badvaddr"))
-    write_output(message_out, "BadVAddr = 0x%08x (%d)\n",
+    write_output(message_out,
+                 "BadVAddr = 0x%08x (%d)\n",
                  coprocessor_0_bad_virtual_address,
                  coprocessor_0_bad_virtual_address);
   else

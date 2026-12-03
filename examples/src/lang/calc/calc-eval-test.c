@@ -223,7 +223,14 @@ static double eval(const char* expression) {
 /* The test battery: each string is fed to eval() and its result printed, so the
  * pinned golden is the expected-value oracle. */
 static const char* cases[] = {
-    "2+3", "10/4", "(3+4)*2-10/4", "-5+3", "3*-2", "2 + 3 * 4", ".5*2", "(2+3",
+    "2+3",
+    "10/4",
+    "(3+4)*2-10/4",
+    "-5+3",
+    "3*-2",
+    "2 + 3 * 4",
+    ".5*2",
+    "(2+3",
 };
 
 int my_main(int argc, char** argv) {

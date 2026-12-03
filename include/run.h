@@ -10,7 +10,8 @@
 
 #include "spim.h"
 
-[[nodiscard]] bool run_spim(memory_address initial_program_counter, int steps,
+[[nodiscard]] bool run_spim(memory_address initial_program_counter,
+                            int steps,
                             bool display);
 
 #endif

@@ -224,8 +224,16 @@ static double eval(const char* expression) {
  * float division, a negative result, the whole-golden expression, a single
  * value and leftover operands, and each of eval()'s error kinds. */
 static const char* cases[] = {
-    "3 4 +", "3 4 + 2 *", "1 3 /", "3 4 -", "3 4 + 2 * 1 3 / -",
-    "5",     "1 2 3",     "+",     "",      "1 2 x",
+    "3 4 +",
+    "3 4 + 2 *",
+    "1 3 /",
+    "3 4 -",
+    "3 4 + 2 * 1 3 / -",
+    "5",
+    "1 2 3",
+    "+",
+    "",
+    "1 2 x",
 };
 
 int my_main(int argc, char** argv) {

@@ -44,7 +44,8 @@ memory_address kernel_data_top;
 /* Local functions: */
 
 static memory_word bad_memory_read(memory_address address, int mask);
-static void bad_memory_write(memory_address address, memory_word value,
+static void bad_memory_write(memory_address address,
+                             memory_word value,
                              int mask);
 static mips_instruction* bad_text_read(memory_address address);
 static void bad_text_write(memory_address address,
@@ -87,8 +88,13 @@ static int32_t data_size_limit, stack_size_limit, kernel_data_size_limit;
 #define BYTES_TO_INSTRUCTION(N) \
   (((N) + BYTES_PER_WORD - 1) / BYTES_PER_WORD * sizeof(mips_instruction*))
 
-void make_memory(int text_size, int data_size, int data_limit, int stack_size,
-                 int stack_limit, int kernel_text_size, int kernel_data_size,
+void make_memory(int text_size,
+                 int data_size,
+                 int data_limit,
+                 int stack_size,
+                 int stack_limit,
+                 int kernel_text_size,
+                 int kernel_data_size,
                  int kernel_data_limit) {
   /* A text segment that can hold no instruction, or a kernel text segment
      that stops short of the exception vector, would make every exception
@@ -114,7 +120,8 @@ void make_memory(int text_size, int data_size, int data_limit, int stack_size,
     free_instructions(text_segment,
                       (int)((text_top - TEXT_BOTTOM) / BYTES_PER_WORD));
     text_segment = (mips_instruction**)reallocate_or_exit(
-        text_segment, BYTES_TO_INSTRUCTION((size_t)text_size));
+        text_segment,
+        BYTES_TO_INSTRUCTION((size_t)text_size));
   }
   memset(text_segment, 0, BYTES_TO_INSTRUCTION((size_t)text_size));
   text_top = TEXT_BOTTOM + (memory_address)text_size;
@@ -151,9 +158,11 @@ void make_memory(int text_size, int data_size, int data_limit, int stack_size,
         kernel_text_segment,
         (int)((kernel_text_top - KERNEL_TEXT_BOTTOM) / BYTES_PER_WORD));
     kernel_text_segment = (mips_instruction**)reallocate_or_exit(
-        kernel_text_segment, BYTES_TO_INSTRUCTION((size_t)kernel_text_size));
+        kernel_text_segment,
+        BYTES_TO_INSTRUCTION((size_t)kernel_text_size));
   }
-  memset(kernel_text_segment, 0,
+  memset(kernel_text_segment,
+         0,
          BYTES_TO_INSTRUCTION((size_t)kernel_text_size));
   kernel_text_top = KERNEL_TEXT_BOTTOM + (memory_address)kernel_text_size;
 
@@ -163,8 +172,9 @@ void make_memory(int text_size, int data_size, int data_limit, int stack_size,
     kernel_data_segment =
         (memory_word*)allocate_or_exit((size_t)kernel_data_size);
   else
-    kernel_data_segment = (memory_word*)reallocate_or_exit(
-        kernel_data_segment, (size_t)kernel_data_size);
+    kernel_data_segment =
+        (memory_word*)reallocate_or_exit(kernel_data_segment,
+                                         (size_t)kernel_data_size);
   memset(kernel_data_segment, 0, (size_t)kernel_data_size);
   kernel_data_segment_bytes = (int8_t*)kernel_data_segment;
   kernel_data_segment_halfwords = (short*)kernel_data_segment;
@@ -192,7 +202,8 @@ void expand_data(int additional_bytes) {
 
   if ((additional_bytes < 0) || (new_size > data_size_limit)) {
     error("Can't expand data segment by %d bytes to %d bytes\n",
-          additional_bytes, new_size);
+          additional_bytes,
+          new_size);
     run_error("Use -ldata # with # > %d\n", new_size);
   }
   data_segment = (memory_word*)realloc(data_segment, (size_t)new_size);
@@ -224,7 +235,9 @@ void expand_stack(int additional_bytes) {
     run_error(
         "Can't expand stack segment by %d bytes to %d bytes.\nUse -lstack # "
         "with # > %d\n",
-        additional_bytes, new_size, new_size);
+        additional_bytes,
+        new_size,
+        new_size);
   }
 
   new_segment = (memory_word*)allocate_or_exit((size_t)new_size);
@@ -254,7 +267,9 @@ void expand_kernel_data(int additional_bytes) {
     run_error(
         "Can't expand kernel data segment by %d bytes to %d bytes.\nUse "
         "-lkdata # with # > %d\n",
-        additional_bytes, new_size, new_size);
+        additional_bytes,
+        new_size,
+        new_size);
   }
   kernel_data_segment =
       (memory_word*)realloc(kernel_data_segment, (size_t)new_size);
@@ -516,7 +531,8 @@ static memory_word bad_memory_read(memory_address address, int mask) {
   return (0);
 }
 
-static void bad_memory_write(memory_address address, memory_word value,
+static void bad_memory_write(memory_address address,
+                             memory_word value,
                              int mask) {
   memory_word temporary;
 
@@ -746,19 +762,32 @@ void print_memory(memory_address address) {
     print_instruction(address);
   else if (DATA_BOTTOM <= address && address < data_top) {
     value = memory_read_word(address);
-    write_output(message_out, "Data seg @ 0x%08x (%d) = 0x%08x (%d)\n", address,
-                 address, value, value);
+    write_output(message_out,
+                 "Data seg @ 0x%08x (%d) = 0x%08x (%d)\n",
+                 address,
+                 address,
+                 value,
+                 value);
   } else if (stack_bottom <= address && address < STACK_TOP) {
     value = memory_read_word(address);
-    write_output(message_out, "Stack seg @ 0x%08x (%d) = 0x%08x (%d)\n",
-                 address, address, value, value);
+    write_output(message_out,
+                 "Stack seg @ 0x%08x (%d) = 0x%08x (%d)\n",
+                 address,
+                 address,
+                 value,
+                 value);
   } else if (KERNEL_TEXT_BOTTOM <= address && address < kernel_text_top)
     print_instruction(address);
   else if (KERNEL_DATA_BOTTOM <= address && address < kernel_data_top) {
     value = memory_read_word(address);
-    write_output(message_out, "Kernel Data seg @ 0x%08x (%d) = 0x%08x (%d)\n",
-                 address, address, value, value);
+    write_output(message_out,
+                 "Kernel Data seg @ 0x%08x (%d) = 0x%08x (%d)\n",
+                 address,
+                 address,
+                 value,
+                 value);
   } else
-    error("Address 0x%08x (%d) to print_mem is out of bounds\n", address,
+    error("Address 0x%08x (%d) to print_mem is out of bounds\n",
+          address,
           address);
 }
