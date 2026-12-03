@@ -151,9 +151,11 @@ integer-UB primer: `tasks/archive/2026/06/16/ubsan-sweep.md`.
     emitter and register it. The steps are in
     `tasks/reference/opcode-table-generator.md` ("Adding an engine port in a new
     language"), which also explains the data files and the decode column.
-- C23; clang-format + clang-tidy; core `-Werror` (the image build is clang; gcc is
-  checked by hand on a host build, and is clean too). `src/`+`include/` follow the
-  shared standard
+- C23; clang-format + clang-tidy (`.clang-format` is Google style plus one argument,
+  parameter or brace-list element per line when it does not fit on one line, aligned
+  under the first; `tasks/archive/2026/12/03/clang-format-one-argument-per-line.md`);
+  core `-Werror` (the image build is clang; gcc is checked by hand on a host build, and
+  is clean too). `src/`+`include/` follow the shared standard
   `github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md`
   (modernized through `tasks/archive/2026/11/10/c23-modernization-pass3.md` and the
   `const` pass `tasks/archive/2026/11/11/c23-const-correctness-pass.md`, which list the

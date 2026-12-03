@@ -1,2 +1,11 @@
 BasedOnStyle: google
 SortIncludes: Never
+# A call or declaration that does not fit on one line gets one argument (or
+# parameter) per line, aligned under the first, Lisp style; so does a long brace
+# initializer list.
+BinPackArguments: false
+BinPackParameters: false
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+AlignAfterOpenBracket: Align
+BinPackLongBracedList: false
