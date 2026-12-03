@@ -4,8 +4,8 @@
 2026-12-03.
 
 **Follow-on:** github.com/billsix/runClaudeInContainer
-`tasks/clangd-compile-commands-in-containers.md` (the rule in the conventions, and the
-other C/C++ projects).
+`tasks/archive/2026/12/03/clangd-compile-commands-in-containers.md` (the rule in the
+conventions, and the other C/C++ projects).
 
 ## What was wrong
 
