@@ -90,6 +90,12 @@ gate. A standalone `meson` build is for quick iteration only.
   fails until you regenerate); commit the result with the data-file change (`README.md`,
   "Changing the opcode table").
 - `make shell` *(runs `format` first)* — dev shell.
+- **clangd (Emacs go-to-definition):** the committed `.clangd` names `builddir` as the
+  compile database, and `entrypoint/shell.sh` (every `make shell`/`shell-exec`)
+  configures `builddir` for `/spimulator` when it is missing or was configured under
+  another path (meson records absolute paths, so the sandbox's or host's builddir is
+  useless in the container), replacing it. Record:
+  `tasks/archive/2026/12/03/clangd-compile-commands-path-mismatch.md`.
 - `make format` — clang-format on the C engine, plus the ports' formatters: `ruff`
   (Python), `cargo fmt` (Rust) and `ormolu` (Haskell), and mdformat for the Markdown (88
   columns, the root `.mdformat.toml`), all in `entrypoint/format.sh`; `lint.sh` runs

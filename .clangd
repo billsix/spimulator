@@ -1,0 +1,4 @@
+# clangd: the compile database is in the meson build directory, not the repo
+# root. entrypoint/shell.sh configures builddir for the container's /spimulator.
+CompileFlags:
+  CompilationDatabase: builddir
