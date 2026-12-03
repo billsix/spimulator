@@ -1,6 +1,6 @@
 # clangd go-to-definition fails in the container's Emacs
 
-**Status:** proposed — needs go-ahead (open question below)
+**Status:** ready — questions answered 2026-12-03
 
 **Priority:** 3
 
@@ -91,6 +91,9 @@ sandbox and container keep clobbering one builddir.
    (lsp-mode, `xref-find-definitions` from a script, or by hand at a real display).
 3. Update `CLAUDE.md`'s build notes if the builddir story changes; stage.
 
-## Open questions
+## Decisions
 
-1. Which fix: (a) + (c) as recommended, or another option from the list above?
+1. **(a) + (c)** (William Emerison Six <billsix@gmail.com>, 2026-12-03): commit a
+   `.clangd` naming `builddir`, and have `entrypoint/shell.sh` make sure `builddir` is
+   configured for `/spimulator` (and the root symlink exists). Fall back to (d) only if
+   the sandbox and container keep clobbering one builddir.

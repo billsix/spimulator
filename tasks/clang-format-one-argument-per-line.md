@@ -1,6 +1,6 @@
 # clang-format: one argument per line when a call does not fit
 
-**Status:** proposed — needs go-ahead (open questions below)
+**Status:** ready — questions answered 2026-12-03
 
 **Priority:** 4
 
@@ -75,11 +75,12 @@ only if it changes much):
 2. Build and test in the container; reformat commit; add its SHA to
    `.git-blame-ignore-revs`.
 
-## Open questions
+## Decisions
 
-1. Declarations too: put every **parameter** of a long function declaration on its own
-   line the same way (`BinPackParameters: false`)? Recommendation: yes.
-2. Brace initialiser lists one element per line (`BinPackLongBracedList: false`)?
-   Recommendation: yes, after looking at the churn on the opcode tables.
-3. Aligning consecutive assignments and macros: recommendation no for now (wide diffs);
-   adopt later if you want the `let`-style look.
+All three as recommended (William Emerison Six <billsix@gmail.com>, 2026-12-03):
+
+1. Declarations too: `BinPackParameters: false`.
+2. Brace initialiser lists one element per line (`BinPackLongBracedList: false`), after
+   measuring the churn on the opcode tables (record the numbers here; if it is huge, say
+   so before committing).
+3. No `AlignConsecutiveAssignments` / `AlignConsecutiveMacros` for now.
