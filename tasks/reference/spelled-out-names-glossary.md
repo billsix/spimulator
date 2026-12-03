@@ -1,74 +1,82 @@
 # Spelled-out names: the C core's glossary
 
-**Reference document.** Read it before naming anything new in `src/` or `include/`, and before
-the port tasks that carry the same names into `port/python`, `port/haskell` and `port/rust`
-(`tasks/archive/2026/11/14/spelled-out-names-python-port.md`,
+**Reference document.** Read it before naming anything new in `src/` or `include/`, and
+before the port tasks that carry the same names into `port/python`, `port/haskell` and
+`port/rust` (`tasks/archive/2026/11/14/spelled-out-names-python-port.md`,
 `tasks/archive/2026/11/14/spelled-out-names-haskell-port.md`,
-`tasks/archive/2026/11/14/spelled-out-names-rust-port.md`). Update it in place when a name is added or a decision
-changes. Written 2026-11-14 (William Emerison Six <billsix@gmail.com>) by the rename recorded in
+`tasks/archive/2026/11/14/spelled-out-names-rust-port.md`). Update it in place when a
+name is added or a decision changes. Written 2026-11-14 (William Emerison Six
+<billsix@gmail.com>) by the rename recorded in
 `tasks/archive/2026/11/14/spelled-out-names-c-core.md`.
 
 ## The rule
 
-A name in the simulator core is written out in full, so a new student can read the code without
-a decoder ring: `general_purpose_registers`, not `gpr`; `immediate_expression`, not `imm_expr`.
-Short names came from an era when every name was typed by hand. Autocomplete and LLMs make long
-names cheap to write, and they are always cheap to read. The C coding standard's "Naming and
-comments" section is the general form of the rule; this doc is the core's vocabulary.
+A name in the simulator core is written out in full, so a new student can read the code
+without a decoder ring: `general_purpose_registers`, not `gpr`; `immediate_expression`,
+not `imm_expr`. Short names came from an era when every name was typed by hand.
+Autocomplete and LLMs make long names cheap to write, and they are always cheap to read.
+The C coding standard's "Naming and comments" section is the general form of the rule;
+this doc is the core's vocabulary.
 
 ## What stays short, and why
 
-- **What the student types in assembly.** Instruction mnemonics and directives stay as they are
-  inside a name: `TOKEN_ADDIU_OPCODE`, `TOKEN_ASCIIZ_DIRECTIVE`. Only the `TOK` prefix was spelled
-  out. Text the program prints or reads is never renamed: messages, teaching-mode output, `$sp`.
-- **Names defined outside the core**: `main`, `argc`, `argv`, `environ`, `fd_set`, libc and
-  libedit functions, the syscall names (`PRINT_INT_SYSCALL` mirrors SPIM's `print_int`).
-- **Familiar acronyms** (decision 3): `AST`, `ASCII`, `ASAN`, `EOF`, `IO`, `JSON`, `MIPS`, `SPIM`,
-  `REPL`, `ms`, `syscall`. Also `MDMX`, the extension's own name.
+- **What the student types in assembly.** Instruction mnemonics and directives stay as
+  they are inside a name: `TOKEN_ADDIU_OPCODE`, `TOKEN_ASCIIZ_DIRECTIVE`. Only the `TOK`
+  prefix was spelled out. Text the program prints or reads is never renamed: messages,
+  teaching-mode output, `$sp`.
+- **Names defined outside the core**: `main`, `argc`, `argv`, `environ`, `fd_set`, libc
+  and libedit functions, the syscall names (`PRINT_INT_SYSCALL` mirrors SPIM's
+  `print_int`).
+- **Familiar acronyms** (decision 3): `AST`, `ASCII`, `ASAN`, `EOF`, `IO`, `JSON`,
+  `MIPS`, `SPIM`, `REPL`, `ms`, `syscall`. Also `MDMX`, the extension's own name.
 - **Tight-scope names**: loop indices and other one-letter locals (`i`, `n`, `s`, `p`).
-- **Math-style names** (decision 5): the long-hand multiply in `unsigned_multiply` (`src/run.c`)
-  keeps `a`, `b`, `c`, `d`, `ac`, `ad`, `cb`, `bd` and `mid`.
-- **`pseudo-op`**: the assembler's own term, which teaching mode prints, so `PSEUDO_OP` stays.
+- **Math-style names** (decision 5): the long-hand multiply in `unsigned_multiply`
+  (`src/run.c`) keeps `a`, `b`, `c`, `d`, `ac`, `ad`, `cb`, `bd` and `mid`.
+- **`pseudo-op`**: the assembler's own term, which teaching mode prints, so `PSEUDO_OP`
+  stays.
 - **English words used as names**: `at`, `in_kernel`, `text_word_at`.
 
 ## Conventions the rename set
 
-- **Architecture terms are spelled out by meaning, with the manual's name in a comment** (the
-  maintainer's `gpr` example, decisions 1 and 2): `coprocessor_0_status /* CP0 Status */`,
-  `stack_pointer_register /* $sp */`.
-- **Coprocessor 0 and the floating-point control registers**: a register accessor reads like a
-  variable, so it is lower case (`coprocessor_0_cause`, `floating_point_control_status_register`).
-  Register numbers, masks and bit fields are upper-case constants
-  (`COPROCESSOR_0_CAUSE_REGISTER_NUMBER`, `COPROCESSOR_0_STATUS_EXCEPTION_LEVEL`). Field constants
-  drop a trailing "register" (`FLOATING_POINT_CONTROL_STATUS_CAUSE_INEXACT`).
-- **Exception codes** are `EXCEPTION_CODE_<meaning>`: `EXCEPTION_CODE_ADDRESS_ERROR_LOAD` (AdEL),
-  `EXCEPTION_CODE_ARITHMETIC_OVERFLOW` (Ov).
+- **Architecture terms are spelled out by meaning, with the manual's name in a comment**
+  (the maintainer's `gpr` example, decisions 1 and 2):
+  `coprocessor_0_status /* CP0 Status */`, `stack_pointer_register /* $sp */`.
+- **Coprocessor 0 and the floating-point control registers**: a register accessor reads
+  like a variable, so it is lower case (`coprocessor_0_cause`,
+  `floating_point_control_status_register`). Register numbers, masks and bit fields are
+  upper-case constants (`COPROCESSOR_0_CAUSE_REGISTER_NUMBER`,
+  `COPROCESSOR_0_STATUS_EXCEPTION_LEVEL`). Field constants drop a trailing "register"
+  (`FLOATING_POINT_CONTROL_STATUS_CAUSE_INEXACT`).
+- **Exception codes** are `EXCEPTION_CODE_<meaning>`:
+  `EXCEPTION_CODE_ADDRESS_ERROR_LOAD` (AdEL), `EXCEPTION_CODE_ARITHMETIC_OVERFLOW` (Ov).
 - **The instruction fields** follow the manual's roles: `rs` is `source_register`, `rt`
   `target_register`, `rd` `destination_register`, `shamt` `shift_amount`, `funct`
   `function_field`; for floating point `fs`, `ft`, `fd` and `fr` are the source, target,
   destination and addend.
 - **The operand-shape tags** spell the operand list left to right
-  (`TARGET_REGISTER_SOURCE_REGISTER_IMMEDIATE_INSTRUCTION` is `addiu rt, rs, imm16`). The
-  floating-point tags say `FLOATING_POINT` once and then the field roles
-  (`FLOATING_POINT_DESTINATION_SOURCE_TARGET_INSTRUCTION`). The tree-sitter grammar keeps the short
-  category names in `include/opcode-types.tsv`'s fourth column.
+  (`TARGET_REGISTER_SOURCE_REGISTER_IMMEDIATE_INSTRUCTION` is `addiu rt, rs, imm16`).
+  The floating-point tags say `FLOATING_POINT` once and then the field roles
+  (`FLOATING_POINT_DESTINATION_SOURCE_TARGET_INSTRUCTION`). The tree-sitter grammar
+  keeps the short category names in `include/opcode-types.tsv`'s fourth column.
 - **The assembler's location counters are `..._location`, not `..._program_counter`**
-  (`current_data_location`, `next_text_location`). They are the address where the next datum or
-  instruction is placed, not the CPU's program counter, which is `PROGRAM_COUNTER`; naming both
-  "program counter" would invite a student to confuse them (William Emerison Six
-  <billsix@gmail.com>, 2026-11-14).
+  (`current_data_location`, `next_text_location`). They are the address where the next
+  datum or instruction is placed, not the CPU's program counter, which is
+  `PROGRAM_COUNTER`; naming both "program counter" would invite a student to confuse
+  them (William Emerison Six <billsix@gmail.com>, 2026-11-14).
 - **The allocation wrappers** are `allocate_or_exit`, `reallocate_or_exit` and
-  `allocate_zeroed_or_exit` (decision 4), with the GNU-style name (`xmalloc`) in a comment beside
-  each definition.
-- **A word with two meanings is decided per name**: `fp` is floating point, but a `FILE*` named
-  `fp` became `file`; `op` is `opcode`, except the operator characters of the constant-expression
-  parser, which are `operator`; `hi`/`lo` are `high`/`low`, except the explain snapshot's copies of
-  HI and LO, which are `multiply_divide_high`/`multiply_divide_low`.
+  `allocate_zeroed_or_exit` (decision 4), with the GNU-style name (`xmalloc`) in a
+  comment beside each definition.
+- **A word with two meanings is decided per name**: `fp` is floating point, but a
+  `FILE*` named `fp` became `file`; `op` is `opcode`, except the operator characters of
+  the constant-expression parser, which are `operator`; `hi`/`lo` are `high`/`low`,
+  except the explain snapshot's copies of HI and LO, which are
+  `multiply_divide_high`/`multiply_divide_low`.
 
 ## In the ports
 
-The ports carry the same names in their own casing (`general_purpose_registers` in Python,
-`GENERAL_PURPOSE_REGISTER_COUNT` as a constant). What each port added or kept differently:
+The ports carry the same names in their own casing (`general_purpose_registers` in
+Python, `GENERAL_PURPOSE_REGISTER_COUNT` as a constant). What each port added or kept
+differently:
 
 - **Python** (`tasks/archive/2026/11/14/spelled-out-names-python-port.md`):
   - `cpr` and `ccr` are `coprocessor_registers` and `coprocessor_control_registers`;
@@ -77,8 +85,9 @@ The ports carry the same names in their own casing (`general_purpose_registers` 
   - `console.py`'s `fd` is a file descriptor and stays;
   - `Kind` members print the C engine's spelling through `printed_name`.
 - **Haskell** (`tasks/archive/2026/11/14/spelled-out-names-haskell-port.md`):
-  - the record prefixes are spelled out by their record: `scanState` (not C's string stream),
-    `immediateExpression`, `instruction`, `label`, `option`, `Event` and `Value`;
+  - the record prefixes are spelled out by their record: `scanState` (not C's string
+    stream), `immediateExpression`, `instruction`, `label`, `option`, `Event` and
+    `Value`;
   - `len` and `err` are `byteLength` and `errorOccurred`, since `length` and `error` are
     Prelude's;
   - `Output.hs`'s `fd` is a file descriptor and stays.
@@ -87,19 +96,19 @@ The ports carry the same names in their own casing (`general_purpose_registers` 
   - std's names stay, `.len()` among them, while the port's own `len` is `length`;
   - `console.rs`'s `fd` is a file descriptor and stays.
 
-The decisions are in the archived C task's Decisions section. The full per-name tables were
-`tasks/adhoc/spelled-out-names-c-core/data/renames.tsv` and the ports'
-`tasks/adhoc/spelled-out-names-python-port/data/*.names.tsv`; they were removed when the last
-port task was archived and are in the history at commit `ced3497`.
+The decisions are in the archived C task's Decisions section. The full per-name tables
+were `tasks/adhoc/spelled-out-names-c-core/data/renames.tsv` and the ports'
+`tasks/adhoc/spelled-out-names-python-port/data/*.names.tsv`; they were removed when the
+last port task was archived and are in the history at commit `ced3497`.
 
 ## The words
 
-Each abbreviated word the core used, and how it is spelled now. Meanings come from the code and
-its comments; the CP0 and FPU field meanings were checked against NetBSD's `mipsNN.h` and the
-MIPS32 manuals (sources in the archived task).
+Each abbreviated word the core used, and how it is spelled now. Meanings come from the
+code and its comments; the CP0 and FPU field meanings were checked against NetBSD's
+`mipsNN.h` and the MIPS32 manuals (sources in the archived task).
 
 | Word | Meaning | Spelled as |
-| --- | --- | --- |
+| -- | -- | -- |
 | `abs` | absolute value | `absolute` |
 | `absoff` | absolute value of an offset | `absolute_offset` |
 | `addl` | additional | `additional` |
@@ -250,7 +259,7 @@ MIPS32 manuals (sources in the archived task).
 | `pn` | new-segment pointer when growing the stack | `new_pointer` |
 | `po` | old-segment pointer when growing the stack | `old_pointer` |
 | `pos` | position | `position` |
-| `pp` | pointer to a pointer (a char** cursor) | `cursor` |
+| `pp` | pointer to a pointer (a char\*\* cursor) | `cursor` |
 | `prev` | previous | `previous` |
 | `ptr` | pointer | `pointer` |
 | `rd` | rd: the destination register field | `destination_register` |
@@ -309,12 +318,12 @@ MIPS32 manuals (sources in the archived task).
 
 ### Parameter names (2026-12-02)
 
-Parameters are named by their role in the function, so one short name can have several spellings
-(`tasks/archive/2026/12/02/english-parameter-names.md`; the examples' library spellings are in its
-phase 1).
+Parameters are named by their role in the function, so one short name can have several
+spellings (`tasks/archive/2026/12/02/english-parameter-names.md`; the examples' library
+spellings are in its phase 1).
 
 | Word | Meaning | Spelled as |
-| --- | --- | --- |
+| -- | -- | -- |
 | `a`, `b` | the two strings compared (`strings_equal`) | `left`, `right` |
 | `a`..`d` | the registers a try-it hint names (`say_try_registers`) | `first_register`..`fourth_register` |
 | `c` | a character | `character` |
@@ -335,22 +344,24 @@ phase 1).
 | `v1`, `v2` | the multiply's operands (`signed_multiply`, `unsigned_multiply`) | `multiplicand`, `multiplier` |
 | `why` | why a try-it hint is offered | `reason` |
 
-Kept: `at`, `to`, `min`, `max`, `key` and `low` are English words; readline's completion callback
-dictates `start` and `end`; the long-hand multiply's locals stay by decision 5.
+Kept: `at`, `to`, `min`, `max`, `key` and `low` are English words; readline's completion
+callback dictates `start` and `end`; the long-hand multiply's locals stay by decision 5.
 
-The examples' own functions (phase 2b) use the same words, plus: `a`, `n` → `array`, `count` (a sorted
-array); `fd`, `buf` → `file_descriptor`, `buffer`; `lo`, `hi` → `low`, `high`; `off` → `offset`; `b` →
-`byte` (`od`); `alen`, `blen` → `left_length`, `right_length`; `expr` → `expression`; `op` → `operator`;
-`len` → `length`; `idx` → `index`; `n` → `number` (`nl`'s printed value). The examples' math-style
-parameters stay, as the engine's do by decision 5 (William Emerison Six <billsix@gmail.com>,
-2026-12-02): `gcd(a, b)`, `mxPlusB(m, x, b)`, `factorial(n)`, `fib_*(n)`, `hanoi(n, src, dst, tmp)`,
-`queens`'s `row`/`col`; so do `argc`/`argv`. A paired `.asm` changes only where it has its own routine for
-the function; where it inlines the function into `main`, the names are `main`'s locals and stay.
+The examples' own functions (phase 2b) use the same words, plus: `a`, `n` → `array`,
+`count` (a sorted array); `fd`, `buf` → `file_descriptor`, `buffer`; `lo`, `hi` → `low`,
+`high`; `off` → `offset`; `b` → `byte` (`od`); `alen`, `blen` → `left_length`,
+`right_length`; `expr` → `expression`; `op` → `operator`; `len` → `length`; `idx` →
+`index`; `n` → `number` (`nl`'s printed value). The examples' math-style parameters
+stay, as the engine's do by decision 5 (William Emerison Six <billsix@gmail.com>,
+2026-12-02): `gcd(a, b)`, `mxPlusB(m, x, b)`, `factorial(n)`, `fib_*(n)`,
+`hanoi(n, src, dst, tmp)`, `queens`'s `row`/`col`; so do `argc`/`argv`. A paired `.asm`
+changes only where it has its own routine for the function; where it inlines the
+function into `main`, the names are `main`'s locals and stay.
 
 ## The words that were kept
 
 | Word | Meaning | Why it stays |
-| --- | --- | --- |
+| -- | -- | -- |
 | `ac` | high*high partial product (a*c) in the long-hand 32x32 multiply | math: src/run.c unsigned_multiply: a,b,c,d are the 16-bit halves and ac/ad/cb/bd their products; renaming the halves (high1, low1, ...) is the alternative (decision 5) |
 | `ad` | (1) high*low partial product a*d; (2) AdEL/AdES: "address error" | math/architecture: src/run.c; include/instruction.h |
 | `al` | "and link" suffix of a branch mnemonic (bgezal) | keyword: src/explain.c; the name already spells it out after the suffix |
@@ -359,24 +370,24 @@ the function; where it inlines the function into `main`, the names are `main`'s 
 | `asan` | AddressSanitizer | familiar: SPIM_ASAN_BUILD; the tool's own name (decision 3) |
 | `ascii` | ASCII | familiar: also the .ascii directive |
 | `asciiz` | the .asciiz directive | keyword |
-| `ast` | abstract syntax tree | familiar: ast_node, AST_* (decision 3) |
+| `ast` | abstract syntax tree | familiar: ast_node, AST\_\* (decision 3) |
 | `bd` | (1) BD: Cause "branch delay" bit; (2) low*low partial product b*d | architecture/math: CP0_Cause_BD; src/run.c |
 | `breakpoint` | breakpoint | not-abbreviation: hunspell lacks it |
-| `cb` | (1) callback; (2) c*b partial product | spell-out/math: include/symbol-table.h for_each_label; src/run.c |
+| `cb` | (1) callback; (2) c\*b partial product | spell-out/math: include/symbol-table.h for_each_label; src/run.c |
 | `cfc` | cfc0/cfc1/cfc2 mnemonics | keyword |
 | `comm` | the .comm directive | keyword: AST_DIR_COMM |
 | `config` | Config: the CP0 configuration register | familiar: CP0_Config; "config" is common English now |
 | `continuable` | able to continue | not-abbreviation |
 | `cop` | COP0/COP2 mnemonic | keyword |
 | `coprocessor` | coprocessor | not-abbreviation: hunspell lacks it |
-| `cvt` | cvt.* mnemonics | keyword |
+| `cvt` | cvt.\* mnemonics | keyword |
 | `environ` | the POSIX environment array | external |
 | `eof` | end of file | familiar: TOK_EOF, at_eof (decision 3) |
 | `extern` | the .extern directive | keyword |
 | `fd` | (1) fd: floating-point destination register field; (2) a POSIX file descriptor | architecture/external: FP_FD_FS_INST, FD(INST); fd in the syscall code — split per name |
 | `fdset` | an fd_set (POSIX select) | external: src/spim.c |
 | `fl` | the "likely" bc1fl/bc2fl mnemonics | keyword |
-| `fp` | (1) floating point; (2) $fp the frame pointer; (3) a FILE* (repl_fp) | spell-out/keyword: FP_* instruction kinds, fp_double_view; split per name |
+| `fp` | (1) floating point; (2) $fp the frame pointer; (3) a FILE\* (repl_fp) | spell-out/keyword: FP\_\* instruction kinds, fp_double_view; split per name |
 | `globl` | the .globl directive | keyword |
 | `halfword` | half-word | not-abbreviation: the manual's term |
 | `int` | (1) Int: interrupt exception code; (2) integer | architecture/spell-out: ExcCode_Int; int_reg_names, TOK_INT |
@@ -397,4 +408,4 @@ the function; where it inlines the function into `main`, the names are `main`'s 
 | `repl` | read-eval-print loop | familiar: repl_line, repl_buf (decision 3) |
 | `sbrk` | the sbrk syscall | external: SBRK_SYSCALL; the syscall's own name |
 | `spim` | SPIM, the simulator | familiar |
-| `syscall` | system call | familiar: *_SYSCALL constants; also the syscall mnemonic |
+| `syscall` | system call | familiar: \*\_SYSCALL constants; also the syscall mnemonic |

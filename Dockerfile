@@ -73,6 +73,12 @@ RUN --mount=type=cache,target=/var/cache/libdnf5 \
     --mount=type=cache,target=/var/lib/dnf \
     /usr/local/bin/05-install-ports.sh
 
+# mdformat, the Markdown formatter `make format` runs (entrypoint/format-markdown.sh), in its own
+# pinned venv: github.com/billsix/runClaudeInContainer tasks/reference/soft-line-length.md.
+RUN --mount=type=bind,source=entrypoint/install-mdformat.sh,target=/usr/local/bin/install-mdformat.sh \
+    --mount=type=bind,source=entrypoint/mdformat-requirements.txt,target=/usr/local/bin/mdformat-requirements.txt \
+    /usr/local/bin/install-mdformat.sh
+
 COPY helloworld.s meson.build meson_options.txt ${SPIM_SRC_DIR}/
 COPY src/             ${SPIM_SRC_DIR}/src
 COPY include/         ${SPIM_SRC_DIR}/include

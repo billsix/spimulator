@@ -138,7 +138,7 @@ generate: ## Regenerate every opcode table from include/opcodes.tsv (tools/gen_o
 
 
 .PHONY: format
-format: image ## Format the C engine and the Python/Rust/Haskell ports (entrypoint/format.sh)
+format: image ## Format the C engine, the Python/Rust/Haskell ports and the Markdown (entrypoint/format.sh)
 	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm \
 		--entrypoint /bin/bash \
 		$(FILES_TO_MOUNT) \
