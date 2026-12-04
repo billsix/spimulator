@@ -29,8 +29,12 @@ show:
   A block of declarations at the top mirrors how the compiler reserves the stack frame
   in the prologue, so a student can line each local up with its frame slot
   (`addi $sp, $sp, -N` and the offsets off `$sp`). Declare-at-first-use scatters the
-  frame across the body and breaks that correspondence. This is the canonical case and
-  the reason this doc exists.
+  frame across the body and breaks that correspondence. That includes a loop variable
+  (`int i;` in the top block, then `for (i = 0; …)`, never `for (int i = 0; …)`) and a
+  variable declared inside a nested block. This is the canonical case and the reason
+  this doc exists. (Loop-variable clause: William Emerison Six <billsix@gmail.com>,
+  2026-12-04; the examples still carrying late declarations are listed in
+  `tasks/examples-declarations-at-top-and-simple-conditions.md`.)
 - **Keep the control flow flat and explicit** — a plain `for`/`while`/`if` maps to
   visible branches and labels. Helper extraction, early-return restructuring, and clever
   expressions move or hide the codegen the demo is tracing.
