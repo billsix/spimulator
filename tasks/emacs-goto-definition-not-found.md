@@ -1,52 +1,31 @@
-# Emacs: go-to-definition says "not found" for an existing function
+# Emacs: go-to-definition said "not found" for an existing function
 
-**Status:** proposed — needs go-ahead (one open question)
+**Created:** 2026-12-04 (William Emerison Six <billsix@gmail.com>). **Done:**
+2026-12-04; no code changed.
 
-**Priority:** 3
+## What happened
 
-**Difficulty:** 4
+In `src/instruction.c` at line 375, on the call to `i_type_free`, the maintainer ran
+`lsp-goto-implementation` and Emacs answered `LSP :: Not found for: i_type_free`. That
+command is an alias of `lsp-find-implementation`, which asks clangd for the
+implementations of a symbol: the overrides of a C++ virtual function. A C function has
+none, so the empty answer was correct. `M-.` (`xref-find-definitions`, routed to lsp)
+and `lsp-find-definition` are go-to-definition; the maintainer ran `lsp-find-definition`
+on the same call and it jumped to the definition, `src/instruction.c:255`. A batch probe
+reproduced the "not found" (`emacs --batch` under `make shell-exec`, loading
+`/root/.emacs.d/init.el`, waiting for the workspace to initialize).
 
-**Created:** 2026-12-04 (William Emerison Six <billsix@gmail.com>)
+A cheat sheet of the lsp-mode commands beside their IDE names went into the maintainer's
+notes (github.com/billsix/billsNotes `.randomnotes.org`, "Emacs LSP").
 
-## BLUF
+## Found on the way, not acted on
 
-In the container's Emacs, `M-.` (xref, "go to definition") on a call to an existing
-function answered "not found" for the maintainer. Done means `M-.` lands on the
-definition for every kind of source the maintainer reads here, or the kinds that cannot
-are named in `CLAUDE.md` with the alternative.
+The probe also checked other kinds of file. None is broken in the way reported, and none
+has a task:
 
-## Context
-
-- The Dec 3 fix (`tasks/archive/2026/12/03/clangd-compile-commands-path-mismatch.md`):
-  the committed `.clangd` names `builddir`, and `entrypoint/shell.sh` configures
-  `builddir` for `/spimulator`. `init.el` pins the LSP root to `/spimulator/` and turns
-  on `lsp` in `c-mode`/`c++-mode` and `lsp-deferred` in every `prog-mode`.
-- A batch probe (2026-12-04): `emacs --batch` in the full image (`make shell-exec`),
-  loading `/root/.emacs.d/init.el`, opening a file, waiting for the workspace to
-  initialize, then `lsp-find-definition` on a call. The probe was
-  `builddir/lsp-probe/probe.el` (gitignored; recreate it from this description). By kind
-  of file:
-
-| File, call | Result |
+| File, call | Result of `lsp-find-definition` |
 | -- | -- |
-| `src/run.c:1301` `do_syscall` | lsp-mode is the xref backend; lands on the **declaration** `include/syscall.h:13`, not the definition `src/syscall.c:24` |
-| `examples/src/algorithms/bubble-sort/bubble-sort-1-fixed.c:88` `print_int` | lands on the definition, `examples/src/print-int.c:15` |
-| `pgu/src/c/add-year.c:30` `write_record` | lands on the file's own `extern` declaration (line 11); `pgu/` is not in the compile database (29 of its C files) |
-| `examples/src/algorithms/binary-search/binary-search.asm:87` `jal atoi` | no language server; xref falls back to etags with no `TAGS` file, so "No definitions found" |
-| `port/python/spimulator_py/console.py:137` `read_byte` | no workspace in the batch run (`lsp-deferred` waits for a visible window, so this one is not conclusive); the image has `pylsp`, not basedpyright |
-
-- `clangd --check=src/run.c` in the container finds the compile command and checks the
-  file cleanly, so the C side is configured; clangd answers with the declaration until
-  its background index has the definition.
-- Leads per kind: MIPS assembly has no language server; `ctags`/`etags` are in the image
-  and universal-ctags indexes asm labels, or the repo's tree-sitter grammar
-  (`tree-sitter/`) could back an xref function. `pgu/` C needs compile-database entries
-  (meson, or a `compile_flags.txt` in `pgu/src/c/`). The Python port needs a server
-  lsp-mode starts (the fleet uses basedpyright; runClaudeInContainer
-  `tasks/archive/2026/12/03/python-lsp-basedpyright-fleet-sweep.md`).
-
-## Open questions
-
-1. Which file (and which function) answered "not found"? The probe points at the `.asm`
-   demos, which have no server at all, but the C header-versus-definition case and
-   `pgu/` C also miss.
+| `src/run.c:1301` `do_syscall` | the declaration `include/syscall.h:13`; the definition is `src/syscall.c:24` |
+| `examples/src/algorithms/bubble-sort/bubble-sort-1-fixed.c:88` `print_int` | the definition, `examples/src/print-int.c:15` |
+| `pgu/src/c/add-year.c:30` `write_record` | the file's own `extern` (line 11); `pgu/` C is not in the compile database |
+| `examples/src/algorithms/binary-search/binary-search.asm:87` `jal atoi` | "No definitions found": no language server for MIPS assembly and no `TAGS` file |
