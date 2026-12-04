@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 (package-initialize)
 ;; Byte-compile each vendored package that has no .elc yet, through package.el's own
 ;; compile (package-recompile), the same path package-install uses. The .elc land in
