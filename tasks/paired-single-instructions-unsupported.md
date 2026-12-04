@@ -1,12 +1,7 @@
 # The other paired-single (`.ps`) instructions assemble but can't run
 
-**Status:** proposed — needs go-ahead
-
-**Priority:** 6
-
-**Difficulty:** 2
-
-**Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+**Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>). **Done:**
+2026-12-04, overnight batch, branch `overnight-2026-12-04`.
 
 **Found by:** `tasks/archive/2026/11/11/paired-single-compare-encoding.md`, which
 removed the 16 `c.cond.ps` compares
@@ -44,8 +39,22 @@ Either way, all four engines and the tree-sitter grammar change together.
   `mips64-linux-gnu-as -mabi=32 -mips32r2 -mfp64 -EB`, then
   `mips64-linux-gnu-objdump -d`.
 
-## Open questions
+## Decision (William Emerison Six <billsix@gmail.com>, 2026-12-04)
 
-1. **Remove them or implement them?** (a) Remove the 22 rows, or (b) implement
-   paired-single execution and fix the three encodings. Recommend (a): it matches the
-   decision for the compares, and a teaching simulator gains little from paired-single.
+(a) Remove the 22 rows, as was done for the compares.
+
+## What was done
+
+- The 22 rows are gone from `include/opcodes.tsv`; `python3 tools/gen_opcodes.py`
+  regenerated the C tables (`include/tokens.h`, `include/opcode-tables.h`,
+  `src/opcode-tables.c`), the three ports' tables and tree-sitter's `keyword-lists.js`
+  (`OPCODE_COUNT` 365 → 343, `OPCODE_DECODE_COUNT` 275 → 253; the large Rust and Python
+  diffs are tokens renumbering). No engine source named any of the 22 tokens, so nothing
+  else changed. The three wrong encodings went with their rows.
+- New regression case `paired_single_rejected` (`tests/tt.paired_single.s`, listed in
+  `meson.build`, checked in `tests/run-test.sh`): `add.ps $f0, $f2, $f4` must exit 2
+  with "Instruction not yet supported on line 7". The same file is a
+  `port/harness/corpus.txt` case, so the ports must reject it identically. Before the
+  change the line assembled and running it printed "Unknown instruction type: 311".
+- Gate: the `make image` run is recorded in the branch's last spimulator task,
+  `tasks/archive/2026/12/04/ast-line-numbers-after-newline.md`.

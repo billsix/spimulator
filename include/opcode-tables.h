@@ -14,10 +14,10 @@
 #include "spim-utils.h" /* name_value_value */
 
 /* The number of rows of opcodes.tsv. */
-constexpr int OPCODE_COUNT = 365;
+constexpr int OPCODE_COUNT = 343;
 
 /* The number of distinct encodings: the rows of opcode_decode_table. */
-constexpr int OPCODE_DECODE_COUNT = 275;
+constexpr int OPCODE_DECODE_COUNT = 253;
 
 /* {name, token, opcode_type} per row, in opcodes.tsv's order, which is sorted
    both by name (the scanner's keyword search) and by token (a token's

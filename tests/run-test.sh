@@ -191,6 +191,13 @@ case "$NAME" in
     expect_exit 2 "$rc"
     grep -q 'cop2 is not supported: spim has no coprocessor 2' "$out" || fail "missing the cop2 error"
     ;;
+  paired_single_rejected)
+    # Paired-single (.ps) instructions are unsupported (the engine cannot run
+    # them): assembly rejects the line and exits 2.
+    "$SPIM" -exception_file "$EF" -f tt.paired_single.s >"$out" 2>&1; rc=$?
+    expect_exit 2 "$rc"
+    grep -q 'Instruction not yet supported on line 7' "$out" || fail "add.ps was not rejected"
+    ;;
   cop1x_decode)
     # COP1 words whose low bits match a COP1X row decode to the COP1
     # instruction (GNU as's encodings): trunc.w.s and floor.w.s run on -2.75,
