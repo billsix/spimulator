@@ -1,6 +1,6 @@
 # Examples: declarations at the top of each function, and simple conditions
 
-**Status:** proposed — needs go-ahead (one open question)
+**Status:** ready
 
 **Priority:** 3
 
@@ -40,11 +40,11 @@ the scan below reports nothing outside the documented exceptions, every changed 
   layout follows the C): `tasks/reference/mips-asm-teaching-style.md`. Gate:
   `meson test -C builddir --suite examples` (golden `.expected` per demo).
 
-## Open questions
+## Decisions
 
-1. "Two-argument inputs, with variable names": should a comparison whose operand is an
-   expression be split too
-   (`digit_value = *string; is_digit_low = digit_value >= '0';`), or does the current
-   rule stand, under which one comparison of any two values stays? The scan counts 145
-   such tests in 57 files. Recommendation: split where the operand is a computation
-   (`i % 15`, `a[j + 1]`), keep a plain array element or dereference.
+1. A comparison whose operand is a computation is split too: the computation goes into a
+   named variable first (`remainder = i % 15; if (remainder == 0)`,
+   `next = numbers[j + 1]`). A plain array element or dereference stays as an operand
+   (`*string >= '0'`, `numbers[j] > key`) (William Emerison Six <billsix@gmail.com>,
+   2026-12-04). The rule in `tasks/reference/example-c-teaching-style.md` gets that
+   sentence when the work starts.

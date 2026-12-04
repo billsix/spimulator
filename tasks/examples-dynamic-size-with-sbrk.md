@@ -1,6 +1,6 @@
 # Examples: a version of bubble sort (and its kind) that grows its storage with sbrk
 
-**Status:** proposed — needs go-ahead (open questions)
+**Status:** ready
 
 **Priority:** 4
 
@@ -36,12 +36,13 @@ lesson fits. The existing versions stay as they are.
   `tasks/reference/mips-asm-teaching-style.md`; `examples/READING-ORDER.md` places each
   demo in the sequence.
 
-## Open questions
+## Decisions
 
-1. Grow as you go (sbrk a word per number read, the array staying contiguous because
-   nothing else moves the break), or read a count first and sbrk once? Recommendation:
-   grow per element, since reading until EOF is how bubble sort takes input now, and it
-   shows that the break only moves up.
-2. Which of the others get a version: pascals-triangle, queens, tail and tee, or bubble
-   sort only for now? Recommendation: bubble sort first, then decide from how it reads.
-3. Name: `bubble-sort-dynamic.{c,asm}` beside `bubble-sort.{c,asm}`?
+1. The array grows as numbers are read: one sbrk of a word per number, until EOF, so the
+   array stays contiguous and the break only moves up (William Emerison Six
+   <billsix@gmail.com>, 2026-12-04).
+2. Bubble sort first. If it goes well, the last step of this task writes one new task
+   each for pascals-triangle, queens, tail and tee (William Emerison Six
+   <billsix@gmail.com>, 2026-12-04).
+3. The new files are `bubble-sort-dynamic.c` and `bubble-sort-dynamic.asm`, beside
+   `bubble-sort.*` (William Emerison Six <billsix@gmail.com>, 2026-12-04).
