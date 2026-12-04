@@ -85,19 +85,19 @@ Output:
 
 ```
 [line 1] FILE source=hello.asm
-  [line 2] DIR_TEXT
+  [line 1] DIR_TEXT
   [line 2] DIR_GLOBL name=main
   [line 3] LABEL_DEF name=main (placement)
   [line 4] PSEUDO mnemonic=li
     [line 4] INST_I op=ori rt=2 rs=0 imm=4
   [line 5] PSEUDO mnemonic=la
     [line 5] INST_I op=ori rt=4 rs=0 imm=msg
-  [line 7] INST_R op=syscall rd=0 rs=0 rt=0
+  [line 6] INST_R op=syscall rd=0 rs=0 rt=0
   [line 7] PSEUDO mnemonic=li
     [line 7] INST_I op=ori rt=2 rs=0 imm=17
-  [line 9] INST_I op=addi rt=4 rs=0 imm=0
-  [line 10] INST_R op=syscall rd=0 rs=0 rt=0
-  [line 12] DIR_DATA
+  [line 8] INST_I op=addi rt=4 rs=0 imm=0
+  [line 9] INST_R op=syscall rd=0 rs=0 rt=0
+  [line 11] DIR_DATA
   [line 12] LABEL_DEF name=msg (placement)
   [line 12] DATA_STRING len=13 null_term=yes value="hello, world\n"
 ```
@@ -107,8 +107,6 @@ This is the **shape** of your source as the parser understands it. Notice that:
 - Each `li`, `la` source line has become a `PSEUDO` node — the parser knows you wrote a
   pseudo-op and what real instruction it's rewriting into.
 - `syscall` is `INST_R` (`op=syscall`) with all-zero register fields.
-- The two `syscall` lines and the `addi` show the line after their own: a known bug
-  (`tasks/ast-line-numbers-after-newline.md`).
 - `.asciiz "hello, world\n"` became one `DATA_STRING` node with length=13 and
   `null_term=yes` (the trailing `\0`).
 
@@ -144,22 +142,33 @@ what gets rewritten. Reading this, a student should walk away knowing:
 ### 3. `-listing`: every byte the assembler writes
 
 ```sh
-spimulator -noexception -listing - -f hello.asm 2>&1
+spimulator -noexception -assemble -listing - -f hello.asm 2>&1
 ```
 
 Output:
 
 ```
+line    3  label  main                     defined at 0x00400000  (global)
+line    4  text   0x00400000  [0x00400000]  0x34020004  ori $v0, $r0, 4                 ; 4:         li      $v0, 4           # syscall 4 = print_string
+  0x34020004
+line    5  fref   0x00400004  uses unresolved symbol 'msg'
+line    5  text   0x00400004  [0x00400004]  0x3c010000  lui $at, 0 [msg]                ; 5:         la      $a0, msg         # load address of msg
+  0x3c010000
+line    5  fref   0x00400008  uses unresolved symbol 'msg'
+line    5  text   0x00400008  [0x00400008]  0x34240000  ori $a0, $at, 0 [msg]           ; 5:         la      $a0, msg         # load address of msg
+  0x34240000
+line    6  text   0x0040000c  [0x0040000c]  0x0000000c  syscall
+  0x0000000c
+line    7  text   0x00400010  [0x00400010]  0x34020011  ori $v0, $r0, 17                ; 7:         li      $v0, 17          # syscall 17 = exit2
+  0x34020011
+line    8  text   0x00400014  [0x00400014]  0x20040000  addi $a0, $r0, 0                ; 8:         addi    $a0, $0, 0       # exit code 0
+  0x20040000
+line    9  text   0x00400018  [0x00400018]  0x0000000c  syscall
+  0x0000000c
 line   12  label  msg                      defined at 0x10010000
 line   12  data   0x10010000  string  len=13 (+\0)
-line    3  label  main                     defined at 0x00400000  (global)
-line    5  text   0x00400000  ori $v0, $r0, 4              0x34020004
-line    6  text   0x00400004  lui $at, 4097 [msg]          0x3c011001
-line    6  text   0x00400008  ori $a0, $at, 0 [msg]        0x34240000
-line    6  text   0x0040000c  syscall                      0x0000000c
-line    8  text   0x00400010  ori $v0, $r0, 17             0x34020011
-line    8  text   0x00400014  addi $a0, $r0, 0             0x20040000
-line    9  text   0x00400018  syscall                      0x0000000c
+line   12  fres   0x00400008  patched 'msg' = 0x10010000
+line   12  fres   0x00400004  patched 'msg' = 0x10010000
 ```
 
 This is the **emit** trace. Things to notice:
@@ -169,12 +178,18 @@ This is the **emit** trace. Things to notice:
   rewrite), but the encoder split it further when the immediate didn't fit. *This is the
   deeper layer of expansion that `-show-expansion` doesn't capture* — you only see it by
   looking at what actually got written.
-- The hex encoding (right column) is the literal 32-bit word written at that address.
-  You can verify by hand: `ori $v0, $0, 4` should be `0x34020004` (opcode 0x0d, rs=0,
-  rt=2, imm=4).
-- The `.data` directive's string emitted first (at 0x10010000) even though it appeared
-  *after* the text section in source order — the directive is what decides the segment,
-  not the source position.
+- The hex encoding (after the bracketed address, and again on the line below each `text`
+  event) is the literal 32-bit word written at that address. You can verify by hand:
+  `ori $v0, $0, 4` should be `0x34020004` (opcode 0x0d, rs=0, rt=2, imm=4).
+- The events come in source order: the text first, then the `.data` string at
+  0x10010000. The directive decides the segment, and each segment has its own next
+  address.
+- `la $a0, msg` uses `msg` before it is defined, so each of its two words is first
+  written with a placeholder (`lui $at, 0`) and logged as a forward reference (`fref`).
+  When line 12 defines `msg`, both words are patched (`fres`) with its address,
+  0x10010000.
+- `-assemble` stops after assembly. Without it, spim would go on to run the program, and
+  with `-noexception` there is no startup code to call `main`.
 
 ### 4. `-explain`: each instruction at runtime
 

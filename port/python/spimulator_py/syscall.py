@@ -72,7 +72,8 @@ def do_syscall() -> bool:
             )
         case 3:  # print_double (the pair $f12/$f13, no odd-register check)
             double: float = machine.words_double(
-                cpu.floating_point_registers[12], cpu.floating_point_registers[13]
+                cpu.floating_point_registers[12],
+                cpu.floating_point_registers[13],
             )
             console.output(c_format("%.18g", double))
         case 4:  # print_string
@@ -88,7 +89,8 @@ def do_syscall() -> bool:
         case 6:  # read_float
             text: bytes = console.read_input(256)
             regs.set_floating_point_register_single(
-                regs.FLOATING_POINT_RESULT_REGISTER, machine.c_atof(text)
+                regs.FLOATING_POINT_RESULT_REGISTER,
+                machine.c_atof(text),
             )
         case 7:  # read_double ($f0/$f1)
             text = console.read_input(256)

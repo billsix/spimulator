@@ -2,10 +2,10 @@
    AST constructors, recursive free, indented text printer, JSON
    printer.  Node shapes and ownership rules live in include/ast.h.
 
-   The constructors snapshot the scanner's current line_no onto each
-   new node; callers that build nodes off the parser's current line
-   (e.g. multi-line data directives) override node->source_line by
-   hand after construction.
+   The constructors stamp each new node with statement_line_no, the line
+   the statement being parsed starts on; callers that build nodes off the
+   parser's current line (e.g. multi-line data directives) override
+   node->source_line by hand after construction.
 
    ast_free is recursive over both the .next sibling chain and any
    .child list (AST_FILE, AST_PSEUDO).  Free is idempotent on NULL.
@@ -21,7 +21,7 @@
 
 #include "ast.h"
 #include "spim-utils.h"   /* allocate_or_exit                    */
-#include "scanner.h"      /* line_no                      */
+#include "scanner.h"      /* statement_line_no            */
 #include "spim.h"         /* fatal_error                  */
 #include "symbol-table.h" /* struct label definition      */
 #include "tokens.h"       /* TOKEN_*_OPCODE names for ast_print */
@@ -33,10 +33,10 @@
 static ast_node* new_node(ast_node initialize) {
   ast_node* n = (ast_node*)allocate_or_exit(sizeof(ast_node));
   /* The caller's compound literal zero-initializes every member it does
-     not name (including the sibling link).  Stamp the source position
-     now, while the scanner is still on this node's line; emit_ast
+     not name (including the sibling link).  Stamp the statement's line
+     (line_no may already be on the next line) and its text; emit_ast
      replays source_text at emit time (see ast_node.source_text). */
-  initialize.source_line = line_no;
+  initialize.source_line = statement_line_no;
   initialize.source_text = source_line();
   *n = initialize;
   return n;

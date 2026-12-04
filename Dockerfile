@@ -23,11 +23,6 @@ COPY entrypoint/shell.sh /usr/local/bin
 # too. 01-install-base.sh does `dnf upgrade` + the base install. Emacs packages are never
 # installed here: `make shell` mounts the vendored elpa/ and init.el byte-compiles it on
 # Emacs's first start.
-COPY entrypoint/01-install-base.sh /usr/local/bin
-COPY entrypoint/02-install-emacs.sh /usr/local/bin
-COPY entrypoint/03-install-docs.sh /usr/local/bin
-COPY entrypoint/04-install-tree-sitter.sh /usr/local/bin
-COPY entrypoint/05-install-ports.sh /usr/local/bin
 
 
 
@@ -38,7 +33,9 @@ COPY entrypoint/05-install-ports.sh /usr/local/bin
 ARG USE_EMACS=0
 # Base packages, then (USE_EMACS) Emacs; see entrypoint/01-install-base.sh and
 # 02-install-emacs.sh.  Chained with && so a failed install fails this layer.
-RUN --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/01-install-base.sh,target=/usr/local/bin/01-install-base.sh \
+    --mount=type=bind,source=entrypoint/02-install-emacs.sh,target=/usr/local/bin/02-install-emacs.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
     --mount=type=cache,target=/var/lib/dnf \
     echo "keepcache=True" >> /etc/dnf/dnf.conf && \
     sed -i -e "s@tsflags=nodocs@#tsflags=nodocs@g" /etc/dnf/dnf.conf && \
@@ -61,7 +58,8 @@ ARG BUILD_DOCS=0
 # pgu/Dockerfile: Sphinx + the furo theme for HTML/EPUB, latexmk +
 # TeX Live for PDF, inkscape to rasterize the book's SVG figures,
 # aspell for the docs spellcheck target, pandoc as a doc converter.
-RUN --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/03-install-docs.sh,target=/usr/local/bin/03-install-docs.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
     --mount=type=cache,target=/var/lib/dnf \
     if [ "$BUILD_DOCS" = "1" ]; then \
       /usr/local/bin/03-install-docs.sh ; \
@@ -69,7 +67,8 @@ RUN --mount=type=cache,target=/var/cache/libdnf5 \
 
 # The engine ports' toolchains (Python, GHC, Rust): always installed, because
 # the ports are part of the test gate; see entrypoint/05-install-ports.sh.
-RUN --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/05-install-ports.sh,target=/usr/local/bin/05-install-ports.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
     --mount=type=cache,target=/var/lib/dnf \
     /usr/local/bin/05-install-ports.sh
 
@@ -224,7 +223,8 @@ ARG BUILD_TREE_SITTER=0
 # load path, so M-x mips-spim-ts-mode (auto-bound to .s/.asm/.mips)
 # just works inside the container.
 COPY tree-sitter/ ${SPIM_SRC_DIR}/tree-sitter
-RUN --mount=type=cache,target=/var/cache/libdnf5 \
+RUN --mount=type=bind,source=entrypoint/04-install-tree-sitter.sh,target=/usr/local/bin/04-install-tree-sitter.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
     --mount=type=cache,target=/var/lib/dnf \
     --mount=type=cache,target=/root/.npm \
     if [ "$BUILD_TREE_SITTER" = "1" ]; then \

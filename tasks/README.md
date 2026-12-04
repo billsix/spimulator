@@ -53,10 +53,9 @@ Most open tasks are independent. The ones that aren't:
 port suites fail until each port matches.
 
 **Independent, any order:** `timing-model` and `software-alu` (share cycle vocabulary if
-both land; `timing-model` is much cheaper), `ast-line-numbers-after-newline` (do it
-before `ast-column-tracking`, which builds on the same per-node position),
-`ast-column-tracking`, `string-equality-audit` (waits on the maintainer),
-`paired-single-instructions-unsupported` (on hold), `big-endian-conversion-hardening`
+both land; `timing-model` is much cheaper), `ast-column-tracking` (builds on the
+per-node line `statement_line_no` gives, `tasks/reference/parser-ast-emit.md`),
+`string-equality-audit` (waits on the maintainer), `big-endian-conversion-hardening`
 (blocked).
 
 ## Logging completed work

@@ -20,7 +20,8 @@ def _hex(value: int) -> str:
 
 
 def format_registers(
-    general_purpose_registers_hex: bool, floating_point_register_hex: bool
+    general_purpose_registers_hex: bool,
+    floating_point_register_hex: bool,
 ) -> str:
     """Every register, laid out as the C engine's print_all_regs does."""
     coprocessor_0: list[int] = cpu.coprocessor_registers[0]
@@ -59,7 +60,8 @@ def format_registers(
         if floating_point_register_hex:
             return f"FP{2 * pair:<2d}={_hex(low)},{_hex(high)}"
         return f"FP{2 * pair:<2d} = " + c_format(
-            "%#-13.6g", machine.words_double(low, high)
+            "%#-13.6g",
+            machine.words_double(low, high),
         )
 
     for i in range(4):
@@ -71,7 +73,8 @@ def format_registers(
         if floating_point_register_hex:
             return f"FP{register_number:<2d}={_hex(cpu.floating_point_registers[register_number])}"
         return f"FP{register_number:<2d} = " + c_format(
-            "%#-13.6g", regs.floating_point_register_single(register_number)
+            "%#-13.6g",
+            regs.floating_point_register_single(register_number),
         )
 
     for i in range(8):
@@ -108,7 +111,8 @@ def format_data_segments() -> str:
         + format_memory(layout.DATA_BOTTOM, memory.data_top)
         + "\n\tSTACK\n"
         + format_memory(
-            machine.u32(cpu.general_purpose_registers[29]) & ~3, layout.STACK_TOP
+            machine.u32(cpu.general_purpose_registers[29]) & ~3,
+            layout.STACK_TOP,
         )
         + "\n\tKERNEL DATA\n"
         + format_memory(layout.KERNEL_DATA_BOTTOM, memory.kernel_data_top)

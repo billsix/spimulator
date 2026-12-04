@@ -181,6 +181,8 @@ struct ScanState {
     line_length: usize,
     at_eof: bool,
     line_no: i32,
+    /// The line the statement being parsed starts on (`statement_line_no`).
+    statement_line_no: i32,
     current_line_buffer: Vec<u8>,
     current_line_no_saved: i32,
     current_line_saved: bool,
@@ -198,6 +200,7 @@ impl Default for ScanState {
             line_length: 0,
             at_eof: false,
             line_no: 1,
+            statement_line_no: 1,
             current_line_buffer: Vec::new(),
             current_line_no_saved: 0,
             current_line_saved: false,
@@ -251,9 +254,18 @@ impl Scanner {
         self.state.line_no = line_no;
     }
 
-    /// A new statement starts (`scanner_start_line`).
+    /// A new statement starts (`scanner_start_line`): record its line, and
+    /// snapshot the line's text anew.
     pub fn start_line(&mut self) {
         self.state.current_line_saved = false;
+        self.state.statement_line_no = self.state.line_no;
+    }
+
+    /// The line the statement being parsed starts on. AST nodes take their
+    /// line from it, because `line_no` has already moved on once the scanner
+    /// has read the newline that ends the statement's last operand.
+    pub fn statement_line_no(&self) -> i32 {
+        self.state.statement_line_no
     }
 
     /// Scan the next identifier as an identifier even if it is a keyword

@@ -152,7 +152,10 @@ def record_instruction_uses_symbol(instruction: Instruction, symbol: Label) -> N
 
 
 def record_data_uses_symbol(
-    location: int, symbol: Label, offset: int, width: int
+    location: int,
+    symbol: Label,
+    offset: int,
+    width: int,
 ) -> None:
     """Remember that the width-byte datum at location holds sym + offset."""
     symbol.uses.insert(0, LabelUse(None, location, offset, width))
@@ -170,7 +173,9 @@ def resolve_label_uses(symbol: Label) -> None:
     for use in symbol.uses:
         if use.instruction_module is None:
             _write_data_value(
-                use.address, machine.s32(symbol.address) + use.offset, use.width
+                use.address,
+                machine.s32(symbol.address) + use.offset,
+                use.width,
             )
         else:
             _resolve_a_label_subtract(symbol, use.instruction_module, use.address)
@@ -183,7 +188,9 @@ def resolve_label_uses(symbol: Label) -> None:
                 instruction_module.instruction_encode(use.instruction_module),
             )
         assembler_event.forward_resolved(
-            use.address, symbol.name, machine.s32(symbol.address)
+            use.address,
+            symbol.name,
+            machine.s32(symbol.address),
         )
     symbol.uses = []
 
@@ -199,7 +206,9 @@ def resolve_a_label(symbol: Label | None, instruction: Instruction) -> None:
 
 
 def _resolve_a_label_subtract(
-    symbol: Label | None, instruction: Instruction, program_counter: int
+    symbol: Label | None,
+    instruction: Instruction,
+    program_counter: int,
 ) -> None:
     """Fill inst's immediate (or target) from its expression, for address pc."""
     expression: ImmediateExpression | None = instruction.expression
@@ -220,7 +229,8 @@ def _resolve_a_label_subtract(
         whole: ImmediateExpression = expression.copy()
         whole.bits = 0
         word_offset: int = machine.c_divide(
-            instruction_module.evaluate_immediate_expression(whole), 4
+            instruction_module.evaluate_immediate_expression(whole),
+            4,
         )
         if options.delayed_branches:
             word_offset -= 1

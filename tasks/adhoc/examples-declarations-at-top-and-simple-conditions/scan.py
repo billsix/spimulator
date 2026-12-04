@@ -167,7 +167,8 @@ def late_declarations(body: Node) -> Iterator[tuple[int, str, str]]:
                     initializer: Node = children(child)[0]
                     yield from walk(initializer, "in a for initializer")
                     yield from walk(
-                        {"inner": children(child)[1:]}, "inside a nested block"
+                        {"inner": children(child)[1:]},
+                        "inside a nested block",
                     )
                 case "FunctionDecl" | "RecordDecl":
                     continue

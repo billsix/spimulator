@@ -191,6 +191,25 @@ case "$NAME" in
     expect_exit 2 "$rc"
     grep -q 'cop2 is not supported: spim has no coprocessor 2' "$out" || fail "missing the cop2 error"
     ;;
+  ast_lines)
+    # Each AST node carries its statement's own line, also when the scanner
+    # has read the newline after the last operand (syscall, addi ... 0).
+    "$SPIM" -noexception -print-ast -f tt.ast_lines.s >"$out" 2>&1; rc=$?
+    expect_exit 0 "$rc"
+    grep -q '^  \[line 6\] INST_R op=syscall' "$out" || fail "-print-ast: syscall is not line 6"
+    grep -q '^  \[line 7\] INST_I op=addi' "$out" || fail "-print-ast: addi is not line 7"
+    "$SPIM" -noexception -print-ast-json -f tt.ast_lines.s >"$out" 2>&1; rc=$?
+    expect_exit 0 "$rc"
+    grep -q '"source_line":6,"op":[0-9]*,"mnemonic":"syscall"' "$out" || fail "-print-ast-json: syscall is not line 6"
+    grep -q '"source_line":7,"op":[0-9]*,"mnemonic":"addi"' "$out" || fail "-print-ast-json: addi is not line 7"
+    ;;
+  paired_single_rejected)
+    # Paired-single (.ps) instructions are unsupported (the engine cannot run
+    # them): assembly rejects the line and exits 2.
+    "$SPIM" -exception_file "$EF" -f tt.paired_single.s >"$out" 2>&1; rc=$?
+    expect_exit 2 "$rc"
+    grep -q 'Instruction not yet supported on line 7' "$out" || fail "add.ps was not rejected"
+    ;;
   cop1x_decode)
     # COP1 words whose low bits match a COP1X row decode to the COP1
     # instruction (GNU as's encodings): trunc.w.s and floor.w.s run on -2.75,

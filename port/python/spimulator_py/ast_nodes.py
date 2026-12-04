@@ -133,9 +133,9 @@ class Node:
 
 
 def make(kind: Kind, **fields: Any) -> Node:
-    """A new node, stamped with the scanner's current line (C ``new_node``)."""
+    """A new node, stamped with its statement's line (C ``new_node``)."""
     node: Node = Node(kind, **fields)
-    node.source_line = scanner.line_no
+    node.source_line = scanner.statement_line_no
     node.source_text = scanner.source_line()
     return node
 

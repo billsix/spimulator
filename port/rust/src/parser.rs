@@ -86,11 +86,11 @@ impl Machine {
 
     // ----- Building the tree -----
 
-    /// A new node, stamped with the scanner's current line (`new_node`).
+    /// A new node, stamped with its statement's line (`new_node`).
     fn node(&self, kind: AstKind) -> AstNode {
         AstNode {
             kind,
-            source_line: self.scanner.line_no(),
+            source_line: self.scanner.statement_line_no(),
             source_text: self.scanner.source_line(),
         }
     }

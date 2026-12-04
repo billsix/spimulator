@@ -11,7 +11,7 @@ use crate::opcodes::OpcodeRow;
 /// binary encoding (`-1` for directives and pseudo-instructions).  The
 /// token of row `i` is `FIRST_KEYWORD_TOKEN + i`, as in `tokens.h`.
 #[rustfmt::skip]
-pub const OPCODE_ROWS: [OpcodeRow; 365] = [
+pub const OPCODE_ROWS: [OpcodeRow; 343] = [
     OpcodeRow { name: ".alias", token: 264, op_type: OpType::AssemblerDirective, encoding: -1 },
     OpcodeRow { name: ".align", token: 265, op_type: OpType::AssemblerDirective, encoding: -1 },
     OpcodeRow { name: ".ascii", token: 266, op_type: OpType::AssemblerDirective, encoding: -1 },
@@ -55,328 +55,306 @@ pub const OPCODE_ROWS: [OpcodeRow; 365] = [
     OpcodeRow { name: ".word", token: 304, op_type: OpType::AssemblerDirective, encoding: -1 },
     OpcodeRow { name: "abs", token: 305, op_type: OpType::PseudoOp, encoding: -1 },
     OpcodeRow { name: "abs.d", token: 306, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502277 },
-    OpcodeRow { name: "abs.ps", token: 307, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1180696581 },
-    OpcodeRow { name: "abs.s", token: 308, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405125 },
-    OpcodeRow { name: "add", token: 309, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 32 },
-    OpcodeRow { name: "add.d", token: 310, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1176502272 },
-    OpcodeRow { name: "add.ps", token: 311, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1180696576 },
-    OpcodeRow { name: "add.s", token: 312, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1174405120 },
-    OpcodeRow { name: "addi", token: 313, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 536870912 },
-    OpcodeRow { name: "addiu", token: 314, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 603979776 },
-    OpcodeRow { name: "addu", token: 315, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 33 },
-    OpcodeRow { name: "alnv.ps", token: 316, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068446 },
-    OpcodeRow { name: "and", token: 317, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 36 },
-    OpcodeRow { name: "andi", token: 318, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 805306368 },
-    OpcodeRow { name: "b", token: 319, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bal", token: 320, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bc1f", token: 321, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1157627904 },
-    OpcodeRow { name: "bc1fl", token: 322, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1157758976 },
-    OpcodeRow { name: "bc1t", token: 323, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1157693440 },
-    OpcodeRow { name: "bc1tl", token: 324, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1157824512 },
-    OpcodeRow { name: "bc2f", token: 325, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1224736768 },
-    OpcodeRow { name: "bc2fl", token: 326, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1224867840 },
-    OpcodeRow { name: "bc2t", token: 327, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1224802304 },
-    OpcodeRow { name: "bc2tl", token: 328, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1224933376 },
-    OpcodeRow { name: "beq", token: 329, op_type: OpType::BranchSourceRegisterTargetRegisterLabelInstruction, encoding: 268435456 },
-    OpcodeRow { name: "beql", token: 330, op_type: OpType::BranchSourceRegisterTargetRegisterLabelInstruction, encoding: 1342177280 },
-    OpcodeRow { name: "beqz", token: 331, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bge", token: 332, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bgeu", token: 333, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bgez", token: 334, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 67174400 },
-    OpcodeRow { name: "bgezal", token: 335, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 68222976 },
-    OpcodeRow { name: "bgezall", token: 336, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 68354048 },
-    OpcodeRow { name: "bgezl", token: 337, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 67305472 },
-    OpcodeRow { name: "bgt", token: 338, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bgtu", token: 339, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bgtz", token: 340, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 469762048 },
-    OpcodeRow { name: "bgtzl", token: 341, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 1543503872 },
-    OpcodeRow { name: "ble", token: 342, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bleu", token: 343, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "blez", token: 344, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 402653184 },
-    OpcodeRow { name: "blezl", token: 345, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 1476395008 },
-    OpcodeRow { name: "blt", token: 346, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bltu", token: 347, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "bltz", token: 348, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 67108864 },
-    OpcodeRow { name: "bltzal", token: 349, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 68157440 },
-    OpcodeRow { name: "bltzall", token: 350, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 68288512 },
-    OpcodeRow { name: "bltzl", token: 351, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 67239936 },
-    OpcodeRow { name: "bne", token: 352, op_type: OpType::BranchSourceRegisterTargetRegisterLabelInstruction, encoding: 335544320 },
-    OpcodeRow { name: "bnel", token: 353, op_type: OpType::BranchSourceRegisterTargetRegisterLabelInstruction, encoding: 1409286144 },
-    OpcodeRow { name: "bnez", token: 354, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "break", token: 355, op_type: OpType::NoArgumentTypeInstruction, encoding: 13 },
-    OpcodeRow { name: "c.eq.d", token: 356, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502322 },
-    OpcodeRow { name: "c.eq.s", token: 357, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405170 },
-    OpcodeRow { name: "c.f.d", token: 358, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502320 },
-    OpcodeRow { name: "c.f.s", token: 359, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405168 },
-    OpcodeRow { name: "c.le.d", token: 360, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502334 },
-    OpcodeRow { name: "c.le.s", token: 361, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405182 },
-    OpcodeRow { name: "c.lt.d", token: 362, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502332 },
-    OpcodeRow { name: "c.lt.s", token: 363, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405180 },
-    OpcodeRow { name: "c.nge.d", token: 364, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502333 },
-    OpcodeRow { name: "c.nge.s", token: 365, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405181 },
-    OpcodeRow { name: "c.ngl.d", token: 366, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502331 },
-    OpcodeRow { name: "c.ngl.s", token: 367, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405179 },
-    OpcodeRow { name: "c.ngle.d", token: 368, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502329 },
-    OpcodeRow { name: "c.ngle.s", token: 369, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405177 },
-    OpcodeRow { name: "c.ngt.d", token: 370, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502335 },
-    OpcodeRow { name: "c.ngt.s", token: 371, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405183 },
-    OpcodeRow { name: "c.ole.d", token: 372, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502326 },
-    OpcodeRow { name: "c.ole.s", token: 373, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405174 },
-    OpcodeRow { name: "c.olt.d", token: 374, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502324 },
-    OpcodeRow { name: "c.olt.s", token: 375, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405172 },
-    OpcodeRow { name: "c.seq.d", token: 376, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502330 },
-    OpcodeRow { name: "c.seq.s", token: 377, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405178 },
-    OpcodeRow { name: "c.sf.d", token: 378, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502328 },
-    OpcodeRow { name: "c.sf.s", token: 379, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405176 },
-    OpcodeRow { name: "c.ueq.d", token: 380, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502323 },
-    OpcodeRow { name: "c.ueq.s", token: 381, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405171 },
-    OpcodeRow { name: "c.ule.d", token: 382, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502327 },
-    OpcodeRow { name: "c.ule.s", token: 383, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405175 },
-    OpcodeRow { name: "c.ult.d", token: 384, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502325 },
-    OpcodeRow { name: "c.ult.s", token: 385, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405173 },
-    OpcodeRow { name: "c.un.d", token: 386, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502321 },
-    OpcodeRow { name: "c.un.s", token: 387, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405169 },
-    OpcodeRow { name: "cache", token: 388, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: -1140850688 },
-    OpcodeRow { name: "ceil.l.d", token: 389, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502282 },
-    OpcodeRow { name: "ceil.l.s", token: 390, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405130 },
-    OpcodeRow { name: "ceil.w.d", token: 391, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502286 },
-    OpcodeRow { name: "ceil.w.s", token: 392, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405134 },
-    OpcodeRow { name: "cfc0", token: 393, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1077936128 },
-    OpcodeRow { name: "cfc1", token: 394, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1145044992 },
-    OpcodeRow { name: "cfc2", token: 395, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1212153856 },
-    OpcodeRow { name: "clo", token: 396, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 1879048225 },
-    OpcodeRow { name: "clz", token: 397, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 1879048224 },
-    OpcodeRow { name: "cop2", token: 398, op_type: OpType::JTypeInstruction, encoding: 1241513984 },
-    OpcodeRow { name: "ctc0", token: 399, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1086324736 },
-    OpcodeRow { name: "ctc1", token: 400, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1153433600 },
-    OpcodeRow { name: "ctc2", token: 401, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1220542464 },
-    OpcodeRow { name: "cvt.d.l", token: 402, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1185939489 },
-    OpcodeRow { name: "cvt.d.s", token: 403, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405153 },
-    OpcodeRow { name: "cvt.d.w", token: 404, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502305 },
-    OpcodeRow { name: "cvt.l.d", token: 405, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502309 },
-    OpcodeRow { name: "cvt.l.s", token: 406, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405157 },
-    OpcodeRow { name: "cvt.ps.s", token: 407, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405158 },
-    OpcodeRow { name: "cvt.s.d", token: 408, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502304 },
-    OpcodeRow { name: "cvt.s.l", token: 409, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1185939488 },
-    OpcodeRow { name: "cvt.s.pl", token: 410, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1186988068 },
-    OpcodeRow { name: "cvt.s.pu", token: 411, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1186988064 },
-    OpcodeRow { name: "cvt.s.w", token: 412, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1182793760 },
-    OpcodeRow { name: "cvt.w.d", token: 413, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502308 },
-    OpcodeRow { name: "cvt.w.s", token: 414, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405156 },
-    OpcodeRow { name: "deret", token: 415, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296287 },
-    OpcodeRow { name: "di", token: 416, op_type: OpType::TargetRegisterImmediateInstruction, encoding: 1096835072 },
-    OpcodeRow { name: "div", token: 417, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 26 },
-    OpcodeRow { name: "div.d", token: 418, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1176502275 },
-    OpcodeRow { name: "div.s", token: 419, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1174405123 },
-    OpcodeRow { name: "divu", token: 420, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 27 },
-    OpcodeRow { name: "ehb", token: 421, op_type: OpType::NoArgumentTypeInstruction, encoding: 192 },
-    OpcodeRow { name: "ei", token: 422, op_type: OpType::TargetRegisterImmediateInstruction, encoding: 1096835104 },
-    OpcodeRow { name: "eret", token: 423, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296280 },
-    OpcodeRow { name: "ext", token: 424, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 2080374784 },
-    OpcodeRow { name: "floor.l.d", token: 425, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502283 },
-    OpcodeRow { name: "floor.l.s", token: 426, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405131 },
-    OpcodeRow { name: "floor.w.d", token: 427, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502287 },
-    OpcodeRow { name: "floor.w.s", token: 428, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405135 },
-    OpcodeRow { name: "ins", token: 429, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 2080374788 },
-    OpcodeRow { name: "j", token: 430, op_type: OpType::JTypeInstruction, encoding: 134217728 },
-    OpcodeRow { name: "jal", token: 431, op_type: OpType::JTypeInstruction, encoding: 201326592 },
-    OpcodeRow { name: "jalr", token: 432, op_type: OpType::DestinationRegisterSourceRegisterInstruction, encoding: 9 },
-    OpcodeRow { name: "jalr.hb", token: 433, op_type: OpType::DestinationRegisterSourceRegisterInstruction, encoding: 1033 },
-    OpcodeRow { name: "jr", token: 434, op_type: OpType::SourceRegisterInstruction, encoding: 8 },
-    OpcodeRow { name: "jr.hb", token: 435, op_type: OpType::SourceRegisterInstruction, encoding: 1032 },
-    OpcodeRow { name: "l.d", token: 436, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "l.s", token: 437, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "la", token: 438, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "lb", token: 439, op_type: OpType::TargetRegisterAddressInstruction, encoding: -2147483648 },
-    OpcodeRow { name: "lbu", token: 440, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1879048192 },
-    OpcodeRow { name: "ld", token: 441, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "ldc1", token: 442, op_type: OpType::FloatingPointTargetAddressInstruction, encoding: -738197504 },
-    OpcodeRow { name: "ldc2", token: 443, op_type: OpType::TargetRegisterAddressInstruction, encoding: -671088640 },
-    OpcodeRow { name: "ldxc1", token: 444, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068417 },
-    OpcodeRow { name: "lh", token: 445, op_type: OpType::TargetRegisterAddressInstruction, encoding: -2080374784 },
-    OpcodeRow { name: "lhu", token: 446, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1811939328 },
-    OpcodeRow { name: "li", token: 447, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "li.d", token: 448, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "li.s", token: 449, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "ll", token: 450, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1073741824 },
-    OpcodeRow { name: "lui", token: 451, op_type: OpType::TargetRegisterImmediateInstruction, encoding: 1006632960 },
-    OpcodeRow { name: "luxc1", token: 452, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068421 },
-    OpcodeRow { name: "lw", token: 453, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1946157056 },
-    OpcodeRow { name: "lwc1", token: 454, op_type: OpType::FloatingPointTargetAddressInstruction, encoding: -1006632960 },
-    OpcodeRow { name: "lwc2", token: 455, op_type: OpType::TargetRegisterAddressInstruction, encoding: -939524096 },
-    OpcodeRow { name: "lwl", token: 456, op_type: OpType::TargetRegisterAddressInstruction, encoding: -2013265920 },
-    OpcodeRow { name: "lwr", token: 457, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1744830464 },
-    OpcodeRow { name: "lwxc1", token: 458, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068416 },
-    OpcodeRow { name: "madd", token: 459, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1879048192 },
-    OpcodeRow { name: "madd.d", token: 460, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068449 },
-    OpcodeRow { name: "madd.ps", token: 461, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068454 },
-    OpcodeRow { name: "madd.s", token: 462, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068448 },
-    OpcodeRow { name: "maddu", token: 463, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1879048193 },
-    OpcodeRow { name: "mfc0", token: 464, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1073741824 },
-    OpcodeRow { name: "mfc1", token: 465, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1140850688 },
-    OpcodeRow { name: "mfc1.d", token: 466, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "mfc2", token: 467, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1207959552 },
-    OpcodeRow { name: "mfhc1", token: 468, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1147142144 },
-    OpcodeRow { name: "mfhc2", token: 469, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1214251008 },
-    OpcodeRow { name: "mfhi", token: 470, op_type: OpType::DestinationRegisterInstruction, encoding: 16 },
-    OpcodeRow { name: "mflo", token: 471, op_type: OpType::DestinationRegisterInstruction, encoding: 18 },
-    OpcodeRow { name: "mov.d", token: 472, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502278 },
-    OpcodeRow { name: "mov.ps", token: 473, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1186988038 },
-    OpcodeRow { name: "mov.s", token: 474, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405126 },
-    OpcodeRow { name: "move", token: 475, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "movf", token: 476, op_type: OpType::MoveConditionalTypeInstruction, encoding: 1 },
-    OpcodeRow { name: "movf.d", token: 477, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1176502289 },
-    OpcodeRow { name: "movf.ps", token: 478, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1186988049 },
-    OpcodeRow { name: "movf.s", token: 479, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1174405137 },
-    OpcodeRow { name: "movn", token: 480, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 11 },
-    OpcodeRow { name: "movn.d", token: 481, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1176502291 },
-    OpcodeRow { name: "movn.ps", token: 482, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1186988051 },
-    OpcodeRow { name: "movn.s", token: 483, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1174405139 },
-    OpcodeRow { name: "movt", token: 484, op_type: OpType::MoveConditionalTypeInstruction, encoding: 65537 },
-    OpcodeRow { name: "movt.d", token: 485, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1176567825 },
-    OpcodeRow { name: "movt.ps", token: 486, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1187053585 },
-    OpcodeRow { name: "movt.s", token: 487, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1174470673 },
-    OpcodeRow { name: "movz", token: 488, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 10 },
-    OpcodeRow { name: "movz.d", token: 489, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1176502290 },
-    OpcodeRow { name: "movz.ps", token: 490, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1186988050 },
-    OpcodeRow { name: "movz.s", token: 491, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1174405138 },
-    OpcodeRow { name: "msub", token: 492, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1879048196 },
-    OpcodeRow { name: "msub.d", token: 493, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068457 },
-    OpcodeRow { name: "msub.ps", token: 494, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068462 },
-    OpcodeRow { name: "msub.s", token: 495, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068456 },
-    OpcodeRow { name: "msubu", token: 496, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1879048197 },
-    OpcodeRow { name: "mtc0", token: 497, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1082130432 },
-    OpcodeRow { name: "mtc1", token: 498, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1149239296 },
-    OpcodeRow { name: "mtc1.d", token: 499, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "mtc2", token: 500, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1216348160 },
-    OpcodeRow { name: "mthc1", token: 501, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1155530752 },
-    OpcodeRow { name: "mthc2", token: 502, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1222639616 },
-    OpcodeRow { name: "mthi", token: 503, op_type: OpType::SourceRegisterInstruction, encoding: 17 },
-    OpcodeRow { name: "mtlo", token: 504, op_type: OpType::SourceRegisterInstruction, encoding: 19 },
-    OpcodeRow { name: "mul", token: 505, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 1879048194 },
-    OpcodeRow { name: "mul.d", token: 506, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1176502274 },
-    OpcodeRow { name: "mul.ps", token: 507, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1186988034 },
-    OpcodeRow { name: "mul.s", token: 508, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1174405122 },
-    OpcodeRow { name: "mulo", token: 509, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "mulou", token: 510, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "mult", token: 511, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 24 },
-    OpcodeRow { name: "multu", token: 512, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 25 },
-    OpcodeRow { name: "neg", token: 513, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "neg.d", token: 514, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502279 },
-    OpcodeRow { name: "neg.ps", token: 515, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1186988039 },
-    OpcodeRow { name: "neg.s", token: 516, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405127 },
-    OpcodeRow { name: "negu", token: 517, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "nmadd.d", token: 518, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068465 },
-    OpcodeRow { name: "nmadd.ps", token: 519, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068470 },
-    OpcodeRow { name: "nmadd.s", token: 520, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068464 },
-    OpcodeRow { name: "nmsub.d", token: 521, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068473 },
-    OpcodeRow { name: "nmsub.ps", token: 522, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068478 },
-    OpcodeRow { name: "nmsub.s", token: 523, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068472 },
-    OpcodeRow { name: "nop", token: 524, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "nor", token: 525, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 39 },
-    OpcodeRow { name: "not", token: 526, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "or", token: 527, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 37 },
-    OpcodeRow { name: "ori", token: 528, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 872415232 },
-    OpcodeRow { name: "pll.ps", token: 529, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1186988076 },
-    OpcodeRow { name: "plu.ps", token: 530, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1186988077 },
-    OpcodeRow { name: "pref", token: 531, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: -872415232 },
-    OpcodeRow { name: "prefx", token: 532, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1275068431 },
-    OpcodeRow { name: "pul.ps", token: 533, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1186988078 },
-    OpcodeRow { name: "puu.ps", token: 534, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1186988079 },
-    OpcodeRow { name: "rdhwr", token: 535, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 2080374843 },
-    OpcodeRow { name: "rdpgpr", token: 536, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1094713344 },
-    OpcodeRow { name: "recip.d", token: 537, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502293 },
-    OpcodeRow { name: "recip.s", token: 538, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405141 },
-    OpcodeRow { name: "rem", token: 539, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "remu", token: 540, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "rfe", token: 541, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296272 },
-    OpcodeRow { name: "rol", token: 542, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "ror", token: 543, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "rotr", token: 544, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 2097154 },
-    OpcodeRow { name: "rotrv", token: 545, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 2097155 },
-    OpcodeRow { name: "round.l.d", token: 546, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502280 },
-    OpcodeRow { name: "round.l.s", token: 547, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405128 },
-    OpcodeRow { name: "round.w.d", token: 548, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502284 },
-    OpcodeRow { name: "round.w.s", token: 549, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405132 },
-    OpcodeRow { name: "rsqrt.d", token: 550, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502294 },
-    OpcodeRow { name: "rsqrt.s", token: 551, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405142 },
-    OpcodeRow { name: "s.d", token: 552, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "s.s", token: 553, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sb", token: 554, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1610612736 },
-    OpcodeRow { name: "sc", token: 555, op_type: OpType::TargetRegisterAddressInstruction, encoding: -536870912 },
-    OpcodeRow { name: "sd", token: 556, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sdbbp", token: 557, op_type: OpType::NoArgumentTypeInstruction, encoding: 1879048255 },
-    OpcodeRow { name: "sdc1", token: 558, op_type: OpType::FloatingPointTargetAddressInstruction, encoding: -201326592 },
-    OpcodeRow { name: "sdc2", token: 559, op_type: OpType::TargetRegisterAddressInstruction, encoding: -134217728 },
-    OpcodeRow { name: "sdxc1", token: 560, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068425 },
-    OpcodeRow { name: "seb", token: 561, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 2080375840 },
-    OpcodeRow { name: "seh", token: 562, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 2080376352 },
-    OpcodeRow { name: "seq", token: 563, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sge", token: 564, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sgeu", token: 565, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sgt", token: 566, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sgtu", token: 567, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sh", token: 568, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1543503872 },
-    OpcodeRow { name: "sle", token: 569, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sleu", token: 570, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sll", token: 571, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 0 },
-    OpcodeRow { name: "sllv", token: 572, op_type: OpType::DestinationRegisterTargetRegisterSourceRegisterInstruction, encoding: 4 },
-    OpcodeRow { name: "slt", token: 573, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 42 },
-    OpcodeRow { name: "slti", token: 574, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 671088640 },
-    OpcodeRow { name: "sltiu", token: 575, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 738197504 },
-    OpcodeRow { name: "sltu", token: 576, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 43 },
-    OpcodeRow { name: "sne", token: 577, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "sqrt.d", token: 578, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502276 },
-    OpcodeRow { name: "sqrt.s", token: 579, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405124 },
-    OpcodeRow { name: "sra", token: 580, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 3 },
-    OpcodeRow { name: "srav", token: 581, op_type: OpType::DestinationRegisterTargetRegisterSourceRegisterInstruction, encoding: 7 },
-    OpcodeRow { name: "srl", token: 582, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 2 },
-    OpcodeRow { name: "srlv", token: 583, op_type: OpType::DestinationRegisterTargetRegisterSourceRegisterInstruction, encoding: 6 },
-    OpcodeRow { name: "ssnop", token: 584, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 64 },
-    OpcodeRow { name: "sub", token: 585, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 34 },
-    OpcodeRow { name: "sub.d", token: 586, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1176502273 },
-    OpcodeRow { name: "sub.ps", token: 587, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1180696577 },
-    OpcodeRow { name: "sub.s", token: 588, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1174405121 },
-    OpcodeRow { name: "subu", token: 589, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 35 },
-    OpcodeRow { name: "suxc1", token: 590, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068429 },
-    OpcodeRow { name: "sw", token: 591, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1409286144 },
-    OpcodeRow { name: "swc1", token: 592, op_type: OpType::FloatingPointTargetAddressInstruction, encoding: -469762048 },
-    OpcodeRow { name: "swc2", token: 593, op_type: OpType::TargetRegisterAddressInstruction, encoding: -402653184 },
-    OpcodeRow { name: "swl", token: 594, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1476395008 },
-    OpcodeRow { name: "swr", token: 595, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1207959552 },
-    OpcodeRow { name: "swxc1", token: 596, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068424 },
-    OpcodeRow { name: "sync", token: 597, op_type: OpType::NoArgumentTypeInstruction, encoding: 15 },
-    OpcodeRow { name: "synci", token: 598, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 68419584 },
-    OpcodeRow { name: "syscall", token: 599, op_type: OpType::NoArgumentTypeInstruction, encoding: 12 },
-    OpcodeRow { name: "teq", token: 600, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 52 },
-    OpcodeRow { name: "teqi", token: 601, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67895296 },
-    OpcodeRow { name: "tge", token: 602, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 48 },
-    OpcodeRow { name: "tgei", token: 603, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67633152 },
-    OpcodeRow { name: "tgeiu", token: 604, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67698688 },
-    OpcodeRow { name: "tgeu", token: 605, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 49 },
-    OpcodeRow { name: "tlbp", token: 606, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296264 },
-    OpcodeRow { name: "tlbr", token: 607, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296257 },
-    OpcodeRow { name: "tlbwi", token: 608, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296258 },
-    OpcodeRow { name: "tlbwr", token: 609, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296262 },
-    OpcodeRow { name: "tlt", token: 610, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 50 },
-    OpcodeRow { name: "tlti", token: 611, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67764224 },
-    OpcodeRow { name: "tltiu", token: 612, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67829760 },
-    OpcodeRow { name: "tltu", token: 613, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 51 },
-    OpcodeRow { name: "tne", token: 614, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 54 },
-    OpcodeRow { name: "tnei", token: 615, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 68026368 },
-    OpcodeRow { name: "trunc.l.d", token: 616, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502281 },
-    OpcodeRow { name: "trunc.l.s", token: 617, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405129 },
-    OpcodeRow { name: "trunc.w.d", token: 618, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502285 },
-    OpcodeRow { name: "trunc.w.s", token: 619, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405133 },
-    OpcodeRow { name: "ulh", token: 620, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "ulhu", token: 621, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "ulw", token: 622, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "ush", token: 623, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "usw", token: 624, op_type: OpType::PseudoOp, encoding: -1 },
-    OpcodeRow { name: "wrpgpr", token: 625, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1103101952 },
-    OpcodeRow { name: "wsbh", token: 626, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 2080374944 },
-    OpcodeRow { name: "xor", token: 627, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 38 },
-    OpcodeRow { name: "xori", token: 628, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 939524096 },
+    OpcodeRow { name: "abs.s", token: 307, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405125 },
+    OpcodeRow { name: "add", token: 308, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 32 },
+    OpcodeRow { name: "add.d", token: 309, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1176502272 },
+    OpcodeRow { name: "add.s", token: 310, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1174405120 },
+    OpcodeRow { name: "addi", token: 311, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 536870912 },
+    OpcodeRow { name: "addiu", token: 312, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 603979776 },
+    OpcodeRow { name: "addu", token: 313, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 33 },
+    OpcodeRow { name: "and", token: 314, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 36 },
+    OpcodeRow { name: "andi", token: 315, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 805306368 },
+    OpcodeRow { name: "b", token: 316, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bal", token: 317, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bc1f", token: 318, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1157627904 },
+    OpcodeRow { name: "bc1fl", token: 319, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1157758976 },
+    OpcodeRow { name: "bc1t", token: 320, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1157693440 },
+    OpcodeRow { name: "bc1tl", token: 321, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1157824512 },
+    OpcodeRow { name: "bc2f", token: 322, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1224736768 },
+    OpcodeRow { name: "bc2fl", token: 323, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1224867840 },
+    OpcodeRow { name: "bc2t", token: 324, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1224802304 },
+    OpcodeRow { name: "bc2tl", token: 325, op_type: OpType::BranchCoprocessorConditionInstruction, encoding: 1224933376 },
+    OpcodeRow { name: "beq", token: 326, op_type: OpType::BranchSourceRegisterTargetRegisterLabelInstruction, encoding: 268435456 },
+    OpcodeRow { name: "beql", token: 327, op_type: OpType::BranchSourceRegisterTargetRegisterLabelInstruction, encoding: 1342177280 },
+    OpcodeRow { name: "beqz", token: 328, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bge", token: 329, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bgeu", token: 330, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bgez", token: 331, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 67174400 },
+    OpcodeRow { name: "bgezal", token: 332, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 68222976 },
+    OpcodeRow { name: "bgezall", token: 333, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 68354048 },
+    OpcodeRow { name: "bgezl", token: 334, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 67305472 },
+    OpcodeRow { name: "bgt", token: 335, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bgtu", token: 336, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bgtz", token: 337, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 469762048 },
+    OpcodeRow { name: "bgtzl", token: 338, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 1543503872 },
+    OpcodeRow { name: "ble", token: 339, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bleu", token: 340, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "blez", token: 341, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 402653184 },
+    OpcodeRow { name: "blezl", token: 342, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 1476395008 },
+    OpcodeRow { name: "blt", token: 343, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bltu", token: 344, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "bltz", token: 345, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 67108864 },
+    OpcodeRow { name: "bltzal", token: 346, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 68157440 },
+    OpcodeRow { name: "bltzall", token: 347, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 68288512 },
+    OpcodeRow { name: "bltzl", token: 348, op_type: OpType::BranchSourceRegisterLabelInstruction, encoding: 67239936 },
+    OpcodeRow { name: "bne", token: 349, op_type: OpType::BranchSourceRegisterTargetRegisterLabelInstruction, encoding: 335544320 },
+    OpcodeRow { name: "bnel", token: 350, op_type: OpType::BranchSourceRegisterTargetRegisterLabelInstruction, encoding: 1409286144 },
+    OpcodeRow { name: "bnez", token: 351, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "break", token: 352, op_type: OpType::NoArgumentTypeInstruction, encoding: 13 },
+    OpcodeRow { name: "c.eq.d", token: 353, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502322 },
+    OpcodeRow { name: "c.eq.s", token: 354, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405170 },
+    OpcodeRow { name: "c.f.d", token: 355, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502320 },
+    OpcodeRow { name: "c.f.s", token: 356, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405168 },
+    OpcodeRow { name: "c.le.d", token: 357, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502334 },
+    OpcodeRow { name: "c.le.s", token: 358, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405182 },
+    OpcodeRow { name: "c.lt.d", token: 359, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502332 },
+    OpcodeRow { name: "c.lt.s", token: 360, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405180 },
+    OpcodeRow { name: "c.nge.d", token: 361, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502333 },
+    OpcodeRow { name: "c.nge.s", token: 362, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405181 },
+    OpcodeRow { name: "c.ngl.d", token: 363, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502331 },
+    OpcodeRow { name: "c.ngl.s", token: 364, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405179 },
+    OpcodeRow { name: "c.ngle.d", token: 365, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502329 },
+    OpcodeRow { name: "c.ngle.s", token: 366, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405177 },
+    OpcodeRow { name: "c.ngt.d", token: 367, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502335 },
+    OpcodeRow { name: "c.ngt.s", token: 368, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405183 },
+    OpcodeRow { name: "c.ole.d", token: 369, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502326 },
+    OpcodeRow { name: "c.ole.s", token: 370, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405174 },
+    OpcodeRow { name: "c.olt.d", token: 371, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502324 },
+    OpcodeRow { name: "c.olt.s", token: 372, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405172 },
+    OpcodeRow { name: "c.seq.d", token: 373, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502330 },
+    OpcodeRow { name: "c.seq.s", token: 374, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405178 },
+    OpcodeRow { name: "c.sf.d", token: 375, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502328 },
+    OpcodeRow { name: "c.sf.s", token: 376, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405176 },
+    OpcodeRow { name: "c.ueq.d", token: 377, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502323 },
+    OpcodeRow { name: "c.ueq.s", token: 378, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405171 },
+    OpcodeRow { name: "c.ule.d", token: 379, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502327 },
+    OpcodeRow { name: "c.ule.s", token: 380, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405175 },
+    OpcodeRow { name: "c.ult.d", token: 381, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502325 },
+    OpcodeRow { name: "c.ult.s", token: 382, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405173 },
+    OpcodeRow { name: "c.un.d", token: 383, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1176502321 },
+    OpcodeRow { name: "c.un.s", token: 384, op_type: OpType::FloatingPointCompareSourceTargetInstruction, encoding: 1174405169 },
+    OpcodeRow { name: "cache", token: 385, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: -1140850688 },
+    OpcodeRow { name: "ceil.l.d", token: 386, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502282 },
+    OpcodeRow { name: "ceil.l.s", token: 387, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405130 },
+    OpcodeRow { name: "ceil.w.d", token: 388, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502286 },
+    OpcodeRow { name: "ceil.w.s", token: 389, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405134 },
+    OpcodeRow { name: "cfc0", token: 390, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1077936128 },
+    OpcodeRow { name: "cfc1", token: 391, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1145044992 },
+    OpcodeRow { name: "cfc2", token: 392, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1212153856 },
+    OpcodeRow { name: "clo", token: 393, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 1879048225 },
+    OpcodeRow { name: "clz", token: 394, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 1879048224 },
+    OpcodeRow { name: "cop2", token: 395, op_type: OpType::JTypeInstruction, encoding: 1241513984 },
+    OpcodeRow { name: "ctc0", token: 396, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1086324736 },
+    OpcodeRow { name: "ctc1", token: 397, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1153433600 },
+    OpcodeRow { name: "ctc2", token: 398, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1220542464 },
+    OpcodeRow { name: "cvt.d.l", token: 399, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1185939489 },
+    OpcodeRow { name: "cvt.d.s", token: 400, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405153 },
+    OpcodeRow { name: "cvt.d.w", token: 401, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502305 },
+    OpcodeRow { name: "cvt.l.d", token: 402, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502309 },
+    OpcodeRow { name: "cvt.l.s", token: 403, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405157 },
+    OpcodeRow { name: "cvt.s.d", token: 404, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502304 },
+    OpcodeRow { name: "cvt.s.l", token: 405, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1185939488 },
+    OpcodeRow { name: "cvt.s.w", token: 406, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1182793760 },
+    OpcodeRow { name: "cvt.w.d", token: 407, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502308 },
+    OpcodeRow { name: "cvt.w.s", token: 408, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405156 },
+    OpcodeRow { name: "deret", token: 409, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296287 },
+    OpcodeRow { name: "di", token: 410, op_type: OpType::TargetRegisterImmediateInstruction, encoding: 1096835072 },
+    OpcodeRow { name: "div", token: 411, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 26 },
+    OpcodeRow { name: "div.d", token: 412, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1176502275 },
+    OpcodeRow { name: "div.s", token: 413, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1174405123 },
+    OpcodeRow { name: "divu", token: 414, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 27 },
+    OpcodeRow { name: "ehb", token: 415, op_type: OpType::NoArgumentTypeInstruction, encoding: 192 },
+    OpcodeRow { name: "ei", token: 416, op_type: OpType::TargetRegisterImmediateInstruction, encoding: 1096835104 },
+    OpcodeRow { name: "eret", token: 417, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296280 },
+    OpcodeRow { name: "ext", token: 418, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 2080374784 },
+    OpcodeRow { name: "floor.l.d", token: 419, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502283 },
+    OpcodeRow { name: "floor.l.s", token: 420, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405131 },
+    OpcodeRow { name: "floor.w.d", token: 421, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502287 },
+    OpcodeRow { name: "floor.w.s", token: 422, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405135 },
+    OpcodeRow { name: "ins", token: 423, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 2080374788 },
+    OpcodeRow { name: "j", token: 424, op_type: OpType::JTypeInstruction, encoding: 134217728 },
+    OpcodeRow { name: "jal", token: 425, op_type: OpType::JTypeInstruction, encoding: 201326592 },
+    OpcodeRow { name: "jalr", token: 426, op_type: OpType::DestinationRegisterSourceRegisterInstruction, encoding: 9 },
+    OpcodeRow { name: "jalr.hb", token: 427, op_type: OpType::DestinationRegisterSourceRegisterInstruction, encoding: 1033 },
+    OpcodeRow { name: "jr", token: 428, op_type: OpType::SourceRegisterInstruction, encoding: 8 },
+    OpcodeRow { name: "jr.hb", token: 429, op_type: OpType::SourceRegisterInstruction, encoding: 1032 },
+    OpcodeRow { name: "l.d", token: 430, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "l.s", token: 431, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "la", token: 432, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "lb", token: 433, op_type: OpType::TargetRegisterAddressInstruction, encoding: -2147483648 },
+    OpcodeRow { name: "lbu", token: 434, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1879048192 },
+    OpcodeRow { name: "ld", token: 435, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "ldc1", token: 436, op_type: OpType::FloatingPointTargetAddressInstruction, encoding: -738197504 },
+    OpcodeRow { name: "ldc2", token: 437, op_type: OpType::TargetRegisterAddressInstruction, encoding: -671088640 },
+    OpcodeRow { name: "ldxc1", token: 438, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068417 },
+    OpcodeRow { name: "lh", token: 439, op_type: OpType::TargetRegisterAddressInstruction, encoding: -2080374784 },
+    OpcodeRow { name: "lhu", token: 440, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1811939328 },
+    OpcodeRow { name: "li", token: 441, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "li.d", token: 442, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "li.s", token: 443, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "ll", token: 444, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1073741824 },
+    OpcodeRow { name: "lui", token: 445, op_type: OpType::TargetRegisterImmediateInstruction, encoding: 1006632960 },
+    OpcodeRow { name: "luxc1", token: 446, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068421 },
+    OpcodeRow { name: "lw", token: 447, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1946157056 },
+    OpcodeRow { name: "lwc1", token: 448, op_type: OpType::FloatingPointTargetAddressInstruction, encoding: -1006632960 },
+    OpcodeRow { name: "lwc2", token: 449, op_type: OpType::TargetRegisterAddressInstruction, encoding: -939524096 },
+    OpcodeRow { name: "lwl", token: 450, op_type: OpType::TargetRegisterAddressInstruction, encoding: -2013265920 },
+    OpcodeRow { name: "lwr", token: 451, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1744830464 },
+    OpcodeRow { name: "lwxc1", token: 452, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068416 },
+    OpcodeRow { name: "madd", token: 453, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1879048192 },
+    OpcodeRow { name: "madd.d", token: 454, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068449 },
+    OpcodeRow { name: "madd.s", token: 455, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068448 },
+    OpcodeRow { name: "maddu", token: 456, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1879048193 },
+    OpcodeRow { name: "mfc0", token: 457, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1073741824 },
+    OpcodeRow { name: "mfc1", token: 458, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1140850688 },
+    OpcodeRow { name: "mfc1.d", token: 459, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "mfc2", token: 460, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1207959552 },
+    OpcodeRow { name: "mfhc1", token: 461, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1147142144 },
+    OpcodeRow { name: "mfhc2", token: 462, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1214251008 },
+    OpcodeRow { name: "mfhi", token: 463, op_type: OpType::DestinationRegisterInstruction, encoding: 16 },
+    OpcodeRow { name: "mflo", token: 464, op_type: OpType::DestinationRegisterInstruction, encoding: 18 },
+    OpcodeRow { name: "mov.d", token: 465, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502278 },
+    OpcodeRow { name: "mov.s", token: 466, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405126 },
+    OpcodeRow { name: "move", token: 467, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "movf", token: 468, op_type: OpType::MoveConditionalTypeInstruction, encoding: 1 },
+    OpcodeRow { name: "movf.d", token: 469, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1176502289 },
+    OpcodeRow { name: "movf.s", token: 470, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1174405137 },
+    OpcodeRow { name: "movn", token: 471, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 11 },
+    OpcodeRow { name: "movn.d", token: 472, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1176502291 },
+    OpcodeRow { name: "movn.s", token: 473, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1174405139 },
+    OpcodeRow { name: "movt", token: 474, op_type: OpType::MoveConditionalTypeInstruction, encoding: 65537 },
+    OpcodeRow { name: "movt.d", token: 475, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1176567825 },
+    OpcodeRow { name: "movt.s", token: 476, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1174470673 },
+    OpcodeRow { name: "movz", token: 477, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 10 },
+    OpcodeRow { name: "movz.d", token: 478, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1176502290 },
+    OpcodeRow { name: "movz.s", token: 479, op_type: OpType::FloatingPointMoveConditionalTypeInstruction, encoding: 1174405138 },
+    OpcodeRow { name: "msub", token: 480, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1879048196 },
+    OpcodeRow { name: "msub.d", token: 481, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068457 },
+    OpcodeRow { name: "msub.s", token: 482, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068456 },
+    OpcodeRow { name: "msubu", token: 483, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1879048197 },
+    OpcodeRow { name: "mtc0", token: 484, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1082130432 },
+    OpcodeRow { name: "mtc1", token: 485, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1149239296 },
+    OpcodeRow { name: "mtc1.d", token: 486, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "mtc2", token: 487, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1216348160 },
+    OpcodeRow { name: "mthc1", token: 488, op_type: OpType::FloatingPointTargetRegisterCoprocessorRegisterInstruction, encoding: 1155530752 },
+    OpcodeRow { name: "mthc2", token: 489, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1222639616 },
+    OpcodeRow { name: "mthi", token: 490, op_type: OpType::SourceRegisterInstruction, encoding: 17 },
+    OpcodeRow { name: "mtlo", token: 491, op_type: OpType::SourceRegisterInstruction, encoding: 19 },
+    OpcodeRow { name: "mul", token: 492, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 1879048194 },
+    OpcodeRow { name: "mul.d", token: 493, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1176502274 },
+    OpcodeRow { name: "mul.s", token: 494, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1174405122 },
+    OpcodeRow { name: "mulo", token: 495, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "mulou", token: 496, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "mult", token: 497, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 24 },
+    OpcodeRow { name: "multu", token: 498, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 25 },
+    OpcodeRow { name: "neg", token: 499, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "neg.d", token: 500, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502279 },
+    OpcodeRow { name: "neg.s", token: 501, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405127 },
+    OpcodeRow { name: "negu", token: 502, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "nmadd.d", token: 503, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068465 },
+    OpcodeRow { name: "nmadd.s", token: 504, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068464 },
+    OpcodeRow { name: "nmsub.d", token: 505, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068473 },
+    OpcodeRow { name: "nmsub.s", token: 506, op_type: OpType::FloatingPointDestinationAddendSourceTargetInstruction, encoding: 1275068472 },
+    OpcodeRow { name: "nop", token: 507, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "nor", token: 508, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 39 },
+    OpcodeRow { name: "not", token: 509, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "or", token: 510, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 37 },
+    OpcodeRow { name: "ori", token: 511, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 872415232 },
+    OpcodeRow { name: "pref", token: 512, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: -872415232 },
+    OpcodeRow { name: "prefx", token: 513, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 1275068431 },
+    OpcodeRow { name: "rdhwr", token: 514, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 2080374843 },
+    OpcodeRow { name: "rdpgpr", token: 515, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1094713344 },
+    OpcodeRow { name: "recip.d", token: 516, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502293 },
+    OpcodeRow { name: "recip.s", token: 517, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405141 },
+    OpcodeRow { name: "rem", token: 518, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "remu", token: 519, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "rfe", token: 520, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296272 },
+    OpcodeRow { name: "rol", token: 521, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "ror", token: 522, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "rotr", token: 523, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 2097154 },
+    OpcodeRow { name: "rotrv", token: 524, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 2097155 },
+    OpcodeRow { name: "round.l.d", token: 525, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502280 },
+    OpcodeRow { name: "round.l.s", token: 526, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405128 },
+    OpcodeRow { name: "round.w.d", token: 527, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502284 },
+    OpcodeRow { name: "round.w.s", token: 528, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405132 },
+    OpcodeRow { name: "rsqrt.d", token: 529, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502294 },
+    OpcodeRow { name: "rsqrt.s", token: 530, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405142 },
+    OpcodeRow { name: "s.d", token: 531, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "s.s", token: 532, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sb", token: 533, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1610612736 },
+    OpcodeRow { name: "sc", token: 534, op_type: OpType::TargetRegisterAddressInstruction, encoding: -536870912 },
+    OpcodeRow { name: "sd", token: 535, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sdbbp", token: 536, op_type: OpType::NoArgumentTypeInstruction, encoding: 1879048255 },
+    OpcodeRow { name: "sdc1", token: 537, op_type: OpType::FloatingPointTargetAddressInstruction, encoding: -201326592 },
+    OpcodeRow { name: "sdc2", token: 538, op_type: OpType::TargetRegisterAddressInstruction, encoding: -134217728 },
+    OpcodeRow { name: "sdxc1", token: 539, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068425 },
+    OpcodeRow { name: "seb", token: 540, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 2080375840 },
+    OpcodeRow { name: "seh", token: 541, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 2080376352 },
+    OpcodeRow { name: "seq", token: 542, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sge", token: 543, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sgeu", token: 544, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sgt", token: 545, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sgtu", token: 546, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sh", token: 547, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1543503872 },
+    OpcodeRow { name: "sle", token: 548, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sleu", token: 549, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sll", token: 550, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 0 },
+    OpcodeRow { name: "sllv", token: 551, op_type: OpType::DestinationRegisterTargetRegisterSourceRegisterInstruction, encoding: 4 },
+    OpcodeRow { name: "slt", token: 552, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 42 },
+    OpcodeRow { name: "slti", token: 553, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 671088640 },
+    OpcodeRow { name: "sltiu", token: 554, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 738197504 },
+    OpcodeRow { name: "sltu", token: 555, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 43 },
+    OpcodeRow { name: "sne", token: 556, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "sqrt.d", token: 557, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502276 },
+    OpcodeRow { name: "sqrt.s", token: 558, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405124 },
+    OpcodeRow { name: "sra", token: 559, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 3 },
+    OpcodeRow { name: "srav", token: 560, op_type: OpType::DestinationRegisterTargetRegisterSourceRegisterInstruction, encoding: 7 },
+    OpcodeRow { name: "srl", token: 561, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 2 },
+    OpcodeRow { name: "srlv", token: 562, op_type: OpType::DestinationRegisterTargetRegisterSourceRegisterInstruction, encoding: 6 },
+    OpcodeRow { name: "ssnop", token: 563, op_type: OpType::DestinationRegisterTargetRegisterShiftAmountInstruction, encoding: 64 },
+    OpcodeRow { name: "sub", token: 564, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 34 },
+    OpcodeRow { name: "sub.d", token: 565, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1176502273 },
+    OpcodeRow { name: "sub.s", token: 566, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1174405121 },
+    OpcodeRow { name: "subu", token: 567, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 35 },
+    OpcodeRow { name: "suxc1", token: 568, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068429 },
+    OpcodeRow { name: "sw", token: 569, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1409286144 },
+    OpcodeRow { name: "swc1", token: 570, op_type: OpType::FloatingPointTargetAddressInstruction, encoding: -469762048 },
+    OpcodeRow { name: "swc2", token: 571, op_type: OpType::TargetRegisterAddressInstruction, encoding: -402653184 },
+    OpcodeRow { name: "swl", token: 572, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1476395008 },
+    OpcodeRow { name: "swr", token: 573, op_type: OpType::TargetRegisterAddressInstruction, encoding: -1207959552 },
+    OpcodeRow { name: "swxc1", token: 574, op_type: OpType::FloatingPointDestinationSourceTargetInstruction, encoding: 1275068424 },
+    OpcodeRow { name: "sync", token: 575, op_type: OpType::NoArgumentTypeInstruction, encoding: 15 },
+    OpcodeRow { name: "synci", token: 576, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 68419584 },
+    OpcodeRow { name: "syscall", token: 577, op_type: OpType::NoArgumentTypeInstruction, encoding: 12 },
+    OpcodeRow { name: "teq", token: 578, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 52 },
+    OpcodeRow { name: "teqi", token: 579, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67895296 },
+    OpcodeRow { name: "tge", token: 580, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 48 },
+    OpcodeRow { name: "tgei", token: 581, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67633152 },
+    OpcodeRow { name: "tgeiu", token: 582, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67698688 },
+    OpcodeRow { name: "tgeu", token: 583, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 49 },
+    OpcodeRow { name: "tlbp", token: 584, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296264 },
+    OpcodeRow { name: "tlbr", token: 585, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296257 },
+    OpcodeRow { name: "tlbwi", token: 586, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296258 },
+    OpcodeRow { name: "tlbwr", token: 587, op_type: OpType::NoArgumentTypeInstruction, encoding: 1107296262 },
+    OpcodeRow { name: "tlt", token: 588, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 50 },
+    OpcodeRow { name: "tlti", token: 589, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67764224 },
+    OpcodeRow { name: "tltiu", token: 590, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 67829760 },
+    OpcodeRow { name: "tltu", token: 591, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 51 },
+    OpcodeRow { name: "tne", token: 592, op_type: OpType::SourceRegisterTargetRegisterInstruction, encoding: 54 },
+    OpcodeRow { name: "tnei", token: 593, op_type: OpType::SourceRegisterImmediateInstruction, encoding: 68026368 },
+    OpcodeRow { name: "trunc.l.d", token: 594, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502281 },
+    OpcodeRow { name: "trunc.l.s", token: 595, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405129 },
+    OpcodeRow { name: "trunc.w.d", token: 596, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1176502285 },
+    OpcodeRow { name: "trunc.w.s", token: 597, op_type: OpType::FloatingPointDestinationSourceInstruction, encoding: 1174405133 },
+    OpcodeRow { name: "ulh", token: 598, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "ulhu", token: 599, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "ulw", token: 600, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "ush", token: 601, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "usw", token: 602, op_type: OpType::PseudoOp, encoding: -1 },
+    OpcodeRow { name: "wrpgpr", token: 603, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 1103101952 },
+    OpcodeRow { name: "wsbh", token: 604, op_type: OpType::TargetRegisterCoprocessorRegisterInstruction, encoding: 2080374944 },
+    OpcodeRow { name: "xor", token: 605, op_type: OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction, encoding: 38 },
+    OpcodeRow { name: "xori", token: 606, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 939524096 },
 ];
 
 pub const TOKEN_ALIAS_DIRECTIVE: i32 = 264;
@@ -422,607 +400,563 @@ pub const TOKEN_VREG_DIRECTIVE: i32 = 303;
 pub const TOKEN_WORD_DIRECTIVE: i32 = 304;
 pub const TOKEN_ABS_PSEUDO_OP: i32 = 305;
 pub const TOKEN_ABS_D_OPCODE: i32 = 306;
-pub const TOKEN_ABS_PS_OPCODE: i32 = 307;
-pub const TOKEN_ABS_S_OPCODE: i32 = 308;
-pub const TOKEN_ADD_OPCODE: i32 = 309;
-pub const TOKEN_ADD_D_OPCODE: i32 = 310;
-pub const TOKEN_ADD_PS_OPCODE: i32 = 311;
-pub const TOKEN_ADD_S_OPCODE: i32 = 312;
-pub const TOKEN_ADDI_OPCODE: i32 = 313;
-pub const TOKEN_ADDIU_OPCODE: i32 = 314;
-pub const TOKEN_ADDU_OPCODE: i32 = 315;
-pub const TOKEN_ALNV_PS_OPCODE: i32 = 316;
-pub const TOKEN_AND_OPCODE: i32 = 317;
-pub const TOKEN_ANDI_OPCODE: i32 = 318;
-pub const TOKEN_B_PSEUDO_OP: i32 = 319;
-pub const TOKEN_BAL_PSEUDO_OP: i32 = 320;
-pub const TOKEN_BC1F_OPCODE: i32 = 321;
-pub const TOKEN_BC1FL_OPCODE: i32 = 322;
-pub const TOKEN_BC1T_OPCODE: i32 = 323;
-pub const TOKEN_BC1TL_OPCODE: i32 = 324;
-pub const TOKEN_BC2F_OPCODE: i32 = 325;
-pub const TOKEN_BC2FL_OPCODE: i32 = 326;
-pub const TOKEN_BC2T_OPCODE: i32 = 327;
-pub const TOKEN_BC2TL_OPCODE: i32 = 328;
-pub const TOKEN_BEQ_OPCODE: i32 = 329;
-pub const TOKEN_BEQL_OPCODE: i32 = 330;
-pub const TOKEN_BEQZ_PSEUDO_OP: i32 = 331;
-pub const TOKEN_BGE_PSEUDO_OP: i32 = 332;
-pub const TOKEN_BGEU_PSEUDO_OP: i32 = 333;
-pub const TOKEN_BGEZ_OPCODE: i32 = 334;
-pub const TOKEN_BGEZAL_OPCODE: i32 = 335;
-pub const TOKEN_BGEZALL_OPCODE: i32 = 336;
-pub const TOKEN_BGEZL_OPCODE: i32 = 337;
-pub const TOKEN_BGT_PSEUDO_OP: i32 = 338;
-pub const TOKEN_BGTU_PSEUDO_OP: i32 = 339;
-pub const TOKEN_BGTZ_OPCODE: i32 = 340;
-pub const TOKEN_BGTZL_OPCODE: i32 = 341;
-pub const TOKEN_BLE_PSEUDO_OP: i32 = 342;
-pub const TOKEN_BLEU_PSEUDO_OP: i32 = 343;
-pub const TOKEN_BLEZ_OPCODE: i32 = 344;
-pub const TOKEN_BLEZL_OPCODE: i32 = 345;
-pub const TOKEN_BLT_PSEUDO_OP: i32 = 346;
-pub const TOKEN_BLTU_PSEUDO_OP: i32 = 347;
-pub const TOKEN_BLTZ_OPCODE: i32 = 348;
-pub const TOKEN_BLTZAL_OPCODE: i32 = 349;
-pub const TOKEN_BLTZALL_OPCODE: i32 = 350;
-pub const TOKEN_BLTZL_OPCODE: i32 = 351;
-pub const TOKEN_BNE_OPCODE: i32 = 352;
-pub const TOKEN_BNEL_OPCODE: i32 = 353;
-pub const TOKEN_BNEZ_PSEUDO_OP: i32 = 354;
-pub const TOKEN_BREAK_OPCODE: i32 = 355;
-pub const TOKEN_C_EQ_D_OPCODE: i32 = 356;
-pub const TOKEN_C_EQ_S_OPCODE: i32 = 357;
-pub const TOKEN_C_F_D_OPCODE: i32 = 358;
-pub const TOKEN_C_F_S_OPCODE: i32 = 359;
-pub const TOKEN_C_LE_D_OPCODE: i32 = 360;
-pub const TOKEN_C_LE_S_OPCODE: i32 = 361;
-pub const TOKEN_C_LT_D_OPCODE: i32 = 362;
-pub const TOKEN_C_LT_S_OPCODE: i32 = 363;
-pub const TOKEN_C_NGE_D_OPCODE: i32 = 364;
-pub const TOKEN_C_NGE_S_OPCODE: i32 = 365;
-pub const TOKEN_C_NGL_D_OPCODE: i32 = 366;
-pub const TOKEN_C_NGL_S_OPCODE: i32 = 367;
-pub const TOKEN_C_NGLE_D_OPCODE: i32 = 368;
-pub const TOKEN_C_NGLE_S_OPCODE: i32 = 369;
-pub const TOKEN_C_NGT_D_OPCODE: i32 = 370;
-pub const TOKEN_C_NGT_S_OPCODE: i32 = 371;
-pub const TOKEN_C_OLE_D_OPCODE: i32 = 372;
-pub const TOKEN_C_OLE_S_OPCODE: i32 = 373;
-pub const TOKEN_C_OLT_D_OPCODE: i32 = 374;
-pub const TOKEN_C_OLT_S_OPCODE: i32 = 375;
-pub const TOKEN_C_SEQ_D_OPCODE: i32 = 376;
-pub const TOKEN_C_SEQ_S_OPCODE: i32 = 377;
-pub const TOKEN_C_SF_D_OPCODE: i32 = 378;
-pub const TOKEN_C_SF_S_OPCODE: i32 = 379;
-pub const TOKEN_C_UEQ_D_OPCODE: i32 = 380;
-pub const TOKEN_C_UEQ_S_OPCODE: i32 = 381;
-pub const TOKEN_C_ULE_D_OPCODE: i32 = 382;
-pub const TOKEN_C_ULE_S_OPCODE: i32 = 383;
-pub const TOKEN_C_ULT_D_OPCODE: i32 = 384;
-pub const TOKEN_C_ULT_S_OPCODE: i32 = 385;
-pub const TOKEN_C_UN_D_OPCODE: i32 = 386;
-pub const TOKEN_C_UN_S_OPCODE: i32 = 387;
-pub const TOKEN_CACHE_OPCODE: i32 = 388;
-pub const TOKEN_CEIL_L_D_OPCODE: i32 = 389;
-pub const TOKEN_CEIL_L_S_OPCODE: i32 = 390;
-pub const TOKEN_CEIL_W_D_OPCODE: i32 = 391;
-pub const TOKEN_CEIL_W_S_OPCODE: i32 = 392;
-pub const TOKEN_CFC0_OPCODE: i32 = 393;
-pub const TOKEN_CFC1_OPCODE: i32 = 394;
-pub const TOKEN_CFC2_OPCODE: i32 = 395;
-pub const TOKEN_CLO_OPCODE: i32 = 396;
-pub const TOKEN_CLZ_OPCODE: i32 = 397;
-pub const TOKEN_COP2_OPCODE: i32 = 398;
-pub const TOKEN_CTC0_OPCODE: i32 = 399;
-pub const TOKEN_CTC1_OPCODE: i32 = 400;
-pub const TOKEN_CTC2_OPCODE: i32 = 401;
-pub const TOKEN_CVT_D_L_OPCODE: i32 = 402;
-pub const TOKEN_CVT_D_S_OPCODE: i32 = 403;
-pub const TOKEN_CVT_D_W_OPCODE: i32 = 404;
-pub const TOKEN_CVT_L_D_OPCODE: i32 = 405;
-pub const TOKEN_CVT_L_S_OPCODE: i32 = 406;
-pub const TOKEN_CVT_PS_S_OPCODE: i32 = 407;
-pub const TOKEN_CVT_S_D_OPCODE: i32 = 408;
-pub const TOKEN_CVT_S_L_OPCODE: i32 = 409;
-pub const TOKEN_CVT_S_PL_OPCODE: i32 = 410;
-pub const TOKEN_CVT_S_PU_OPCODE: i32 = 411;
-pub const TOKEN_CVT_S_W_OPCODE: i32 = 412;
-pub const TOKEN_CVT_W_D_OPCODE: i32 = 413;
-pub const TOKEN_CVT_W_S_OPCODE: i32 = 414;
-pub const TOKEN_DERET_OPCODE: i32 = 415;
-pub const TOKEN_DI_OPCODE: i32 = 416;
-pub const TOKEN_DIV_OPCODE: i32 = 417;
-pub const TOKEN_DIV_D_OPCODE: i32 = 418;
-pub const TOKEN_DIV_S_OPCODE: i32 = 419;
-pub const TOKEN_DIVU_OPCODE: i32 = 420;
-pub const TOKEN_EHB_OPCODE: i32 = 421;
-pub const TOKEN_EI_OPCODE: i32 = 422;
-pub const TOKEN_ERET_OPCODE: i32 = 423;
-pub const TOKEN_EXT_OPCODE: i32 = 424;
-pub const TOKEN_FLOOR_L_D_OPCODE: i32 = 425;
-pub const TOKEN_FLOOR_L_S_OPCODE: i32 = 426;
-pub const TOKEN_FLOOR_W_D_OPCODE: i32 = 427;
-pub const TOKEN_FLOOR_W_S_OPCODE: i32 = 428;
-pub const TOKEN_INS_OPCODE: i32 = 429;
-pub const TOKEN_J_OPCODE: i32 = 430;
-pub const TOKEN_JAL_OPCODE: i32 = 431;
-pub const TOKEN_JALR_OPCODE: i32 = 432;
-pub const TOKEN_JALR_HB_OPCODE: i32 = 433;
-pub const TOKEN_JR_OPCODE: i32 = 434;
-pub const TOKEN_JR_HB_OPCODE: i32 = 435;
-pub const TOKEN_L_D_PSEUDO_OP: i32 = 436;
-pub const TOKEN_L_S_PSEUDO_OP: i32 = 437;
-pub const TOKEN_LA_PSEUDO_OP: i32 = 438;
-pub const TOKEN_LB_OPCODE: i32 = 439;
-pub const TOKEN_LBU_OPCODE: i32 = 440;
-pub const TOKEN_LD_PSEUDO_OP: i32 = 441;
-pub const TOKEN_LDC1_OPCODE: i32 = 442;
-pub const TOKEN_LDC2_OPCODE: i32 = 443;
-pub const TOKEN_LDXC1_OPCODE: i32 = 444;
-pub const TOKEN_LH_OPCODE: i32 = 445;
-pub const TOKEN_LHU_OPCODE: i32 = 446;
-pub const TOKEN_LI_PSEUDO_OP: i32 = 447;
-pub const TOKEN_LI_D_PSEUDO_OP: i32 = 448;
-pub const TOKEN_LI_S_PSEUDO_OP: i32 = 449;
-pub const TOKEN_LL_OPCODE: i32 = 450;
-pub const TOKEN_LUI_OPCODE: i32 = 451;
-pub const TOKEN_LUXC1_OPCODE: i32 = 452;
-pub const TOKEN_LW_OPCODE: i32 = 453;
-pub const TOKEN_LWC1_OPCODE: i32 = 454;
-pub const TOKEN_LWC2_OPCODE: i32 = 455;
-pub const TOKEN_LWL_OPCODE: i32 = 456;
-pub const TOKEN_LWR_OPCODE: i32 = 457;
-pub const TOKEN_LWXC1_OPCODE: i32 = 458;
-pub const TOKEN_MADD_OPCODE: i32 = 459;
-pub const TOKEN_MADD_D_OPCODE: i32 = 460;
-pub const TOKEN_MADD_PS_OPCODE: i32 = 461;
-pub const TOKEN_MADD_S_OPCODE: i32 = 462;
-pub const TOKEN_MADDU_OPCODE: i32 = 463;
-pub const TOKEN_MFC0_OPCODE: i32 = 464;
-pub const TOKEN_MFC1_OPCODE: i32 = 465;
-pub const TOKEN_MFC1_D_PSEUDO_OP: i32 = 466;
-pub const TOKEN_MFC2_OPCODE: i32 = 467;
-pub const TOKEN_MFHC1_OPCODE: i32 = 468;
-pub const TOKEN_MFHC2_OPCODE: i32 = 469;
-pub const TOKEN_MFHI_OPCODE: i32 = 470;
-pub const TOKEN_MFLO_OPCODE: i32 = 471;
-pub const TOKEN_MOV_D_OPCODE: i32 = 472;
-pub const TOKEN_MOV_PS_OPCODE: i32 = 473;
-pub const TOKEN_MOV_S_OPCODE: i32 = 474;
-pub const TOKEN_MOVE_PSEUDO_OP: i32 = 475;
-pub const TOKEN_MOVF_OPCODE: i32 = 476;
-pub const TOKEN_MOVF_D_OPCODE: i32 = 477;
-pub const TOKEN_MOVF_PS_OPCODE: i32 = 478;
-pub const TOKEN_MOVF_S_OPCODE: i32 = 479;
-pub const TOKEN_MOVN_OPCODE: i32 = 480;
-pub const TOKEN_MOVN_D_OPCODE: i32 = 481;
-pub const TOKEN_MOVN_PS_OPCODE: i32 = 482;
-pub const TOKEN_MOVN_S_OPCODE: i32 = 483;
-pub const TOKEN_MOVT_OPCODE: i32 = 484;
-pub const TOKEN_MOVT_D_OPCODE: i32 = 485;
-pub const TOKEN_MOVT_PS_OPCODE: i32 = 486;
-pub const TOKEN_MOVT_S_OPCODE: i32 = 487;
-pub const TOKEN_MOVZ_OPCODE: i32 = 488;
-pub const TOKEN_MOVZ_D_OPCODE: i32 = 489;
-pub const TOKEN_MOVZ_PS_OPCODE: i32 = 490;
-pub const TOKEN_MOVZ_S_OPCODE: i32 = 491;
-pub const TOKEN_MSUB_OPCODE: i32 = 492;
-pub const TOKEN_MSUB_D_OPCODE: i32 = 493;
-pub const TOKEN_MSUB_PS_OPCODE: i32 = 494;
-pub const TOKEN_MSUB_S_OPCODE: i32 = 495;
-pub const TOKEN_MSUBU_OPCODE: i32 = 496;
-pub const TOKEN_MTC0_OPCODE: i32 = 497;
-pub const TOKEN_MTC1_OPCODE: i32 = 498;
-pub const TOKEN_MTC1_D_PSEUDO_OP: i32 = 499;
-pub const TOKEN_MTC2_OPCODE: i32 = 500;
-pub const TOKEN_MTHC1_OPCODE: i32 = 501;
-pub const TOKEN_MTHC2_OPCODE: i32 = 502;
-pub const TOKEN_MTHI_OPCODE: i32 = 503;
-pub const TOKEN_MTLO_OPCODE: i32 = 504;
-pub const TOKEN_MUL_OPCODE: i32 = 505;
-pub const TOKEN_MUL_D_OPCODE: i32 = 506;
-pub const TOKEN_MUL_PS_OPCODE: i32 = 507;
-pub const TOKEN_MUL_S_OPCODE: i32 = 508;
-pub const TOKEN_MULO_PSEUDO_OP: i32 = 509;
-pub const TOKEN_MULOU_PSEUDO_OP: i32 = 510;
-pub const TOKEN_MULT_OPCODE: i32 = 511;
-pub const TOKEN_MULTU_OPCODE: i32 = 512;
-pub const TOKEN_NEG_PSEUDO_OP: i32 = 513;
-pub const TOKEN_NEG_D_OPCODE: i32 = 514;
-pub const TOKEN_NEG_PS_OPCODE: i32 = 515;
-pub const TOKEN_NEG_S_OPCODE: i32 = 516;
-pub const TOKEN_NEGU_PSEUDO_OP: i32 = 517;
-pub const TOKEN_NMADD_D_OPCODE: i32 = 518;
-pub const TOKEN_NMADD_PS_OPCODE: i32 = 519;
-pub const TOKEN_NMADD_S_OPCODE: i32 = 520;
-pub const TOKEN_NMSUB_D_OPCODE: i32 = 521;
-pub const TOKEN_NMSUB_PS_OPCODE: i32 = 522;
-pub const TOKEN_NMSUB_S_OPCODE: i32 = 523;
-pub const TOKEN_NOP_PSEUDO_OP: i32 = 524;
-pub const TOKEN_NOR_OPCODE: i32 = 525;
-pub const TOKEN_NOT_PSEUDO_OP: i32 = 526;
-pub const TOKEN_OR_OPCODE: i32 = 527;
-pub const TOKEN_ORI_OPCODE: i32 = 528;
-pub const TOKEN_PLL_PS_OPCODE: i32 = 529;
-pub const TOKEN_PLU_PS_OPCODE: i32 = 530;
-pub const TOKEN_PREF_OPCODE: i32 = 531;
-pub const TOKEN_PREFX_OPCODE: i32 = 532;
-pub const TOKEN_PUL_PS_OPCODE: i32 = 533;
-pub const TOKEN_PUU_PS_OPCODE: i32 = 534;
-pub const TOKEN_RDHWR_OPCODE: i32 = 535;
-pub const TOKEN_RDPGPR_OPCODE: i32 = 536;
-pub const TOKEN_RECIP_D_OPCODE: i32 = 537;
-pub const TOKEN_RECIP_S_OPCODE: i32 = 538;
-pub const TOKEN_REM_PSEUDO_OP: i32 = 539;
-pub const TOKEN_REMU_PSEUDO_OP: i32 = 540;
-pub const TOKEN_RFE_OPCODE: i32 = 541;
-pub const TOKEN_ROL_PSEUDO_OP: i32 = 542;
-pub const TOKEN_ROR_PSEUDO_OP: i32 = 543;
-pub const TOKEN_ROTR_OPCODE: i32 = 544;
-pub const TOKEN_ROTRV_OPCODE: i32 = 545;
-pub const TOKEN_ROUND_L_D_OPCODE: i32 = 546;
-pub const TOKEN_ROUND_L_S_OPCODE: i32 = 547;
-pub const TOKEN_ROUND_W_D_OPCODE: i32 = 548;
-pub const TOKEN_ROUND_W_S_OPCODE: i32 = 549;
-pub const TOKEN_RSQRT_D_OPCODE: i32 = 550;
-pub const TOKEN_RSQRT_S_OPCODE: i32 = 551;
-pub const TOKEN_S_D_PSEUDO_OP: i32 = 552;
-pub const TOKEN_S_S_PSEUDO_OP: i32 = 553;
-pub const TOKEN_SB_OPCODE: i32 = 554;
-pub const TOKEN_SC_OPCODE: i32 = 555;
-pub const TOKEN_SD_PSEUDO_OP: i32 = 556;
-pub const TOKEN_SDBBP_OPCODE: i32 = 557;
-pub const TOKEN_SDC1_OPCODE: i32 = 558;
-pub const TOKEN_SDC2_OPCODE: i32 = 559;
-pub const TOKEN_SDXC1_OPCODE: i32 = 560;
-pub const TOKEN_SEB_OPCODE: i32 = 561;
-pub const TOKEN_SEH_OPCODE: i32 = 562;
-pub const TOKEN_SEQ_PSEUDO_OP: i32 = 563;
-pub const TOKEN_SGE_PSEUDO_OP: i32 = 564;
-pub const TOKEN_SGEU_PSEUDO_OP: i32 = 565;
-pub const TOKEN_SGT_PSEUDO_OP: i32 = 566;
-pub const TOKEN_SGTU_PSEUDO_OP: i32 = 567;
-pub const TOKEN_SH_OPCODE: i32 = 568;
-pub const TOKEN_SLE_PSEUDO_OP: i32 = 569;
-pub const TOKEN_SLEU_PSEUDO_OP: i32 = 570;
-pub const TOKEN_SLL_OPCODE: i32 = 571;
-pub const TOKEN_SLLV_OPCODE: i32 = 572;
-pub const TOKEN_SLT_OPCODE: i32 = 573;
-pub const TOKEN_SLTI_OPCODE: i32 = 574;
-pub const TOKEN_SLTIU_OPCODE: i32 = 575;
-pub const TOKEN_SLTU_OPCODE: i32 = 576;
-pub const TOKEN_SNE_PSEUDO_OP: i32 = 577;
-pub const TOKEN_SQRT_D_OPCODE: i32 = 578;
-pub const TOKEN_SQRT_S_OPCODE: i32 = 579;
-pub const TOKEN_SRA_OPCODE: i32 = 580;
-pub const TOKEN_SRAV_OPCODE: i32 = 581;
-pub const TOKEN_SRL_OPCODE: i32 = 582;
-pub const TOKEN_SRLV_OPCODE: i32 = 583;
-pub const TOKEN_SSNOP_OPCODE: i32 = 584;
-pub const TOKEN_SUB_OPCODE: i32 = 585;
-pub const TOKEN_SUB_D_OPCODE: i32 = 586;
-pub const TOKEN_SUB_PS_OPCODE: i32 = 587;
-pub const TOKEN_SUB_S_OPCODE: i32 = 588;
-pub const TOKEN_SUBU_OPCODE: i32 = 589;
-pub const TOKEN_SUXC1_OPCODE: i32 = 590;
-pub const TOKEN_SW_OPCODE: i32 = 591;
-pub const TOKEN_SWC1_OPCODE: i32 = 592;
-pub const TOKEN_SWC2_OPCODE: i32 = 593;
-pub const TOKEN_SWL_OPCODE: i32 = 594;
-pub const TOKEN_SWR_OPCODE: i32 = 595;
-pub const TOKEN_SWXC1_OPCODE: i32 = 596;
-pub const TOKEN_SYNC_OPCODE: i32 = 597;
-pub const TOKEN_SYNCI_OPCODE: i32 = 598;
-pub const TOKEN_SYSCALL_OPCODE: i32 = 599;
-pub const TOKEN_TEQ_OPCODE: i32 = 600;
-pub const TOKEN_TEQI_OPCODE: i32 = 601;
-pub const TOKEN_TGE_OPCODE: i32 = 602;
-pub const TOKEN_TGEI_OPCODE: i32 = 603;
-pub const TOKEN_TGEIU_OPCODE: i32 = 604;
-pub const TOKEN_TGEU_OPCODE: i32 = 605;
-pub const TOKEN_TLBP_OPCODE: i32 = 606;
-pub const TOKEN_TLBR_OPCODE: i32 = 607;
-pub const TOKEN_TLBWI_OPCODE: i32 = 608;
-pub const TOKEN_TLBWR_OPCODE: i32 = 609;
-pub const TOKEN_TLT_OPCODE: i32 = 610;
-pub const TOKEN_TLTI_OPCODE: i32 = 611;
-pub const TOKEN_TLTIU_OPCODE: i32 = 612;
-pub const TOKEN_TLTU_OPCODE: i32 = 613;
-pub const TOKEN_TNE_OPCODE: i32 = 614;
-pub const TOKEN_TNEI_OPCODE: i32 = 615;
-pub const TOKEN_TRUNC_L_D_OPCODE: i32 = 616;
-pub const TOKEN_TRUNC_L_S_OPCODE: i32 = 617;
-pub const TOKEN_TRUNC_W_D_OPCODE: i32 = 618;
-pub const TOKEN_TRUNC_W_S_OPCODE: i32 = 619;
-pub const TOKEN_ULH_PSEUDO_OP: i32 = 620;
-pub const TOKEN_ULHU_PSEUDO_OP: i32 = 621;
-pub const TOKEN_ULW_PSEUDO_OP: i32 = 622;
-pub const TOKEN_USH_PSEUDO_OP: i32 = 623;
-pub const TOKEN_USW_PSEUDO_OP: i32 = 624;
-pub const TOKEN_WRPGPR_OPCODE: i32 = 625;
-pub const TOKEN_WSBH_OPCODE: i32 = 626;
-pub const TOKEN_XOR_OPCODE: i32 = 627;
-pub const TOKEN_XORI_OPCODE: i32 = 628;
+pub const TOKEN_ABS_S_OPCODE: i32 = 307;
+pub const TOKEN_ADD_OPCODE: i32 = 308;
+pub const TOKEN_ADD_D_OPCODE: i32 = 309;
+pub const TOKEN_ADD_S_OPCODE: i32 = 310;
+pub const TOKEN_ADDI_OPCODE: i32 = 311;
+pub const TOKEN_ADDIU_OPCODE: i32 = 312;
+pub const TOKEN_ADDU_OPCODE: i32 = 313;
+pub const TOKEN_AND_OPCODE: i32 = 314;
+pub const TOKEN_ANDI_OPCODE: i32 = 315;
+pub const TOKEN_B_PSEUDO_OP: i32 = 316;
+pub const TOKEN_BAL_PSEUDO_OP: i32 = 317;
+pub const TOKEN_BC1F_OPCODE: i32 = 318;
+pub const TOKEN_BC1FL_OPCODE: i32 = 319;
+pub const TOKEN_BC1T_OPCODE: i32 = 320;
+pub const TOKEN_BC1TL_OPCODE: i32 = 321;
+pub const TOKEN_BC2F_OPCODE: i32 = 322;
+pub const TOKEN_BC2FL_OPCODE: i32 = 323;
+pub const TOKEN_BC2T_OPCODE: i32 = 324;
+pub const TOKEN_BC2TL_OPCODE: i32 = 325;
+pub const TOKEN_BEQ_OPCODE: i32 = 326;
+pub const TOKEN_BEQL_OPCODE: i32 = 327;
+pub const TOKEN_BEQZ_PSEUDO_OP: i32 = 328;
+pub const TOKEN_BGE_PSEUDO_OP: i32 = 329;
+pub const TOKEN_BGEU_PSEUDO_OP: i32 = 330;
+pub const TOKEN_BGEZ_OPCODE: i32 = 331;
+pub const TOKEN_BGEZAL_OPCODE: i32 = 332;
+pub const TOKEN_BGEZALL_OPCODE: i32 = 333;
+pub const TOKEN_BGEZL_OPCODE: i32 = 334;
+pub const TOKEN_BGT_PSEUDO_OP: i32 = 335;
+pub const TOKEN_BGTU_PSEUDO_OP: i32 = 336;
+pub const TOKEN_BGTZ_OPCODE: i32 = 337;
+pub const TOKEN_BGTZL_OPCODE: i32 = 338;
+pub const TOKEN_BLE_PSEUDO_OP: i32 = 339;
+pub const TOKEN_BLEU_PSEUDO_OP: i32 = 340;
+pub const TOKEN_BLEZ_OPCODE: i32 = 341;
+pub const TOKEN_BLEZL_OPCODE: i32 = 342;
+pub const TOKEN_BLT_PSEUDO_OP: i32 = 343;
+pub const TOKEN_BLTU_PSEUDO_OP: i32 = 344;
+pub const TOKEN_BLTZ_OPCODE: i32 = 345;
+pub const TOKEN_BLTZAL_OPCODE: i32 = 346;
+pub const TOKEN_BLTZALL_OPCODE: i32 = 347;
+pub const TOKEN_BLTZL_OPCODE: i32 = 348;
+pub const TOKEN_BNE_OPCODE: i32 = 349;
+pub const TOKEN_BNEL_OPCODE: i32 = 350;
+pub const TOKEN_BNEZ_PSEUDO_OP: i32 = 351;
+pub const TOKEN_BREAK_OPCODE: i32 = 352;
+pub const TOKEN_C_EQ_D_OPCODE: i32 = 353;
+pub const TOKEN_C_EQ_S_OPCODE: i32 = 354;
+pub const TOKEN_C_F_D_OPCODE: i32 = 355;
+pub const TOKEN_C_F_S_OPCODE: i32 = 356;
+pub const TOKEN_C_LE_D_OPCODE: i32 = 357;
+pub const TOKEN_C_LE_S_OPCODE: i32 = 358;
+pub const TOKEN_C_LT_D_OPCODE: i32 = 359;
+pub const TOKEN_C_LT_S_OPCODE: i32 = 360;
+pub const TOKEN_C_NGE_D_OPCODE: i32 = 361;
+pub const TOKEN_C_NGE_S_OPCODE: i32 = 362;
+pub const TOKEN_C_NGL_D_OPCODE: i32 = 363;
+pub const TOKEN_C_NGL_S_OPCODE: i32 = 364;
+pub const TOKEN_C_NGLE_D_OPCODE: i32 = 365;
+pub const TOKEN_C_NGLE_S_OPCODE: i32 = 366;
+pub const TOKEN_C_NGT_D_OPCODE: i32 = 367;
+pub const TOKEN_C_NGT_S_OPCODE: i32 = 368;
+pub const TOKEN_C_OLE_D_OPCODE: i32 = 369;
+pub const TOKEN_C_OLE_S_OPCODE: i32 = 370;
+pub const TOKEN_C_OLT_D_OPCODE: i32 = 371;
+pub const TOKEN_C_OLT_S_OPCODE: i32 = 372;
+pub const TOKEN_C_SEQ_D_OPCODE: i32 = 373;
+pub const TOKEN_C_SEQ_S_OPCODE: i32 = 374;
+pub const TOKEN_C_SF_D_OPCODE: i32 = 375;
+pub const TOKEN_C_SF_S_OPCODE: i32 = 376;
+pub const TOKEN_C_UEQ_D_OPCODE: i32 = 377;
+pub const TOKEN_C_UEQ_S_OPCODE: i32 = 378;
+pub const TOKEN_C_ULE_D_OPCODE: i32 = 379;
+pub const TOKEN_C_ULE_S_OPCODE: i32 = 380;
+pub const TOKEN_C_ULT_D_OPCODE: i32 = 381;
+pub const TOKEN_C_ULT_S_OPCODE: i32 = 382;
+pub const TOKEN_C_UN_D_OPCODE: i32 = 383;
+pub const TOKEN_C_UN_S_OPCODE: i32 = 384;
+pub const TOKEN_CACHE_OPCODE: i32 = 385;
+pub const TOKEN_CEIL_L_D_OPCODE: i32 = 386;
+pub const TOKEN_CEIL_L_S_OPCODE: i32 = 387;
+pub const TOKEN_CEIL_W_D_OPCODE: i32 = 388;
+pub const TOKEN_CEIL_W_S_OPCODE: i32 = 389;
+pub const TOKEN_CFC0_OPCODE: i32 = 390;
+pub const TOKEN_CFC1_OPCODE: i32 = 391;
+pub const TOKEN_CFC2_OPCODE: i32 = 392;
+pub const TOKEN_CLO_OPCODE: i32 = 393;
+pub const TOKEN_CLZ_OPCODE: i32 = 394;
+pub const TOKEN_COP2_OPCODE: i32 = 395;
+pub const TOKEN_CTC0_OPCODE: i32 = 396;
+pub const TOKEN_CTC1_OPCODE: i32 = 397;
+pub const TOKEN_CTC2_OPCODE: i32 = 398;
+pub const TOKEN_CVT_D_L_OPCODE: i32 = 399;
+pub const TOKEN_CVT_D_S_OPCODE: i32 = 400;
+pub const TOKEN_CVT_D_W_OPCODE: i32 = 401;
+pub const TOKEN_CVT_L_D_OPCODE: i32 = 402;
+pub const TOKEN_CVT_L_S_OPCODE: i32 = 403;
+pub const TOKEN_CVT_S_D_OPCODE: i32 = 404;
+pub const TOKEN_CVT_S_L_OPCODE: i32 = 405;
+pub const TOKEN_CVT_S_W_OPCODE: i32 = 406;
+pub const TOKEN_CVT_W_D_OPCODE: i32 = 407;
+pub const TOKEN_CVT_W_S_OPCODE: i32 = 408;
+pub const TOKEN_DERET_OPCODE: i32 = 409;
+pub const TOKEN_DI_OPCODE: i32 = 410;
+pub const TOKEN_DIV_OPCODE: i32 = 411;
+pub const TOKEN_DIV_D_OPCODE: i32 = 412;
+pub const TOKEN_DIV_S_OPCODE: i32 = 413;
+pub const TOKEN_DIVU_OPCODE: i32 = 414;
+pub const TOKEN_EHB_OPCODE: i32 = 415;
+pub const TOKEN_EI_OPCODE: i32 = 416;
+pub const TOKEN_ERET_OPCODE: i32 = 417;
+pub const TOKEN_EXT_OPCODE: i32 = 418;
+pub const TOKEN_FLOOR_L_D_OPCODE: i32 = 419;
+pub const TOKEN_FLOOR_L_S_OPCODE: i32 = 420;
+pub const TOKEN_FLOOR_W_D_OPCODE: i32 = 421;
+pub const TOKEN_FLOOR_W_S_OPCODE: i32 = 422;
+pub const TOKEN_INS_OPCODE: i32 = 423;
+pub const TOKEN_J_OPCODE: i32 = 424;
+pub const TOKEN_JAL_OPCODE: i32 = 425;
+pub const TOKEN_JALR_OPCODE: i32 = 426;
+pub const TOKEN_JALR_HB_OPCODE: i32 = 427;
+pub const TOKEN_JR_OPCODE: i32 = 428;
+pub const TOKEN_JR_HB_OPCODE: i32 = 429;
+pub const TOKEN_L_D_PSEUDO_OP: i32 = 430;
+pub const TOKEN_L_S_PSEUDO_OP: i32 = 431;
+pub const TOKEN_LA_PSEUDO_OP: i32 = 432;
+pub const TOKEN_LB_OPCODE: i32 = 433;
+pub const TOKEN_LBU_OPCODE: i32 = 434;
+pub const TOKEN_LD_PSEUDO_OP: i32 = 435;
+pub const TOKEN_LDC1_OPCODE: i32 = 436;
+pub const TOKEN_LDC2_OPCODE: i32 = 437;
+pub const TOKEN_LDXC1_OPCODE: i32 = 438;
+pub const TOKEN_LH_OPCODE: i32 = 439;
+pub const TOKEN_LHU_OPCODE: i32 = 440;
+pub const TOKEN_LI_PSEUDO_OP: i32 = 441;
+pub const TOKEN_LI_D_PSEUDO_OP: i32 = 442;
+pub const TOKEN_LI_S_PSEUDO_OP: i32 = 443;
+pub const TOKEN_LL_OPCODE: i32 = 444;
+pub const TOKEN_LUI_OPCODE: i32 = 445;
+pub const TOKEN_LUXC1_OPCODE: i32 = 446;
+pub const TOKEN_LW_OPCODE: i32 = 447;
+pub const TOKEN_LWC1_OPCODE: i32 = 448;
+pub const TOKEN_LWC2_OPCODE: i32 = 449;
+pub const TOKEN_LWL_OPCODE: i32 = 450;
+pub const TOKEN_LWR_OPCODE: i32 = 451;
+pub const TOKEN_LWXC1_OPCODE: i32 = 452;
+pub const TOKEN_MADD_OPCODE: i32 = 453;
+pub const TOKEN_MADD_D_OPCODE: i32 = 454;
+pub const TOKEN_MADD_S_OPCODE: i32 = 455;
+pub const TOKEN_MADDU_OPCODE: i32 = 456;
+pub const TOKEN_MFC0_OPCODE: i32 = 457;
+pub const TOKEN_MFC1_OPCODE: i32 = 458;
+pub const TOKEN_MFC1_D_PSEUDO_OP: i32 = 459;
+pub const TOKEN_MFC2_OPCODE: i32 = 460;
+pub const TOKEN_MFHC1_OPCODE: i32 = 461;
+pub const TOKEN_MFHC2_OPCODE: i32 = 462;
+pub const TOKEN_MFHI_OPCODE: i32 = 463;
+pub const TOKEN_MFLO_OPCODE: i32 = 464;
+pub const TOKEN_MOV_D_OPCODE: i32 = 465;
+pub const TOKEN_MOV_S_OPCODE: i32 = 466;
+pub const TOKEN_MOVE_PSEUDO_OP: i32 = 467;
+pub const TOKEN_MOVF_OPCODE: i32 = 468;
+pub const TOKEN_MOVF_D_OPCODE: i32 = 469;
+pub const TOKEN_MOVF_S_OPCODE: i32 = 470;
+pub const TOKEN_MOVN_OPCODE: i32 = 471;
+pub const TOKEN_MOVN_D_OPCODE: i32 = 472;
+pub const TOKEN_MOVN_S_OPCODE: i32 = 473;
+pub const TOKEN_MOVT_OPCODE: i32 = 474;
+pub const TOKEN_MOVT_D_OPCODE: i32 = 475;
+pub const TOKEN_MOVT_S_OPCODE: i32 = 476;
+pub const TOKEN_MOVZ_OPCODE: i32 = 477;
+pub const TOKEN_MOVZ_D_OPCODE: i32 = 478;
+pub const TOKEN_MOVZ_S_OPCODE: i32 = 479;
+pub const TOKEN_MSUB_OPCODE: i32 = 480;
+pub const TOKEN_MSUB_D_OPCODE: i32 = 481;
+pub const TOKEN_MSUB_S_OPCODE: i32 = 482;
+pub const TOKEN_MSUBU_OPCODE: i32 = 483;
+pub const TOKEN_MTC0_OPCODE: i32 = 484;
+pub const TOKEN_MTC1_OPCODE: i32 = 485;
+pub const TOKEN_MTC1_D_PSEUDO_OP: i32 = 486;
+pub const TOKEN_MTC2_OPCODE: i32 = 487;
+pub const TOKEN_MTHC1_OPCODE: i32 = 488;
+pub const TOKEN_MTHC2_OPCODE: i32 = 489;
+pub const TOKEN_MTHI_OPCODE: i32 = 490;
+pub const TOKEN_MTLO_OPCODE: i32 = 491;
+pub const TOKEN_MUL_OPCODE: i32 = 492;
+pub const TOKEN_MUL_D_OPCODE: i32 = 493;
+pub const TOKEN_MUL_S_OPCODE: i32 = 494;
+pub const TOKEN_MULO_PSEUDO_OP: i32 = 495;
+pub const TOKEN_MULOU_PSEUDO_OP: i32 = 496;
+pub const TOKEN_MULT_OPCODE: i32 = 497;
+pub const TOKEN_MULTU_OPCODE: i32 = 498;
+pub const TOKEN_NEG_PSEUDO_OP: i32 = 499;
+pub const TOKEN_NEG_D_OPCODE: i32 = 500;
+pub const TOKEN_NEG_S_OPCODE: i32 = 501;
+pub const TOKEN_NEGU_PSEUDO_OP: i32 = 502;
+pub const TOKEN_NMADD_D_OPCODE: i32 = 503;
+pub const TOKEN_NMADD_S_OPCODE: i32 = 504;
+pub const TOKEN_NMSUB_D_OPCODE: i32 = 505;
+pub const TOKEN_NMSUB_S_OPCODE: i32 = 506;
+pub const TOKEN_NOP_PSEUDO_OP: i32 = 507;
+pub const TOKEN_NOR_OPCODE: i32 = 508;
+pub const TOKEN_NOT_PSEUDO_OP: i32 = 509;
+pub const TOKEN_OR_OPCODE: i32 = 510;
+pub const TOKEN_ORI_OPCODE: i32 = 511;
+pub const TOKEN_PREF_OPCODE: i32 = 512;
+pub const TOKEN_PREFX_OPCODE: i32 = 513;
+pub const TOKEN_RDHWR_OPCODE: i32 = 514;
+pub const TOKEN_RDPGPR_OPCODE: i32 = 515;
+pub const TOKEN_RECIP_D_OPCODE: i32 = 516;
+pub const TOKEN_RECIP_S_OPCODE: i32 = 517;
+pub const TOKEN_REM_PSEUDO_OP: i32 = 518;
+pub const TOKEN_REMU_PSEUDO_OP: i32 = 519;
+pub const TOKEN_RFE_OPCODE: i32 = 520;
+pub const TOKEN_ROL_PSEUDO_OP: i32 = 521;
+pub const TOKEN_ROR_PSEUDO_OP: i32 = 522;
+pub const TOKEN_ROTR_OPCODE: i32 = 523;
+pub const TOKEN_ROTRV_OPCODE: i32 = 524;
+pub const TOKEN_ROUND_L_D_OPCODE: i32 = 525;
+pub const TOKEN_ROUND_L_S_OPCODE: i32 = 526;
+pub const TOKEN_ROUND_W_D_OPCODE: i32 = 527;
+pub const TOKEN_ROUND_W_S_OPCODE: i32 = 528;
+pub const TOKEN_RSQRT_D_OPCODE: i32 = 529;
+pub const TOKEN_RSQRT_S_OPCODE: i32 = 530;
+pub const TOKEN_S_D_PSEUDO_OP: i32 = 531;
+pub const TOKEN_S_S_PSEUDO_OP: i32 = 532;
+pub const TOKEN_SB_OPCODE: i32 = 533;
+pub const TOKEN_SC_OPCODE: i32 = 534;
+pub const TOKEN_SD_PSEUDO_OP: i32 = 535;
+pub const TOKEN_SDBBP_OPCODE: i32 = 536;
+pub const TOKEN_SDC1_OPCODE: i32 = 537;
+pub const TOKEN_SDC2_OPCODE: i32 = 538;
+pub const TOKEN_SDXC1_OPCODE: i32 = 539;
+pub const TOKEN_SEB_OPCODE: i32 = 540;
+pub const TOKEN_SEH_OPCODE: i32 = 541;
+pub const TOKEN_SEQ_PSEUDO_OP: i32 = 542;
+pub const TOKEN_SGE_PSEUDO_OP: i32 = 543;
+pub const TOKEN_SGEU_PSEUDO_OP: i32 = 544;
+pub const TOKEN_SGT_PSEUDO_OP: i32 = 545;
+pub const TOKEN_SGTU_PSEUDO_OP: i32 = 546;
+pub const TOKEN_SH_OPCODE: i32 = 547;
+pub const TOKEN_SLE_PSEUDO_OP: i32 = 548;
+pub const TOKEN_SLEU_PSEUDO_OP: i32 = 549;
+pub const TOKEN_SLL_OPCODE: i32 = 550;
+pub const TOKEN_SLLV_OPCODE: i32 = 551;
+pub const TOKEN_SLT_OPCODE: i32 = 552;
+pub const TOKEN_SLTI_OPCODE: i32 = 553;
+pub const TOKEN_SLTIU_OPCODE: i32 = 554;
+pub const TOKEN_SLTU_OPCODE: i32 = 555;
+pub const TOKEN_SNE_PSEUDO_OP: i32 = 556;
+pub const TOKEN_SQRT_D_OPCODE: i32 = 557;
+pub const TOKEN_SQRT_S_OPCODE: i32 = 558;
+pub const TOKEN_SRA_OPCODE: i32 = 559;
+pub const TOKEN_SRAV_OPCODE: i32 = 560;
+pub const TOKEN_SRL_OPCODE: i32 = 561;
+pub const TOKEN_SRLV_OPCODE: i32 = 562;
+pub const TOKEN_SSNOP_OPCODE: i32 = 563;
+pub const TOKEN_SUB_OPCODE: i32 = 564;
+pub const TOKEN_SUB_D_OPCODE: i32 = 565;
+pub const TOKEN_SUB_S_OPCODE: i32 = 566;
+pub const TOKEN_SUBU_OPCODE: i32 = 567;
+pub const TOKEN_SUXC1_OPCODE: i32 = 568;
+pub const TOKEN_SW_OPCODE: i32 = 569;
+pub const TOKEN_SWC1_OPCODE: i32 = 570;
+pub const TOKEN_SWC2_OPCODE: i32 = 571;
+pub const TOKEN_SWL_OPCODE: i32 = 572;
+pub const TOKEN_SWR_OPCODE: i32 = 573;
+pub const TOKEN_SWXC1_OPCODE: i32 = 574;
+pub const TOKEN_SYNC_OPCODE: i32 = 575;
+pub const TOKEN_SYNCI_OPCODE: i32 = 576;
+pub const TOKEN_SYSCALL_OPCODE: i32 = 577;
+pub const TOKEN_TEQ_OPCODE: i32 = 578;
+pub const TOKEN_TEQI_OPCODE: i32 = 579;
+pub const TOKEN_TGE_OPCODE: i32 = 580;
+pub const TOKEN_TGEI_OPCODE: i32 = 581;
+pub const TOKEN_TGEIU_OPCODE: i32 = 582;
+pub const TOKEN_TGEU_OPCODE: i32 = 583;
+pub const TOKEN_TLBP_OPCODE: i32 = 584;
+pub const TOKEN_TLBR_OPCODE: i32 = 585;
+pub const TOKEN_TLBWI_OPCODE: i32 = 586;
+pub const TOKEN_TLBWR_OPCODE: i32 = 587;
+pub const TOKEN_TLT_OPCODE: i32 = 588;
+pub const TOKEN_TLTI_OPCODE: i32 = 589;
+pub const TOKEN_TLTIU_OPCODE: i32 = 590;
+pub const TOKEN_TLTU_OPCODE: i32 = 591;
+pub const TOKEN_TNE_OPCODE: i32 = 592;
+pub const TOKEN_TNEI_OPCODE: i32 = 593;
+pub const TOKEN_TRUNC_L_D_OPCODE: i32 = 594;
+pub const TOKEN_TRUNC_L_S_OPCODE: i32 = 595;
+pub const TOKEN_TRUNC_W_D_OPCODE: i32 = 596;
+pub const TOKEN_TRUNC_W_S_OPCODE: i32 = 597;
+pub const TOKEN_ULH_PSEUDO_OP: i32 = 598;
+pub const TOKEN_ULHU_PSEUDO_OP: i32 = 599;
+pub const TOKEN_ULW_PSEUDO_OP: i32 = 600;
+pub const TOKEN_USH_PSEUDO_OP: i32 = 601;
+pub const TOKEN_USW_PSEUDO_OP: i32 = 602;
+pub const TOKEN_WRPGPR_OPCODE: i32 = 603;
+pub const TOKEN_WSBH_OPCODE: i32 = 604;
+pub const TOKEN_XOR_OPCODE: i32 = 605;
+pub const TOKEN_XORI_OPCODE: i32 = 606;
 
 /// Binary encoding -> token, one entry per encoding, sorted by encoding.
 /// Where several rows share an encoding, the entry is the row
 /// `include/opcodes.tsv`'s decode column marks.
 #[rustfmt::skip]
-pub const DECODE_TABLE: [(i32, i32); 275] = [
-    (-2147483648, 439), // lb
-    (-2080374784, 445), // lh
-    (-2013265920, 456), // lwl
-    (-1946157056, 453), // lw
-    (-1879048192, 440), // lbu
-    (-1811939328, 446), // lhu
-    (-1744830464, 457), // lwr
-    (-1610612736, 554), // sb
-    (-1543503872, 568), // sh
-    (-1476395008, 594), // swl
-    (-1409286144, 591), // sw
-    (-1207959552, 595), // swr
-    (-1140850688, 388), // cache
-    (-1073741824, 450), // ll
-    (-1006632960, 454), // lwc1
-    (-939524096, 455), // lwc2
-    (-872415232, 531), // pref
-    (-738197504, 442), // ldc1
-    (-671088640, 443), // ldc2
-    (-536870912, 555), // sc
-    (-469762048, 592), // swc1
-    (-402653184, 593), // swc2
-    (-201326592, 558), // sdc1
-    (-134217728, 559), // sdc2
-    (0, 571), // sll
-    (1, 476), // movf
-    (2, 582), // srl
-    (3, 580), // sra
-    (4, 572), // sllv
-    (6, 583), // srlv
-    (7, 581), // srav
-    (8, 434), // jr
-    (9, 432), // jalr
-    (10, 488), // movz
-    (11, 480), // movn
-    (12, 599), // syscall
-    (13, 355), // break
-    (15, 597), // sync
-    (16, 470), // mfhi
-    (17, 503), // mthi
-    (18, 471), // mflo
-    (19, 504), // mtlo
-    (24, 511), // mult
-    (25, 512), // multu
-    (26, 417), // div
-    (27, 420), // divu
-    (32, 309), // add
-    (33, 315), // addu
-    (34, 585), // sub
-    (35, 589), // subu
-    (36, 317), // and
-    (37, 527), // or
-    (38, 627), // xor
-    (39, 525), // nor
-    (42, 573), // slt
-    (43, 576), // sltu
-    (48, 602), // tge
-    (49, 605), // tgeu
-    (50, 610), // tlt
-    (51, 613), // tltu
-    (52, 600), // teq
-    (54, 614), // tne
-    (64, 584), // ssnop
-    (192, 421), // ehb
-    (1032, 435), // jr.hb
-    (1033, 433), // jalr.hb
-    (65537, 484), // movt
-    (2097154, 544), // rotr
-    (2097155, 545), // rotrv
-    (67108864, 348), // bltz
-    (67174400, 334), // bgez
-    (67239936, 351), // bltzl
-    (67305472, 337), // bgezl
-    (67633152, 603), // tgei
-    (67698688, 604), // tgeiu
-    (67764224, 611), // tlti
-    (67829760, 612), // tltiu
-    (67895296, 601), // teqi
-    (68026368, 615), // tnei
-    (68157440, 349), // bltzal
-    (68222976, 335), // bgezal
-    (68288512, 350), // bltzall
-    (68354048, 336), // bgezall
-    (68419584, 598), // synci
-    (134217728, 430), // j
-    (201326592, 431), // jal
-    (268435456, 329), // beq
-    (335544320, 352), // bne
-    (402653184, 344), // blez
-    (469762048, 340), // bgtz
-    (536870912, 313), // addi
-    (603979776, 314), // addiu
-    (671088640, 574), // slti
-    (738197504, 575), // sltiu
-    (805306368, 318), // andi
-    (872415232, 528), // ori
-    (939524096, 628), // xori
-    (1006632960, 451), // lui
-    (1073741824, 464), // mfc0
-    (1077936128, 393), // cfc0
-    (1082130432, 497), // mtc0
-    (1086324736, 399), // ctc0
-    (1094713344, 536), // rdpgpr
-    (1096835072, 416), // di
-    (1096835104, 422), // ei
-    (1103101952, 625), // wrpgpr
-    (1107296257, 607), // tlbr
-    (1107296258, 608), // tlbwi
-    (1107296262, 609), // tlbwr
-    (1107296264, 606), // tlbp
-    (1107296272, 541), // rfe
-    (1107296280, 423), // eret
-    (1107296287, 415), // deret
-    (1140850688, 465), // mfc1
-    (1145044992, 394), // cfc1
-    (1147142144, 468), // mfhc1
-    (1149239296, 498), // mtc1
-    (1153433600, 400), // ctc1
-    (1155530752, 501), // mthc1
-    (1157627904, 321), // bc1f
-    (1157693440, 323), // bc1t
-    (1157758976, 322), // bc1fl
-    (1157824512, 324), // bc1tl
-    (1174405120, 312), // add.s
-    (1174405121, 588), // sub.s
-    (1174405122, 508), // mul.s
-    (1174405123, 419), // div.s
-    (1174405124, 579), // sqrt.s
-    (1174405125, 308), // abs.s
-    (1174405126, 474), // mov.s
-    (1174405127, 516), // neg.s
-    (1174405128, 547), // round.l.s
-    (1174405129, 617), // trunc.l.s
-    (1174405130, 390), // ceil.l.s
-    (1174405131, 426), // floor.l.s
-    (1174405132, 549), // round.w.s
-    (1174405133, 619), // trunc.w.s
-    (1174405134, 392), // ceil.w.s
-    (1174405135, 428), // floor.w.s
-    (1174405137, 479), // movf.s
-    (1174405138, 491), // movz.s
-    (1174405139, 483), // movn.s
-    (1174405141, 538), // recip.s
-    (1174405142, 551), // rsqrt.s
-    (1174405153, 403), // cvt.d.s
-    (1174405156, 414), // cvt.w.s
-    (1174405157, 406), // cvt.l.s
-    (1174405158, 407), // cvt.ps.s
-    (1174405168, 359), // c.f.s
-    (1174405169, 387), // c.un.s
-    (1174405170, 357), // c.eq.s
-    (1174405171, 381), // c.ueq.s
-    (1174405172, 375), // c.olt.s
-    (1174405173, 385), // c.ult.s
-    (1174405174, 373), // c.ole.s
-    (1174405175, 383), // c.ule.s
-    (1174405176, 379), // c.sf.s
-    (1174405177, 369), // c.ngle.s
-    (1174405178, 377), // c.seq.s
-    (1174405179, 367), // c.ngl.s
-    (1174405180, 363), // c.lt.s
-    (1174405181, 365), // c.nge.s
-    (1174405182, 361), // c.le.s
-    (1174405183, 371), // c.ngt.s
-    (1174470673, 487), // movt.s
-    (1176502272, 310), // add.d
-    (1176502273, 586), // sub.d
-    (1176502274, 506), // mul.d
-    (1176502275, 418), // div.d
-    (1176502276, 578), // sqrt.d
+pub const DECODE_TABLE: [(i32, i32); 253] = [
+    (-2147483648, 433), // lb
+    (-2080374784, 439), // lh
+    (-2013265920, 450), // lwl
+    (-1946157056, 447), // lw
+    (-1879048192, 434), // lbu
+    (-1811939328, 440), // lhu
+    (-1744830464, 451), // lwr
+    (-1610612736, 533), // sb
+    (-1543503872, 547), // sh
+    (-1476395008, 572), // swl
+    (-1409286144, 569), // sw
+    (-1207959552, 573), // swr
+    (-1140850688, 385), // cache
+    (-1073741824, 444), // ll
+    (-1006632960, 448), // lwc1
+    (-939524096, 449), // lwc2
+    (-872415232, 512), // pref
+    (-738197504, 436), // ldc1
+    (-671088640, 437), // ldc2
+    (-536870912, 534), // sc
+    (-469762048, 570), // swc1
+    (-402653184, 571), // swc2
+    (-201326592, 537), // sdc1
+    (-134217728, 538), // sdc2
+    (0, 550), // sll
+    (1, 468), // movf
+    (2, 561), // srl
+    (3, 559), // sra
+    (4, 551), // sllv
+    (6, 562), // srlv
+    (7, 560), // srav
+    (8, 428), // jr
+    (9, 426), // jalr
+    (10, 477), // movz
+    (11, 471), // movn
+    (12, 577), // syscall
+    (13, 352), // break
+    (15, 575), // sync
+    (16, 463), // mfhi
+    (17, 490), // mthi
+    (18, 464), // mflo
+    (19, 491), // mtlo
+    (24, 497), // mult
+    (25, 498), // multu
+    (26, 411), // div
+    (27, 414), // divu
+    (32, 308), // add
+    (33, 313), // addu
+    (34, 564), // sub
+    (35, 567), // subu
+    (36, 314), // and
+    (37, 510), // or
+    (38, 605), // xor
+    (39, 508), // nor
+    (42, 552), // slt
+    (43, 555), // sltu
+    (48, 580), // tge
+    (49, 583), // tgeu
+    (50, 588), // tlt
+    (51, 591), // tltu
+    (52, 578), // teq
+    (54, 592), // tne
+    (64, 563), // ssnop
+    (192, 415), // ehb
+    (1032, 429), // jr.hb
+    (1033, 427), // jalr.hb
+    (65537, 474), // movt
+    (2097154, 523), // rotr
+    (2097155, 524), // rotrv
+    (67108864, 345), // bltz
+    (67174400, 331), // bgez
+    (67239936, 348), // bltzl
+    (67305472, 334), // bgezl
+    (67633152, 581), // tgei
+    (67698688, 582), // tgeiu
+    (67764224, 589), // tlti
+    (67829760, 590), // tltiu
+    (67895296, 579), // teqi
+    (68026368, 593), // tnei
+    (68157440, 346), // bltzal
+    (68222976, 332), // bgezal
+    (68288512, 347), // bltzall
+    (68354048, 333), // bgezall
+    (68419584, 576), // synci
+    (134217728, 424), // j
+    (201326592, 425), // jal
+    (268435456, 326), // beq
+    (335544320, 349), // bne
+    (402653184, 341), // blez
+    (469762048, 337), // bgtz
+    (536870912, 311), // addi
+    (603979776, 312), // addiu
+    (671088640, 553), // slti
+    (738197504, 554), // sltiu
+    (805306368, 315), // andi
+    (872415232, 511), // ori
+    (939524096, 606), // xori
+    (1006632960, 445), // lui
+    (1073741824, 457), // mfc0
+    (1077936128, 390), // cfc0
+    (1082130432, 484), // mtc0
+    (1086324736, 396), // ctc0
+    (1094713344, 515), // rdpgpr
+    (1096835072, 410), // di
+    (1096835104, 416), // ei
+    (1103101952, 603), // wrpgpr
+    (1107296257, 585), // tlbr
+    (1107296258, 586), // tlbwi
+    (1107296262, 587), // tlbwr
+    (1107296264, 584), // tlbp
+    (1107296272, 520), // rfe
+    (1107296280, 417), // eret
+    (1107296287, 409), // deret
+    (1140850688, 458), // mfc1
+    (1145044992, 391), // cfc1
+    (1147142144, 461), // mfhc1
+    (1149239296, 485), // mtc1
+    (1153433600, 397), // ctc1
+    (1155530752, 488), // mthc1
+    (1157627904, 318), // bc1f
+    (1157693440, 320), // bc1t
+    (1157758976, 319), // bc1fl
+    (1157824512, 321), // bc1tl
+    (1174405120, 310), // add.s
+    (1174405121, 566), // sub.s
+    (1174405122, 494), // mul.s
+    (1174405123, 413), // div.s
+    (1174405124, 558), // sqrt.s
+    (1174405125, 307), // abs.s
+    (1174405126, 466), // mov.s
+    (1174405127, 501), // neg.s
+    (1174405128, 526), // round.l.s
+    (1174405129, 595), // trunc.l.s
+    (1174405130, 387), // ceil.l.s
+    (1174405131, 420), // floor.l.s
+    (1174405132, 528), // round.w.s
+    (1174405133, 597), // trunc.w.s
+    (1174405134, 389), // ceil.w.s
+    (1174405135, 422), // floor.w.s
+    (1174405137, 470), // movf.s
+    (1174405138, 479), // movz.s
+    (1174405139, 473), // movn.s
+    (1174405141, 517), // recip.s
+    (1174405142, 530), // rsqrt.s
+    (1174405153, 400), // cvt.d.s
+    (1174405156, 408), // cvt.w.s
+    (1174405157, 403), // cvt.l.s
+    (1174405168, 356), // c.f.s
+    (1174405169, 384), // c.un.s
+    (1174405170, 354), // c.eq.s
+    (1174405171, 378), // c.ueq.s
+    (1174405172, 372), // c.olt.s
+    (1174405173, 382), // c.ult.s
+    (1174405174, 370), // c.ole.s
+    (1174405175, 380), // c.ule.s
+    (1174405176, 376), // c.sf.s
+    (1174405177, 366), // c.ngle.s
+    (1174405178, 374), // c.seq.s
+    (1174405179, 364), // c.ngl.s
+    (1174405180, 360), // c.lt.s
+    (1174405181, 362), // c.nge.s
+    (1174405182, 358), // c.le.s
+    (1174405183, 368), // c.ngt.s
+    (1174470673, 476), // movt.s
+    (1176502272, 309), // add.d
+    (1176502273, 565), // sub.d
+    (1176502274, 493), // mul.d
+    (1176502275, 412), // div.d
+    (1176502276, 557), // sqrt.d
     (1176502277, 306), // abs.d
-    (1176502278, 472), // mov.d
-    (1176502279, 514), // neg.d
-    (1176502280, 546), // round.l.d
-    (1176502281, 616), // trunc.l.d
-    (1176502282, 389), // ceil.l.d
-    (1176502283, 425), // floor.l.d
-    (1176502284, 548), // round.w.d
-    (1176502285, 618), // trunc.w.d
-    (1176502286, 391), // ceil.w.d
-    (1176502287, 427), // floor.w.d
-    (1176502289, 477), // movf.d
-    (1176502290, 489), // movz.d
-    (1176502291, 481), // movn.d
-    (1176502293, 537), // recip.d
-    (1176502294, 550), // rsqrt.d
-    (1176502304, 408), // cvt.s.d
-    (1176502305, 404), // cvt.d.w
-    (1176502308, 413), // cvt.w.d
-    (1176502309, 405), // cvt.l.d
-    (1176502320, 358), // c.f.d
-    (1176502321, 386), // c.un.d
-    (1176502322, 356), // c.eq.d
-    (1176502323, 380), // c.ueq.d
-    (1176502324, 374), // c.olt.d
-    (1176502325, 384), // c.ult.d
-    (1176502326, 372), // c.ole.d
-    (1176502327, 382), // c.ule.d
-    (1176502328, 378), // c.sf.d
-    (1176502329, 368), // c.ngle.d
-    (1176502330, 376), // c.seq.d
-    (1176502331, 366), // c.ngl.d
-    (1176502332, 362), // c.lt.d
-    (1176502333, 364), // c.nge.d
-    (1176502334, 360), // c.le.d
-    (1176502335, 370), // c.ngt.d
-    (1176567825, 485), // movt.d
-    (1180696576, 311), // add.ps
-    (1180696577, 587), // sub.ps
-    (1180696581, 307), // abs.ps
-    (1182793760, 412), // cvt.s.w
-    (1185939488, 409), // cvt.s.l
-    (1185939489, 402), // cvt.d.l
-    (1186988034, 507), // mul.ps
-    (1186988038, 473), // mov.ps
-    (1186988039, 515), // neg.ps
-    (1186988049, 478), // movf.ps
-    (1186988050, 490), // movz.ps
-    (1186988051, 482), // movn.ps
-    (1186988064, 411), // cvt.s.pu
-    (1186988068, 410), // cvt.s.pl
-    (1186988076, 529), // pll.ps
-    (1186988077, 530), // plu.ps
-    (1186988078, 533), // pul.ps
-    (1186988079, 534), // puu.ps
-    (1187053585, 486), // movt.ps
-    (1207959552, 467), // mfc2
-    (1212153856, 395), // cfc2
-    (1214251008, 469), // mfhc2
-    (1216348160, 500), // mtc2
-    (1220542464, 401), // ctc2
-    (1222639616, 502), // mthc2
-    (1224736768, 325), // bc2f
-    (1224802304, 327), // bc2t
-    (1224867840, 326), // bc2fl
-    (1224933376, 328), // bc2tl
-    (1241513984, 398), // cop2
-    (1275068416, 458), // lwxc1
-    (1275068417, 444), // ldxc1
-    (1275068421, 452), // luxc1
-    (1275068424, 596), // swxc1
-    (1275068425, 560), // sdxc1
-    (1275068429, 590), // suxc1
-    (1275068431, 532), // prefx
-    (1275068446, 316), // alnv.ps
-    (1275068448, 462), // madd.s
-    (1275068449, 460), // madd.d
-    (1275068454, 461), // madd.ps
-    (1275068456, 495), // msub.s
-    (1275068457, 493), // msub.d
-    (1275068462, 494), // msub.ps
-    (1275068464, 520), // nmadd.s
-    (1275068465, 518), // nmadd.d
-    (1275068470, 519), // nmadd.ps
-    (1275068472, 523), // nmsub.s
-    (1275068473, 521), // nmsub.d
-    (1275068478, 522), // nmsub.ps
-    (1342177280, 330), // beql
-    (1409286144, 353), // bnel
-    (1476395008, 345), // blezl
-    (1543503872, 341), // bgtzl
-    (1879048192, 459), // madd
-    (1879048193, 463), // maddu
-    (1879048194, 505), // mul
-    (1879048196, 492), // msub
-    (1879048197, 496), // msubu
-    (1879048224, 397), // clz
-    (1879048225, 396), // clo
-    (1879048255, 557), // sdbbp
-    (2080374784, 424), // ext
-    (2080374788, 429), // ins
-    (2080374843, 535), // rdhwr
-    (2080374944, 626), // wsbh
-    (2080375840, 561), // seb
-    (2080376352, 562), // seh
+    (1176502278, 465), // mov.d
+    (1176502279, 500), // neg.d
+    (1176502280, 525), // round.l.d
+    (1176502281, 594), // trunc.l.d
+    (1176502282, 386), // ceil.l.d
+    (1176502283, 419), // floor.l.d
+    (1176502284, 527), // round.w.d
+    (1176502285, 596), // trunc.w.d
+    (1176502286, 388), // ceil.w.d
+    (1176502287, 421), // floor.w.d
+    (1176502289, 469), // movf.d
+    (1176502290, 478), // movz.d
+    (1176502291, 472), // movn.d
+    (1176502293, 516), // recip.d
+    (1176502294, 529), // rsqrt.d
+    (1176502304, 404), // cvt.s.d
+    (1176502305, 401), // cvt.d.w
+    (1176502308, 407), // cvt.w.d
+    (1176502309, 402), // cvt.l.d
+    (1176502320, 355), // c.f.d
+    (1176502321, 383), // c.un.d
+    (1176502322, 353), // c.eq.d
+    (1176502323, 377), // c.ueq.d
+    (1176502324, 371), // c.olt.d
+    (1176502325, 381), // c.ult.d
+    (1176502326, 369), // c.ole.d
+    (1176502327, 379), // c.ule.d
+    (1176502328, 375), // c.sf.d
+    (1176502329, 365), // c.ngle.d
+    (1176502330, 373), // c.seq.d
+    (1176502331, 363), // c.ngl.d
+    (1176502332, 359), // c.lt.d
+    (1176502333, 361), // c.nge.d
+    (1176502334, 357), // c.le.d
+    (1176502335, 367), // c.ngt.d
+    (1176567825, 475), // movt.d
+    (1182793760, 406), // cvt.s.w
+    (1185939488, 405), // cvt.s.l
+    (1185939489, 399), // cvt.d.l
+    (1207959552, 460), // mfc2
+    (1212153856, 392), // cfc2
+    (1214251008, 462), // mfhc2
+    (1216348160, 487), // mtc2
+    (1220542464, 398), // ctc2
+    (1222639616, 489), // mthc2
+    (1224736768, 322), // bc2f
+    (1224802304, 324), // bc2t
+    (1224867840, 323), // bc2fl
+    (1224933376, 325), // bc2tl
+    (1241513984, 395), // cop2
+    (1275068416, 452), // lwxc1
+    (1275068417, 438), // ldxc1
+    (1275068421, 446), // luxc1
+    (1275068424, 574), // swxc1
+    (1275068425, 539), // sdxc1
+    (1275068429, 568), // suxc1
+    (1275068431, 513), // prefx
+    (1275068448, 455), // madd.s
+    (1275068449, 454), // madd.d
+    (1275068456, 482), // msub.s
+    (1275068457, 481), // msub.d
+    (1275068464, 504), // nmadd.s
+    (1275068465, 503), // nmadd.d
+    (1275068472, 506), // nmsub.s
+    (1275068473, 505), // nmsub.d
+    (1342177280, 327), // beql
+    (1409286144, 350), // bnel
+    (1476395008, 342), // blezl
+    (1543503872, 338), // bgtzl
+    (1879048192, 453), // madd
+    (1879048193, 456), // maddu
+    (1879048194, 492), // mul
+    (1879048196, 480), // msub
+    (1879048197, 483), // msubu
+    (1879048224, 394), // clz
+    (1879048225, 393), // clo
+    (1879048255, 536), // sdbbp
+    (2080374784, 418), // ext
+    (2080374788, 423), // ins
+    (2080374843, 514), // rdhwr
+    (2080374944, 604), // wsbh
+    (2080375840, 540), // seb
+    (2080376352, 541), // seh
 ];

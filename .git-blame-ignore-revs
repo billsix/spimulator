@@ -35,3 +35,9 @@ ced34978d7d88181a5445be08d339d072f7ca948
 
 # Reformat the C sources with the one-item-per-line clang-format
 21865054818ca1e2040a5ad9705917b9a432bb27
+
+# ruff format of the files that had drifted, before the trailing commas
+435f8e7353040d2d8305a2118e95bd7d11928337
+
+# ruff format after trailing commas: wrapped calls stack one argument per line
+6af89c2402010ee323297d1620aa1982a72a59bf

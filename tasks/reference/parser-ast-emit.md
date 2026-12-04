@@ -53,8 +53,17 @@ AST became the only mode.
 Fix (the pattern column-tracking should extend):
 
 - `ast_node` carries `char* source_text` — the `"NNN: text"` snapshot from
-  `source_line()`, captured in `new_node` (`ast.c`) while the scanner is still on the
-  node's line; freed in `ast_free`.
+  `source_line()`, captured in `new_node` (`ast.c`); freed in `ast_free`. The snapshot
+  is taken at the statement's first token, so it stays right after the scanner has read
+  on to the newline.
+- `ast_node.source_line` comes from `statement_line_no` (`scanner.h`), which
+  `scanner_start_line()` sets at the start of each statement, not from the live
+  `line_no`: once an operand-less instruction or an expression operand has made the
+  scanner read the newline, `line_no` is already the next line's. Pseudo-op children and
+  multi-line data directives still override it by hand. The ports do the same
+  (`scanner.statement_line_no` in Python, `Scanner::statement_line_no` in Rust,
+  `statementLineNo` in Haskell); regression case `ast_lines` (`tests/tt.ast_lines.s`),
+  also in `port/harness/corpus.txt`.
 - `emit_one` sets `line_no = node->source_line` **and**
   `emit_source_set(node->source_text)` before emitting each node; `emit_ast` calls
   `emit_source_clear()` when done.

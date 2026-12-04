@@ -241,7 +241,8 @@ def read_table() -> Table:
         raise ValueError(f"{OPCODES_TSV.name}: a name is not printable ASCII")
     else:
         for encoding, rows in itertools.groupby(
-            sorted(opcodes, key=lambda row: row.encoding), key=lambda row: row.encoding
+            sorted(opcodes, key=lambda row: row.encoding),
+            key=lambda row: row.encoding,
         ):
             group_rows: list[Opcode] = list(rows)
             marked: int = sum(row.decodes for row in group_rows)
@@ -733,7 +734,8 @@ def tree_sitter_keyword_lists(table: Table) -> str:
         return category_of[type_name]
 
     used: list[str] = sorted(
-        {row.type_name for row in table.opcodes}, key=lambda name: category_of[name]
+        {row.type_name for row in table.opcodes},
+        key=lambda name: category_of[name],
     )
     lines: list[str] = [
         "/* Generated from include/opcodes.tsv by tools/gen_opcodes.py",
@@ -889,7 +891,8 @@ OUTPUTS: Mapping[str, Callable[[Table], str]] = {
     "port/rust/src/opcodes_table.rs": lambda table: rustfmt(rust_opcodes_table(table)),
     "port/rust/src/opcode_types.rs": lambda table: rustfmt(rust_opcode_types(table)),
     "port/python/spimulator_py/opcode_table.py": lambda table: ruff_format(
-        python_opcode_table(table), "spimulator_py/opcode_table.py"
+        python_opcode_table(table),
+        "spimulator_py/opcode_table.py",
     ),
     "tree-sitter/scripts/keyword-lists.js": tree_sitter_keyword_lists,
 }
@@ -905,7 +908,9 @@ def main() -> int:
         description=__doc__.split("\n")[0]
     )
     parser.add_argument(
-        "--check", action="store_true", help="compare instead of writing"
+        "--check",
+        action="store_true",
+        help="compare instead of writing",
     )
     options: argparse.Namespace = parser.parse_args()
     table: Table = read_table()

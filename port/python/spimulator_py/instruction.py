@@ -283,7 +283,9 @@ def _store_instruction(instruction: Instruction) -> None:
 
 
 def make_immediate_expression(
-    offset: int, symbol: str | None, program_counter_relative: bool
+    offset: int,
+    symbol: str | None,
+    program_counter_relative: bool,
 ) -> ImmediateExpression:
     """``symbol + offset``; naming a symbol creates its label if it is new."""
     label: symbol_table.Label | None = (
@@ -298,7 +300,8 @@ def constant_immediate_expression(value: int) -> ImmediateExpression:
 
 
 def increment_expression_offset(
-    expression: ImmediateExpression, value: int
+    expression: ImmediateExpression,
+    value: int,
 ) -> ImmediateExpression:
     """A copy of expr with value added to its offset."""
     copy: ImmediateExpression = expression.copy()
@@ -344,7 +347,9 @@ def evaluate_immediate_expression(expression: ImmediateExpression) -> int:
 
 
 def make_address_expression(
-    offset: int, symbol: str | None, register_no: int
+    offset: int,
+    symbol: str | None,
+    register_no: int,
 ) -> AddressExpression:
     """``symbol + offset (register_no)``; a $gp-addressed symbol uses $gp."""
     if register_no == 0 and symbol is not None:
@@ -353,11 +358,14 @@ def make_address_expression(
             return AddressExpression(
                 regs.GLOBAL_POINTER_REGISTER,
                 make_immediate_expression(
-                    offset + label.address - memory.global_pointer_midpoint, None, False
+                    offset + label.address - memory.global_pointer_midpoint,
+                    None,
+                    False,
                 ),
             )
     return AddressExpression(
-        register_no & 0xFF, make_immediate_expression(offset, symbol, False)
+        register_no & 0xFF,
+        make_immediate_expression(offset, symbol, False),
     )
 
 
@@ -391,7 +399,12 @@ def i_type(
         value: int = evaluate_immediate_expression(expression)
         if not options.bare_machine and _needs_full_word(opcode, value, expression):
             _i_type_full_word(
-                opcode, target_register, source_register, expression, True, value
+                opcode,
+                target_register,
+                source_register,
+                expression,
+                True,
+                value,
             )
             return
         symbol_table.resolve_a_label(expression.symbol, instruction)
@@ -401,14 +414,20 @@ def i_type(
     else:
         # The whole value is needed and unknown: assume it is large.
         _i_type_full_word(
-            opcode, target_register, source_register, expression, False, 0
+            opcode,
+            target_register,
+            source_register,
+            expression,
+            False,
+            0,
         )
         return
     _store_instruction(instruction)
 
 
 def _global_pointer_offset(
-    expression: ImmediateExpression, source_register: int
+    expression: ImmediateExpression,
+    source_register: int,
 ) -> int | None:
     """The $gp-relative offset of a $gp-addressed symbol, if it fits."""
     if (
@@ -432,7 +451,8 @@ def _i_type_full_word(
 ) -> None:
     """Build an immediate that may not fit 16 bits from separate instructions."""
     global_pointer_offset: int | None = _global_pointer_offset(
-        expression, source_register
+        expression,
+        source_register,
     )
     if opcode_is_load_store(opcode):
         if global_pointer_offset is not None:
@@ -502,21 +522,33 @@ def _i_type_full_word(
 
 
 def _produce_immediate(
-    expression: ImmediateExpression, target_register: int, value_known: bool, value: int
+    expression: ImmediateExpression,
+    target_register: int,
+    value_known: bool,
+    value: int,
 ) -> None:
     """Load expr's 32-bit value into rt with lui and/or ori."""
     if value_known and value & 0xFFFF == 0:
         i_type(
-            Tok.LUI_OPCODE, target_register, 0, _upper_bits_of_expression(expression)
+            Tok.LUI_OPCODE,
+            target_register,
+            0,
+            _upper_bits_of_expression(expression),
         )
     elif value_known and machine.u32(value) & 0xFFFF0000 == 0:
         i_type(
-            Tok.ORI_OPCODE, target_register, 0, _lower_bits_of_expression(expression)
+            Tok.ORI_OPCODE,
+            target_register,
+            0,
+            _lower_bits_of_expression(expression),
         )
     else:
         i_type(Tok.LUI_OPCODE, 1, 0, _upper_bits_of_expression(expression))
         i_type(
-            Tok.ORI_OPCODE, target_register, 1, _lower_bits_of_expression(expression)
+            Tok.ORI_OPCODE,
+            target_register,
+            1,
+            _lower_bits_of_expression(expression),
         )
 
 
@@ -534,7 +566,10 @@ def j_type(opcode: int, target: ImmediateExpression) -> None:
 
 
 def _make_r_type(
-    opcode: int, destination_register: int, source_register: int, target_register: int
+    opcode: int,
+    destination_register: int,
+    source_register: int,
+    target_register: int,
 ) -> Instruction:
     """An R-type instruction with these fields."""
     instruction: Instruction = Instruction(opcode)
@@ -545,7 +580,10 @@ def _make_r_type(
 
 
 def r_type(
-    opcode: int, destination_register: int, source_register: int, target_register: int
+    opcode: int,
+    destination_register: int,
+    source_register: int,
+    target_register: int,
 ) -> None:
     """Store an R-type instruction."""
     _store_instruction(
@@ -561,18 +599,27 @@ def r_coprocessor_type(
 ) -> None:
     """Store a coprocessor R-type instruction (FS in rd, FD in shamt)."""
     instruction: Instruction = _make_r_type(
-        opcode, floating_point_source, 0, floating_point_target
+        opcode,
+        floating_point_source,
+        0,
+        floating_point_target,
     )
     instruction.set_shift_amount(floating_point_destination)
     _store_instruction(instruction)
 
 
 def r_shift_amount_type(
-    opcode: int, destination_register: int, target_register: int, shift_amount: int
+    opcode: int,
+    destination_register: int,
+    target_register: int,
+    shift_amount: int,
 ) -> None:
     """Store a shift (the amount is masked to 5 bits)."""
     instruction: Instruction = _make_r_type(
-        opcode, destination_register, 0, target_register
+        opcode,
+        destination_register,
+        0,
+        target_register,
     )
     instruction.set_shift_amount(shift_amount & 0x1F)
     _store_instruction(instruction)
@@ -586,7 +633,10 @@ def r_condition_type(
 ) -> None:
     """Store an FP compare, with its condition bits in the rs byte."""
     instruction: Instruction = _make_r_type(
-        opcode, floating_point_source, 0, floating_point_target
+        opcode,
+        floating_point_source,
+        0,
+        floating_point_target,
     )
     instruction.set_shift_amount(condition_code << 2)
     if opcode not in _COMPARE_CONDITIONS:
@@ -827,13 +877,20 @@ def instruction_decode(word: int) -> Instruction:
             | OpType.SOURCE_REGISTER_IMMEDIATE_INSTRUCTION
         ):
             return _make_instruction(
-                value, token, source_register, 0, immediate & 0xFF, immediate >> 8
+                value,
+                token,
+                source_register,
+                0,
+                immediate & 0xFF,
+                immediate >> 8,
             )
         case OpType.SOURCE_REGISTER_INSTRUCTION:
             return _make_instruction(value, token, source_register)
         case OpType.DESTINATION_REGISTER_INSTRUCTION:
             return _make_instruction(
-                value, token, destination_register=destination_register
+                value,
+                token,
+                destination_register=destination_register,
             )
         case (
             OpType.TARGET_REGISTER_COPROCESSOR_REGISTER_INSTRUCTION
@@ -849,11 +906,19 @@ def instruction_decode(word: int) -> Instruction:
             return _make_instruction(value, token, source_register, target_register)
         case OpType.DESTINATION_REGISTER_SOURCE_REGISTER_INSTRUCTION:
             return _make_instruction(
-                value, token, source_register, destination_register=destination_register
+                value,
+                token,
+                source_register,
+                destination_register=destination_register,
             )
         case OpType.DESTINATION_REGISTER_TARGET_REGISTER_SHIFT_AMOUNT_INSTRUCTION:
             return _make_instruction(
-                value, token, 0, target_register, destination_register, shift_amount
+                value,
+                token,
+                0,
+                target_register,
+                destination_register,
+                shift_amount,
             )
         case (
             OpType.DESTINATION_REGISTER_SOURCE_REGISTER_TARGET_REGISTER_INSTRUCTION
@@ -861,11 +926,20 @@ def instruction_decode(word: int) -> Instruction:
             | OpType.MOVE_CONDITIONAL_TYPE_INSTRUCTION
         ):
             return _make_instruction(
-                value, token, source_register, target_register, destination_register
+                value,
+                token,
+                source_register,
+                target_register,
+                destination_register,
             )
         case OpType.FLOATING_POINT_DESTINATION_SOURCE_INSTRUCTION:
             return _make_instruction(
-                value, token, 0, 0, destination_register, shift_amount
+                value,
+                token,
+                0,
+                0,
+                destination_register,
+                shift_amount,
             )
         case OpType.FLOATING_POINT_COMPARE_SOURCE_TARGET_INSTRUCTION:
             return _make_instruction(
@@ -881,12 +955,22 @@ def instruction_decode(word: int) -> Instruction:
             | OpType.FLOATING_POINT_MOVE_CONDITIONAL_TYPE_INSTRUCTION
         ):
             return _make_instruction(
-                value, token, 0, target_register, destination_register, shift_amount
+                value,
+                token,
+                0,
+                target_register,
+                destination_register,
+                shift_amount,
             )
         case OpType.J_TYPE_INSTRUCTION:
             target: int = value & 0x3FFFFFF
             return _make_instruction(
-                value, token, target, target >> 8, target >> 16, target >> 24
+                value,
+                token,
+                target,
+                target >> 8,
+                target >> 16,
+                target >> 24,
             )
         case OpType.NO_ARGUMENT_TYPE_INSTRUCTION:
             return _make_instruction(value, token)
@@ -903,7 +987,8 @@ def _register_number(number: int) -> str:
 
 
 def _format_immediate_expression(
-    expression: ImmediateExpression, base_register: int
+    expression: ImmediateExpression,
+    base_register: int,
 ) -> str:
     """The ``[symbol...]`` annotation of a symbolic immediate."""
     text: str = expression.symbol.name if expression.symbol is not None else ""
@@ -996,7 +1081,8 @@ def format_an_instruction(instruction: Instruction | None, address: int) -> str:
     if address != 0 and instruction_is_breakpoint(address):
         spim_utils.delete_breakpoint(address)
         text: str = "*" + format_an_instruction(
-            memory.read_instruction(address), address
+            memory.read_instruction(address),
+            address,
         )
         spim_utils.add_breakpoint(address)
         return text

@@ -113,13 +113,13 @@ expect s t what = do
 
 -- Building the tree.
 
--- | Add a statement to the list being built, stamped with the current line.
+-- | Add a statement to the list being built, stamped with its statement's line.
 appendNode :: Spim -> NodeKind -> IO ()
 appendNode s kind = makeNode s kind >>= appendBuilt s
 
 makeNode :: Spim -> NodeKind -> IO Node
 makeNode s kind = do
-  n :: Int <- lineNo s
+  n :: Int <- statementLineNo s
   source :: Maybe String <- sourceLine s
   pure (Node n source kind)
 
