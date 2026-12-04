@@ -3,9 +3,9 @@
    printer.  Node shapes and ownership rules live in include/ast.h.
 
    The constructors stamp each new node with statement_line_no, the line
-   the statement being parsed starts on; callers that build nodes off the parser's current line
-   (e.g. multi-line data directives) override node->source_line by
-   hand after construction.
+   the statement being parsed starts on; callers that build nodes off the
+   parser's current line (e.g. multi-line data directives) override
+   node->source_line by hand after construction.
 
    ast_free is recursive over both the .next sibling chain and any
    .child list (AST_FILE, AST_PSEUDO).  Free is idempotent on NULL.
