@@ -43,6 +43,8 @@ close_stdout   | -                 | -exception_file EF -f tt.close_stdout.s
 delay_chain    | -                 | -exception_file EF -delayed_branches -f tt.delay_chain.s
 cop1x_decode   | -                 | -exception_file EF -f tt.cop1x_decode.s
 paired_single  | -                 | -exception_file EF -f tt.paired_single.s
+ast_lines      | -                 | -noexception -print-ast -f tt.ast_lines.s
+ast_lines_json | -                 | -noexception -print-ast-json -f tt.ast_lines.s
 range_checks   | -                 | -exception_file EF -f tt.range_checks.s
 register_pair  | -                 | -exception_file EF -f tt.register_pair.s
 small_ktext    | -                 | -sktext 0 -exception_file EF -f tt.le.s

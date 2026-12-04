@@ -54,9 +54,10 @@ cXdigit c = isAscii c && isHexDigit c
 scannerInitialize :: Spim -> String -> IO ()
 scannerInitialize s input = S.set (scanner s) (initialScanState input)
 
--- | A new statement starts: the next token takes a new snapshot of the line.
+-- | A new statement starts: record its line, and the next token takes a new
+-- snapshot of the line.
 scannerStartLine :: Spim -> IO ()
-scannerStartLine s = S.modify (scanner s) (\st -> st {scanStateSnapshotSaved = False})
+scannerStartLine s = S.modify (scanner s) (\st -> st {scanStateSnapshotSaved = False, scanStateStatementLineNo = scanStateLineNo st})
 
 -- | The next word scanned is an identifier even if it is a keyword.
 scannerForceIdentifier :: Spim -> IO ()

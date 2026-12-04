@@ -13,6 +13,7 @@ module AsmCommon
     erroneousLine,
     sourceLine,
     lineNo,
+    statementLineNo,
     setLineNo,
     fire,
     fixCurrentLabelAddress,
@@ -39,6 +40,12 @@ currentDataLocation s = do
 -- | The scanner's line number (C: @line_no@).
 lineNo :: Spim -> IO Int
 lineNo s = scanStateLineNo <$> get (scanner s)
+
+-- | The line the statement being parsed starts on (C: @statement_line_no@).
+-- AST nodes take their line from it, because the scanner's line number has
+-- already moved on once it has read the newline ending the last operand.
+statementLineNo :: Spim -> IO Int
+statementLineNo s = scanStateStatementLineNo <$> get (scanner s)
 
 setLineNo :: Spim -> Int -> IO ()
 setLineNo s n = modify (scanner s) (\st -> st {scanStateLineNo = n})

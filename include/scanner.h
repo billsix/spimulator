@@ -25,6 +25,12 @@ char* source_line(void);
 /* Exported Variables: */
 
 typedef integer_or_pointer_union scan_value_t;
+/* The line the statement being parsed starts on: scanner_start_line() sets it
+   before the statement's first token is consumed.  AST nodes take their line
+   from it, because line_no has already moved on once the scanner has read
+   the newline that ends the statement's last operand. */
+extern int statement_line_no;
+
 extern scan_value_t
     scan_value; /* Value of the last token returned by the scanner. */
 

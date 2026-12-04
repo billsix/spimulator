@@ -148,7 +148,12 @@ void scanner_initialize(FILE* input) {
     token_buffer[i] = (scan_token){};
 }
 
-void scanner_start_line(void) { current_line_saved = false; }
+int statement_line_no = 1;
+
+void scanner_start_line(void) {
+  current_line_saved = false;
+  statement_line_no = line_no;
+}
 
 void scanner_force_identifier(void) { force_identifier_next = true; }
 

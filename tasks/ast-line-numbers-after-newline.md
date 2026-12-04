@@ -1,23 +1,17 @@
 # AST nodes get the next line's number when their last operand ends the line
 
-**Status:** proposed — needs go-ahead
-
-**Priority:** 5
-
-**Difficulty:** 3
-
-**Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>)
+**Created:** 2026-11-11 (William Emerison Six <billsix@gmail.com>). **Done:**
+2026-12-04, overnight batch, branch `overnight-2026-12-04` (go-ahead: William Emerison
+Six <billsix@gmail.com>, 2026-12-04).
 
 **Source:** conversation, 2026-11-11 (found during the session-end sweep, while
 refreshing `examples/TEACHING-ASSEMBLER-INTERNALS.md`)
 
-## BLUF
+## What was wrong
 
 An instruction with no operands, or one whose last operand is an expression, is recorded
 in the AST with the line number of the line after it, because the parser reads `line_no`
-after the scanner has consumed the newline. Done means every AST node carries its own
-line in all four engines, with a regression test, and the student-facing sample output
-in `examples/TEACHING-ASSEMBLER-INTERNALS.md` shows the right numbers.
+after the scanner has consumed the newline.
 
 ## Context
 
@@ -49,22 +43,34 @@ in `examples/TEACHING-ASSEMBLER-INTERNALS.md` shows the right numbers.
 
 - Every port copies the C behavior today, so each needs the same change (`CLAUDE.md`).
 
-## Plan
+## What was done
 
-1. Add a regression case: the three-line repro above, checked with `-print-ast` and
-   `-print-ast-json`; it fails today.
-2. Capture the statement's line when the parser starts it (before any operand is
-   scanned) and pass it to the node constructor, instead of reading `line_no` at
-   construction.
-3. Regenerate the goldens and read the whole diff: only line numbers may change.
-4. Follow in Python, Haskell and Rust.
-5. Refresh every sample in `examples/TEACHING-ASSEMBLER-INTERNALS.md` from a real run
-   and drop the note about this bug. Its `-listing` sample was already stale before this
-   task (found the same day): the real format interleaves the instruction listing with
-   `fref`/`fres` lines, and the string is now emitted after the text, so the prose
-   saying `.data` is emitted first is false too.
-6. Gate: `make image`.
-
-## Open questions
-
-None.
+- **C:** `scanner_start_line()` (called by `parse_file` before each statement) records
+  `statement_line_no = line_no` (`src/scanner.c`, declared in `include/scanner.h`), and
+  `new_node` (`src/ast.c`) stamps nodes with it instead of the live `line_no`. The
+  source text needed no change: its snapshot is taken at the statement's first token, so
+  it was already right.
+- **Ports:** the same in Python (`scanner.statement_line_no`, read by `ast_nodes.make`),
+  Rust (`Scanner::statement_line_no`, read by `Parser::node`) and Haskell
+  (`scanStateStatementLineNo`, `statementLineNo`, read by `makeNode`).
+- **Regression case `ast_lines`** (`tests/tt.ast_lines.s`, `meson.build`,
+  `tests/run-test.sh`): `syscall` and `addi $a0, $0, 0` must be lines 6 and 7 in both
+  `-print-ast` and `-print-ast-json`; two `port/harness/corpus.txt` rows compare the
+  ports' output with C's. Before the fix C printed 7 and 8.
+- **No golden changed.** `tests/golden.ast_parity*.txt` strip the `; N:` annotations,
+  and the listings' `; N:` and `tests/tt.explain.expected` take the source text's own
+  number, which was already right. All 56 regression cases passed with the C fix.
+- **`examples/TEACHING-ASSEMBLER-INTERNALS.md`:** the `-print-ast`, `-show-expansion`
+  and `-listing` samples are real runs again and the note about this bug is gone. The
+  `-listing` command gained `-assemble`: without it spim went on to run the program
+  under `-noexception` and crashed after the listing. The prose saying the `.data`
+  string is emitted first is corrected (events come in source order, and `la`'s two
+  words are patched by `fres` events once `msg` is defined).
+- Found while refreshing that sample: each `text` event of `-listing` spills its hex
+  word onto a second line; filed as
+  `tasks/listing-text-event-splits-across-two-lines.md`.
+- **Gate:** `make image` (2026-12-04, this branch, with the paired-single removal before
+  it): 393 tests passed across every meson suite, the three ports included, and the 56
+  regression cases passed again under UBSan and under ASan.
+- `tasks/reference/parser-ast-emit.md` records the per-node line; `tasks/README.md`
+  drops this task and the paired-single one from its ordering notes.

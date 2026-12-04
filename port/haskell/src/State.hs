@@ -95,12 +95,14 @@ data ScanState = ScanState
     -- | classify the next identifier as TOK_ID
     scanStateForceIdentifier :: Bool,
     -- | the look-ahead buffer, at most three
-    scanStateTokens :: [ScanItem]
+    scanStateTokens :: [ScanItem],
+    -- | the line the statement being parsed starts on (C: @statement_line_no@)
+    scanStateStatementLineNo :: Int
   }
 
 -- | A scanner reading the given text.
 initialScanState :: String -> ScanState
-initialScanState input = ScanState input "" "" False 1 "" 0 False False []
+initialScanState input = ScanState input "" "" False 1 "" 0 False False [] 1
 
 -- | Where a delayed load will write: a general or a floating-point
 -- register (C: a @reg_word*@ pointing into either file).

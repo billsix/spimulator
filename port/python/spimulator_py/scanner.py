@@ -130,6 +130,13 @@ _stack: list[_ScannerState] = []
 line_no: int = 1
 """The line number of the input (the parser and messages read it)."""
 
+statement_line_no: int = 1
+"""The line the statement being parsed starts on (C ``statement_line_no``).
+
+:func:`start_line` sets it before the statement's first token is consumed; AST
+nodes take their line from it, because :data:`line_no` has already moved on once
+the scanner has read the newline that ends the statement's last operand."""
+
 scan_value: int | float | str = 0
 """The value of the last token :func:`advance` returned that has one."""
 
@@ -142,8 +149,10 @@ def initialize(source: BinaryIO | None) -> None:
 
 
 def start_line() -> None:
-    """Take a fresh snapshot of the next line for error messages."""
+    """Start a statement: record its line, and snapshot the line's text anew."""
+    global statement_line_no
     _state.current_line_saved = False
+    statement_line_no = line_no
 
 
 def force_identifier() -> None:
