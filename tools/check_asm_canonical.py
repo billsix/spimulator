@@ -43,23 +43,15 @@ REPO_ROOT: Path = Path(__file__).resolve().parents[1]
 SRC_DIR: Path = REPO_ROOT / "examples" / "src"
 
 
-
-
-
-
-
-
-
-
-
-
 def main(argv: list[str]) -> int:
     """Check the files named on the command line (or --all)."""
 
     def check_file(asm: Path) -> bool | None:
         """Check one file. True=pass, False=fail, None=no #CANONICAL block."""
 
-        def run_demo(asm: Path, args: list[str], stdin_file: str | None) -> tuple[str, int]:
+        def run_demo(
+            asm: Path, args: list[str], stdin_file: str | None
+        ) -> tuple[str, int]:
             """Run `spim -f asm args` (optional stdin); return stdout and the exit status.
 
             stderr is dropped.
@@ -75,11 +67,13 @@ def main(argv: list[str]) -> int:
             if stdin_file:
                 stdin_bytes = (SRC_DIR / stdin_file).read_bytes()
             completed: subprocess.CompletedProcess[bytes] = subprocess.run(
-                cmd, input=stdin_bytes, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                cmd,
+                input=stdin_bytes,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
                 check=False,
             )
             return completed.stdout.decode(), completed.returncode
-
 
         def parse_canonical(path: Path) -> dict[str, object] | None:
             """Parse the one #CANONICAL block in `path`, or None if it has none."""
@@ -106,22 +100,26 @@ def main(argv: list[str]) -> int:
             status: int = 0
             expected: list[str] = []
             in_stdout: bool = False
-            for line in lines[start + 1:]:
+            for line in lines[start + 1 :]:
                 content: str | None = strip_comment(line)
                 if content is None:
                     break  # the block ends at the first non-comment line
                 elif content.startswith("|"):
-                    expected.append(content[1:].lstrip() if content[1:].startswith(" ") else content[1:])
+                    expected.append(
+                        content[1:].lstrip()
+                        if content[1:].startswith(" ")
+                        else content[1:]
+                    )
                     continue
                 else:
                     if content.startswith("args:"):
-                        args = content[len("args:"):].split()
+                        args = content[len("args:") :].split()
                         in_stdout = False
                     elif content.startswith("stdin:"):
-                        stdin_file = content[len("stdin:"):].strip()
+                        stdin_file = content[len("stdin:") :].strip()
                         in_stdout = False
                     elif content.startswith("status:"):
-                        status = int(content[len("status:"):].strip())
+                        status = int(content[len("status:") :].strip())
                         in_stdout = False
                     elif content.startswith("stdout:"):
                         in_stdout = True
@@ -151,7 +149,10 @@ def main(argv: list[str]) -> int:
             return True
         print(f"FAIL  {rel}", file=sys.stderr)
         if status != expected_status:
-            print(f"  exit status: expected {expected_status}, got {status}", file=sys.stderr)
+            print(
+                f"  exit status: expected {expected_status}, got {status}",
+                file=sys.stderr,
+            )
         print(f"  expected: {expected_lines!r}", file=sys.stderr)
         print(f"  actual:   {actual_lines!r}", file=sys.stderr)
         return False
