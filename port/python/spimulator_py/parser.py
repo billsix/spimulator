@@ -90,7 +90,10 @@ def _append(node: Node) -> None:
 
 
 def emit_r(
-    opcode: int, destination_register: int, source_register: int, target_register: int,
+    opcode: int,
+    destination_register: int,
+    source_register: int,
+    target_register: int,
 ) -> None:
     """Append an R-type instruction node."""
     _append(
@@ -105,7 +108,10 @@ def emit_r(
 
 
 def emit_r_shift(
-    opcode: int, destination_register: int, target_register: int, shift_amount: int,
+    opcode: int,
+    destination_register: int,
+    target_register: int,
+    shift_amount: int,
 ) -> None:
     """Append a shift node."""
     _append(
@@ -415,12 +421,16 @@ def _parse_immediate_32() -> ImmediateExpression:
         if scanner.peek() == ord("+"):
             scanner.advance()
             return instruction_module.make_immediate_expression(
-                _parse_absolute_address(), name, False,
+                _parse_absolute_address(),
+                name,
+                False,
             )
         elif scanner.peek() == ord("-"):
             scanner.advance()
             return instruction_module.make_immediate_expression(
-                -_parse_absolute_address(), name, False,
+                -_parse_absolute_address(),
+                name,
+                False,
             )
         else:
             return instruction_module.make_immediate_expression(0, name, False)
@@ -436,11 +446,15 @@ def _parse_immediate_32() -> ImmediateExpression:
         scanner.advance()
         shift: int = _integer_value()
         return instruction_module.make_immediate_expression(
-            value >> (shift & 31), None, False,
+            value >> (shift & 31),
+            None,
+            False,
         )
     else:
         return instruction_module.make_immediate_expression(
-            _parse_absolute_address(), None, False,
+            _parse_absolute_address(),
+            None,
+            False,
         )
 
 
@@ -478,7 +492,9 @@ def _parse_label() -> ImmediateExpression:
         return instruction_module.make_immediate_expression(0, None, True)
     scanner.advance()
     return instruction_module.make_immediate_expression(
-        -instruction_module.current_text_location(), _string_value(), True,
+        -instruction_module.current_text_location(),
+        _string_value(),
+        True,
     )
 
 
@@ -498,14 +514,18 @@ def _parse_address() -> AddressExpression:
             scanner.force_identifier()
             scanner.advance()
             return instruction_module.make_address_expression(
-                offset, _string_value(), 0,
+                offset,
+                _string_value(),
+                0,
             )
         elif scanner.peek() == ord("("):
             scanner.advance()
             register_number = _parse_register()
             _expect(ord(")"), "Expected ')'")
             return instruction_module.make_address_expression(
-                offset, None, register_number,
+                offset,
+                None,
+                register_number,
             )
         else:
             return instruction_module.make_address_expression(offset, None, 0)
@@ -546,7 +566,10 @@ def _parse_r3(opcode: int) -> None:
     match opcode:
         case Tok.CLO_OPCODE | Tok.CLZ_OPCODE:
             emit_r(
-                opcode, destination_register, _parse_register(), destination_register,
+                opcode,
+                destination_register,
+                _parse_register(),
+                destination_register,
             )  # rt must equal rd
             return
         case Tok.MUL_OPCODE:
@@ -805,7 +828,10 @@ def _parse_assembly_code() -> None:
         ):
             register_number = _parse_register()
             emit_floating_point_r(
-                opcode, 0, _parse_coprocessor_register_operand(), register_number,
+                opcode,
+                0,
+                _parse_coprocessor_register_operand(),
+                register_number,
             )
         case OpType.SOURCE_REGISTER_TARGET_REGISTER_INSTRUCTION:
             _parse_source_register_target_register(opcode)
@@ -842,12 +868,18 @@ def _parse_assembly_code() -> None:
                 scanner.advance()
                 condition_code = _integer_value()
             emit_r(
-                opcode, destination_register, source_register, (condition_code & 7) << 2,
+                opcode,
+                destination_register,
+                source_register,
+                (condition_code & 7) << 2,
             )
         case OpType.FLOATING_POINT_DESTINATION_SOURCE_INSTRUCTION:
             floating_point_destination: int = _parse_floating_point_register()
             emit_floating_point_r(
-                opcode, floating_point_destination, _parse_floating_point_register(), 0,
+                opcode,
+                floating_point_destination,
+                _parse_floating_point_register(),
+                0,
             )
         case OpType.FLOATING_POINT_DESTINATION_SOURCE_TARGET_INSTRUCTION:
             floating_point_destination = _parse_floating_point_register()
@@ -890,7 +922,10 @@ def _parse_assembly_code() -> None:
                 )
             else:
                 emit_floating_point_r(
-                    opcode, floating_point_destination, floating_point_source, 0,
+                    opcode,
+                    floating_point_destination,
+                    floating_point_source,
+                    0,
                 )
         case _:
             _parse_error_at("Instruction not yet supported")
@@ -983,25 +1018,38 @@ def _expand_pseudo(opcode: int) -> None:
                 else:
                     emit_i(Tok.ORI_OPCODE, 1, 0, immediate)
                     pseudo_op.divide_instruction(
-                        opcode, destination_register, source_register, 1, True,
+                        opcode,
+                        destination_register,
+                        source_register,
+                        1,
+                        True,
                     )
         case Tok.MULO_PSEUDO_OP | Tok.MULOU_PSEUDO_OP:
             destination_register = _parse_register()
             source_register = _parse_register()
             if scanner.peek() == TOKEN_REGISTER:
                 pseudo_op.multiply_instruction(
-                    opcode, destination_register, source_register, _parse_register(),
+                    opcode,
+                    destination_register,
+                    source_register,
+                    _parse_register(),
                 )
             else:
                 immediate = _parse_immediate_32()
                 if instruction_module.is_zero_immediate(immediate):
                     emit_i(
-                        Tok.ORI_OPCODE, destination_register, 0, immediate,
+                        Tok.ORI_OPCODE,
+                        destination_register,
+                        0,
+                        immediate,
                     )  # n * 0 is 0
                 else:
                     emit_i(Tok.ORI_OPCODE, 1, 0, immediate)
                     pseudo_op.multiply_instruction(
-                        opcode, destination_register, source_register, 1,
+                        opcode,
+                        destination_register,
+                        source_register,
+                        1,
                     )
         case Tok.MFC1_D_PSEUDO_OP | Tok.MTC1_D_PSEUDO_OP:
             real = (
@@ -1018,7 +1066,10 @@ def _expand_pseudo(opcode: int) -> None:
                 return
             emit_floating_point_r(real, 0, coprocessor_register, register_number)
             emit_floating_point_r(
-                real, 0, coprocessor_register + 1, register_number + 1,
+                real,
+                0,
+                coprocessor_register + 1,
+                register_number + 1,
             )
         case Tok.LI_D_PSEUDO_OP | Tok.LI_S_PSEUDO_OP:
             _expand_li_floating_point(opcode)
@@ -1083,7 +1134,10 @@ def _expand_pseudo(opcode: int) -> None:
             target_register = _parse_register()
             address = _parse_address()
             emit_i(
-                Tok.SB_OPCODE, target_register, address.register_no, address.immediate,
+                Tok.SB_OPCODE,
+                target_register,
+                address.register_no,
+                address.immediate,
             )
             emit_r_shift(Tok.SLL_OPCODE, 1, target_register, 24)
             emit_r_shift(Tok.SRL_OPCODE, target_register, target_register, 8)
@@ -1134,12 +1188,18 @@ def _expand_rotate(opcode: int) -> None:
         if is_right:
             emit_r(Tok.SLLV_OPCODE, 1, 1, source_register)
             emit_r(
-                Tok.SRLV_OPCODE, destination_register, target_register, source_register,
+                Tok.SRLV_OPCODE,
+                destination_register,
+                target_register,
+                source_register,
             )
         else:
             emit_r(Tok.SRLV_OPCODE, 1, 1, source_register)
             emit_r(
-                Tok.SLLV_OPCODE, destination_register, target_register, source_register,
+                Tok.SLLV_OPCODE,
+                destination_register,
+                target_register,
+                source_register,
             )
         emit_r(Tok.OR_OPCODE, destination_register, destination_register, 1)
         return
@@ -1171,19 +1231,31 @@ def _expand_set(opcode: int) -> None:
     match opcode:
         case Tok.SLE_PSEUDO_OP | Tok.SLEU_PSEUDO_OP:
             pseudo_op.set_less_or_equal_instruction(
-                opcode, destination_register, source_register, target_register,
+                opcode,
+                destination_register,
+                source_register,
+                target_register,
             )
         case Tok.SGT_PSEUDO_OP | Tok.SGTU_PSEUDO_OP:
             pseudo_op.set_greater_than_instruction(
-                opcode, destination_register, source_register, target_register,
+                opcode,
+                destination_register,
+                source_register,
+                target_register,
             )
         case Tok.SGE_PSEUDO_OP | Tok.SGEU_PSEUDO_OP:
             pseudo_op.set_greater_or_equal_instruction(
-                opcode, destination_register, source_register, target_register,
+                opcode,
+                destination_register,
+                source_register,
+                target_register,
             )
         case Tok.SEQ_PSEUDO_OP | Tok.SNE_PSEUDO_OP:
             pseudo_op.set_equal_instruction(
-                opcode, destination_register, source_register, target_register,
+                opcode,
+                destination_register,
+                source_register,
+                target_register,
             )
         case _:
             raise AssertionError(
@@ -1206,11 +1278,17 @@ def _expand_li_floating_point(opcode: int) -> None:
         high: int
         low, high = machine.double_words(value)
         emit_i(
-            Tok.ORI_OPCODE, 1, 0, instruction_module.constant_immediate_expression(low),
+            Tok.ORI_OPCODE,
+            1,
+            0,
+            instruction_module.constant_immediate_expression(low),
         )
         emit_floating_point_r(Tok.MTC1_OPCODE, 0, floating_point_destination, 1)
         emit_i(
-            Tok.ORI_OPCODE, 1, 0, instruction_module.constant_immediate_expression(high),
+            Tok.ORI_OPCODE,
+            1,
+            0,
+            instruction_module.constant_immediate_expression(high),
         )
         emit_floating_point_r(Tok.MTC1_OPCODE, 0, floating_point_destination + 1, 1)
     else:
@@ -1467,7 +1545,10 @@ def _parse_optional_label() -> None:
         value: int = _parse_expression()
         _append(
             ast_nodes.make(
-                Kind.LABEL_DEFINITION, name=name, is_constant=True, number=value,
+                Kind.LABEL_DEFINITION,
+                name=name,
+                is_constant=True,
+                number=value,
             )
         )
 
@@ -1660,7 +1741,9 @@ def _emit_one(node: Node) -> None:
         case Kind.LABEL_DEFINITION:
             if node.is_constant:
                 label: symbol_table.Label = symbol_table.record_label(
-                    node.name or "", machine.u32(node.number), True,
+                    node.name or "",
+                    machine.u32(node.number),
+                    True,
                 )
                 label.constant_flag = True
             else:
@@ -1670,7 +1753,8 @@ def _emit_one(node: Node) -> None:
                     else data.current_data_location()
                 )
                 _this_line_labels.insert(
-                    0, symbol_table.record_label(node.name or "", address, False),
+                    0,
+                    symbol_table.record_label(node.name or "", address, False),
                 )
         case Kind.INSTRUCTION_R:
             instruction_module.r_type(

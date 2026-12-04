@@ -1326,7 +1326,8 @@ def _coprocessor0_control(instruction: Instruction) -> Step:
 
 
 def _floating_point_binary(
-    operation: Callable[[float, float], float], double: bool,
+    operation: Callable[[float, float], float],
+    double: bool,
 ) -> Callable[[Instruction], Step]:
     """The factory of add/sub/mul/div.s or .d: fd = fs op ft."""
 
@@ -1376,7 +1377,8 @@ for _add_token, _subtract_token, _multiply_token, _divide_token, _double in (
 
 
 def _floating_point_unary(
-    operation: Callable[[float], float], double: bool,
+    operation: Callable[[float], float],
+    double: bool,
 ) -> Callable[[Instruction], Step]:
     """The factory of abs/neg/sqrt.s or .d: fd = op(fs)."""
 
@@ -1473,7 +1475,10 @@ def _floating_point_to_word(instruction: Instruction) -> Step:
 
 
 @_executes(
-    Tok.CVT_D_S_OPCODE, Tok.CVT_D_W_OPCODE, Tok.CVT_S_D_OPCODE, Tok.CVT_S_W_OPCODE,
+    Tok.CVT_D_S_OPCODE,
+    Tok.CVT_D_W_OPCODE,
+    Tok.CVT_S_D_OPCODE,
+    Tok.CVT_S_W_OPCODE,
 )
 def _floating_point_convert(instruction: Instruction) -> Step:
     """cvt between single, double and word."""
@@ -1543,7 +1548,8 @@ def _floating_point_compare(double: bool) -> Callable[[Instruction], Step]:
                     _raise(ExceptionCode.FLOATING_POINT_EXCEPTION)
                     return
                 regs.set_floating_point_condition_code(
-                    condition_code, condition & instruction_module.CONDITION_UNORDERED,
+                    condition_code,
+                    condition & instruction_module.CONDITION_UNORDERED,
                 )
             else:
                 result: int = 0

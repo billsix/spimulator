@@ -443,7 +443,8 @@ def _scan_char() -> Token:
     if _peek_char() == ord("\\"):
         _next_char()
         value, _state.line_position = _scan_escape_char(
-            _state.line_buffer, _state.line_position,
+            _state.line_buffer,
+            _state.line_position,
         )
     else:
         value = _next_char()

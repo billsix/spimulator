@@ -361,7 +361,11 @@ def _main(argv: list[str]) -> int:
         console.error(USAGE)
     try:
         return _after_arguments(
-            assembly_file_loaded, assembly_file_attempted, assemble, dump_user, dump_all,
+            assembly_file_loaded,
+            assembly_file_attempted,
+            assemble,
+            dump_user,
+            dump_all,
         )
     finally:
         if _listing is not None and _listing is not sys.stderr.buffer:
@@ -369,7 +373,11 @@ def _main(argv: list[str]) -> int:
 
 
 def _after_arguments(
-    loaded: bool, attempted: bool, assemble: bool, dump_user: bool, dump_all: bool,
+    loaded: bool,
+    attempted: bool,
+    assemble: bool,
+    dump_user: bool,
+    dump_all: bool,
 ) -> int:
     """Run, dump, or start the REPL, once the flags are read."""
     if not loaded:
@@ -482,12 +490,14 @@ def _dump_text_segment(kernel_also: bool) -> None:
             display.format_instructions(layout.TEXT_BOTTOM, memory.text_top)
             + "\n\tKERNEL\n"
             + display.format_instructions(
-                layout.KERNEL_TEXT_BOTTOM, memory.kernel_text_top,
+                layout.KERNEL_TEXT_BOTTOM,
+                memory.kernel_text_top,
             )
         )
     else:
         text = "\n\tUSER TEXT SEGMENT\n" + display.format_instructions(
-            layout.TEXT_BOTTOM, memory.text_top,
+            layout.TEXT_BOTTOM,
+            memory.text_top,
         )
     _write_file("text.asm", text)
 
@@ -773,7 +783,10 @@ def parse_spim_command(redo: bool) -> bool:
                     )
                 _report_breakpoint(
                     spim_utils.run_program(
-                        _run_address, layout.DEFAULT_RUN_STEPS, False, False,
+                        _run_address,
+                        layout.DEFAULT_RUN_STEPS,
+                        False,
+                        False,
                     )
                 )
             console.console_to_spim()
@@ -783,7 +796,10 @@ def parse_spim_command(redo: bool) -> bool:
                 console.console_to_program()
                 _report_breakpoint(
                     spim_utils.run_program(
-                        cpu.program_counter, layout.DEFAULT_RUN_STEPS, False, True,
+                        cpu.program_counter,
+                        layout.DEFAULT_RUN_STEPS,
+                        False,
+                        True,
                     )
                 )
                 console.console_to_spim()

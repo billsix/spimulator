@@ -140,7 +140,11 @@ def execute(engine: str, args: list[str], timeout: float) -> dict[str, str]:
 
 
 def compare_case(
-    reference: str, engine: str, label: str, args: list[str], timeout: float,
+    reference: str,
+    engine: str,
+    label: str,
+    args: list[str],
+    timeout: float,
 ) -> tuple[str, str, list[str]]:
     """(label, PASS | WARN | FAIL, notes) for one command line."""
     want: dict[str, str] = execute(reference, args, timeout)
@@ -152,7 +156,9 @@ def compare_case(
     notes: list[str] = []
     for part in sorted(set(want) | set(got)):
         verdict, part_notes = compare_text(
-            part, want.get(part, "<missing>"), got.get(part, "<missing>"),
+            part,
+            want.get(part, "<missing>"),
+            got.get(part, "<missing>"),
         )
         verdicts.append(verdict)
         notes += part_notes
@@ -186,7 +192,11 @@ def main() -> int:
     with concurrent.futures.ThreadPoolExecutor(max_workers=options.jobs) as pool:
         results: Iterator[tuple[str, str, list[str]]] = pool.map(
             lambda case: compare_case(
-                reference, engine, case[0], case[1], options.timeout,
+                reference,
+                engine,
+                case[0],
+                case[1],
+                options.timeout,
             ),
             selected,
         )

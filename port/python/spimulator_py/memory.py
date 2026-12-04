@@ -259,7 +259,8 @@ def read_half(address: int) -> int:
             return _HALF.unpack_from(stack_segment, address - stack_bottom)[0]
         elif layout.KERNEL_DATA_BOTTOM <= address < kernel_data_top:
             return _HALF.unpack_from(
-                kernel_data_segment, address - layout.KERNEL_DATA_BOTTOM,
+                kernel_data_segment,
+                address - layout.KERNEL_DATA_BOTTOM,
             )[0]
     return _bad_read(address, 1)
 
@@ -273,7 +274,8 @@ def read_word(address: int) -> int:
             return _WORD.unpack_from(stack_segment, address - stack_bottom)[0]
         elif layout.KERNEL_DATA_BOTTOM <= address < kernel_data_top:
             return _WORD.unpack_from(
-                kernel_data_segment, address - layout.KERNEL_DATA_BOTTOM,
+                kernel_data_segment,
+                address - layout.KERNEL_DATA_BOTTOM,
             )[0]
     return _bad_read(address, 3)
 
@@ -322,7 +324,9 @@ def write_half(address: int, value: int) -> None:
     if not address & 1:
         if layout.DATA_BOTTOM <= address < data_top:
             _HALF.pack_into(
-                data_segment, address - layout.DATA_BOTTOM, machine.s16(value),
+                data_segment,
+                address - layout.DATA_BOTTOM,
+                machine.s16(value),
             )
             return
         elif stack_bottom <= address < layout.STACK_TOP:
@@ -345,7 +349,9 @@ def write_word(address: int, value: int) -> None:
     if not address & 3:
         if layout.DATA_BOTTOM <= address < data_top:
             _WORD.pack_into(
-                data_segment, address - layout.DATA_BOTTOM, machine.s32(value),
+                data_segment,
+                address - layout.DATA_BOTTOM,
+                machine.s32(value),
             )
             return
         elif stack_bottom <= address < layout.STACK_TOP:
@@ -444,11 +450,15 @@ def _bad_write(address: int, value: int, mask: int) -> None:
                 stack_segment[address - stack_bottom] = value & 0xFF
             elif mask == 1:
                 _HALF.pack_into(
-                    stack_segment, address - stack_bottom, machine.s16(value),
+                    stack_segment,
+                    address - stack_bottom,
+                    machine.s16(value),
                 )
             else:
                 _WORD.pack_into(
-                    stack_segment, address - stack_bottom, machine.s32(value),
+                    stack_segment,
+                    address - stack_bottom,
+                    machine.s32(value),
                 )
         else:
             _bad_address(ExceptionCode.DATA_BUS_ERROR, address)
