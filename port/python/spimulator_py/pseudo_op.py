@@ -143,7 +143,7 @@ def divide_instruction(
 
 
 def multiply_instruction(
-    opcode: int, destination_register: int, source_register: int, target_register: int
+    opcode: int, destination_register: int, source_register: int, target_register: int,
 ) -> None:
     """Expand mulo/mulou: multiply, and trap if the product overflows 32 bits."""
     unsigned: bool = opcode == Tok.MULOU_PSEUDO_OP
@@ -162,7 +162,7 @@ def multiply_instruction(
         parser.emit_r(Tok.MFHI_OPCODE, 1, 0, 0)
         parser.emit_r(Tok.MFLO_OPCODE, destination_register, 0, 0)
         parser.emit_r_shift(
-            Tok.SRA_OPCODE, destination_register, destination_register, 31
+            Tok.SRA_OPCODE, destination_register, destination_register, 31,
         )
         parser.emit_i(Tok.BEQ_OPCODE, destination_register, 1, branch_offset(3))
         nop_instruction()
@@ -195,7 +195,7 @@ def _set_compare(
 
 
 def set_less_or_equal_instruction(
-    opcode: int, destination_register: int, source_register: int, target_register: int
+    opcode: int, destination_register: int, source_register: int, target_register: int,
 ) -> None:
     """Expand sle/sleu."""
     _set_compare(
@@ -209,7 +209,7 @@ def set_less_or_equal_instruction(
 
 
 def set_greater_than_instruction(
-    opcode: int, destination_register: int, source_register: int, target_register: int
+    opcode: int, destination_register: int, source_register: int, target_register: int,
 ) -> None:
     """Expand sgt/sgtu (slt with the operands swapped)."""
     parser.emit_r(
@@ -221,7 +221,7 @@ def set_greater_than_instruction(
 
 
 def set_greater_or_equal_instruction(
-    opcode: int, destination_register: int, source_register: int, target_register: int
+    opcode: int, destination_register: int, source_register: int, target_register: int,
 ) -> None:
     """Expand sge/sgeu."""
     _set_compare(
@@ -235,7 +235,7 @@ def set_greater_or_equal_instruction(
 
 
 def set_equal_instruction(
-    opcode: int, destination_register: int, source_register: int, target_register: int
+    opcode: int, destination_register: int, source_register: int, target_register: int,
 ) -> None:
     """Expand seq/sne."""
     equal: int = 1 if opcode == Tok.SEQ_PSEUDO_OP else 0
@@ -257,7 +257,7 @@ def set_equal_instruction(
 
 
 def check_immediate_range(
-    expression: ImmediateExpression, low: int, high: int, line: int
+    expression: ImmediateExpression, low: int, high: int, line: int,
 ) -> None:
     """Warn (not an error: the code is widened) if expr is outside low..high.
 
@@ -271,7 +271,7 @@ def check_immediate_range(
 
 
 def check_unsigned_immediate_range(
-    expression: ImmediateExpression, low: int, high: int, line: int
+    expression: ImmediateExpression, low: int, high: int, line: int,
 ) -> None:
     """Warn if expr's known value, read unsigned, is outside low..high (on line)."""
     if expression.symbol is None or expression.symbol.address != 0:

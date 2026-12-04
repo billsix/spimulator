@@ -88,7 +88,7 @@ NOT_DEMOS: tuple[str, ...] = (
 
 
 def run(
-    cmd: str, cwd: pathlib.Path, env: dict[str, str]
+    cmd: str, cwd: pathlib.Path, env: dict[str, str],
 ) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(
         ["bash", "-c", cmd],
@@ -102,7 +102,7 @@ def run(
 
 
 def check(
-    demo: pathlib.Path, scratch: pathlib.Path, env: dict[str, str], ports: set[str]
+    demo: pathlib.Path, scratch: pathlib.Path, env: dict[str, str], ports: set[str],
 ) -> tuple[str | None, int]:
     """(None or a failure message, number of port lines skipped) for DEMO.
 

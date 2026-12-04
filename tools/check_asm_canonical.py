@@ -50,7 +50,7 @@ def main(argv: list[str]) -> int:
         """Check one file. True=pass, False=fail, None=no #CANONICAL block."""
 
         def run_demo(
-            asm: Path, args: list[str], stdin_file: str | None
+            asm: Path, args: list[str], stdin_file: str | None,
         ) -> tuple[str, int]:
             """Run `spim -f asm args` (optional stdin); return stdout and the exit status.
 

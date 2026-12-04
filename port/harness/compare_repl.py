@@ -38,7 +38,7 @@ def sessions() -> dict[str, bytes]:
 
 
 def run_session(
-    engine: str, session: bytes, exception_file: str, timeout: float
+    engine: str, session: bytes, exception_file: str, timeout: float,
 ) -> Run:
     """Run one session in a fresh scratch directory.
 
@@ -109,10 +109,10 @@ def main() -> int:
     counts: dict[str, int] = {"PASS": 0, "WARN": 0, "FAIL": 0}
     for name in names:
         want: Run = run_session(
-            reference, corpus[name], options.exception_file, options.timeout
+            reference, corpus[name], options.exception_file, options.timeout,
         )
         got: Run = run_session(
-            engine, corpus[name], options.exception_file, options.timeout
+            engine, corpus[name], options.exception_file, options.timeout,
         )
         verdict: str
         notes: list[str]

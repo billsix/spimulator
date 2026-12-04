@@ -195,7 +195,7 @@ def _copy_string_to_stack(text: bytes) -> int:
 def _copy_integer_to_stack(value: int) -> int:
     """Push a word; return its address."""
     memory.write_word(
-        machine.u32(cpu.general_purpose_registers[regs.STACK_POINTER_REGISTER]), value
+        machine.u32(cpu.general_purpose_registers[regs.STACK_POINTER_REGISTER]), value,
     )
     cpu.general_purpose_registers[regs.STACK_POINTER_REGISTER] = machine.s32(
         cpu.general_purpose_registers[regs.STACK_POINTER_REGISTER] - 4
@@ -241,7 +241,7 @@ def initialize_run_stack(argv: list[str]) -> None:
 
 
 def run_program(
-    program_counter: int, steps: int, display: bool, continue_breakpoint: bool
+    program_counter: int, steps: int, display: bool, continue_breakpoint: bool,
 ) -> bool:
     """Run from pc for steps instructions; True if it stopped at a breakpoint.
 

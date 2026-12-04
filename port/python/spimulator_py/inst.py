@@ -48,7 +48,7 @@ class ImmediateExpression:
     def copy(self) -> "ImmediateExpression":
         """A shallow copy (the label is shared, as in C)."""
         return ImmediateExpression(
-            self.offset, self.symbol, self.bits, self.program_counter_relative
+            self.offset, self.symbol, self.bits, self.program_counter_relative,
         )
 
 
