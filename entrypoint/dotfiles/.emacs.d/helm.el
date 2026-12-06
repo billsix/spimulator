@@ -1,3 +1,4 @@
+;; -*- lexical-binding: t; -*-
 ;; sample `helm' configuration use https://github.com/emacs-helm/helm/ for details
 (helm-mode)
 (require 'helm-xref)
