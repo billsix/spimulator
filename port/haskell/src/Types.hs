@@ -88,7 +88,14 @@ type InstructionRef = IORef Instruction
 
 -- | An instruction with every field zero (C: @zmalloc@).
 emptyInstruction :: Int -> Instruction
-emptyInstruction op = Instruction op 0 0 Nothing Nothing
+emptyInstruction op =
+  Instruction
+    { instructionOpcode = op,
+      instructionFields = 0,
+      instructionEncoding = 0,
+      instructionExpression = Nothing,
+      instructionSource = Nothing
+    }
 
 byteAt :: Int -> Word32 -> Word8
 byteAt n w = fromIntegral (w `shiftR` (8 * n))

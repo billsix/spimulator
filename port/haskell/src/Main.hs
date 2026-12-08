@@ -1,4 +1,5 @@
 {-# LANGUAGE ForeignFunctionInterface #-}
+{-# LANGUAGE RecordWildCards #-}
 
 -- | The command line and the REPL (C: src/spim.c).
 --
@@ -168,7 +169,14 @@ spimMain :: Spim -> [String] -> IORef Listing -> IO ()
 spimMain s argv listingRef = do
   environmentHandler :: Maybe String <- lookupEnv "SPIM_EXCEPTION_HANDLER"
   let opts0 :: Options
-      opts0 = Options environmentHandler True False False False
+      opts0 =
+        Options
+          { exceptionFile = environmentHandler,
+            loadHandler = True,
+            dumpUser = False,
+            dumpAll = False,
+            assembleOnly = False
+          }
       setB :: (Spim -> IORef Bool) -> Bool -> IO ()
       setB ref v = set (ref s) v
       sizes :: ((Int, Int, Int, Int, Int, Int, Int, Int) -> (Int, Int, Int, Int, Int, Int, Int, Int)) -> IO ()
@@ -273,7 +281,7 @@ spimMain s argv listingRef = do
             | otherwise -> do
                 cError ("\nUnknown argument: " ++ a ++ " (ignored)\n")
                 loop (i + 1) more o ld {badUsage = True}
-  (o, ld0) :: (Options, Loading) <- loop 0 argv opts0 (Loading False False False (-1) [] False)
+  (o, ld0) :: (Options, Loading) <- loop 0 argv opts0 Loading {loaded = False, attempted = False, worldReady = False, lastFile = -1, programArguments = [], badUsage = False}
   let ld :: Loading
       ld = if loaded ld0 && null (programArguments ld0) then ld0 {programArguments = drop (lastFile ld0) argv} else ld0
   when (badUsage ld) $ cError usage
@@ -478,7 +486,15 @@ topLevel :: Spim -> Options -> [String] -> IO ()
 topLevel s o argv = do
   scannerInitialize s ""
   set (inputFileName s) (Just "<standard input>")
-  repl :: Repl <- Repl <$> newIORef NopCommand <*> newIORef TokenNewline <*> newIORef 0 <*> newIORef 0 <*> newIORef 0 <*> newIORef 0 <*> newIORef argv
+  repl :: Repl <- do
+    previousCommand :: IORef Command <- newIORef NopCommand
+    previousToken :: IORef Token <- newIORef TokenNewline
+    runAddress :: IORef Word32 <- newIORef 0
+    stepCount :: IORef Int <- newIORef 0
+    printLocation :: IORef Int32 <- newIORef 0
+    breakpointAddress :: IORef Word32 <- newIORef 0
+    argvRef :: IORef [String] <- newIORef argv
+    pure Repl {..}
   tty :: Bool <- hIsTerminalDevice stdin
   if tty
     then do
