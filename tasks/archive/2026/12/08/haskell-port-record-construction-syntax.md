@@ -77,5 +77,6 @@ runCrushInContainer copies) as a "Records" section.
 - `meson test --suite port-haskell` passes 99 of 99. That suite runs the C engine's
   suites against the port, plus the engine comparisons.
 - `ormolu --mode check` is clean on every file `entrypoint/format.sh` formats.
-- The repo-wide gate (`make ci-local`, both CI jobs) ran on the finished branch. Its
-  result is reported in the merge request, not here.
+- `make ci-local` passed both CI jobs on the finished branch, building the images
+  without the layer cache: `format` (`make check-format MINIMAL_IMAGE=1`) and `test`
+  (`make image MINIMAL_IMAGE=1 RUN_SANITIZERS=1`).
