@@ -124,11 +124,23 @@ storeInstruction s ref = do
 makeImmediateExpression :: Spim -> Int32 -> Maybe String -> Bool -> IO ImmediateExpression
 makeImmediateExpression s offset symbol programCounterRelative = do
   l :: Maybe Label <- traverse (lookupLabel s) symbol
-  pure (ImmediateExpression offset l 0 programCounterRelative)
+  pure
+    ImmediateExpression
+      { immediateExpressionOffset = offset,
+        immediateExpressionSymbol = l,
+        immediateExpressionBits = 0,
+        immediateExpressionProgramCounterRelative = programCounterRelative
+      }
 
 -- | A constant (C: @const_imm_expr@).
 constantImmediateExpression :: Int32 -> ImmediateExpression
-constantImmediateExpression v = ImmediateExpression v Nothing 0 False
+constantImmediateExpression v =
+  ImmediateExpression
+    { immediateExpressionOffset = v,
+      immediateExpressionSymbol = Nothing,
+      immediateExpressionBits = 0,
+      immediateExpressionProgramCounterRelative = False
+    }
 
 upperBits, lowerBits :: ImmediateExpression -> ImmediateExpression
 upperBits e = e {immediateExpressionBits = 1}

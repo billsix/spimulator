@@ -121,7 +121,7 @@ makeNode :: Spim -> NodeKind -> IO Node
 makeNode s kind = do
   n :: Int <- statementLineNo s
   source :: Maybe String <- sourceLine s
-  pure (Node n source kind)
+  pure Node {nodeLine = n, nodeSource = source, nodeKind = kind}
 
 appendBuilt :: Spim -> Node -> IO ()
 appendBuilt s node = modify (astScope s) (node :)
@@ -311,7 +311,15 @@ parseLabel :: Spim -> IO ImmediateExpression
 parseLabel s = do
   t :: Token <- peek s
   if t /= TokenIdentifier
-    then parseErrorAt s "Expected label" >> pure (ImmediateExpression 0 Nothing 0 True)
+    then do
+      parseErrorAt s "Expected label"
+      pure
+        ImmediateExpression
+          { immediateExpressionOffset = 0,
+            immediateExpressionSymbol = Nothing,
+            immediateExpressionBits = 0,
+            immediateExpressionProgramCounterRelative = True
+          }
     else do
       _ <- advance s
       symbol :: String <- valueString s
@@ -1253,7 +1261,7 @@ parseFile s = do
   kids :: [Node] <- reverse <$> get (astScope s)
   file :: Maybe String <- get (inputFileName s)
   let root :: Node
-      root = Node 1 Nothing (File file kids)
+      root = Node {nodeLine = 1, nodeSource = Nothing, nodeKind = File file kids}
   pAst :: Bool <- get (printAstFlag s)
   when pAst $ writeError (printAst root)
   pExp :: Bool <- get (showExpansionFlag s)

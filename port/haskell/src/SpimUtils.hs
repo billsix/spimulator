@@ -16,7 +16,7 @@ import Assemble (kernelTextBeginsAtPoint, textBeginsAtPoint)
 import Control.Exception (IOException, try)
 import Control.Monad (forM, forM_, unless, when)
 import Data.Bits (complement, (.&.), (.|.))
-import qualified Data.ByteString.Char8 as B
+import Data.ByteString.Char8 qualified as B
 import Data.Char (ord)
 import Data.Int (Int32)
 import Data.Word (Word32)

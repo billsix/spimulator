@@ -1,3 +1,5 @@
+{-# LANGUAGE RecordWildCards #-}
+
 -- | The symbol table (C: src/symbol-table.c, and @eval_imm_expr@ from
 -- src/instruction.c).
 --
@@ -30,7 +32,7 @@ import Control.Monad (forM, forM_, unless, when)
 import Data.Array.IO (readArray, writeArray)
 import Data.Bits (complement, shiftR, (.&.))
 import Data.Char (ord)
-import Data.IORef (newIORef)
+import Data.IORef (IORef, newIORef)
 import Data.Int (Int32)
 import Data.Word (Word32)
 import InstFormat (printInstruction)
@@ -87,7 +89,13 @@ lookupLabel s name = do
     Nothing -> do
       n :: Int <- get (labelCounter s)
       set (labelCounter s) (n + 1)
-      l :: Label <- Label n name <$> newIORef 0 <*> newIORef False <*> newIORef False <*> newIORef False <*> newIORef []
+      l :: Label <- do
+        labelAddress :: IORef Word32 <- newIORef 0
+        labelGlobal :: IORef Bool <- newIORef False
+        labelGlobalPointer :: IORef Bool <- newIORef False
+        labelConstant :: IORef Bool <- newIORef False
+        labelUses :: IORef [LabelUse] <- newIORef []
+        pure Label {labelIdentifier = n, labelName = name, ..}
       let h :: Int
           h = hashOf name
       bucket :: [Label] <- readArray (labelTable s) h

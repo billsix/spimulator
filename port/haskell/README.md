@@ -90,6 +90,14 @@ additions would move every stack address). The default exception handler is
   handles are in binary mode. Console input is read from file descriptor 0 a byte at a
   time with the C library's `read`, as the C engine does, so no input waits in a buffer
   another reader cannot see.
+- **Records are built by field name.** Pure fields use record syntax
+  (`Options {loadHandler = True, …}`). A record whose fields are `IORef`s or arrays
+  (`Spim`, `Repl`, `Label`) is built from do-binds named and typed like its fields, then
+  `pure Spim {..}` (`RecordWildCards`, enabled per module); a field with no matching
+  bind is a `-Wmissing-fields` error. `{..}` is never used in a pattern: it binds every
+  field, so any local named like one fails `-Wname-shadowing`. The generated opcode
+  table (`OpRow` in `src/Opcodes.hs`) stays positional. The language is GHC2021, in
+  `build.sh` (plain `ghc`) and in the `.cabal` file that editors and ormolu read.
 - **Control flow.** C's `longjmp` back to the top level is the `RunErrorJump` exception,
   caught where C calls `setjmp`; `exit()` is `exitSpim`.
 - `-Wall -Werror`, a type signature on every top-level binding. Only libraries that ship

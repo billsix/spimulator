@@ -19,7 +19,7 @@ import Control.Monad (when)
 import Data.Array.IO (readArray, writeArray)
 import Data.Bits (complement, countLeadingZeros, shiftL, shiftR, testBit, xor, (.&.), (.|.))
 import Data.Int (Int16, Int32, Int64)
-import qualified Data.Set as Set
+import Data.Set qualified as Set
 import Data.Word (Word32, Word64)
 import GHC.Clock (getMonotonicTimeNSec)
 import GHC.Float (castDoubleToWord64, castFloatToWord32, castWord64ToDouble, double2Float, float2Double)

@@ -68,24 +68,29 @@ sortedOnValue1 = toArray . sortBy (comparing nvvValue1)
 -- | token -> (mnemonic, operand type)  (C: @name_tbl@).
 nameTable :: Array Int (NameValueValue OpType)
 nameTable =
-  sortedOnValue1 [NameValueValue (rowName r) (opcodeToken (rowOpcode r)) (rowType r) | r <- opcodeRows]
+  sortedOnValue1
+    [NameValueValue {nvvName = rowName r, nvvValue1 = opcodeToken (rowOpcode r), nvvValue2 = rowType r} | r <- opcodeRows]
 
 -- | token -> binary opcode  (C: @i_opcode_tbl@).
 iOpcodeTable :: Array Int (NameValueValue Int32)
 iOpcodeTable =
-  sortedOnValue1 [NameValueValue (rowName r) (opcodeToken (rowOpcode r)) (rowEncoding r) | r <- opcodeRows]
+  sortedOnValue1
+    [NameValueValue {nvvName = rowName r, nvvValue1 = opcodeToken (rowOpcode r), nvvValue2 = rowEncoding r} | r <- opcodeRows]
 
 -- | binary opcode -> token  (C: @a_opcode_tbl@).
 aOpcodeTable :: Array Int (NameValueValue Int)
 aOpcodeTable =
   toArray
-    [NameValueValue (rowName r) (fromIntegral (rowEncoding r)) (opcodeToken (rowOpcode r)) | r <- opcodeDecodeRows]
+    [ NameValueValue {nvvName = rowName r, nvvValue1 = fromIntegral (rowEncoding r), nvvValue2 = opcodeToken (rowOpcode r)}
+    | r <- opcodeDecodeRows
+    ]
 
 -- | mnemonic -> (token, operand type), in file order, which the C
 -- scanner searches by name (C: @keyword_tbl@).
 keywordTable :: Array Int (NameValueValue OpType)
 keywordTable =
-  toArray [NameValueValue (rowName r) (opcodeToken (rowOpcode r)) (rowType r) | r <- opcodeRows]
+  toArray
+    [NameValueValue {nvvName = rowName r, nvvValue1 = opcodeToken (rowOpcode r), nvvValue2 = rowType r} | r <- opcodeRows]
 
 -- | C's @map_int_to_name_val_val@.
 lookupByValue :: Array Int (NameValueValue a) -> Int -> Maybe (NameValueValue a)
