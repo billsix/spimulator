@@ -1,6 +1,7 @@
 # Haskell port: build records by field name (record syntax, RecordWildCards)
 
-**Status:** proposed — needs go-ahead (and answers to the Open questions)
+**Status:** proposed — decisions recorded 2026-12-08; work not started, waits for the
+maintainer's go-ahead
 
 **Priority:** 6
 
@@ -55,7 +56,7 @@ every port gate passes, and the lessons are written into the shared Haskell stan
   - In a pattern it binds every field.
   - In construction it fills each field from a same-named variable bound locally.
   - It never fills a field from a top-level or imported binding (probe P5).
-- **Related, not proposed here** (Open question 3):
+- **Related, not proposed here** (Decisions, item 3):
   - `OverloadedRecordDot`: `s.optionQuiet` instead of `optionQuiet s`.
   - `DuplicateRecordFields`: two records may share a field name, so the
     `scanState…`/`immediateExpression…` prefixes could go.
@@ -105,7 +106,7 @@ every port gate passes, and the lessons are written into the shared Haskell stan
    real source fails too: `ghc -fno-code -XHaskell2010 -isrc src/Main.hs` errors on the
    first module it type-checks. The `.cabal` header says it exists "for editors and for
    cabal users", and both of those would use Haskell2010. The fix is
-   `default-language: GHC2021` (Open question 2).
+   `default-language: GHC2021` (Decisions, item 2).
 
 7. **Probe noise:** the `-Wunused-top-binds` errors in P3, P5 and P7 come from a probe
    field that is never read. They are not findings.
@@ -127,7 +128,7 @@ before editing; line numbers rot.
 | `Instruction` (5) | `Types.hs` `emptyInstruction` | pure | record syntax |
 | `Node` (3) | `Parser.hs` (2 sites) | pure | record syntax |
 | `NameValueValue` (3) | `OpcodeTables.hs` (4 comprehensions) | pure | record syntax (optional; 3 fields, short names) |
-| `OpRow` (4) | `Opcodes.hs`, ~360 rows | generated table | **leave positional** (Open question 4) |
+| `OpRow` (4) | `Opcodes.hs`, ~360 rows | generated table | **leave positional** (Decisions, item 4) |
 | `UpwardSegment` (6) | `Memory.hs` (2 sites) | — | already record syntax; the model to follow |
 
 Not in scope: record *updates* (`ld {badUsage = True}`) are already by name (50 sites),
@@ -152,8 +153,8 @@ and field reads stay accessor calls (`upTop segment`).
 
 ## Plan
 
-1. (If Open question 2 is answered yes) set `default-language: GHC2021` in
-   `spimulator-haskell.cabal`, as its own staged unit.
+1. Set `default-language: GHC2021` in `spimulator-haskell.cabal`, as its own staged
+   unit.
 2. Convert `Repl` first, because it is small. Add the pragma to `Main.hs`, rebuild with
    `build.sh`, and run `check-annotations.sh`, to confirm the checker against a real
    `{..}`.
@@ -182,19 +183,20 @@ and field reads stay accessor calls (`upTop segment`).
        `default-language` overrides it, and Haskell2010 rejects do-bind signatures;
      - the rule-1 interaction above.
 
-## Open questions
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-08)
 
-1. **Pattern side:** should explicit puns in function heads be allowed where a function
-   reads several fields of one record (e.g.
-   `growSegment UpwardSegment {upTop, upLimit, upBytes}`)? Recommendation: no. Keep
-   accessor calls and limit this task to construction, which is what you asked about.
-2. **Cabal file:** fix `default-language` to `GHC2021` in this task, as a separate
-   staged unit (Findings, item 6)? Recommendation: yes. It is a one-line, pre-existing
-   bug, and anyone opening the port in an editor hits it.
-3. **`OverloadedRecordDot` / `DuplicateRecordFields`:** leave them out of this task?
-   Recommendation: yes, and scaffold a separate investigation task if you want one.
-   Changing them would touch every field read (≈230 accessor calls on the prefixed
-   records alone) and every field name.
-4. **`OpRow` in the generated `Opcodes.hs`:** keep it positional? Recommendation: yes.
-   It is a table, one row per opcode, and `tools/gen_opcodes.py` writes it. Named fields
-   would quadruple each row with no gain in readability.
+All four questions were answered with the recommendation. No question is open.
+
+1. **Patterns stay accessor calls.** No `{..}` and no puns in function heads (e.g. not
+   `growSegment UpwardSegment {upTop, upLimit, upBytes}`). The task covers construction
+   only, which is what the maintainer asked about; Findings, item 4 is why `{..}` in a
+   pattern is unsafe here.
+2. **The cabal file is fixed in this task:** `default-language: GHC2021`, staged as its
+   own unit ahead of the conversion (Plan, step 1). It is a one-line, pre-existing bug
+   (Findings, item 6) that anyone opening the port in an editor hits.
+3. **`OverloadedRecordDot` and `DuplicateRecordFields` are out of scope.** Changing them
+   would touch every field read (about 230 accessor calls on the prefixed records alone)
+   and every field name. Any later look at them gets its own task.
+4. **`OpRow` in the generated `Opcodes.hs` stays positional.** It is a table, one row
+   per opcode, written by `tools/gen_opcodes.py`, and named fields would quadruple each
+   row with no gain in readability. The generator is not touched.
