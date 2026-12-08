@@ -36,7 +36,7 @@ import OpcodeTables
 import OpcodeTypes (OpType (..))
 import Output (cError)
 import State hiding (get, modify)
-import qualified State as S
+import State qualified as S
 import SymbolTable (labelIsDefined)
 import Text.Printf (printf)
 import Types (Label (..))

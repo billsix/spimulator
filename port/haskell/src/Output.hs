@@ -29,7 +29,7 @@ module Output
 where
 
 import Control.Exception (Exception, throwIO)
-import qualified Data.ByteString.Char8 as B
+import Data.ByteString.Char8 qualified as B
 import Data.Word (Word8)
 import Foreign.C.String (CString)
 import Foreign.C.Types (CInt (..), CSize (..))

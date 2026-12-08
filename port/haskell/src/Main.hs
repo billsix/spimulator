@@ -14,7 +14,7 @@ import Control.Exception (catch, finally)
 import Control.Monad (forM_, unless, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.Bits (shiftR, (.&.))
-import qualified Data.ByteString.Char8 as B
+import Data.ByteString.Char8 qualified as B
 import Data.Char (chr, ord, toLower)
 import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.Int (Int32)
@@ -37,7 +37,7 @@ import Scanner
 import SpimUtils
 import State
 import SymbolTable
-import qualified System.Console.Haskeline as H
+import System.Console.Haskeline qualified as H
 import System.Directory (doesFileExist)
 import System.Environment (getArgs, getExecutablePath, lookupEnv)
 import System.FilePath (takeDirectory, (</>))
