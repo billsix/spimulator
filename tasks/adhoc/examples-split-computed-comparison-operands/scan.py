@@ -10,7 +10,7 @@ each tracked ``examples/src/**/*.c`` file, compiled with the flags meson records
     path:line: compound-condition in main: 3 && / || operators
 
 Run from the repository root, after ``make shell`` has configured ``builddir``:
-``python3 tasks/adhoc/examples-declarations-at-top-and-simple-conditions/scan.py``.
+``python3 tasks/adhoc/examples-split-computed-comparison-operands/scan.py``.
 """
 
 import json

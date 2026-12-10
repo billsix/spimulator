@@ -1,0 +1,66 @@
+examples/src/algorithms/fizzbuzz/fizzbuzz.c:76: my_main: BinaryOperator %
+examples/src/algorithms/fizzbuzz/fizzbuzz.c:78: my_main: BinaryOperator %
+examples/src/algorithms/fizzbuzz/fizzbuzz.c:80: my_main: BinaryOperator %
+examples/src/algorithms/bubble-sort/bubble-sort-1-fixed.c:74: bubble_sort: BinaryOperator -
+examples/src/algorithms/bubble-sort/bubble-sort-1-fixed.c:75: bubble_sort: BinaryOperator -
+examples/src/algorithms/bubble-sort/bubble-sort-1-fixed.c:76: bubble_sort: ArraySubscriptExpr
+examples/src/algorithms/bubble-sort/bubble-sort.c:79: bubble_sort: BinaryOperator -
+examples/src/algorithms/bubble-sort/bubble-sort.c:80: bubble_sort: BinaryOperator -
+examples/src/algorithms/bubble-sort/bubble-sort.c:81: bubble_sort: ArraySubscriptExpr
+examples/src/algorithms/bubble-sort/bubble-sort.c:106: my_main: CallExpr
+examples/src/algorithms/bubble-sort/bubble-sort-dynamic.c:86: my_main: CallExpr
+examples/src/algorithms/bubble-sort/bubble-sort-dynamic.c:98: my_main: ArraySubscriptExpr
+examples/src/algorithms/bubble-sort/bubble-sort-core-test.c:71: bubble_sort: BinaryOperator -
+examples/src/algorithms/bubble-sort/bubble-sort-core-test.c:72: bubble_sort: BinaryOperator -
+examples/src/algorithms/bubble-sort/bubble-sort-core-test.c:73: bubble_sort: ArraySubscriptExpr
+examples/src/algorithms/sieve/sieve.c:92: my_main: BinaryOperator *
+examples/src/algorithms/binary-search/binary-search.c:88: linear_search: CStyleCastExpr
+examples/src/algorithms/rpn/rpn-3-float.c:83: print_double: BinaryOperator +
+examples/src/algorithms/rpn/rpn.c:104: print_double: BinaryOperator +
+examples/src/algorithms/rpn/rpn-eval.c:115: print_double: BinaryOperator +
+examples/src/algorithms/rpn/rpn-eval.c:268: my_main: BinaryOperator -
+examples/src/algorithms/rpn/rpn-eval-test.c:104: print_double: BinaryOperator +
+examples/src/lang/calc/calc-6-float.c:90: print_double: BinaryOperator +
+examples/src/lang/calc/calc-sdt.c:122: print_double: BinaryOperator +
+examples/src/lang/calc/calc-tree.c:174: print_double: BinaryOperator +
+examples/src/lang/calc/calc-tree.c:302: eval: MemberExpr
+examples/src/lang/calc/calc-tree.c:305: eval: MemberExpr
+examples/src/lang/calc/calc-eval.c:125: print_double: BinaryOperator +
+examples/src/lang/calc/calc-eval.c:285: my_main: BinaryOperator -
+examples/src/lang/calc/calc-eval-test.c:114: print_double: BinaryOperator +
+examples/src/transforms/wc/wc.c:92: my_main: CallExpr
+examples/src/transforms/head/head-1-count.c:68: my_main: BinaryOperator =
+examples/src/transforms/head/head.c:108: my_main: CallExpr
+examples/src/transforms/rev/rev.c:100: my_main: CallExpr
+examples/src/transforms/rot13/rot13.c:84: _start: BinaryOperator =
+examples/src/transforms/expand/expand.c:91: my_main: CallExpr
+examples/src/transforms/uniq/uniq.c:103: my_main: CallExpr
+examples/src/transforms/nl/nl.c:55: print_padded: BinaryOperator -
+examples/src/transforms/nl/nl.c:91: my_main: CallExpr
+examples/src/transforms/cut/cut.c:139: my_main: CallExpr
+examples/src/transforms/od/od.c:137: my_main: CallExpr
+examples/src/transforms/tac/tac.c:90: my_main: CallExpr
+examples/src/transforms/tac/tac.c:104: my_main: ArraySubscriptExpr
+examples/src/transforms/tac/tac.c:107: my_main: ArraySubscriptExpr
+examples/src/transforms/tac/tac.c:111: my_main: ArraySubscriptExpr
+examples/src/transforms/tac/tac.c:114: my_main: ArraySubscriptExpr
+examples/src/transforms/tail/tail.c:111: my_main: CallExpr
+examples/src/fileio/cat/cat.c:89: my_main: BinaryOperator =
+examples/src/fileio/nologin/nologin.c:63: _start: BinaryOperator =
+examples/src/fileio/cksum/cksum-1-stdin.c:122: my_main: BinaryOperator =
+examples/src/fileio/cksum/cksum.c:153: my_main: BinaryOperator =
+examples/src/fileio/cp/cp.c:74: my_main: BinaryOperator =
+examples/src/fileio/comm/comm.c:56: read_line: BinaryOperator =
+examples/src/fileio/comm/comm.c:61: read_line: BinaryOperator -
+examples/src/arguments/echo/echo.c:70: my_main: BinaryOperator +
+examples/src/arguments/tee/tee.c:84: my_main: BinaryOperator -
+examples/src/arguments/tee/tee.c:101: my_main: BinaryOperator =
+examples/src/arguments/factor/factor.c:66: my_main: BinaryOperator *
+examples/src/arguments/factor/factor.c:67: my_main: BinaryOperator %
+examples/src/recursion/queens/queens.c:78: safe: BinaryOperator -
+examples/src/recursion/queens/queens.c:78: safe: BinaryOperator -
+examples/src/recursion/queens/queens.c:79: safe: BinaryOperator -
+examples/src/recursion/queens/queens.c:79: safe: BinaryOperator -
+examples/src/lib/libstdlib-demo/atoi-demo.c:55: _start: CStyleCastExpr
+examples/src/lib/libstdlib-demo/abs-demo.c:54: _start: CStyleCastExpr
+examples/src/lib/libstdlib-demo/bsearch-demo.c:66: _start: CStyleCastExpr
