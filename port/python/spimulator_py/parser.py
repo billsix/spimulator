@@ -379,6 +379,9 @@ def _parse_factor() -> int:
             # A forward reference: emit_ast records the use at the right PC.
             if _expression_unresolved_label is None:
                 _expression_unresolved_label = label
+            else:
+                # Only the one label is patched in when it is defined.
+                _parse_error_at("Only one label may appear in an expression")
             return 0
         return machine.s32(label.address)
     else:
@@ -388,10 +391,14 @@ def _parse_factor() -> int:
 
 def _parse_term() -> int:
     """``FACTOR (('*' | '/') FACTOR)*``; division by zero gives 0."""
+    label_before: bool = _expression_unresolved_label is not None
     value: int = _parse_factor()
     while scanner.peek() in (ord("*"), ord("/")):
         opcode: int = scanner.advance()
+        line: int = scanner.line_no
         right: int = _parse_factor()
+        if not label_before and _expression_unresolved_label is not None:
+            _parse_error_at("A label may not be multiplied or divided", line)
         if opcode == ord("*"):
             value = machine.s32(value * right)
         else:
@@ -404,7 +411,17 @@ def _parse_sum_of_terms() -> int:
     value: int = _parse_term()
     while scanner.peek() in (ord("+"), ord("-")):
         opcode: int = scanner.advance()
+        label_before: bool = _expression_unresolved_label is not None
+        line: int = scanner.line_no
         right: int = _parse_term()
+        if (
+            opcode == ord("-")
+            and not label_before
+            and _expression_unresolved_label is not None
+        ):
+            _parse_error_at(
+                "A label may only be added in an expression, not subtracted", line
+            )
         value = machine.s32(value + right if opcode == ord("+") else value - right)
     return value
 

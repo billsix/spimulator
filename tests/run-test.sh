@@ -191,6 +191,15 @@ case "$NAME" in
     expect_exit 2 "$rc"
     grep -q 'cop2 is not supported: spim has no coprocessor 2' "$out" || fail "missing the cop2 error"
     ;;
+  label_expression)
+    # A data expression may add one label; two labels, a subtracted label and
+    # a scaled one are errors (the label is patched in by adding its address).
+    "$SPIM" -exception_file "$EF" -f tt.label_expression.s >"$out" 2>&1; rc=$?
+    expect_exit 2 "$rc"
+    grep -q 'Only one label may appear in an expression on line 7' "$out" || fail "two labels not rejected"
+    grep -q 'A label may only be added in an expression, not subtracted on line 8' "$out" || fail "a subtracted label not rejected"
+    grep -q 'A label may not be multiplied or divided on line 9' "$out" || fail "a scaled label not rejected"
+    ;;
   indirect_forms)
     # A load or store's address through a register: label($reg),
     # label+constant($reg) and ($reg), each read as the sum it names.

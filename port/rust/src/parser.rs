@@ -362,6 +362,9 @@ impl Machine {
                 if address == 0 {
                     if self.asm.expression_unresolved_label.is_none() {
                         self.asm.expression_unresolved_label = Some(id);
+                    } else {
+                        // Only the one label is patched in when it is defined.
+                        self.parse_error_at("Only one label may appear in an expression");
                     }
                     return 0;
                 }
@@ -378,10 +381,15 @@ impl Machine {
     /// 32 bits, as the machine's does (`i32::MIN / -1` is `i32::MIN`), and
     /// dividing by 0 gives 0.
     fn parse_term(&mut self) -> i32 {
+        let label_before: bool = self.asm.expression_unresolved_label.is_some();
         let mut value: i32 = self.parse_factor();
         while self.peek() == i32::from(b'*') || self.peek() == i32::from(b'/') {
             let op: i32 = self.advance();
+            let line: i32 = self.scanner.line_no();
             let right: i32 = self.parse_factor();
+            if !label_before && self.asm.expression_unresolved_label.is_some() {
+                self.parse_error_on_line("A label may not be multiplied or divided", line);
+            }
             value = if op == i32::from(b'*') {
                 value.wrapping_mul(right)
             } else if right == 0 {
@@ -398,7 +406,18 @@ impl Machine {
         let mut value: i32 = self.parse_term();
         while self.peek() == i32::from(b'+') || self.peek() == i32::from(b'-') {
             let op: i32 = self.advance();
+            let label_before: bool = self.asm.expression_unresolved_label.is_some();
+            let line: i32 = self.scanner.line_no();
             let right: i32 = self.parse_term();
+            if op == i32::from(b'-')
+                && !label_before
+                && self.asm.expression_unresolved_label.is_some()
+            {
+                self.parse_error_on_line(
+                    "A label may only be added in an expression, not subtracted",
+                    line,
+                );
+            }
             value = if op == i32::from(b'+') {
                 value.wrapping_add(right)
             } else {

@@ -204,7 +204,10 @@ parseFactor s = do
       if address == 0
         then do
           pending :: Maybe Label <- get (expressionUnresolvedLabel s)
-          when (null pending) $ set (expressionUnresolvedLabel s) (Just l)
+          -- Only the one label is patched in when it is defined.
+          if null pending
+            then set (expressionUnresolvedLabel s) (Just l)
+            else parseErrorAt s "Only one label may appear in an expression"
           pure 0
         else pure (fromIntegral address)
     _ -> parseErrorAt s "Expected expression" >> pure 0
@@ -212,15 +215,28 @@ parseFactor s = do
 -- | TERM: factors joined by @*@ and @/@ (division truncates, as in C;
 -- dividing by zero gives 0).
 parseTerm :: Spim -> IO Int32
-parseTerm s = parseFactor s >>= loop
+parseTerm s = do
+  labelBefore :: Bool <- not . null <$> get (expressionUnresolvedLabel s)
+  let loop :: Int32 -> IO Int32
+      loop v = do
+        t :: Token <- peek s
+        case t of
+          TokenChar '*' -> advance s >> factor >>= \r -> loop (v * r)
+          TokenChar '/' -> advance s >> factor >>= \r -> loop (cDivide v r)
+          _ -> pure v
+      -- A label's address is added when it is defined, so it cannot be
+      -- scaled.  The error names the operator's line: the scanner may read
+      -- past the newline after the factor.
+      factor :: IO Int32
+      factor = do
+        line :: Int <- lineNo s
+        r :: Int32 <- parseFactor s
+        labelAfter :: Bool <- not . null <$> get (expressionUnresolvedLabel s)
+        when (not labelBefore && labelAfter) $
+          parseErrorOnLine s line "A label may not be multiplied or divided"
+        pure r
+  parseFactor s >>= loop
   where
-    loop :: Int32 -> IO Int32
-    loop v = do
-      t :: Token <- peek s
-      case t of
-        TokenChar '*' -> advance s >> parseFactor s >>= \r -> loop (v * r)
-        TokenChar '/' -> advance s >> parseFactor s >>= \r -> loop (cDivide v r)
-        _ -> pure v
     cDivide :: (Integral a) => a -> a -> a
     cDivide v r
       | r == 0 = 0
@@ -236,7 +252,16 @@ parseSumOfTerms s = parseTerm s >>= loop
       t :: Token <- peek s
       case t of
         TokenChar '+' -> advance s >> parseTerm s >>= \r -> loop (v + r)
-        TokenChar '-' -> advance s >> parseTerm s >>= \r -> loop (v - r)
+        TokenChar '-' -> do
+          _ <- advance s
+          labelBefore :: Bool <- not . null <$> get (expressionUnresolvedLabel s)
+          line :: Int <- lineNo s
+          r :: Int32 <- parseTerm s
+          labelAfter :: Bool <- not . null <$> get (expressionUnresolvedLabel s)
+          -- A label's address is added when it is defined, never subtracted.
+          when (not labelBefore && labelAfter) $
+            parseErrorOnLine s line "A label may only be added in an expression, not subtracted"
+          loop (v - r)
         _ -> pure v
 
 -- | An expression whose first word is read as an identifier
