@@ -109,19 +109,23 @@ static const unsigned int crctab[256] = {
 /* clang-format on */
 
 int my_main(int argc, char** argv) {
+  unsigned int ck;
+  unsigned int len;
+  int c;
+  unsigned int i;
+
   (void)argc;
   (void)argv;
 
-  unsigned int ck = 0;
-  unsigned int len = 0;
-  int c;
+  ck = 0;
+  len = 0;
   while ((c = read_char()) != -1) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ (unsigned char)c];
     len++;
   }
 
   /* Fold the byte count into the CRC, one byte at a time. */
-  unsigned int i = len;
+  i = len;
   while (i != 0) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ (i & 0xff)];
     i = i >> 8;

@@ -74,6 +74,12 @@ int my_main(int argc, char** argv) {
   int lo_positive;
   int in_order;
   int range_ok;
+  int fd;
+  int len;
+  char c;
+  int i;
+  int lo;
+  int hi;
   /* Require: cut -c N-M [FILE|-] */
   enough_arguments = argc >= 3;
   not_too_many = argc <= 4;
@@ -94,7 +100,6 @@ int my_main(int argc, char** argv) {
     print_string("usage: cut -c N-M [FILE|-]\n");
     return 1;
   }
-  int lo, hi;
   /* parse_range sets lo and hi only when it succeeds, so test them only
    * after it does. */
   range_ok = 0;
@@ -109,7 +114,7 @@ int my_main(int argc, char** argv) {
     return 1;
   }
 
-  int fd = STDIN;
+  fd = STDIN;
   /* Open argv[3], unless it is exactly "-" (which means stdin). */
   open_file = 0;
   if (argc == 4) {
@@ -130,12 +135,11 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  int len = 0;
-  char c;
+  len = 0;
   while (os_read(fd, &c, 1) > 0) {
     if (c == '\n') {
       /* Emit chars at positions lo..hi (1-indexed, inclusive). */
-      for (int i = lo - 1; i < hi && i < len; i++) print_char(line[i]);
+      for (i = lo - 1; i < hi && i < len; i++) print_char(line[i]);
       print_char('\n');
       len = 0;
     } else if (len < LINEMAX) {
@@ -144,7 +148,7 @@ int my_main(int argc, char** argv) {
   }
   /* Handle final line without '\n' */
   if (len > 0) {
-    for (int i = lo - 1; i < hi && i < len; i++) print_char(line[i]);
+    for (i = lo - 1; i < hi && i < len; i++) print_char(line[i]);
     print_char('\n');
   }
 

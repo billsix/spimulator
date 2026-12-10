@@ -52,18 +52,22 @@ static int lines_equal(const char* left,
                        int left_length,
                        const char* right,
                        int right_length) {
+  int i;
+
   if (left_length != right_length) return 0;
-  for (int i = 0; i < left_length; i++)
+  for (i = 0; i < left_length; i++)
     if (left[i] != right[i]) return 0;
   return 1;
 }
 
 static void emit_if_new(void) {
+  int i;
+
   if (prev_len < 0 || !lines_equal(cur_line, cur_len, prev_line, prev_len)) {
     os_write(STDOUT, cur_line, cur_len);
     os_write(STDOUT, "\n", 1);
     /* copy cur into prev */
-    for (int i = 0; i < cur_len; i++) prev_line[i] = cur_line[i];
+    for (i = 0; i < cur_len; i++) prev_line[i] = cur_line[i];
     prev_len = cur_len;
   }
 }
@@ -71,6 +75,7 @@ static void emit_if_new(void) {
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  char c;
   if (argc > 2) {
     print_string("usage: uniq [FILE|-]\n");
     return 1;
@@ -95,7 +100,6 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  char c;
   while (os_read(fd, &c, 1) > 0) {
     if (c == '\n') {
       emit_if_new();

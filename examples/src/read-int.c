@@ -40,6 +40,8 @@ int read_int_from_stdin(int* result) {
   int space_or_tab;
   int newline_or_return;
   int is_whitespace;
+  int sign;
+  int value;
 
   /* Skip leading whitespace, including any blank lines. */
   do {
@@ -54,7 +56,7 @@ int read_int_from_stdin(int* result) {
     is_whitespace = space_or_tab || newline_or_return;
   } while (is_whitespace);
 
-  int sign = 1;
+  sign = 1;
   if (ch == '-') {
     sign = -1;
     ch = read_char();
@@ -64,7 +66,7 @@ int read_int_from_stdin(int* result) {
 
   if (ch < '0' || ch > '9') return -1; /* not a number */
 
-  int value = 0;
+  value = 0;
   while (ch >= '0' && ch <= '9') {
     value = value * 10 + (ch - '0');
     ch = read_char();

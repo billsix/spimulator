@@ -74,11 +74,13 @@ static unsigned int factorial(int n) {
 }
 
 int my_main(int argc, char** argv) {
+  int n;
+
   if (argc != 2) {
     print_string("usage: factorial N\n");
     return 1;
   }
-  int n = parse_int(argv[1]);
+  n = parse_int(argv[1]);
   print_uint(factorial(n));
   print_char('\n');
   return 0;

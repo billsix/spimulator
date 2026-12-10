@@ -50,7 +50,9 @@ static const char* cases[] = {
 #define N_CASES ((int)(sizeof cases / sizeof cases[0]))
 
 __attribute__((noreturn)) void _start(void) {
-  for (int i = 0; i < N_CASES; i++) {
+  int i;
+
+  for (i = 0; i < N_CASES; i++) {
     print_string("atoi(\"");
     print_string(cases[i]);
     print_string("\") = ");

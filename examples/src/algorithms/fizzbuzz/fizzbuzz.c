@@ -64,6 +64,7 @@
 
 int my_main(int argc, char** argv) {
   int n = 100;
+  int i;
   if (argc == 2) {
     n = parse_int(argv[1]);
   } else if (argc > 2) {
@@ -71,7 +72,7 @@ int my_main(int argc, char** argv) {
     return 1;
   }
 
-  for (int i = 1; i <= n; i++) {
+  for (i = 1; i <= n; i++) {
     if (i % 15 == 0)
       print_string("FizzBuzz");
     else if (i % 3 == 0)

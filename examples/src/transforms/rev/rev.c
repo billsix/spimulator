@@ -60,13 +60,17 @@
 static char buf[BUFSIZE];
 
 static void flush_reversed(int length) {
-  for (int i = length - 1; i >= 0; i--) print_char(buf[i]);
+  int i;
+
+  for (i = length - 1; i >= 0; i--) print_char(buf[i]);
   print_char('\n');
 }
 
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  int len;
+  char c;
 
   if (argc > 2) {
     print_string("usage: rev [FILE|-]\n");
@@ -92,8 +96,7 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  int len = 0;
-  char c;
+  len = 0;
   while (os_read(fd, &c, 1) > 0) {
     if (c == '\n') {
       flush_reversed(len);

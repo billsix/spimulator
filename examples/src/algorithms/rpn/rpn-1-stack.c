@@ -60,11 +60,8 @@
 #define STACK_MAX 64 /* maximum evaluation-stack depth */
 
 int my_main(int argc, char** argv) {
-  (void)argc;
-  (void)argv;
-
   int stack[STACK_MAX];
-  int depth = 0;
+  int depth;
   int is_space;
   int is_newline;
   int is_tab;
@@ -72,7 +69,14 @@ int my_main(int argc, char** argv) {
   int space_or_newline;
   int tab_or_return;
   int is_whitespace;
-  int c = read_char();
+  int c;
+  int value;
+
+  (void)argc;
+  (void)argv;
+
+  depth = 0;
+  c = read_char();
 
   while (c != -1) {
     is_space = c == ' ';
@@ -87,7 +91,7 @@ int my_main(int argc, char** argv) {
       continue;
     }
     if (c >= '0' && c <= '9') {
-      int value = 0;
+      value = 0;
       while (c >= '0' && c <= '9') {
         value = value * 10 + (c - '0');
         c = read_char();

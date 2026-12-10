@@ -76,6 +76,8 @@ int my_main(int argc, char** argv) {
   int fd = STDIN;
   int n = DEFAULT_N;
   const char* file_arg = 0;
+  int line_count;
+  char c;
 
   /* Parse argv.  The shape is:  [-n N] [FILE|-] */
   if (argc == 1) {
@@ -102,8 +104,7 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  int line_count = 0;
-  char c;
+  line_count = 0;
   while (line_count < n && os_read(fd, &c, 1) > 0) {
     print_char(c);
     if (c == '\n') line_count++;

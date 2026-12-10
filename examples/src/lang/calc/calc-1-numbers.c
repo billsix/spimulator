@@ -79,10 +79,10 @@ int my_main(int argc, char** argv) {
   /* This demo reads stdin, not the command line, but crt0.h always calls
    * my_main(argc, argv), so the signature is fixed; cast the unused parameters
    * to void to silence -Wunused-parameter. */
+  int value;
+
   (void)argc;
   (void)argv;
-
-  int value;
 
   advance(); /* prime the first lookahead character */
   while (cur != -1) {

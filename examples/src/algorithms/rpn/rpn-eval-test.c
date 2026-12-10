@@ -88,6 +88,11 @@ static void advance(void) {
 }
 
 static void print_double(double value) {
+  int integer_part;
+  double fraction;
+  int i;
+  int digit;
+
   if (value != value) {
     print_string("nan");
     return;
@@ -100,16 +105,16 @@ static void print_double(double value) {
     print_string("inf");
     return;
   }
-  int integer_part = (int)value;
-  double fraction = value - (double)integer_part;
+  integer_part = (int)value;
+  fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
     return;
   }
   print_char('.');
-  for (int i = 0; i < FRAC_DIGITS; i++) {
+  for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    int digit = (int)fraction;
+    digit = (int)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -145,6 +150,13 @@ static double eval(const char* expression) {
   int space_or_newline;
   int tab_or_return;
   int is_whitespace;
+  double mantissa;
+  int fractional_digits;
+  double value;
+  int i;
+  double right;
+  double left;
+  double result;
 
   cursor = expression;
   status = EVAL_OK;
@@ -163,8 +175,8 @@ static double eval(const char* expression) {
       continue;
     }
     if (cur >= '0' && cur <= '9') {
-      double mantissa = 0.0;
-      int fractional_digits = 0;
+      mantissa = 0.0;
+      fractional_digits = 0;
       while (cur >= '0' && cur <= '9') {
         mantissa = mantissa * 10.0 + (double)(cur - '0');
         advance();
@@ -177,8 +189,8 @@ static double eval(const char* expression) {
           advance();
         }
       }
-      double value = mantissa;
-      for (int i = 0; i < fractional_digits; i++) {
+      value = mantissa;
+      for (i = 0; i < fractional_digits; i++) {
         value = value / 10.0;
       }
       if (depth >= STACK_MAX) {
@@ -193,9 +205,8 @@ static double eval(const char* expression) {
         status = EVAL_UNDERFLOW;
         return 0.0;
       }
-      double right = stack[--depth];
-      double left = stack[--depth];
-      double result;
+      right = stack[--depth];
+      left = stack[--depth];
       if (cur == '+')
         result = left + right;
       else if (cur == '-')
@@ -237,12 +248,16 @@ static const char* cases[] = {
 };
 
 int my_main(int argc, char** argv) {
+  int case_count;
+  int i;
+  double value;
+
   (void)argc;
   (void)argv;
 
-  int case_count = (int)(sizeof(cases) / sizeof(cases[0]));
-  for (int i = 0; i < case_count; i++) {
-    double value = eval(cases[i]);
+  case_count = (int)(sizeof(cases) / sizeof(cases[0]));
+  for (i = 0; i < case_count; i++) {
+    value = eval(cases[i]);
     print_string(cases[i]);
     print_string(" => ");
     if (status == EVAL_OK) {

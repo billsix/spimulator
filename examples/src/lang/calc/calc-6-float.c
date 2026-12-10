@@ -74,6 +74,11 @@ static void advance(void) { cur = read_char(); }
 /* Print `value` deterministically — identical to rpn/calc-sdt's printer, so all
  * three agree byte-for-byte. */
 static void print_double(double value) {
+  int integer_part;
+  double fraction;
+  int i;
+  int digit;
+
   if (value != value) {
     print_string("nan");
     return;
@@ -86,16 +91,16 @@ static void print_double(double value) {
     print_string("inf");
     return;
   }
-  int integer_part = (int)value;
-  double fraction = value - (double)integer_part;
+  integer_part = (int)value;
+  fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
     return;
   }
   print_char('.');
-  for (int i = 0; i < FRAC_DIGITS; i++) {
+  for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    int digit = (int)fraction;
+    digit = (int)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -105,20 +110,25 @@ static double parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := NUMBER | '-' factor | '(' expr ')' */
 static double parse_factor(void) {
+  double value;
+  double mantissa;
+  int fractional_digits;
+  int i;
+
   if (cur == '-') {
     advance();
     return -parse_factor();
   }
   if (cur == '(') {
     advance();
-    double value = parse_expr();
+    value = parse_expr();
     if (cur == ')') {
       advance();
     }
     return value;
   }
-  double mantissa = 0.0;
-  int fractional_digits = 0;
+  mantissa = 0.0;
+  fractional_digits = 0;
   while (cur >= '0' && cur <= '9') {
     mantissa = mantissa * 10.0 + (double)(cur - '0');
     advance();
@@ -131,8 +141,8 @@ static double parse_factor(void) {
       advance();
     }
   }
-  double value = mantissa;
-  for (int i = 0; i < fractional_digits; i++) {
+  value = mantissa;
+  for (i = 0; i < fractional_digits; i++) {
     value = value / 10.0;
   }
   return value;
@@ -171,10 +181,10 @@ static double parse_expr(void) {
 }
 
 int my_main(int argc, char** argv) {
+  double value;
+
   (void)argc;
   (void)argv;
-
-  double value;
 
   advance(); /* prime the first lookahead character */
   while (cur != -1) {

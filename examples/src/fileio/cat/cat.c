@@ -59,6 +59,8 @@
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  static char buf[BUFSIZE];
+  long n;
 
   if (argc > 2) {
     print_string("usage: cat [FILE|-]\n");
@@ -84,8 +86,6 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  static char buf[BUFSIZE];
-  long n;
   while ((n = os_read(fd, buf, sizeof(buf))) > 0) os_write(STDOUT, buf, n);
 
   if (fd != STDIN) os_close(fd);

@@ -59,9 +59,13 @@ static const int keys[] = {
 #define N_KEYS ((int)(sizeof keys / sizeof keys[0]))
 
 __attribute__((noreturn)) void _start(void) {
-  for (int i = 0; i < N_KEYS; i++) {
-    int key = keys[i];
-    int* found = (int*)bsearch(&key, data, N, sizeof(int), int_cmp);
+  int i;
+  int key;
+  int* found;
+
+  for (i = 0; i < N_KEYS; i++) {
+    key = keys[i];
+    found = (int*)bsearch(&key, data, N, sizeof(int), int_cmp);
     print_string("bsearch(");
     print_int(key);
     print_string(") = ");

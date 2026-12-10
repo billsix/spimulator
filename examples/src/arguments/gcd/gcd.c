@@ -65,8 +65,10 @@
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
 static int gcd(int a, int b) {
+  int t;
+
   while (b != 0) {
-    int t = a % b;
+    t = a % b;
     a = b;
     b = t;
   }
@@ -74,12 +76,15 @@ static int gcd(int a, int b) {
 }
 
 int my_main(int argc, char** argv) {
+  int a;
+  int b;
+
   if (argc != 3) {
     print_string("usage: gcd A B\n");
     return 1;
   }
-  int a = parse_int(argv[1]);
-  int b = parse_int(argv[2]);
+  a = parse_int(argv[1]);
+  b = parse_int(argv[2]);
   print_int(gcd(a, b));
   print_char('\n');
   return 0;

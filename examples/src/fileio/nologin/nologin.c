@@ -57,12 +57,12 @@
 __attribute__((noreturn)) void _start(void) {
   static char buf[BUFSIZE];
   int fd = (int)os_open("/etc/nologin.txt", OS_O_RDONLY, 0);
+  long n;
+  static const char alt[] = "The account is currently unavailable.\n";
   if (fd >= 0) {
-    long n;
     while ((n = os_read(fd, buf, sizeof(buf))) > 0) os_write(STDOUT, buf, n);
     os_close(fd);
   } else {
-    static const char alt[] = "The account is currently unavailable.\n";
     os_write(STDOUT, alt, sizeof(alt) - 1);
   }
   os_exit(1);

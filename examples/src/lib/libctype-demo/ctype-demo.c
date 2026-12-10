@@ -38,7 +38,9 @@
 #include "libctype.h"
 
 __attribute__((noreturn)) void _start(void) {
-  for (int c = 32; c <= 126; c++) {
+  int c;
+
+  for (c = 32; c <= 126; c++) {
     print_string("c=");
     print_int(c);
     print_string(" '");

@@ -48,8 +48,9 @@
 static void print_offset(int offset) {
   /* 7-digit octal, right-aligned, zero-padded */
   char buf[8];
+  int i;
   buf[7] = 0;
-  for (int i = 6; i >= 0; i--) {
+  for (i = 6; i >= 0; i--) {
     buf[i] = '0' + (offset & 7);
     offset >>= 3;
   }
@@ -104,6 +105,9 @@ static void print_byte_c(unsigned char byte) {
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  int offset;
+  int col;
+  char c;
   if (argc > 2) {
     print_string("usage: od [FILE|-]\n");
     return 1;
@@ -128,9 +132,8 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  int offset = 0;
-  int col = 0;
-  char c;
+  offset = 0;
+  col = 0;
   while (os_read(fd, &c, 1) > 0) {
     if (col == 0) {
       print_offset(offset);

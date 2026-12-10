@@ -51,6 +51,13 @@
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  char* buf;
+  long total;
+  long capacity;
+  char c;
+  long i;
+  long end;
+  long start;
   if (argc > 2) {
     print_string("usage: tac [FILE|-]\n");
     return 1;
@@ -76,11 +83,10 @@ int my_main(int argc, char** argv) {
   }
 
   /* Read everything into a sbrk'd buffer. */
-  char* buf = (char*)os_brk(0);
-  long total = 0;
-  long capacity = 0;
+  buf = (char*)os_brk(0);
+  total = 0;
+  capacity = 0;
 
-  char c;
   while (os_read(fd, &c, 1) > 0) {
     if (total >= capacity) {
       capacity += GROW_BY;
@@ -92,10 +98,9 @@ int my_main(int argc, char** argv) {
   if (fd != STDIN) os_close(fd);
 
   /* Walk backwards. */
-  long i = total;
+  i = total;
   while (i > 0) {
-    long end = i;
-    long start;
+    end = i;
     if (buf[end - 1] == '\n') {
       /* Line ends with newline at index end-1.  Find start. */
       start = end - 1;

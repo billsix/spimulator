@@ -116,6 +116,12 @@ int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
   const char* filename = 0;
+  static unsigned char buf[BUFSIZE];
+  unsigned int ck;
+  unsigned int len;
+  long n;
+  long i;
+  unsigned int remaining;
 
   if (argc > 2) {
     print_string("usage: cksum [FILE|-]\n");
@@ -142,20 +148,18 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  static unsigned char buf[BUFSIZE];
-  unsigned int ck = 0;
-  unsigned int len = 0;
-  long n;
+  ck = 0;
+  len = 0;
   while ((n = os_read(fd, buf, sizeof(buf))) > 0) {
-    for (long i = 0; i < n; i++) ck = (ck << 8) ^ crctab[(ck >> 24) ^ buf[i]];
+    for (i = 0; i < n; i++) ck = (ck << 8) ^ crctab[(ck >> 24) ^ buf[i]];
     len = len + (unsigned int)n;
   }
 
   /* Fold the byte count into the CRC, one byte at a time. */
-  unsigned int i = len;
-  while (i != 0) {
-    ck = (ck << 8) ^ crctab[(ck >> 24) ^ (i & 0xff)];
-    i = i >> 8;
+  remaining = len;
+  while (remaining != 0) {
+    ck = (ck << 8) ^ crctab[(ck >> 24) ^ (remaining & 0xff)];
+    remaining = remaining >> 8;
   }
   ck = ~ck;
 

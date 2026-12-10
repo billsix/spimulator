@@ -59,9 +59,10 @@ int mxPlusB(int m, int x, int b) {
 
 __attribute__((noreturn)) void _start(void) {
   int result1 = mxPlusB(1, 2, 3);
+  int result2;
   print_int(result1);
   print_string("\n");
-  int result2 = mxPlusB(4, 5, 6);
+  result2 = mxPlusB(4, 5, 6);
   print_int(result2);
   print_string("\n");
   os_exit(0);

@@ -99,6 +99,11 @@ static void advance(void) {
 
 /* Print `value` deterministically — identical to rpn/calc's printer. */
 static void print_double(double value) {
+  int integer_part;
+  double fraction;
+  int i;
+  int digit;
+
   if (value != value) {
     print_string("nan");
     return;
@@ -111,16 +116,16 @@ static void print_double(double value) {
     print_string("inf");
     return;
   }
-  int integer_part = (int)value;
-  double fraction = value - (double)integer_part;
+  integer_part = (int)value;
+  fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
     return;
   }
   print_char('.');
-  for (int i = 0; i < FRAC_DIGITS; i++) {
+  for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    int digit = (int)fraction;
+    digit = (int)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -160,6 +165,13 @@ double eval(const char* expression) {
   int space_or_newline;
   int tab_or_return;
   int is_whitespace;
+  double mantissa;
+  int fractional_digits;
+  double value;
+  int i;
+  double right;
+  double left;
+  double result;
 
   cursor = expression;
   status = EVAL_OK;
@@ -181,8 +193,8 @@ double eval(const char* expression) {
     if (cur >= '0' && cur <= '9') {
       /* Parse a number as an integer mantissa plus a count of fractional
        * digits, then divide by 10 once per fractional digit. */
-      double mantissa = 0.0;
-      int fractional_digits = 0;
+      mantissa = 0.0;
+      fractional_digits = 0;
       while (cur >= '0' && cur <= '9') {
         mantissa = mantissa * 10.0 + (double)(cur - '0');
         advance();
@@ -195,8 +207,8 @@ double eval(const char* expression) {
           advance();
         }
       }
-      double value = mantissa;
-      for (int i = 0; i < fractional_digits; i++) {
+      value = mantissa;
+      for (i = 0; i < fractional_digits; i++) {
         value = value / 10.0;
       }
       if (depth >= STACK_MAX) {
@@ -212,9 +224,8 @@ double eval(const char* expression) {
         status = EVAL_UNDERFLOW;
         return 0.0;
       }
-      double right = stack[--depth];
-      double left = stack[--depth];
-      double result;
+      right = stack[--depth];
+      left = stack[--depth];
       if (cur == '+')
         result = left + right;
       else if (cur == '-')
@@ -240,15 +251,19 @@ double eval(const char* expression) {
 }
 
 int my_main(int argc, char** argv) {
+  char input[INPUT_MAX];
+  int n;
+  int c;
+  double value;
+
   (void)argc;
   (void)argv;
 
   /* Slurp all of stdin into a buffer (rpn treats the whole input as one
    * whitespace-separated token stream — newlines are just blanks), then hand
    * the buffer to the pure evaluator. */
-  char input[INPUT_MAX];
-  int n = 0;
-  int c = read_char();
+  n = 0;
+  c = read_char();
   while (c != -1) {
     if (n < INPUT_MAX - 1) {
       input[n++] = (char)c;
@@ -257,7 +272,7 @@ int my_main(int argc, char** argv) {
   }
   input[n] = '\0';
 
-  double value = eval(input);
+  value = eval(input);
   if (status == EVAL_OVERFLOW) {
     print_string("stack overflow\n");
     return 1;

@@ -60,6 +60,13 @@ static void emit(char character) {
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  unsigned char trio[3];
+  int filled;
+  char c;
+  long n;
+  unsigned int b0;
+  unsigned int b1;
+  unsigned int b2;
   if (argc > 2) {
     print_string("usage: base64 [FILE|-]\n");
     return 1;
@@ -84,21 +91,18 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  unsigned char trio[3];
-  int filled;
   while (1) {
     filled = 0;
     while (filled < 3) {
-      char c;
-      long n = os_read(fd, &c, 1);
+      n = os_read(fd, &c, 1);
       if (n <= 0) break;
       trio[filled++] = (unsigned char)c;
     }
     if (filled == 0) break;
 
-    unsigned int b0 = trio[0];
-    unsigned int b1 = (filled > 1) ? trio[1] : 0;
-    unsigned int b2 = (filled > 2) ? trio[2] : 0;
+    b0 = trio[0];
+    b1 = (filled > 1) ? trio[1] : 0;
+    b2 = (filled > 2) ? trio[2] : 0;
 
     emit(alpha[(b0 >> 2) & 0x3f]);
     emit(alpha[((b0 << 4) | (b1 >> 4)) & 0x3f]);

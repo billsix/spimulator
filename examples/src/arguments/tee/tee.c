@@ -74,15 +74,21 @@
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
 int my_main(int argc, char** argv) {
+  int fds[MAX_OUT];
+  int nfds;
+  int i;
+  int fd;
+  static char buf[BUFSIZE];
+  long n;
+
   if (argc - 1 > MAX_OUT) {
     print_string("tee: too many output files\n");
     return 1;
   }
 
-  int fds[MAX_OUT];
-  int nfds = 0;
-  for (int i = 1; i < argc; i++) {
-    int fd = (int)os_open(argv[i], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
+  nfds = 0;
+  for (i = 1; i < argc; i++) {
+    fd = (int)os_open(argv[i], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
     if (fd < 0) {
       print_string("tee: cannot open ");
       print_string(argv[i]);
@@ -92,13 +98,11 @@ int my_main(int argc, char** argv) {
     fds[nfds++] = fd;
   }
 
-  static char buf[BUFSIZE];
-  long n;
   while ((n = os_read(STDIN, buf, sizeof(buf))) > 0) {
     os_write(STDOUT, buf, n);
-    for (int i = 0; i < nfds; i++) os_write(fds[i], buf, n);
+    for (i = 0; i < nfds; i++) os_write(fds[i], buf, n);
   }
 
-  for (int i = 0; i < nfds; i++) os_close(fds[i]);
+  for (i = 0; i < nfds; i++) os_close(fds[i]);
   return n < 0 ? 1 : 0;
 }

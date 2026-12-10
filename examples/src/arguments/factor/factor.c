@@ -42,11 +42,14 @@
 #include "crt0.h"
 
 int my_main(int argc, char** argv) {
+  int n;
+  int d;
+
   if (argc != 2) {
     print_string("usage: factor N\n");
     return 1;
   }
-  int n = parse_int(argv[1]);
+  n = parse_int(argv[1]);
   if (n < 1) {
     print_string("factor: N must be >= 1\n");
     return 1;
@@ -60,7 +63,7 @@ int my_main(int argc, char** argv) {
     return 0;
   }
 
-  for (int d = 2; d * d <= n; d++) {
+  for (d = 2; d * d <= n; d++) {
     while (n % d == 0) {
       print_char(' ');
       print_int(d);

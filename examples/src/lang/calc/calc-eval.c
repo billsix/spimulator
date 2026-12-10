@@ -109,6 +109,11 @@ static void skip_blanks(void) {
 
 /* Print `value` deterministically — identical to rpn/calc-sdt's printer. */
 static void print_double(double value) {
+  int integer_part;
+  double fraction;
+  int i;
+  int digit;
+
   if (value != value) {
     print_string("nan");
     return;
@@ -121,16 +126,16 @@ static void print_double(double value) {
     print_string("inf");
     return;
   }
-  int integer_part = (int)value;
-  double fraction = value - (double)integer_part;
+  integer_part = (int)value;
+  fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
     return;
   }
   print_char('.');
-  for (int i = 0; i < FRAC_DIGITS; i++) {
+  for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    int digit = (int)fraction;
+    digit = (int)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -140,6 +145,12 @@ static double parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := NUMBER | '-' factor | '(' expr ')' */
 static double parse_factor(void) {
+  double value;
+  double mantissa;
+  int fractional_digits;
+  int seen_digit;
+  int i;
+
   skip_blanks();
   if (cur == '-') {
     advance();
@@ -147,7 +158,7 @@ static double parse_factor(void) {
   }
   if (cur == '(') {
     advance();
-    double value = parse_expr();
+    value = parse_expr();
     skip_blanks();
     if (cur == ')') {
       advance();
@@ -156,9 +167,9 @@ static double parse_factor(void) {
     }
     return value;
   }
-  double mantissa = 0.0;
-  int fractional_digits = 0;
-  int seen_digit = 0;
+  mantissa = 0.0;
+  fractional_digits = 0;
+  seen_digit = 0;
   while (cur >= '0' && cur <= '9') {
     mantissa = mantissa * 10.0 + (double)(cur - '0');
     seen_digit = 1;
@@ -177,8 +188,8 @@ static double parse_factor(void) {
     had_error = 1;
     return 0.0;
   }
-  double value = mantissa;
-  for (int i = 0; i < fractional_digits; i++) {
+  value = mantissa;
+  for (i = 0; i < fractional_digits; i++) {
     value = value / 10.0;
   }
   return value;
@@ -221,10 +232,12 @@ static double parse_expr(void) {
 /* eval — the PURE core: evaluate a NUL-terminated expression string.  No I/O.
  * Sets had_error on a malformed expression or trailing garbage. */
 double eval(const char* expression) {
+  double value;
+
   cursor = expression;
   had_error = 0;
   advance();
-  double value = parse_expr();
+  value = parse_expr();
   skip_blanks();
   if (cur != -1) {
     had_error = 1; /* trailing garbage after a complete expression */
@@ -240,8 +253,9 @@ static int blank_line(const char* line) {
   int is_return;
   int space_or_tab;
   int is_blank;
+  const char* p;
 
-  for (const char* p = line; *p != '\0'; p++) {
+  for (p = line; *p != '\0'; p++) {
     is_space = *p == ' ';
     is_tab = *p == '\t';
     is_return = *p == '\r';
@@ -255,14 +269,18 @@ static int blank_line(const char* line) {
 }
 
 int my_main(int argc, char** argv) {
+  char line[LINE_MAX];
+  int c;
+  int n;
+  double value;
+
   (void)argc;
   (void)argv;
 
-  char line[LINE_MAX];
-  int c = read_char();
+  c = read_char();
 
   while (c != -1) {
-    int n = 0;
+    n = 0;
     while (c != -1 && c != '\n') {
       if (n < LINE_MAX - 1) {
         line[n++] = (char)c;
@@ -276,7 +294,7 @@ int my_main(int argc, char** argv) {
     if (blank_line(line)) {
       continue;
     }
-    double value = eval(line);
+    value = eval(line);
     if (had_error) {
       print_string("error");
     } else {

@@ -79,9 +79,11 @@ static int parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := DIGITS | '(' expr ')' */
 static int parse_factor(void) {
+  int value;
+
   if (cur == '(') {
     advance();
-    int value = parse_expr();
+    value = parse_expr();
     if (cur == ')') {
       advance();
     }
@@ -123,10 +125,10 @@ static int parse_expr(void) {
 }
 
 int my_main(int argc, char** argv) {
+  int value;
+
   (void)argc;
   (void)argv;
-
-  int value;
 
   advance(); /* prime the first lookahead character */
   while (cur != -1) {

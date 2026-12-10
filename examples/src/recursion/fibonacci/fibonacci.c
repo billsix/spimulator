@@ -82,8 +82,10 @@
 
 static int fib_iter(int n) {
   int a = 0, b = 1;
-  for (int i = 0; i < n; i++) {
-    int t = a + b;
+  int i;
+  int t;
+  for (i = 0; i < n; i++) {
+    t = a + b;
     a = b;
     b = t;
   }
@@ -96,11 +98,13 @@ static int fib_rec(int n) {
 }
 
 int my_main(int argc, char** argv) {
+  int n;
+
   if (argc != 2) {
     print_string("usage: fibonacci N\n");
     return 1;
   }
-  int n = parse_int(argv[1]);
+  n = parse_int(argv[1]);
 
   print_string("iter: ");
   print_int(fib_iter(n));

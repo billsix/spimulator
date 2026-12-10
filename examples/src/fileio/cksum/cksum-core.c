@@ -124,10 +124,12 @@ static const unsigned int crctab[256] = {
  * at a time, and complements — identical to cksum's algorithm. */
 unsigned int cksum_of(const unsigned char* data, unsigned int length) {
   unsigned int ck = 0;
-  for (unsigned int i = 0; i < length; i++) {
+  unsigned int i;
+  unsigned int n;
+  for (i = 0; i < length; i++) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ data[i]];
   }
-  unsigned int n = length;
+  n = length;
   while (n != 0) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ (n & 0xff)];
     n = n >> 8;
@@ -136,14 +138,18 @@ unsigned int cksum_of(const unsigned char* data, unsigned int length) {
 }
 
 int my_main(int argc, char** argv) {
+  static unsigned char buf[BUFSIZE];
+  unsigned int len;
+  int c;
+  unsigned int ck;
+
   (void)argc;
   (void)argv;
 
   /* Slurp stdin into a buffer, then checksum the buffer (no I/O in the core).
    */
-  static unsigned char buf[BUFSIZE];
-  unsigned int len = 0;
-  int c = read_char();
+  len = 0;
+  c = read_char();
   while (c != -1) {
     if (len < BUFSIZE) {
       buf[len++] = (unsigned char)c;
@@ -151,7 +157,7 @@ int my_main(int argc, char** argv) {
     c = read_char();
   }
 
-  unsigned int ck = cksum_of(buf, len);
+  ck = cksum_of(buf, len);
   print_uint(ck);
   print_char(' ');
   print_uint(len);

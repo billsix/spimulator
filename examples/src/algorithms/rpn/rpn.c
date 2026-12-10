@@ -88,6 +88,11 @@
 /* Print `value` deterministically (see the header note).  The identical
  * algorithm is implemented in rpn.asm, so the two outputs match exactly. */
 static void print_double(double value) {
+  int integer_part;
+  double fraction;
+  int i;
+  int digit;
+
   if (value != value) {
     print_string("nan"); /* NaN is the only value not equal to itself */
     return;
@@ -100,16 +105,16 @@ static void print_double(double value) {
     print_string("inf"); /* only 0 and infinity satisfy x + x == x */
     return;
   }
-  int integer_part = (int)value; /* truncation toward zero; value >= 0 here */
-  double fraction = value - (double)integer_part;
+  integer_part = (int)value; /* truncation toward zero; value >= 0 here */
+  fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
     return; /* integral value: no fractional part to show */
   }
   print_char('.');
-  for (int i = 0; i < FRAC_DIGITS; i++) {
+  for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    int digit = (int)fraction; /* truncate to the next digit, 0..9 */
+    digit = (int)fraction; /* truncate to the next digit, 0..9 */
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -141,11 +146,8 @@ int my_main(int argc, char** argv) {
    * parameters to void marks them deliberately-ignored and silences
    * -Wunused-parameter (the build enables it via warning_level=3 / -Wextra).
    * The casts evaluate-and-discard, emitting no code. */
-  (void)argc;
-  (void)argv;
-
   double stack[STACK_MAX];
-  int depth = 0;
+  int depth;
   int is_space;
   int is_newline;
   int is_tab;
@@ -153,8 +155,21 @@ int my_main(int argc, char** argv) {
   int space_or_newline;
   int tab_or_return;
   int is_whitespace;
+  int c;
+  double mantissa;
+  int fractional_digits;
+  double value;
+  int i;
+  double right;
+  double left;
+  double result;
 
-  int c = read_char();
+  (void)argc;
+  (void)argv;
+
+  depth = 0;
+
+  c = read_char();
   while (c != -1) {
     is_space = c == ' ';
     is_newline = c == '\n';
@@ -172,8 +187,8 @@ int my_main(int argc, char** argv) {
       /* Parse a number as an integer mantissa plus a count of fractional
        * digits, then divide by 10 once per fractional digit.  Doing the same
        * sequence of IEEE operations on both sides keeps C and asm identical. */
-      double mantissa = 0.0;
-      int fractional_digits = 0;
+      mantissa = 0.0;
+      fractional_digits = 0;
       while (c >= '0' && c <= '9') {
         mantissa = mantissa * 10.0 + (double)(c - '0');
         c = read_char();
@@ -186,8 +201,8 @@ int my_main(int argc, char** argv) {
           c = read_char();
         }
       }
-      double value = mantissa;
-      for (int i = 0; i < fractional_digits; i++) {
+      value = mantissa;
+      for (i = 0; i < fractional_digits; i++) {
         value = value / 10.0;
       }
       if (depth >= STACK_MAX) {
@@ -203,9 +218,8 @@ int my_main(int argc, char** argv) {
         print_string("stack underflow\n");
         return 1;
       }
-      double right = stack[--depth];
-      double left = stack[--depth];
-      double result;
+      right = stack[--depth];
+      left = stack[--depth];
       if (c == '+')
         result = left + right;
       else if (c == '-')
