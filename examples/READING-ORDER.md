@@ -129,7 +129,10 @@ in confident about.
 7. **`bubble-sort`** — reads ints from stdin (syscall 5 + `$a3` EOF flag); nested loops,
    in-place swap. *Ladder (tasks/reference/incremental-example-decomposition.md):*
    `bubble-sort-1-fixed` (sort a fixed array — the algorithm alone) → this (add reading
-   ints from stdin). *Unit tests:* `bubble-sort-core-test` drives the already-pure
+   ints from stdin). *Extra version:* `bubble-sort-dynamic` drops the 256-number cap:
+   its array starts at the break and grows by one int per number read (`os_brk` in C,
+   syscall 9 `sbrk` in the asm), the growing counterpart of `sieve`'s one-shot `brk`.
+   *Unit tests:* `bubble-sort-core-test` drives the already-pure
    `bubble_sort(int*, int)` over a hardcoded array battery (unsorted, sorted, reversed,
    duplicates, single, empty, negatives) with no stdin, printing `<input> => <sorted>`
    (golden-pinned).

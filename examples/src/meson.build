@@ -100,6 +100,8 @@ demos = [
   # fixed array; rung 2 (the finished demo) adds reading ints from stdin.
   ['bubble-sort-1-fixed',    'algorithms/bubble-sort/bubble-sort-1-fixed.c'],
   ['bubble-sort',            'algorithms/bubble-sort/bubble-sort.c'],
+  # the same, with no 256-number cap: the array grows with the break
+  ['bubble-sort-dynamic',    'algorithms/bubble-sort/bubble-sort-dynamic.c'],
   # unit tests for the pure sort (tasks/separate-io-from-algorithm-remaining-demos.md)
   ['bubble-sort-core-test',  'algorithms/bubble-sort/bubble-sort-core-test.c'],
   ['pascals-triangle',       'algorithms/pascals-triangle/pascals-triangle.c'],
@@ -280,7 +282,8 @@ lib_demo_tests = [
   'ctype-demo', 'str-demo', 'atoi-demo', 'abs-demo', 'exit-demo', 'bsearch-demo',
   'atexit-demo',
   # Regular demos with pinned goldens (stdin-driven; see run-demo.sh)
-  'strings', 'bubble-sort-1-fixed', 'bubble-sort', 'bubble-sort-core-test',
+  'strings', 'bubble-sort-1-fixed', 'bubble-sort', 'bubble-sort-dynamic',
+  'bubble-sort-core-test',
   'head-1-count', 'head', 'wc',
   'cksum-1-stdin', 'cksum', 'cksum-core', 'cksum-core-test',
   'rpn-1-stack', 'rpn-2-ops', 'rpn-3-float', 'rpn', 'rpn-eval', 'rpn-eval-test',

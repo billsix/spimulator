@@ -157,6 +157,13 @@ case "$NAME" in
     input=$SRC_DIR/algorithms/bubble-sort/bubble-sort.input
     asm_files="-f $SRC_DIR/algorithms/bubble-sort/bubble-sort.asm"
     ;;
+  bubble-sort-dynamic)
+    # bubble-sort with no cap: the array grows with sbrk.  The input has 300
+    # numbers, more than bubble-sort's 256.
+    expected=$SRC_DIR/algorithms/bubble-sort/bubble-sort-dynamic.expected
+    input=$SRC_DIR/algorithms/bubble-sort/bubble-sort-dynamic.input
+    asm_files="-f $SRC_DIR/algorithms/bubble-sort/bubble-sort-dynamic.asm"
+    ;;
   bubble-sort-core-test)
     # Unit tests for the pure bubble_sort(): a hardcoded array battery, no stdin;
     # the golden pins "<input> => <sorted>" per case.
