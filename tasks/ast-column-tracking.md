@@ -1,6 +1,6 @@
 # AST column tracking
 
-**Status:** proposed — needs go-ahead (open question in §7)
+**Status:** ready — §7 answered 2026-12-10
 
 **Priority:** 6
 
@@ -176,7 +176,7 @@ No behavioral change in the action helpers or emit pass.
   the port suites (`port-python`, `port-haskell`, `port-rust`) fail until each port
   matches).
 
-## 7. Open question
+## 7. Decided: expansion children inherit the pseudo-op's range
 
 When a pseudo-op rewrites into multiple instructions (e.g. `la` → `lui + ori`), the
 children should inherit the pseudo's source range — or should they get their own
@@ -184,3 +184,7 @@ children should inherit the pseudo's source range — or should they get their o
 will snapshot at the moment of construction, which points at the original source
 position — so they naturally inherit the pseudo's column range. That's probably correct:
 the expansion children have no source text of their own.
+
+**Answer** (William Emerison Six <billsix@gmail.com>, 2026-12-10, who took the agent's
+recommendation): the children inherit the pseudo-op's column range, which Option A
+(§3.4, the design to build) gives naturally. The go-ahead to build came the same day.

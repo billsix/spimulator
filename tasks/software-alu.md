@@ -1,6 +1,6 @@
 # Task: implement the ALU in C, bit-level, per H&P
 
-**Status:** proposed — needs go-ahead (open questions below)
+**Status:** ready — questions answered 2026-12-10
 
 **Priority:** 6
 
@@ -27,6 +27,15 @@ and that second build is a gate in the `Dockerfile`.
   sanitizer gate (`RUN_SANITIZERS`, a second `meson setup` in `/tmp` building only the
   `spimulator` target, then `meson test --no-rebuild --suite regression`) is the
   pattern to copy.
+- **Answers to the follow-up questions** (William Emerison Six <billsix@gmail.com>,
+  2026-12-10, "I'll go with your recommendations"):
+  1. The define is set by a meson option, `-Dsoftware_alu=true` (default `false`),
+     which adds `-DSPIM_SOFTWARE_ALU=1` for `src/`.
+  2. The image's software-ALU gate always runs; it is not behind a build arg.
+  3. The bit-level explain narration stays out of this task (a later task can decide
+     it, since every port would have to follow it).
+  4. Scope is Tiers 1–3 (integer, shifts, multiply/divide); Tier 4 (floating point) is
+     a separate decision.
 
 ## Context
 
@@ -197,22 +206,6 @@ all. Anything it makes visible (the optional bit-level state for
 explain mode, a new flag) is output, and follows in every port (`CLAUDE.md`: "A C
 behavior change must be followed in every port"; the port suites (`port-python`,
 `port-haskell`, `port-rust`) fail until each port matches).
-
-## Open questions
-
-1. Set the define through a meson option, `-Dsoftware_alu=true` in
-   `meson_options.txt` (default `false`) adding `-DSPIM_SOFTWARE_ALU=1` for `src/`, rather
-   than editing a header? Recommendation: yes, so the image gate is one `meson setup`
-   flag, like the sanitizers.
-2. Should the image's software-ALU gate always run, rather than being opt-in behind a
-   build arg as `RUN_SANITIZERS` is? Recommendation: always; it is one more compile of
-   `src/` and one regression run, small next to the port builds.
-3. Leave the bit-level explain narration ("Optional: expose bit-level state") out of
-   this task? Recommendation: yes. With the define off by default it would be output
-   only some builds produce, and every port would have to follow it; a later task can
-   decide that.
-4. Scope Tiers 1–3 (integer, shifts, multiply/divide) and leave Tier 4 (floating
-   point) for a separate decision, as the tier list suggests? Recommendation: yes.
 
 ## First concrete step
 
