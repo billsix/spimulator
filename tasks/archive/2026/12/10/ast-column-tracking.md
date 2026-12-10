@@ -22,10 +22,10 @@ deferred emit").
 - **Pseudo-ops (§7 of the plan, answered 2026-12-10 by the maintainer, who took the
   agent's recommendation):** the instructions a pseudo-op expands into copy the
   pseudo-op's range; they have no source text of their own.
-- **Tests.** `ast_lines` (`tests/tt.ast_lines.s`, which gained the line
-  `done: jr $ra`) checks the columns of `syscall`, `addi`, the label and the instruction
-  after it, in both printers; `show_expansion` checks that `li` and `la`'s children carry
-  the pseudo-op's range. Both run against every port. The port harness's whole-tree
+- **Tests.** `ast_lines` (`tests/tt.ast_lines.s`, which gained the line `done: jr $ra`)
+  checks the columns of `syscall`, `addi`, the label and the instruction after it, in
+  both printers; `show_expansion` checks that `li` and `la`'s children carry the
+  pseudo-op's range. Both run against every port. The port harness's whole-tree
   `-print-ast`/`-print-ast-json` comparisons with C passed unchanged.
 
 ## Decisions taken without the maintainer (logged for review)
@@ -44,7 +44,7 @@ deferred emit").
 
 In the existing `spimulator` image, via `make shell-exec`: the C engine and both
 compiled ports rebuilt, `meson test` 393 of 393 (regression, port-python, port-haskell,
-port-rust, examples; the four `ast_lines` cases failed once on a line shift from an added
-comment line, fixed by rewording the comment), and `entrypoint/format.sh` clean.
+port-rust, examples; the four `ast_lines` cases failed once on a line shift from an
+added comment line, fixed by rewording the comment), and `entrypoint/format.sh` clean.
 `clang-tidy` (`lint.sh`, not a CI gate) was not run. The image build (`make ci-local`)
 runs once at the end of the batch.
