@@ -28,11 +28,11 @@ there either grows the stack (below) or raises a bus error.
   `DATA_BOTTOM` (`0x10000000`). Outside `-bare`, `data_begins_at_point` sets `$gp` to
   `0x10008000` (the middle of the first 64 KB, so a signed 16-bit offset from `$gp`
   reaches all of it) and places the first `.data` datum at `0x10010000`.
-- **The break is `data_top`**, the address just past the data segment
-  (`src/memory.c`). `make_memory` starts it at `DATA_BOTTOM + data_size`: 256 KB by
-  default (`DATA_SIZE`, option `-sdata`; never less than 64 KB), so **the first break is
-  `0x10040000`, not the end of the program's static data.** The words between the last
-  datum and the break are zero and usable, but nothing names them.
+- **The break is `data_top`**, the address just past the data segment (`src/memory.c`).
+  `make_memory` starts it at `DATA_BOTTOM + data_size`: 256 KB by default (`DATA_SIZE`,
+  option `-sdata`; never less than 64 KB), so **the first break is `0x10040000`, not the
+  end of the program's static data.** The words between the last datum and the break are
+  zero and usable, but nothing names them.
 - **The assembler grows the segment** when a datum would land at or past the break:
   `increment_data_location` (`src/data.c`) calls `expand_data` in 64 KB steps.
 - **`sbrk` is `expand_data(n)` and returns the old break** (`SBRK_SYSCALL`,
@@ -43,26 +43,28 @@ there either grows the stack (below) or raises a bus error.
   static data included. Past it `expand_data` reports "Can't expand data segment by N
   bytes" and stops the run ("Use -ldata # with # > N"), exit 1.
 - **The heap is a convention, not a segment**: memory a program got from `sbrk`, managed
-  by the program (the examples that need one call `sbrk` directly: `examples/src/algorithms/sieve/sieve.asm`, `examples/src/lang/calc/calc-tree.asm`, the later Forth rungs).
+  by the program (the examples that need one call `sbrk` directly:
+  `examples/src/algorithms/sieve/sieve.asm`, `examples/src/lang/calc/calc-tree.asm`, the
+  later Forth rungs).
 
 ## The stack
 
 - **It hangs below `STACK_TOP` (`0x80000000`) and grows down.** `make_memory` allocates
   64 KB (`STACK_SIZE`, option `-sstack`), so `stack_bottom` starts at `0x7fff0000`.
 - **Initial `$sp`**: `initialize_run_stack` (`src/spim-utils.c`) starts at
-  `STACK_TOP - 1`, copies the environment strings and then the argument strings onto
-  the stack, aligns, and pushes the `envp` and `argv` vectors and `argc`. So `$sp`'s
-  start depends on the environment's size (`0x7ffffed0` in the probe; lower with a big
-  environment). `initialize_registers` sets an earlier value
-  (`STACK_TOP - 4 - 4096`) that the run stack replaces.
-- **Growth on demand**: a load or store between the break and `stack_bottom`, and no more
-  than 16 MB below `stack_bottom`, calls `expand_stack` instead of faulting
+  `STACK_TOP - 1`, copies the environment strings and then the argument strings onto the
+  stack, aligns, and pushes the `envp` and `argv` vectors and `argc`. So `$sp`'s start
+  depends on the environment's size (`0x7ffffed0` in the probe; lower with a big
+  environment). `initialize_registers` sets an earlier value (`STACK_TOP - 4 - 4096`)
+  that the run stack replaces.
+- **Growth on demand**: a load or store between the break and `stack_bottom`, and no
+  more than 16 MB below `stack_bottom`, calls `expand_stack` instead of faulting
   (`bad_mem_read` / `bad_mem_write`, `src/memory.c`). The segment at least doubles each
   time (`new_size = old + max(needed, old)`): `expand_stack` copies the old words to the
   top of a new block, because `realloc` would keep them at the bottom.
 - **The limit** is `-lstack` (256 KB, `STACK_LIMIT`). Past it: "Can't expand stack
-  segment … Use -lstack # with # > N", and the run stops (exit 1;
-  regression case `stack_overflow`, `tests/tt.stack_overflow.s`).
+  segment … Use -lstack # with # > N", and the run stops (exit 1; regression case
+  `stack_overflow`, `tests/tt.stack_overflow.s`).
 - **A reference more than 16 MB below the stack** is taken to be a bad pointer, not a
   deep stack: a bus error (exception 7).
 
