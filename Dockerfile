@@ -158,6 +158,18 @@ RUN ${SPIM_SRC_DIR}/port/install.sh ${SPIM_PREFIX}
 RUN ${SPIM_SRC_DIR}/port/check-binaries-fresh.sh && \
     meson test -C ${SPIM_BUILD_DIR} --print-errorlogs
 
+# Software-ALU gate, always on: build spim a second time with every integer
+# instruction running on the bit-level ALU (src/alu.c; meson
+# -Dsoftware_alu=true, off in the build above) and run the regression suite
+# against it, so that build cannot rot while the default one is green.  Only
+# the `spimulator` target, as the sanitizer gate below does.  The ALU's own
+# unit test (suite 'alu', tests/alu-check.c) ran in the full suite above.
+RUN CC=clang meson setup /tmp/software-alu ${SPIM_SRC_DIR} --buildtype=debug \
+        -Dwarning_level=3 -Dsoftware_alu=true && \
+    meson compile -C /tmp/software-alu spimulator && \
+    meson test -C /tmp/software-alu --no-rebuild --suite regression --print-errorlogs && \
+    rm -rf /tmp/software-alu
+
 # Run the sanitizer gate at image-build time?  Builds spim a second/third
 # time under UndefinedBehaviorSanitizer (trap mode) and AddressSanitizer and
 # runs the regression suite under each, FAILING the image if any UB or memory

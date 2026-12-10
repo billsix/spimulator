@@ -66,6 +66,7 @@ configure_file(
 source_files = files(
   'src/spim-utils.c',
   'src/run.c',
+  'src/alu.c',
   'src/memory.c',
   'src/instruction.c',
   'src/opcode-tables.c',
@@ -115,6 +116,12 @@ endforeach
 if get_option('core_werror')
   core_c_args += '-Werror'
 endif
+# -Dsoftware_alu=true runs every integer instruction on the bit-level ALU in
+# src/alu.c instead of the host's operators (include/alu.h).  Off by default:
+# it is many times slower.  The image build tests a second build with it on.
+if get_option('software_alu')
+  core_c_args += '-DSPIM_SOFTWARE_ALU=1'
+endif
 spimulator_exe = executable('spimulator',
   spim_source_files,
   include_directories: inc,
@@ -122,6 +129,19 @@ spimulator_exe = executable('spimulator',
   dependencies: link_libraries + [libedit_dep],
   install: true
 )
+
+# The bit-level ALU against the host's arithmetic, on edge values and a fixed
+# pseudo-random sweep, in every build (tests/alu-check.c).  Its own suite, so
+# the sanitizer and software-ALU gates, which build only `spimulator` and run
+# the regression suite, do not need it.
+alu_check_exe = executable('alu-check',
+  files('tests/alu-check.c', 'src/alu.c'),
+  include_directories: inc,
+  c_args: core_c_args,
+  build_by_default: true,
+  install: false
+)
+test('alu_check', alu_check_exe, suite: 'alu')
 
 # Install the man page. Meson uses the filename's trailing digit as the
 # section number, so Documentation/spimulator.1 installs to share/man/man1/spimulator.1.

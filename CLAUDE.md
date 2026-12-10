@@ -11,7 +11,14 @@ explains instructions as they execute.
 - **Build:** Meson + Ninja (replaced the legacy Make/xmkmf). GNU C23 (`c_std=gnu23`);
   the core is built `-Werror` (`-Dcore_werror`, default on; scoped to the `spimulator`
   target so `examples/` keep their own warning posture). Options: `-Dline_editing`
-  (libedit REPL history; default auto), `-Dcore_werror`.
+  (libedit REPL history; default auto), `-Dcore_werror`, `-Dsoftware_alu` (default off:
+  run the integer instructions on the bit-level ALU, below).
+- **ALU:** `src/alu.c` is a bit-level integer ALU built from gates per Patterson &
+  Hennessy (ripple-carry adder, barrel shifter, shift-and-add multiplier, restoring
+  divider). `run.c` calls `include/alu.h`'s `arithmetic_*`, which is the host's
+  operators by default and that ALU under `-Dsoftware_alu=true`. `tests/alu-check.c`
+  (suite `alu`) checks both against C arithmetic; record:
+  `tasks/archive/2026/12/10/software-alu.md`.
 - **Parser:** hand-written recursive-descent scanner/parser (`scanner.c` / `parser.c`);
   parses to an AST, then `emit_ast` walks it to commit code. Single parse mode. History
   (flex+bison and PARSE_DIRECT removal) + design: `tasks/reference/parser-ast-emit.md`.
@@ -112,17 +119,18 @@ gate. A standalone `meson` build is for quick iteration only.
 
 Meson suites: **regression** (assembler, syscalls, exceptions, teaching-mode goldens,
 AST parity; `tests/run-test.sh`), **port-python**, **port-haskell**, **port-rust**
-(those suites again against each port, plus the comparisons; `port/meson.build`), and
-**examples** (each demo runs both the C binary and the spim asm, diffing stdout + exit
-status against pinned goldens; `examples/tests/run-demo.sh`; plus `documented-commands`,
-which runs every demo's BUILD AND RUN header commands verbatim,
-`tools/check_example_commands.py`). Running them from a standalone builddir needs every
-target built (`meson compile -C builddir`, not just the `spimulator` target): the
-examples' and the ports' demo tests compare against the demos' native C binaries, and
-fail when those are missing. The image builds the Haskell and Rust port binaries in
-their own layer before `meson test`, and `port/check-binaries-fresh.sh` fails the build
-if they are missing or stale, so no test triggers a compile (a cold ghc build inside a
-`timeout 10` regression case is a race; `port/README.md`, "Testing a port").
+(those suites again against each port, plus the comparisons; `port/meson.build`),
+**alu** (`tests/alu-check.c`), and **examples** (each demo runs both the C binary and
+the spim asm, diffing stdout + exit status against pinned goldens;
+`examples/tests/run-demo.sh`; plus `documented-commands`, which runs every demo's BUILD
+AND RUN header commands verbatim, `tools/check_example_commands.py`). Running them from
+a standalone builddir needs every target built (`meson compile -C builddir`, not just
+the `spimulator` target): the examples' and the ports' demo tests compare against the
+demos' native C binaries, and fail when those are missing. The image builds the Haskell
+and Rust port binaries in their own layer before `meson test`, and
+`port/check-binaries-fresh.sh` fails the build if they are missing or stale, so no test
+triggers a compile (a cold ghc build inside a `timeout 10` regression case is a race;
+`port/README.md`, "Testing a port").
 
 **Sanitizer gate** (`RUN_SANITIZERS=1`, the `make image` default;
 `make image RUN_SANITIZERS=0` to skip): the image build also compiles **spim only** (the
@@ -132,6 +140,9 @@ and runs the regression suite under each, failing the image on any UB or memory 
 Rationale (trap mode over diagnostic, which under-reports; ASan leak detection defaulted
 off so the gate targets corruption, not spim's intentional exit-time leaks) + the
 integer-UB primer: `tasks/archive/2026/06/16/ubsan-sweep.md`.
+
+**Software-ALU gate** (always on): the image build also compiles spim only with
+`-Dsoftware_alu=true` and runs the regression suite against it.
 
 ## Conventions
 

@@ -8,7 +8,6 @@
 
 #include <errno.h>
 #include <stdbit.h>
-#include <stdckdint.h>
 #include <stdlib.h>
 #include <signal.h>
 #include <sys/time.h>
@@ -24,6 +23,7 @@
 #include "syscall.h"
 #include "run.h"
 #include "explain.h"
+#include "alu.h"
 
 bool force_break =
     false; /* For the execution env. to force an execution break */
@@ -36,18 +36,37 @@ static void set_floating_point_unit_condition_code(int condition,
                                                    int less,
                                                    int equal,
                                                    int unordered);
-static void signed_multiply(register_word multiplicand,
-                            register_word multiplier);
 static void start_coprocessor_0_timer(void);
-static void unsigned_multiply(register_word multiplicand,
-                              register_word multiplier);
 
 /* Extract bit 31 — used by the sign-aware branch instructions
-   (bgez/bgtz/blez/bltz and their AL/L variants).  For arithmetic
-   overflow detection on add/addi/sub, see ckd_add/ckd_sub from
-   <stdckdint.h> at the relevant case bodies. */
+   (bgez/bgtz/blez/bltz and their AL/L variants).  The integer
+   arithmetic, overflow detection on add/addi/sub included, is the ALU's
+   (alu.h). */
 static inline unsigned_register_word sign_bit(unsigned_register_word value) {
   return value & 0x80000000;
+}
+
+/* A general-purpose register's bits, as the ALU takes them. */
+static inline unsigned_register_word register_bits(int number) {
+  return (unsigned_register_word)general_purpose_registers[number];
+}
+
+/* The 16-bit immediate, sign-extended to a word (addi, slti, ...). */
+static inline unsigned_register_word sign_extended_immediate(
+    const mips_instruction* instruction) {
+  return (unsigned_register_word)(register_word)IMMEDIATE(instruction);
+}
+
+/* The 16-bit immediate, zero-extended to a word (andi, ori, xori, lui). */
+static inline unsigned_register_word zero_extended_immediate(
+    const mips_instruction* instruction) {
+  return (unsigned_register_word)(uint16_t)IMMEDIATE(instruction);
+}
+
+/* Store a product, or a remainder and quotient, in HI and LO. */
+static inline void set_multiply_divide(alu_pair result) {
+  MULTIPLY_DIVIDE_HIGH = (register_word)result.high;
+  MULTIPLY_DIVIDE_LOW = (register_word)result.low;
 }
 
 /* True when delayed_branches is true and instruction is executing in delay
@@ -230,54 +249,55 @@ bool run_spim(memory_address initial_program_counter,
 
       switch (OPCODE(instruction)) {
         case TOKEN_ADD_OPCODE: {
-          register_word sum;
-          if (ckd_add(&sum,
-                      general_purpose_registers[SOURCE_REGISTER(instruction)],
-                      general_purpose_registers[TARGET_REGISTER(instruction)]))
+          const alu_sum result =
+              arithmetic_add(register_bits(SOURCE_REGISTER(instruction)),
+                             register_bits(TARGET_REGISTER(instruction)));
+          if (result.overflow)
             RAISE_EXCEPTION(EXCEPTION_CODE_ARITHMETIC_OVERFLOW, break);
-          general_purpose_registers[DESTINATION_REGISTER(instruction)] = sum;
+          general_purpose_registers[DESTINATION_REGISTER(instruction)] =
+              (register_word)result.value;
           break;
         }
 
         case TOKEN_ADDI_OPCODE: {
-          register_word sum;
-          if (ckd_add(&sum,
-                      general_purpose_registers[SOURCE_REGISTER(instruction)],
-                      (register_word)(short)IMMEDIATE(instruction)))
+          const alu_sum result =
+              arithmetic_add(register_bits(SOURCE_REGISTER(instruction)),
+                             sign_extended_immediate(instruction));
+          if (result.overflow)
             RAISE_EXCEPTION(EXCEPTION_CODE_ARITHMETIC_OVERFLOW, break);
-          general_purpose_registers[TARGET_REGISTER(instruction)] = sum;
+          general_purpose_registers[TARGET_REGISTER(instruction)] =
+              (register_word)result.value;
           break;
         }
 
         case TOKEN_ADDIU_OPCODE:
           general_purpose_registers[TARGET_REGISTER(instruction)] =
-              (register_word)((unsigned_register_word)
-                                  general_purpose_registers[SOURCE_REGISTER(
-                                      instruction)] +
-                              (unsigned_register_word)(short)IMMEDIATE(
-                                  instruction));
+              (register_word)arithmetic_add(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  sign_extended_immediate(instruction))
+                  .value;
           break;
 
         case TOKEN_ADDU_OPCODE:
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              (register_word)((unsigned_register_word)
-                                  general_purpose_registers[SOURCE_REGISTER(
-                                      instruction)] +
-                              (unsigned_register_word)
-                                  general_purpose_registers[TARGET_REGISTER(
-                                      instruction)]);
+              (register_word)arithmetic_add(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  register_bits(TARGET_REGISTER(instruction)))
+                  .value;
           break;
 
         case TOKEN_AND_OPCODE:
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              general_purpose_registers[SOURCE_REGISTER(instruction)] &
-              general_purpose_registers[TARGET_REGISTER(instruction)];
+              (register_word)arithmetic_and(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  register_bits(TARGET_REGISTER(instruction)));
           break;
 
         case TOKEN_ANDI_OPCODE:
           general_purpose_registers[TARGET_REGISTER(instruction)] =
-              general_purpose_registers[SOURCE_REGISTER(instruction)] &
-              (0xffff & IMMEDIATE(instruction));
+              (register_word)arithmetic_and(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  zero_extended_immediate(instruction));
           break;
 
         case TOKEN_BC2F_OPCODE:
@@ -504,39 +524,19 @@ bool run_spim(memory_address initial_program_counter,
               !(general_purpose_registers[SOURCE_REGISTER(instruction)] ==
                     (register_word)0x80000000 &&
                 general_purpose_registers[TARGET_REGISTER(instruction)] ==
-                    (register_word)0xffffffff)) {
-            MULTIPLY_DIVIDE_LOW =
-                (register_word)
-                    general_purpose_registers[SOURCE_REGISTER(instruction)] /
-                (register_word)
-                    general_purpose_registers[TARGET_REGISTER(instruction)];
-            MULTIPLY_DIVIDE_HIGH =
-                (register_word)
-                    general_purpose_registers[SOURCE_REGISTER(instruction)] %
-                (register_word)
-                    general_purpose_registers[TARGET_REGISTER(instruction)];
-          }
+                    (register_word)0xffffffff))
+            set_multiply_divide(
+                arithmetic_divide(register_bits(SOURCE_REGISTER(instruction)),
+                                  register_bits(TARGET_REGISTER(instruction))));
           break;
 
         case TOKEN_DIVU_OPCODE:
           /* The behavior of this instruction is undefined on divide by
              zero.  Unsigned division cannot overflow. */
-          if (general_purpose_registers[TARGET_REGISTER(instruction)] != 0) {
-            MULTIPLY_DIVIDE_LOW =
-                (register_word)((unsigned_register_word)
-                                    general_purpose_registers[SOURCE_REGISTER(
-                                        instruction)] /
-                                (unsigned_register_word)
-                                    general_purpose_registers[TARGET_REGISTER(
-                                        instruction)]);
-            MULTIPLY_DIVIDE_HIGH =
-                (register_word)((unsigned_register_word)
-                                    general_purpose_registers[SOURCE_REGISTER(
-                                        instruction)] %
-                                (unsigned_register_word)
-                                    general_purpose_registers[TARGET_REGISTER(
-                                        instruction)]);
-          }
+          if (general_purpose_registers[TARGET_REGISTER(instruction)] != 0)
+            set_multiply_divide(arithmetic_divide_unsigned(
+                register_bits(SOURCE_REGISTER(instruction)),
+                register_bits(TARGET_REGISTER(instruction))));
           break;
 
         case TOKEN_ERET_OPCODE: {
@@ -643,8 +643,9 @@ bool run_spim(memory_address initial_program_counter,
 
         case TOKEN_LUI_OPCODE:
           general_purpose_registers[TARGET_REGISTER(instruction)] =
-              (register_word)(((unsigned)IMMEDIATE(instruction) << 16) &
-                              0xffff0000);
+              (register_word)arithmetic_shift_left_logical(
+                  zero_extended_immediate(instruction),
+                  16);
           break;
 
         case TOKEN_LW_OPCODE:
@@ -804,31 +805,23 @@ bool run_spim(memory_address initial_program_counter,
 
         case TOKEN_MADD_OPCODE:
         case TOKEN_MADDU_OPCODE: {
-          const unsigned_register_word product_low =
-              (unsigned_register_word)MULTIPLY_DIVIDE_LOW;
-          unsigned_register_word product_high =
-              (unsigned_register_word)MULTIPLY_DIVIDE_HIGH;
-          if (OPCODE(instruction) == TOKEN_MADD_OPCODE) {
-            signed_multiply(
-                general_purpose_registers[SOURCE_REGISTER(instruction)],
-                general_purpose_registers[TARGET_REGISTER(instruction)]);
-          } else /* TOKEN_MADDU_OPCODE */
-          {
-            unsigned_multiply(
-                general_purpose_registers[SOURCE_REGISTER(instruction)],
-                general_purpose_registers[TARGET_REGISTER(instruction)]);
-          }
-          const unsigned_register_word temporary =
-              product_low + (unsigned_register_word)MULTIPLY_DIVIDE_LOW;
-          if ((unsigned)temporary < (unsigned)MULTIPLY_DIVIDE_LOW ||
-              (unsigned)temporary < (unsigned)product_low) {
-            /* Addition of low-order word overflows */
-            product_high += 1;
-          }
-          MULTIPLY_DIVIDE_LOW = (register_word)temporary;
-          MULTIPLY_DIVIDE_HIGH =
-              (register_word)(product_high +
-                              (unsigned_register_word)MULTIPLY_DIVIDE_HIGH);
+          const alu_pair product =
+              OPCODE(instruction) == TOKEN_MADD_OPCODE
+                  ? arithmetic_multiply(
+                        register_bits(SOURCE_REGISTER(instruction)),
+                        register_bits(TARGET_REGISTER(instruction)))
+                  : arithmetic_multiply_unsigned(
+                        register_bits(SOURCE_REGISTER(instruction)),
+                        register_bits(TARGET_REGISTER(instruction)));
+          const alu_sum low = arithmetic_add_with_carry(
+              (unsigned_register_word)MULTIPLY_DIVIDE_LOW,
+              product.low,
+              false);
+          const alu_sum high = arithmetic_add_with_carry(
+              (unsigned_register_word)MULTIPLY_DIVIDE_HIGH,
+              product.high,
+              low.carry_out);
+          set_multiply_divide((alu_pair){.high = high.value, .low = low.value});
           break;
         }
 
@@ -866,31 +859,23 @@ bool run_spim(memory_address initial_program_counter,
 
         case TOKEN_MSUB_OPCODE:
         case TOKEN_MSUBU_OPCODE: {
-          const unsigned_register_word product_low =
-              (unsigned_register_word)MULTIPLY_DIVIDE_LOW;
-          unsigned_register_word product_high =
-              (unsigned_register_word)MULTIPLY_DIVIDE_HIGH;
-          if (OPCODE(instruction) == TOKEN_MSUB_OPCODE) {
-            signed_multiply(
-                general_purpose_registers[SOURCE_REGISTER(instruction)],
-                general_purpose_registers[TARGET_REGISTER(instruction)]);
-          } else /* TOKEN_MSUBU_OPCODE */
-          {
-            unsigned_multiply(
-                general_purpose_registers[SOURCE_REGISTER(instruction)],
-                general_purpose_registers[TARGET_REGISTER(instruction)]);
-          }
-
-          const unsigned_register_word temporary =
-              product_low - (unsigned_register_word)MULTIPLY_DIVIDE_LOW;
-          if ((unsigned)MULTIPLY_DIVIDE_LOW > (unsigned)product_low) {
-            /* Subtraction of low-order word borrows */
-            product_high -= 1;
-          }
-          MULTIPLY_DIVIDE_LOW = (register_word)temporary;
-          MULTIPLY_DIVIDE_HIGH =
-              (register_word)(product_high -
-                              (unsigned_register_word)MULTIPLY_DIVIDE_HIGH);
+          const alu_pair product =
+              OPCODE(instruction) == TOKEN_MSUB_OPCODE
+                  ? arithmetic_multiply(
+                        register_bits(SOURCE_REGISTER(instruction)),
+                        register_bits(TARGET_REGISTER(instruction)))
+                  : arithmetic_multiply_unsigned(
+                        register_bits(SOURCE_REGISTER(instruction)),
+                        register_bits(TARGET_REGISTER(instruction)));
+          const alu_sum low = arithmetic_subtract_with_carry(
+              (unsigned_register_word)MULTIPLY_DIVIDE_LOW,
+              product.low,
+              true);
+          const alu_sum high = arithmetic_subtract_with_carry(
+              (unsigned_register_word)MULTIPLY_DIVIDE_HIGH,
+              product.high,
+              low.carry_out);
+          set_multiply_divide((alu_pair){.high = high.value, .low = low.value});
           break;
         }
 
@@ -951,41 +936,44 @@ bool run_spim(memory_address initial_program_counter,
           break;
 
         case TOKEN_MUL_OPCODE:
-          signed_multiply(
-              general_purpose_registers[SOURCE_REGISTER(instruction)],
-              general_purpose_registers[TARGET_REGISTER(instruction)]);
+          set_multiply_divide(
+              arithmetic_multiply(register_bits(SOURCE_REGISTER(instruction)),
+                                  register_bits(TARGET_REGISTER(instruction))));
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
               MULTIPLY_DIVIDE_LOW;
           break;
 
         case TOKEN_MULT_OPCODE:
-          signed_multiply(
-              general_purpose_registers[SOURCE_REGISTER(instruction)],
-              general_purpose_registers[TARGET_REGISTER(instruction)]);
+          set_multiply_divide(
+              arithmetic_multiply(register_bits(SOURCE_REGISTER(instruction)),
+                                  register_bits(TARGET_REGISTER(instruction))));
           break;
 
         case TOKEN_MULTU_OPCODE:
-          unsigned_multiply(
-              general_purpose_registers[SOURCE_REGISTER(instruction)],
-              general_purpose_registers[TARGET_REGISTER(instruction)]);
+          set_multiply_divide(arithmetic_multiply_unsigned(
+              register_bits(SOURCE_REGISTER(instruction)),
+              register_bits(TARGET_REGISTER(instruction))));
           break;
 
         case TOKEN_NOR_OPCODE:
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              ~(general_purpose_registers[SOURCE_REGISTER(instruction)] |
-                general_purpose_registers[TARGET_REGISTER(instruction)]);
+              (register_word)arithmetic_nor(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  register_bits(TARGET_REGISTER(instruction)));
           break;
 
         case TOKEN_OR_OPCODE:
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              general_purpose_registers[SOURCE_REGISTER(instruction)] |
-              general_purpose_registers[TARGET_REGISTER(instruction)];
+              (register_word)arithmetic_or(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  register_bits(TARGET_REGISTER(instruction)));
           break;
 
         case TOKEN_ORI_OPCODE:
           general_purpose_registers[TARGET_REGISTER(instruction)] =
-              general_purpose_registers[SOURCE_REGISTER(instruction)] |
-              (0xffff & IMMEDIATE(instruction));
+              (register_word)arithmetic_or(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  zero_extended_immediate(instruction));
           break;
 
         case TOKEN_PREF_OPCODE:
@@ -1026,139 +1014,113 @@ bool run_spim(memory_address initial_program_counter,
               general_purpose_registers[TARGET_REGISTER(instruction)]);
           break;
 
-        case TOKEN_SLL_OPCODE: {
-          const int shift_amount = SHIFT_AMOUNT(instruction);
-
-          if (shift_amount >= 0 && shift_amount < 32)
+        case TOKEN_SLL_OPCODE:
+          if (SHIFT_AMOUNT(instruction) < 32)
             general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-                (register_word)((unsigned)
-                                    general_purpose_registers[TARGET_REGISTER(
-                                        instruction)]
-                                << shift_amount);
+                (register_word)arithmetic_shift_left_logical(
+                    register_bits(TARGET_REGISTER(instruction)),
+                    SHIFT_AMOUNT(instruction));
           else
             general_purpose_registers[DESTINATION_REGISTER(instruction)] =
                 general_purpose_registers[TARGET_REGISTER(instruction)];
           break;
-        }
 
-        case TOKEN_SLLV_OPCODE: {
-          const int shift_amount =
-              (general_purpose_registers[SOURCE_REGISTER(instruction)] & 0x1f);
-
+        case TOKEN_SLLV_OPCODE:
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              (register_word)((unsigned)
-                                  general_purpose_registers[TARGET_REGISTER(
-                                      instruction)]
-                              << shift_amount);
+              (register_word)arithmetic_shift_left_logical(
+                  register_bits(TARGET_REGISTER(instruction)),
+                  register_bits(SOURCE_REGISTER(instruction)));
           break;
-        }
 
         case TOKEN_SLT_OPCODE:
-          if (general_purpose_registers[SOURCE_REGISTER(instruction)] <
-              general_purpose_registers[TARGET_REGISTER(instruction)])
-            general_purpose_registers[DESTINATION_REGISTER(instruction)] = 1;
-          else
-            general_purpose_registers[DESTINATION_REGISTER(instruction)] = 0;
+          general_purpose_registers[DESTINATION_REGISTER(instruction)] =
+              (register_word)(arithmetic_set_on_less_than(
+                                  register_bits(SOURCE_REGISTER(instruction)),
+                                  register_bits(TARGET_REGISTER(instruction)))
+                                  ? 1
+                                  : 0);
           break;
 
         case TOKEN_SLTI_OPCODE:
-          if (general_purpose_registers[SOURCE_REGISTER(instruction)] <
-              (short)IMMEDIATE(instruction))
-            general_purpose_registers[TARGET_REGISTER(instruction)] = 1;
-          else
-            general_purpose_registers[TARGET_REGISTER(instruction)] = 0;
+          general_purpose_registers[TARGET_REGISTER(instruction)] =
+              (register_word)(arithmetic_set_on_less_than(
+                                  register_bits(SOURCE_REGISTER(instruction)),
+                                  sign_extended_immediate(instruction))
+                                  ? 1
+                                  : 0);
           break;
 
-        case TOKEN_SLTIU_OPCODE: {
-          const int x = (short)IMMEDIATE(instruction);
-
-          if ((unsigned_register_word)
-                  general_purpose_registers[SOURCE_REGISTER(instruction)] <
-              (unsigned_register_word)x)
-            general_purpose_registers[TARGET_REGISTER(instruction)] = 1;
-          else
-            general_purpose_registers[TARGET_REGISTER(instruction)] = 0;
+        case TOKEN_SLTIU_OPCODE:
+          general_purpose_registers[TARGET_REGISTER(instruction)] =
+              (register_word)(arithmetic_set_on_less_than_unsigned(
+                                  register_bits(SOURCE_REGISTER(instruction)),
+                                  sign_extended_immediate(instruction))
+                                  ? 1
+                                  : 0);
           break;
-        }
 
         case TOKEN_SLTU_OPCODE:
-          if ((unsigned_register_word)
-                  general_purpose_registers[SOURCE_REGISTER(instruction)] <
-              (unsigned_register_word)
-                  general_purpose_registers[TARGET_REGISTER(instruction)])
-            general_purpose_registers[DESTINATION_REGISTER(instruction)] = 1;
-          else
-            general_purpose_registers[DESTINATION_REGISTER(instruction)] = 0;
-          break;
-
-        case TOKEN_SRA_OPCODE: {
-          const int shift_amount = SHIFT_AMOUNT(instruction);
-          const register_word value =
-              general_purpose_registers[TARGET_REGISTER(instruction)];
-
-          if (shift_amount >= 0 && shift_amount < 32)
-            general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-                value >> shift_amount;
-          else
-            general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-                value;
-          break;
-        }
-
-        case TOKEN_SRAV_OPCODE: {
-          const int shift_amount =
-              general_purpose_registers[SOURCE_REGISTER(instruction)] & 0x1f;
-          const register_word value =
-              general_purpose_registers[TARGET_REGISTER(instruction)];
-
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              value >> shift_amount;
+              (register_word)(arithmetic_set_on_less_than_unsigned(
+                                  register_bits(SOURCE_REGISTER(instruction)),
+                                  register_bits(TARGET_REGISTER(instruction)))
+                                  ? 1
+                                  : 0);
           break;
-        }
 
-        case TOKEN_SRL_OPCODE: {
-          const int shift_amount = SHIFT_AMOUNT(instruction);
-          const unsigned_register_word value = (unsigned_register_word)
-              general_purpose_registers[TARGET_REGISTER(instruction)];
-
-          if (shift_amount >= 0 && shift_amount < 32)
+        case TOKEN_SRA_OPCODE:
+          if (SHIFT_AMOUNT(instruction) < 32)
             general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-                (register_word)(value >> shift_amount);
+                (register_word)arithmetic_shift_right_arithmetic(
+                    register_bits(TARGET_REGISTER(instruction)),
+                    SHIFT_AMOUNT(instruction));
           else
             general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-                (register_word)value;
+                general_purpose_registers[TARGET_REGISTER(instruction)];
           break;
-        }
 
-        case TOKEN_SRLV_OPCODE: {
-          const int shift_amount =
-              general_purpose_registers[SOURCE_REGISTER(instruction)] & 0x1f;
-          const unsigned_register_word value = (unsigned_register_word)
-              general_purpose_registers[TARGET_REGISTER(instruction)];
-
+        case TOKEN_SRAV_OPCODE:
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              (register_word)(value >> shift_amount);
+              (register_word)arithmetic_shift_right_arithmetic(
+                  register_bits(TARGET_REGISTER(instruction)),
+                  register_bits(SOURCE_REGISTER(instruction)));
           break;
-        }
+
+        case TOKEN_SRL_OPCODE:
+          if (SHIFT_AMOUNT(instruction) < 32)
+            general_purpose_registers[DESTINATION_REGISTER(instruction)] =
+                (register_word)arithmetic_shift_right_logical(
+                    register_bits(TARGET_REGISTER(instruction)),
+                    SHIFT_AMOUNT(instruction));
+          else
+            general_purpose_registers[DESTINATION_REGISTER(instruction)] =
+                general_purpose_registers[TARGET_REGISTER(instruction)];
+          break;
+
+        case TOKEN_SRLV_OPCODE:
+          general_purpose_registers[DESTINATION_REGISTER(instruction)] =
+              (register_word)arithmetic_shift_right_logical(
+                  register_bits(TARGET_REGISTER(instruction)),
+                  register_bits(SOURCE_REGISTER(instruction)));
+          break;
 
         case TOKEN_SUB_OPCODE: {
-          register_word diff;
-          if (ckd_sub(&diff,
-                      general_purpose_registers[SOURCE_REGISTER(instruction)],
-                      general_purpose_registers[TARGET_REGISTER(instruction)]))
+          const alu_sum result =
+              arithmetic_subtract(register_bits(SOURCE_REGISTER(instruction)),
+                                  register_bits(TARGET_REGISTER(instruction)));
+          if (result.overflow)
             RAISE_EXCEPTION(EXCEPTION_CODE_ARITHMETIC_OVERFLOW, break);
-          general_purpose_registers[DESTINATION_REGISTER(instruction)] = diff;
+          general_purpose_registers[DESTINATION_REGISTER(instruction)] =
+              (register_word)result.value;
           break;
         }
 
         case TOKEN_SUBU_OPCODE:
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              (register_word)((unsigned_register_word)
-                                  general_purpose_registers[SOURCE_REGISTER(
-                                      instruction)] -
-                              (unsigned_register_word)
-                                  general_purpose_registers[TARGET_REGISTER(
-                                      instruction)]);
+              (register_word)arithmetic_subtract(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  register_bits(TARGET_REGISTER(instruction)))
+                  .value;
           break;
 
         case TOKEN_SW_OPCODE:
@@ -1404,14 +1366,16 @@ bool run_spim(memory_address initial_program_counter,
 
         case TOKEN_XOR_OPCODE:
           general_purpose_registers[DESTINATION_REGISTER(instruction)] =
-              general_purpose_registers[SOURCE_REGISTER(instruction)] ^
-              general_purpose_registers[TARGET_REGISTER(instruction)];
+              (register_word)arithmetic_xor(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  register_bits(TARGET_REGISTER(instruction)));
           break;
 
         case TOKEN_XORI_OPCODE:
           general_purpose_registers[TARGET_REGISTER(instruction)] =
-              general_purpose_registers[SOURCE_REGISTER(instruction)] ^
-              (0xffff & IMMEDIATE(instruction));
+              (register_word)arithmetic_xor(
+                  register_bits(SOURCE_REGISTER(instruction)),
+                  zero_extended_immediate(instruction));
           break;
 
           /* FPA Operations */
@@ -2040,78 +2004,6 @@ static void start_coprocessor_0_timer(void) {
         perror("setitmer failed");
       }
     }
-  }
-}
-
-/* Multiply two 32-bit numbers, V1 and V2, to produce a 64 bit result in
-   the HI/LO registers.	 The algorithm is high-school math:
-
-         A B
-       x C D
-       ------
-       AD || BD
- AC || CB || 0
-
- where A and B are the high and low short words of V1, C and D are the short
- words of V2, AD is the product of A and D, and X || Y is (X << 16) + Y.
- Since the algorithm is programmed in C, we need to be careful not to
- overflow. */
-
-static void unsigned_multiply(register_word multiplicand,
-                              register_word multiplier) {
-  const unsigned_register_word a =
-      (unsigned_register_word)((multiplicand >> 16) & 0xffff);
-  const unsigned_register_word b = multiplicand & 0xffff;
-  const unsigned_register_word c =
-      (unsigned_register_word)((multiplier >> 16) & 0xffff);
-  const unsigned_register_word d = multiplier & 0xffff;
-
-  const unsigned_register_word bd = b * d;
-  const unsigned_register_word ad = a * d;
-  const unsigned_register_word cb = c * b;
-  const unsigned_register_word ac = a * c;
-
-  const unsigned_register_word mid = ad + cb;
-  unsigned_register_word carry_mid = 0;
-  if (mid < ad || mid < cb) /* Arithmetic overflow or carry-out */
-    carry_mid = 1;
-
-  const unsigned_register_word mid2 = mid + ((bd >> 16) & 0xffff);
-  if (mid2 < mid || mid2 < ((bd >> 16) & 0xffff))
-    /* Arithmetic overflow or carry-out */
-    carry_mid += 1;
-
-  MULTIPLY_DIVIDE_LOW =
-      (register_word)((bd & 0xffff) | ((mid2 & 0xffff) << 16));
-  MULTIPLY_DIVIDE_HIGH =
-      (register_word)(ac + (carry_mid << 16) + ((mid2 >> 16) & 0xffff));
-}
-
-static void signed_multiply(register_word multiplicand,
-                            register_word multiplier) {
-  bool neg_sign = false;
-
-  /* Negate as unsigned: -v is UB when v == INT_MIN.  The two's-complement
-     bit pattern (which unsigned_multiply consumes as a magnitude) is identical.
-   */
-  if (multiplicand < 0) {
-    multiplicand = (register_word)(-(unsigned_register_word)multiplicand);
-    neg_sign = true;
-  }
-  if (multiplier < 0) {
-    multiplier = (register_word)(-(unsigned_register_word)multiplier);
-    neg_sign = !neg_sign;
-  }
-
-  unsigned_multiply(multiplicand, multiplier);
-  if (neg_sign) {
-    /* Two's-complement negation of the 64-bit HI:LO, in unsigned arithmetic
-       (LO + 1 overflows int32_t when ~LO is INT32_MAX). */
-    MULTIPLY_DIVIDE_LOW =
-        (register_word)(~(unsigned_register_word)MULTIPLY_DIVIDE_LOW + 1u);
-    MULTIPLY_DIVIDE_HIGH =
-        (register_word)(~(unsigned_register_word)MULTIPLY_DIVIDE_HIGH +
-                        (MULTIPLY_DIVIDE_LOW == 0 ? 1u : 0u));
   }
 }
 
