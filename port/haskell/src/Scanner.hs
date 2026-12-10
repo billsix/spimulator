@@ -15,6 +15,7 @@
 module Scanner
   ( scannerInitialize,
     scannerStartLine,
+    scannerStartStatement,
     scannerForceIdentifier,
     scannerPeek,
     scannerPeek2,
@@ -57,7 +58,13 @@ scannerInitialize s input = S.set (scanner s) (initialScanState input)
 -- | A new statement starts: record its line, and the next token takes a new
 -- snapshot of the line.
 scannerStartLine :: Spim -> IO ()
-scannerStartLine s = S.modify (scanner s) (\st -> st {scanStateSnapshotSaved = False, scanStateStatementLineNo = scanStateLineNo st})
+scannerStartLine s = S.modify (scanner s) (\st -> st {scanStateSnapshotSaved = False, scanStateStatementLineNo = scanStateLineNo st, scanStateAtStatementStart = True})
+
+-- | The next token taken starts a statement: after a label definition, so
+-- the instruction after it on the line gets its own columns
+-- (C: @scanner_start_statement@).
+scannerStartStatement :: Spim -> IO ()
+scannerStartStatement s = S.modify (scanner s) (\st -> st {scanStateAtStatementStart = True})
 
 -- | The next word scanned is an identifier even if it is a keyword.
 scannerForceIdentifier :: Spim -> IO ()
@@ -89,14 +96,14 @@ withScanner s act = do
 -- | Make sure the look-ahead buffer holds at least n tokens.
 ensureFilled :: Spim -> Int -> Scan ()
 ensureFilled s n = do
-  toks :: [ScanItem] <- gets scanStateTokens
+  toks :: [PositionedItem] <- gets scanStateTokens
   when (length toks < n) $ do
-    item :: ScanItem <- scanOneToken s
+    item :: PositionedItem <- scanOneToken s
     modify' (\st -> st {scanStateTokens = scanStateTokens st ++ [item]})
     ensureFilled s n
 
-tokenOf :: ScanItem -> Token
-tokenOf (ScanItem t _) = t
+tokenOf :: PositionedItem -> Token
+tokenOf (PositionedItem (ScanItem t _) _ _) = t
 
 -- | The next token, without taking it.
 scannerPeek :: Spim -> IO Token
@@ -110,19 +117,20 @@ scannerPeek2 s = withScanner s $ do
   ensureFilled s 2
   gets (tokenOf . head' . drop 1 . scanStateTokens)
 
-head' :: [ScanItem] -> ScanItem
+head' :: [PositionedItem] -> PositionedItem
 head' (x : _) = x
-head' [] = ScanItem TokenEOF ValueNone
+head' [] = PositionedItem (ScanItem TokenEOF ValueNone) 0 0
 
 -- | Take the next token; a token with a value leaves it in 'scanValue'
 -- (C: @scanner_advance@).
 scannerAdvance :: Spim -> IO Token
 scannerAdvance s = do
-  (ScanItem t v :: ScanItem) <- withScanner s $ do
+  (PositionedItem (ScanItem t v) columnBegin columnEnd :: PositionedItem) <- withScanner s $ do
     ensureFilled s 1
-    toks :: [ScanItem] <- gets scanStateTokens
+    toks :: [PositionedItem] <- gets scanStateTokens
     modify' (\st -> st {scanStateTokens = drop 1 toks})
     pure (head' toks)
+  S.modify (scanner s) (positioned t columnBegin columnEnd)
   case t of
     TokenInteger -> S.set (scanValue s) v
     TokenIdentifier -> S.set (scanValue s) v
@@ -132,6 +140,21 @@ scannerAdvance s = do
     TokenFloatingPoint -> S.set (scanValue s) v
     _ -> pure ()
   pure t
+
+-- | Record a taken token's columns: a newline or the end of input starts a
+-- new statement; the first token of a statement sets its start column.
+positioned :: Token -> Int -> Int -> ScanState -> ScanState
+positioned t columnBegin columnEnd st = case t of
+  TokenNewline -> st {scanStateAtStatementStart = True}
+  TokenEOF -> st {scanStateAtStatementStart = True}
+  _
+    | scanStateAtStatementStart st ->
+        st {scanStateStatementColumnBegin = columnBegin, scanStateAtStatementStart = False, scanStateLastTokenColumnEnd = columnEnd}
+    | otherwise -> st {scanStateLastTokenColumnEnd = columnEnd}
+
+-- | Where the scanner is in the current line, 0-based.
+linePosition :: Scan Int
+linePosition = gets (\st -> length (scanStateLine st) - length (scanStateRest st))
 
 -- Characters of the current line.
 
@@ -196,14 +219,18 @@ maybeSnapshotLine = do
     put st {scanStateSnapshot = trimmed, scanStateSnapshotLineNo = scanStateLineNo st, scanStateSnapshotSaved = True}
 
 -- | Scan one token (C: @scan_one_token@).
-scanOneToken :: Spim -> Scan ScanItem
+scanOneToken :: Spim -> Scan PositionedItem
 scanOneToken s = do
   forceIdentifier :: Bool <- gets scanStateForceIdentifier
   modify' (\st -> st {scanStateForceIdentifier = False})
   found :: Bool <- skipToToken
-  if not found
-    then pure (ScanItem TokenEOF ValueNone)
-    else haveChar forceIdentifier
+  start :: Int <- linePosition
+  item :: ScanItem <-
+    if not found
+      then pure (ScanItem TokenEOF ValueNone)
+      else haveChar forceIdentifier
+  end :: Int <- linePosition
+  pure (PositionedItem item (start + 1) (end + 1))
   where
     skipToToken :: Scan Bool
     skipToToken = do

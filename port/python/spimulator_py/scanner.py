@@ -60,6 +60,10 @@ class Token:
 
     type: int
     value: int | float | str = 0
+    column_begin: int = 0
+    """The 1-based column of the token's first character."""
+    column_end: int = 0
+    """The 1-based column just past the token's last character."""
 
 
 def _c_atoi(text: str) -> int:
@@ -122,6 +126,13 @@ class _ScannerState:
     current_line_saved: bool = False
     force_identifier_next: bool = False
     tokens: list[Token | None] = field(default_factory=lambda: [None, None, None])
+    statement_column_begin: int = 0
+    """The 1-based column of the first token of the statement being parsed."""
+    last_token_column_end: int = 0
+    """The 1-based column just past the last token consumed."""
+    at_statement_start: bool = True
+    """Whether the next token consumed starts a statement: at a line's start,
+    and after a label definition (:func:`start_statement`)."""
 
 
 _state: _ScannerState = _ScannerState()
@@ -153,6 +164,22 @@ def start_line() -> None:
     global statement_line_no
     _state.current_line_saved = False
     statement_line_no = line_no
+    _state.at_statement_start = True
+
+
+def start_statement() -> None:
+    """Mark the next token as a statement's first, after a label definition."""
+    _state.at_statement_start = True
+
+
+def statement_column_begin() -> int:
+    """The 1-based column of the first token of the statement being parsed."""
+    return _state.statement_column_begin
+
+
+def last_token_column_end() -> int:
+    """The 1-based column just past the last token consumed."""
+    return _state.last_token_column_end
 
 
 def force_identifier() -> None:
@@ -454,8 +481,21 @@ def _scan_char() -> Token:
 
 
 def _scan_one_token() -> Token:
+    """Skip white space and comments, then scan one token, with its columns."""
+    token: Token = _scan_token_text()
+    token.column_begin = _token_start_position + 1
+    token.column_end = _state.line_position + 1
+    return token
+
+
+_token_start_position: int = 0
+"""Where the token being scanned starts in the line, past white space."""
+
+
+def _scan_token_text() -> Token:
     """Skip white space and comments, then scan one token."""
-    global line_no
+    global line_no, _token_start_position
+    _token_start_position = _state.line_position
     force_identifier: bool = _state.force_identifier_next
     _state.force_identifier_next = False
     while True:
@@ -477,6 +517,7 @@ def _scan_one_token() -> Token:
             _state.current_line_saved = False
             continue
         break
+    _token_start_position = _state.line_position
     char = _peek_char()
     if char == ord("\n"):
         _next_char()
@@ -575,6 +616,14 @@ def advance() -> int:
         raise AssertionError("advance: token is None")
     if token.type in _VALUED:
         scan_value = token.value
+    match token.type:
+        case t if t in (TOKEN_NEWLINE, TOKEN_EOF):
+            _state.at_statement_start = True
+        case _:
+            if _state.at_statement_start:
+                _state.statement_column_begin = token.column_begin
+                _state.at_statement_start = False
+            _state.last_token_column_end = token.column_end
     _state.tokens = [_state.tokens[1], _state.tokens[2], None]
     return token.type
 

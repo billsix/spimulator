@@ -95,6 +95,12 @@ typedef struct ast_node ast_node;
 struct ast_node {
   ast_kind kind;
   int source_line; /* 1-based, 0 if unknown */
+  /* The columns of the statement on source_line, 1-based: column_begin is its
+     first character, column_end just past its last (0 and 0 if unknown).  The
+     instructions a pseudo-op expands into carry the pseudo-op's range, since
+     they have no source text of their own. */
+  int column_begin;
+  int column_end;
   /* Heap copy of the originating source line, in "NNN: text" form (as
      produced by scanner.c's source_line()), captured at parse time when
      the scanner is still on this node's line.  emit_ast restores it so

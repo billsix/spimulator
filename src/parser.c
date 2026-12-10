@@ -83,6 +83,9 @@ static ast_node* current_pseudo = nullptr;
    its child list; otherwise the file root. */
 static void ast_append(ast_node* node) {
   if (node == nullptr) return;
+  /* Every operand has been consumed by the time a node is appended, so the
+     last token's end is the statement's end. */
+  node->column_end = scanner_last_token_column_end();
   if (current_pseudo != nullptr) {
     ast_pseudo_append(current_pseudo, node);
   } else if (current_file != nullptr) {
@@ -365,6 +368,7 @@ static void emit_data_string(const char* string,
 
 static void emit_label_normal(const char* name) {
   ast_append(ast_make_label_normal(name));
+  scanner_start_statement();
 }
 
 static void emit_label_constant(const char* name, int value) {
@@ -1363,12 +1367,14 @@ static void parse_pseudo(int opcode) {
 
   /* The expansion is the pseudo-op's line, even when its last operand
      read on to the newline before a child was built. */
-  for (ast_node* c = pseudo_node->payload.pseudo.child; c != nullptr;
-       c = c->next)
-    c->source_line = saved_line;
-
   current_pseudo = saved_pseudo;
   ast_append(pseudo_node);
+  for (ast_node* c = pseudo_node->payload.pseudo.child; c != nullptr;
+       c = c->next) {
+    c->source_line = saved_line;
+    c->column_begin = pseudo_node->column_begin;
+    c->column_end = pseudo_node->column_end;
+  }
 }
 
 static void do_parse_pseudo(int opcode) {

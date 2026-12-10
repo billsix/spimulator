@@ -166,6 +166,16 @@ impl Token {
     }
 }
 
+/// A token in the lookahead buffer, with the 1-based columns it spans on its
+/// line: `column_begin` is its first character, `column_end` just past its
+/// last.
+#[derive(Clone, Debug, PartialEq)]
+struct ScannedToken {
+    token: Token,
+    column_begin: i32,
+    column_end: i32,
+}
+
 /// The scanner's whole state, saved and restored as one piece by
 /// `push_source`/`pop_source` (the REPL scans each command line as its own
 /// input, then goes back).
@@ -187,7 +197,14 @@ struct ScanState {
     current_line_no_saved: i32,
     current_line_saved: bool,
     force_identifier_next: bool,
-    tokens: [Option<Token>; 3],
+    tokens: [Option<ScannedToken>; 3],
+    /// The 1-based column of the first token of the statement being parsed.
+    statement_column_begin: i32,
+    /// The 1-based column just past the last token taken with `advance`.
+    last_token_column_end: i32,
+    /// The next token taken starts a statement: at a line's start, and after
+    /// a label definition (`start_statement`).
+    at_statement_start: bool,
 }
 
 impl Default for ScanState {
@@ -206,6 +223,9 @@ impl Default for ScanState {
             current_line_saved: false,
             force_identifier_next: false,
             tokens: [None, None, None],
+            statement_column_begin: 0,
+            last_token_column_end: 0,
+            at_statement_start: true,
         }
     }
 }
@@ -217,6 +237,9 @@ pub struct Scanner {
     saved: Vec<ScanState>,
     /// The value of the last token taken with `advance` that had one.
     pub scan_value: ScanValue,
+    /// Where the token being scanned starts in the line buffer, past the
+    /// white space and comments before it.
+    token_start_position: usize,
 }
 
 /// What the scanner needs to know about the rest of the machine: which
@@ -242,6 +265,9 @@ impl Scanner {
         state.current_line_saved = false;
         state.force_identifier_next = false;
         state.tokens = [None, None, None];
+        state.statement_column_begin = 0;
+        state.last_token_column_end = 0;
+        state.at_statement_start = true;
     }
 
     /// The line number of the next token (`line_no`).
@@ -259,6 +285,26 @@ impl Scanner {
     pub fn start_line(&mut self) {
         self.state.current_line_saved = false;
         self.state.statement_line_no = self.state.line_no;
+        self.state.at_statement_start = true;
+    }
+
+    /// The next token taken starts a statement (`scanner_start_statement`):
+    /// after a label definition, so the instruction after it on the line
+    /// gets its own columns.
+    pub fn start_statement(&mut self) {
+        self.state.at_statement_start = true;
+    }
+
+    /// The 1-based column of the first token of the statement being parsed
+    /// (`scanner_statement_column_begin`).
+    pub fn statement_column_begin(&self) -> i32 {
+        self.state.statement_column_begin
+    }
+
+    /// The 1-based column just past the last token taken
+    /// (`scanner_last_token_column_end`).
+    pub fn last_token_column_end(&self) -> i32 {
+        self.state.last_token_column_end
     }
 
     /// The line the statement being parsed starts on. AST nodes take their
@@ -296,7 +342,7 @@ impl Scanner {
         self.ensure_filled(1, context);
         self.state.tokens[0]
             .as_ref()
-            .map_or(TOKEN_EOF, |t: &Token| t.kind)
+            .map_or(TOKEN_EOF, |t: &ScannedToken| t.token.kind)
     }
 
     /// The kind of the token after the next (`scanner_peek2`).
@@ -304,16 +350,27 @@ impl Scanner {
         self.ensure_filled(2, context);
         self.state.tokens[1]
             .as_ref()
-            .map_or(TOKEN_EOF, |t: &Token| t.kind)
+            .map_or(TOKEN_EOF, |t: &ScannedToken| t.token.kind)
     }
 
     /// Take the next token and return its kind (`scanner_advance`).  If it
     /// carries a value, the value goes to `scan_value`.
     pub fn advance(&mut self, context: &ScanContext<'_>) -> i32 {
         self.ensure_filled(1, context);
-        let token: Token = self.state.tokens[0]
+        let scanned: ScannedToken = self.state.tokens[0]
             .take()
             .expect("ensure_filled filled the first slot");
+        match scanned.token.kind {
+            TOKEN_NEWLINE | TOKEN_EOF => self.state.at_statement_start = true,
+            _ => {
+                if self.state.at_statement_start {
+                    self.state.statement_column_begin = scanned.column_begin;
+                    self.state.at_statement_start = false;
+                }
+                self.state.last_token_column_end = scanned.column_end;
+            }
+        }
+        let token: Token = scanned.token;
         if matches!(
             token.kind,
             TOKEN_INTEGER
@@ -354,7 +411,13 @@ impl Scanner {
         for i in 0..n {
             if self.state.tokens[i].is_none() {
                 let token: Token = self.scan_one_token(context);
-                self.state.tokens[i] = Some(token);
+                let column_begin: i32 = self.token_start_position as i32 + 1;
+                let column_end: i32 = self.state.line_position as i32 + 1;
+                self.state.tokens[i] = Some(ScannedToken {
+                    token,
+                    column_begin,
+                    column_end,
+                });
             }
         }
     }
@@ -667,6 +730,7 @@ impl Scanner {
 
     /// Scan one token, skipping white space and comments (`scan_one_token`).
     fn scan_one_token(&mut self, context: &ScanContext<'_>) -> Token {
+        self.token_start_position = self.state.line_position;
         let force_identifier: bool = self.state.force_identifier_next;
         self.state.force_identifier_next = false;
         loop {
@@ -680,7 +744,10 @@ impl Scanner {
                             self.next_char();
                         }
                     }
-                    _ => return self.scan_token_at_char(force_identifier, context),
+                    _ => {
+                        self.token_start_position = self.state.line_position;
+                        return self.scan_token_at_char(force_identifier, context);
+                    }
                 }
             }
             if self.state.at_eof {

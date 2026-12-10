@@ -91,13 +91,17 @@ impl Machine {
         AstNode {
             kind,
             source_line: self.scanner.statement_line_no(),
+            column_begin: self.scanner.statement_column_begin(),
+            column_end: 0,
             source_text: self.scanner.source_line(),
         }
     }
 
     /// Append a node to the pseudo-instruction being expanded, or else to
-    /// the file (`ast_append`).
-    fn ast_append(&mut self, node: AstNode) {
+    /// the file (`ast_append`).  Every operand has been consumed by then, so
+    /// the last token's end is the statement's end.
+    fn ast_append(&mut self, mut node: AstNode) {
+        node.column_end = self.scanner.last_token_column_end();
         if let Some(pseudo) = self.asm.pseudo_stack.last_mut() {
             if let AstKind::Pseudo { children, .. } = &mut pseudo.kind {
                 children.push(node);
@@ -791,9 +795,16 @@ impl Machine {
             .expect("parse_pseudo pushed this node");
         // The expansion is the pseudo-op's line, even when its last operand
         // read on to the newline before a child was built.
+        // The expansion has no source text of its own, so it carries the
+        // pseudo-op's columns too.
+        pseudo.column_end = self.scanner.last_token_column_end();
+        let column_begin: i32 = pseudo.column_begin;
+        let column_end: i32 = pseudo.column_end;
         if let AstKind::Pseudo { children, .. } = &mut pseudo.kind {
             for child in children.iter_mut() {
                 child.source_line = saved_line;
+                child.column_begin = column_begin;
+                child.column_end = column_end;
             }
         }
         self.ast_append(pseudo);
@@ -1774,6 +1785,7 @@ impl Machine {
         let separator: i32 = self.advance();
         if separator == i32::from(b':') {
             self.emit_node(AstKind::LabelNormal(name));
+            self.scanner.start_statement();
         } else {
             let value: i32 = self.parse_expression();
             self.emit_node(AstKind::LabelConstant(name, value));
@@ -1827,10 +1839,12 @@ impl Machine {
         self.asm.parse_error_occurred = false;
         self.asm.data_dir = false;
         self.asm.text_directive = true;
-        let file: AstNode = self.node(AstKind::File {
+        let mut file: AstNode = self.node(AstKind::File {
             source_file: Some(file_name.to_vec()),
             children: Vec::new(),
         });
+        // A file is not a statement: it has no columns.
+        file.column_begin = 0;
         self.asm.file = Some(file);
     }
 

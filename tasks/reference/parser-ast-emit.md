@@ -50,7 +50,7 @@ moved to the file's last line by emit time, so a live read yields the wrong sour
 exception handler's last line, `__eoth:`). This was a latent PARSE_AST bug, exposed when
 AST became the only mode.
 
-Fix (the pattern column-tracking should extend):
+Fix (the pattern column tracking extends):
 
 - `ast_node` carries `char* source_text` — the `"NNN: text"` snapshot from
   `source_line()`, captured in `new_node` (`ast.c`); freed in `ast_free`. The snapshot
@@ -64,6 +64,20 @@ Fix (the pattern column-tracking should extend):
   (`scanner.statement_line_no` in Python, `Scanner::statement_line_no` in Rust,
   `statementLineNo` in Haskell); regression case `ast_lines` (`tests/tt.ast_lines.s`),
   also in `port/harness/corpus.txt`.
+- `ast_node.column_begin` / `column_end` are the statement's 1-based columns on that
+  line (its first character, and just past its last), printed by `-print-ast` as
+  `[line N, col B-E]` and by `-print-ast-json` as `col_begin`/`col_end`. The scanner
+  records each token's columns; `scanner_advance` keeps the first token of the statement
+  (`scanner_statement_column_begin`) and the end of the last one taken
+  (`scanner_last_token_column_end`). A statement starts with a line and again after a
+  label definition (`scanner_start_statement`, called by `emit_label_normal`), so
+  `done: jr $ra` gives the label and the instruction separate ranges. `new_node` takes
+  the begin; `ast_append` sets the end, since every operand has been read by then; a
+  pseudo-op's expansion copies the pseudo-op's range (the children have no source text
+  of their own); the `FILE` node has `0-0`. Statement granularity, not per operand:
+  enough for a tool to highlight a node's source. The ports do the same, in the same
+  places; regression cases `ast_lines` and `show_expansion`. Record:
+  `tasks/archive/2026/12/10/ast-column-tracking.md`.
 - `emit_one` sets `line_no = node->source_line` **and**
   `emit_source_set(node->source_text)` before emitting each node; `emit_ast` calls
   `emit_source_clear()` when done.

@@ -125,10 +125,26 @@ static bool current_line_saved = false;
 typedef struct {
   int type;
   scan_value_t value;
+  int column_begin; /* 1-based column of the token's first character */
+  int column_end;   /* 1-based column just past its last character */
   bool present;
 } scan_token;
 
 static scan_token token_buffer[3];
+
+/* --- source columns ----------------------------------------- */
+/* Where the token being scanned starts in line_buffer, recorded once the
+   whitespace and comments before it are skipped. */
+static int token_start_position = 0;
+/* The 1-based column of the first token of the statement being parsed, and
+   the column just past the last token consumed.  A statement starts at the
+   beginning of a line and again after a label definition
+   (scanner_start_statement), so `loop: addu ...` gives the label and the
+   instruction their own columns.  AST nodes take their column range from
+   these; see ast_node.column_begin. */
+static int statement_column_begin = 0;
+static int last_token_column_end = 0;
+static bool at_statement_start = true;
 
 /* Self-clearing flag: when set, the NEXT identifier token is
    classified as TOKEN_IDENTIFIER even if it would otherwise be a keyword. */
@@ -144,6 +160,9 @@ void scanner_initialize(FILE* input) {
   line_no = 1;
   current_line_saved = false;
   force_identifier_next = false;
+  statement_column_begin = 0;
+  last_token_column_end = 0;
+  at_statement_start = true;
   for (size_t i = 0; i < sizeof token_buffer / sizeof token_buffer[0]; i++)
     token_buffer[i] = (scan_token){};
 }
@@ -153,7 +172,14 @@ int statement_line_no = 1;
 void scanner_start_line(void) {
   current_line_saved = false;
   statement_line_no = line_no;
+  at_statement_start = true;
 }
+
+void scanner_start_statement(void) { at_statement_start = true; }
+
+int scanner_statement_column_begin(void) { return statement_column_begin; }
+
+int scanner_last_token_column_end(void) { return last_token_column_end; }
 
 void scanner_force_identifier(void) { force_identifier_next = true; }
 
@@ -563,8 +589,9 @@ static int scan_char(scan_token* result) {
 }
 
 /* The main scanner: produce one token into *result.  Skips
-   whitespace and comments first. */
-static void scan_one_token(scan_token* result) {
+   whitespace and comments first.  scan_one_token adds the token's
+   columns. */
+static void scan_token_text(scan_token* result) {
   /* Force-identifier flag is consumed by this call (one-shot). */
   const bool force_identifier = force_identifier_next;
   force_identifier_next = false;
@@ -614,6 +641,7 @@ static void scan_one_token(scan_token* result) {
   }
 
 have_char:
+  token_start_position = line_position;
   {
     const int c = peek_char();
 
@@ -698,6 +726,14 @@ have_char:
   }
 }
 
+/* One token, with the columns it spans on its line. */
+static void scan_one_token(scan_token* result) {
+  token_start_position = line_position;
+  scan_token_text(result);
+  result->column_begin = token_start_position + 1;
+  result->column_end = line_position + 1;
+}
+
 /* --- token-buffer machinery ------------------------------- */
 
 static void ensure_filled(int count) {
@@ -737,6 +773,19 @@ int scanner_advance(void) {
     default:
       break;
   }
+  switch (t) {
+    case TOKEN_NEWLINE:
+    case TOKEN_EOF:
+      at_statement_start = true;
+      break;
+    default:
+      if (at_statement_start) {
+        statement_column_begin = token_buffer[0].column_begin;
+        at_statement_start = false;
+      }
+      last_token_column_end = token_buffer[0].column_end;
+      break;
+  }
   /* Shift the buffer left by one. */
   token_buffer[0] = token_buffer[1];
   token_buffer[1] = token_buffer[2];
@@ -763,6 +812,9 @@ typedef struct {
   bool current_line_saved;
   bool force_identifier_next;
   scan_token token_buffer[3];
+  int statement_column_begin;
+  int last_token_column_end;
+  bool at_statement_start;
 } scanner_snapshot;
 
 static scanner_snapshot scanner_stack[SCANNER_STACK_DEPTH];
@@ -787,6 +839,9 @@ void scanner_push_source(FILE* input_stream) {
   s->current_line_saved = current_line_saved;
   s->force_identifier_next = force_identifier_next;
   memcpy(s->token_buffer, token_buffer, sizeof(token_buffer));
+  s->statement_column_begin = statement_column_begin;
+  s->last_token_column_end = last_token_column_end;
+  s->at_statement_start = at_statement_start;
 
   scanner_initialize(input_stream);
 }
@@ -812,6 +867,9 @@ void scanner_pop_source(void) {
   current_line_saved = s->current_line_saved;
   force_identifier_next = s->force_identifier_next;
   memcpy(token_buffer, s->token_buffer, sizeof(token_buffer));
+  statement_column_begin = s->statement_column_begin;
+  last_token_column_end = s->last_token_column_end;
+  at_statement_start = s->at_statement_start;
 }
 
 /* --- erroneous_line / source_line ------------------------- */

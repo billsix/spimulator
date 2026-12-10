@@ -120,11 +120,16 @@ appendNode s kind = makeNode s kind >>= appendBuilt s
 makeNode :: Spim -> NodeKind -> IO Node
 makeNode s kind = do
   n :: Int <- statementLineNo s
+  columnBegin :: Int <- statementColumnBegin s
   source :: Maybe String <- sourceLine s
-  pure Node {nodeLine = n, nodeSource = source, nodeKind = kind}
+  pure Node {nodeLine = n, nodeColumnBegin = columnBegin, nodeColumnEnd = 0, nodeSource = source, nodeKind = kind}
 
+-- | Every operand has been consumed when a node is appended, so the last
+-- token's end is the statement's end (C: @ast_append@).
 appendBuilt :: Spim -> Node -> IO ()
-appendBuilt s node = modify (astScope s) (node :)
+appendBuilt s node = do
+  columnEnd :: Int <- lastTokenColumnEnd s
+  modify (astScope s) (node {nodeColumnEnd = columnEnd} :)
 
 emitR, emitRShift, emitFloatingPointR, emitFloatingPointCompare :: Spim -> Opcode -> Int -> Int -> Int -> IO ()
 emitR s op destinationRegister sourceRegister targetRegister = appendNode s (InstructionR (token op) destinationRegister sourceRegister targetRegister)
@@ -625,9 +630,11 @@ parsePseudo s op = do
   kids :: [Node] <- get (astScope s)
   set (astScope s) outer
   -- The expansion is the pseudo-op's line, even when its last operand
-  -- read on to the newline before a child was built.
+  -- read on to the newline before a child was built, and the pseudo-op's
+  -- columns, since it has no source text of its own.
+  columnEnd :: Int <- lastTokenColumnEnd s
   let atLine :: Node -> Node
-      atLine kid = kid {nodeLine = nodeLine start}
+      atLine kid = kid {nodeLine = nodeLine start, nodeColumnBegin = nodeColumnBegin start, nodeColumnEnd = columnEnd}
   appendBuilt s start {nodeKind = Pseudo (opcodeTokenName (token op)) (reverse (map atLine kids))}
 
 -- | The expansion of each pseudo-instruction (C: @do_parse_pseudo@).
@@ -1184,7 +1191,7 @@ parseOptionalLabel s = do
   name :: String <- valueString s
   separator :: Token <- advance s
   if separator == TokenChar ':'
-    then appendNode s (LabelDefinition name LabelNormal)
+    then appendNode s (LabelDefinition name LabelNormal) >> scannerStartStatement s
     else do
       v :: Int32 <- parseExpression s
       appendNode s (LabelDefinition name (LabelConstant v))
@@ -1261,7 +1268,7 @@ parseFile s = do
   kids :: [Node] <- reverse <$> get (astScope s)
   file :: Maybe String <- get (inputFileName s)
   let root :: Node
-      root = Node {nodeLine = 1, nodeSource = Nothing, nodeKind = File file kids}
+      root = Node {nodeLine = 1, nodeColumnBegin = 0, nodeColumnEnd = 0, nodeSource = Nothing, nodeKind = File file kids}
   pAst :: Bool <- get (printAstFlag s)
   when pAst $ writeError (printAst root)
   pExp :: Bool <- get (showExpansionFlag s)

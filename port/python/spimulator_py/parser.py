@@ -77,7 +77,12 @@ _data_directive_line: int = 0
 
 
 def _append(node: Node) -> None:
-    """Add node to the current pseudo-op's expansion, or else to the file."""
+    """Add node to the current pseudo-op's expansion, or else to the file.
+
+    Every operand has been consumed by then, so the last token's end is the
+    statement's end.
+    """
+    node.column_end = scanner.last_token_column_end()
     if _current_pseudo is not None:
         _current_pseudo.children.append(node)
     elif _current_file is not None:
@@ -962,10 +967,12 @@ def _parse_pseudo(opcode: int) -> None:
     _expand_pseudo(opcode)
     # The expansion is the pseudo-op's line, even when its last operand read
     # on to the newline before a child was built.
-    for child in node.children:
-        child.source_line = node.source_line
     _current_pseudo = saved
     _append(node)
+    for child in node.children:
+        child.source_line = node.source_line
+        child.column_begin = node.column_begin
+        child.column_end = node.column_end
 
 
 def _expand_pseudo(opcode: int) -> None:
@@ -1541,6 +1548,7 @@ def _parse_optional_label() -> None:
     separator: int = scanner.advance()
     if separator == ord(":"):
         _append(ast_nodes.make(Kind.LABEL_DEFINITION, name=name))
+        scanner.start_statement()
     else:
         value: int = _parse_expression()
         _append(
@@ -1599,6 +1607,7 @@ def parser_initialize(source: BinaryIO | None, file_name: str | None) -> None:
     data_directive = False
     text_directive = True
     _current_file = ast_nodes.make(Kind.FILE, name=file_name)
+    _current_file.column_begin = 0  # a file is not a statement: no columns
 
 
 def parse_file() -> int:

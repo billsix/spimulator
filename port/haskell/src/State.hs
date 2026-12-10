@@ -16,6 +16,7 @@ module State
     TokenValue (..),
     ScanState (..),
     ScanItem (..),
+    PositionedItem (..),
     LoadDest (..),
     AssemblerEvent (..),
     newSpim,
@@ -77,6 +78,10 @@ data TokenValue = ValueNone | ValueInteger Int32 | ValueString String | ValueFlo
 -- | One slot of the scanner's three-token look-ahead buffer.
 data ScanItem = ScanItem Token TokenValue
 
+-- | A look-ahead slot with the 1-based columns its token spans on its line:
+-- its first character, and just past its last.
+data PositionedItem = PositionedItem ScanItem Int Int
+
 -- | Everything the scanner remembers (C: the statics of scanner.c).  It is
 -- one immutable value in one 'IORef', so saving and restoring the whole
 -- scanner, as the REPL does, is just keeping a copy.
@@ -97,9 +102,18 @@ data ScanState = ScanState
     -- | classify the next identifier as TOK_ID
     scanStateForceIdentifier :: Bool,
     -- | the look-ahead buffer, at most three
-    scanStateTokens :: [ScanItem],
+    scanStateTokens :: [PositionedItem],
     -- | the line the statement being parsed starts on (C: @statement_line_no@)
-    scanStateStatementLineNo :: Int
+    scanStateStatementLineNo :: Int,
+    -- | the 1-based column of the statement's first token
+    -- (C: @statement_column_begin@)
+    scanStateStatementColumnBegin :: Int,
+    -- | the 1-based column just past the last token taken
+    -- (C: @last_token_column_end@)
+    scanStateLastTokenColumnEnd :: Int,
+    -- | the next token taken starts a statement: at a line's start, and
+    -- after a label definition (C: @at_statement_start@)
+    scanStateAtStatementStart :: Bool
   }
 
 -- | A scanner reading the given text.
@@ -116,7 +130,10 @@ initialScanState input =
       scanStateSnapshotSaved = False,
       scanStateForceIdentifier = False,
       scanStateTokens = [],
-      scanStateStatementLineNo = 1
+      scanStateStatementLineNo = 1,
+      scanStateStatementColumnBegin = 0,
+      scanStateLastTokenColumnEnd = 0,
+      scanStateAtStatementStart = True
     }
 
 -- | Where a delayed load will write: a general or a floating-point

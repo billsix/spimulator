@@ -112,6 +112,11 @@ pub struct AstNode {
     pub kind: AstKind,
     /// The line number the scanner was at when the node was built.
     pub source_line: i32,
+    /// The statement's columns on that line, 1-based: its first character,
+    /// and just past its last (0 if unknown).  A pseudo-instruction's
+    /// expansion carries the pseudo-instruction's.
+    pub column_begin: i32,
+    pub column_end: i32,
     /// The source line as `"12: text"`, for the listing annotation of the
     /// instructions this node assembles into.
     pub source_text: Option<Vec<u8>>,
@@ -165,7 +170,13 @@ impl AstNode {
         for _ in 0..depth {
             out.extend_from_slice(b"  ");
         }
-        bprint!(out, "[line {}] ", self.source_line);
+        bprint!(
+            out,
+            "[line {}, col {}-{}] ",
+            self.source_line,
+            self.column_begin,
+            self.column_end
+        );
         match &self.kind {
             AstKind::File {
                 source_file,
@@ -367,8 +378,10 @@ impl AstNode {
         };
         bprint!(
             out,
-            "{{\"kind\":\"{kind_name}\",\"source_line\":{}",
-            self.source_line
+            "{{\"kind\":\"{kind_name}\",\"source_line\":{},\"col_begin\":{},\"col_end\":{}",
+            self.source_line,
+            self.column_begin,
+            self.column_end
         );
         let mnemonic = |out: &mut Vec<u8>, op: i32| -> () {
             bprint!(out, ",\"op\":{op},\"mnemonic\":");
