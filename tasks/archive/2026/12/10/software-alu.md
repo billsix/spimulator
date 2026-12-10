@@ -27,8 +27,9 @@ narration were left out by decision; each would be its own task.
   `zero_extended_immediate`) and `set_multiply_divide`. The host multiply helpers
   (`signed_multiply`, `unsigned_multiply`) and the `ckd_add`/`ckd_sub` overflow checks
   went; `madd`/`msub` are now two 32-bit adds (or subtracts) with the carry between
-  them. The rewrite was done by a one-shot codemod (`tasks/adhoc/software-alu/route_run_through_alu.py`, removed at archive; in git history)
-  (idempotent: a second run changes nothing).
+  them. The rewrite was done by a one-shot codemod
+  (`tasks/adhoc/software-alu/route_run_through_alu.py`, removed at archive; in git
+  history) (idempotent: a second run changes nothing).
 - **Build**: meson option `-Dsoftware_alu=true` (default `false`) adds
   `-DSPIM_SOFTWARE_ALU=1` to the core's flags (decision 1 below).
 - **Tests**: `tests/alu-check.c` (meson suite `alu`, built in every build) compares
