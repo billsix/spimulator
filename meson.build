@@ -194,6 +194,12 @@ endforeach
 
 # Every generated opcode table must match the data files it comes from
 # (tools/gen_opcodes.py; regenerate with `make generate`).
+# The man page names every option, prompt command and syscall the engine has
+# (tools/check_man_page.py reads them from src/spim.c and spim-syscall.h).
+test('man_page_coverage', find_program('python3'),
+     args: [meson.current_source_dir() / 'tools' / 'check_man_page.py',
+            meson.current_source_dir()],
+     suite: 'regression')
 test('generated_opcode_tables', find_program('python3'),
      args: [meson.current_source_dir() / 'tools' / 'gen_opcodes.py', '--check'],
      suite: 'regression')

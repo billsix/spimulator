@@ -42,6 +42,8 @@ spimulator is built with [Meson](https://mesonbuild.com/) and
       - `step`
       - `step`
       - `run`
+- Every option, prompt command and syscall:
+  - `man ./Documentation/spimulator.1`
 
 #### macOS
 
