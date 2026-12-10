@@ -191,7 +191,10 @@ Read a line into the buffer at \fB$a0\fP, at most \fB$a1\fP \- 1 characters
 and a null; \fB$a3\fP is 1 at end of input, else 0.
 .IP "\fB9\fP sbrk" 8
 Grow the data segment by \fB$a0\fP bytes; \fB$v0\fP is the address of the new
-space (the old break).
+space (the old break).  The first break is 0x10040000, the end of the 256 KB
+data segment (\fB\-sdata\fP), not the end of the program's data; the segment
+cannot grow past \fB\-ldata\fP.  The stack grows down from 0x80000000, doubling
+on demand up to \fB\-lstack\fP.
 .IP "\fB10\fP exit" 8
 End the program with status 0.
 .IP "\fB11\fP print_character" 8
