@@ -19,6 +19,7 @@
 #include "symbol-table.h"
 #include "tokens.h"
 #include "explain.h"
+#include "spim-syscall.h"
 
 int explain_level = 0;
 
@@ -1283,7 +1284,7 @@ static void explain_syscall(int level) {
                "in $v0;\n    arguments were in $a0..$a3 (and $f12 for "
                "floats).\n");
   switch (v0) {
-    case 1:
+    case PRINT_INT_SYSCALL:
       write_output(message_out,
                    "    $v0 = 1  →  print_int: printed the integer in $a0.\n");
       write_output(message_out, "  Output:\n");
@@ -1295,7 +1296,7 @@ static void explain_syscall(int level) {
         say_try_registers(VALUE_REGISTER_0, ARGUMENT_REGISTER_0, 0, 0);
       }
       break;
-    case 4: {
+    case PRINT_STRING_SYSCALL: {
       const memory_address a0 =
           (memory_address)snapshot_registers[ARGUMENT_REGISTER_0];
       write_output(message_out,
@@ -1316,7 +1317,7 @@ static void explain_syscall(int level) {
       }
       break;
     }
-    case 5:
+    case READ_INT_SYSCALL:
       write_output(
           message_out,
           "    $v0 = 5  →  read_int: read an integer from the console\n"
@@ -1329,7 +1330,7 @@ static void explain_syscall(int level) {
         say_try_registers(VALUE_REGISTER_0, 0, 0, 0);
       }
       break;
-    case 8: {
+    case READ_STRING_SYSCALL: {
       const memory_address a0 =
           (memory_address)snapshot_registers[ARGUMENT_REGISTER_0];
       write_output(
@@ -1354,7 +1355,7 @@ static void explain_syscall(int level) {
       }
       break;
     }
-    case 10:
+    case EXIT_SYSCALL:
       write_output(message_out, "    $v0 = 10 →  exit: halted the program.\n");
       if (level >= 2) {
         write_output(message_out, "  Inputs (before this step):\n");
@@ -1362,7 +1363,7 @@ static void explain_syscall(int level) {
         say_try_registers(VALUE_REGISTER_0, 0, 0, 0);
       }
       break;
-    case 11:
+    case PRINT_CHARACTER_SYSCALL:
       write_output(message_out,
                    "    $v0 = 11 →  print_char: printed the byte in $a0 as a "
                    "character.\n");

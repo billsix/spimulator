@@ -11,182 +11,211 @@ Loaded: ../src/exceptions.s
 [0x0040001c]	0x00022021  addu $a0, $r0, $v0              ; 191: 	move $a0 $v0		# carry main's return value through as exit status
 [0x00400020]	0x34020011  ori $v0, $r0, 17                ; 192: 	li $v0 17		# syscall 17 (exit2): status in $a0
 [0x00400024]	0x0000000c  syscall
-[0x00400028]	0x34080005  ori $t0, $r0, 5                 ; 35:         li      $t0, 5              # I-type immediate (addiu)
-[0x0040002c]	0x34090007  ori $t1, $r0, 7                 ; 36:         li      $t1, 7
-[0x00400030]	0x01095020  add $t2, $t0, $t1               ; 37:         add     $t2, $t0, $t1       # R-type signed add
-[0x00400034]	0x01095824  and $t3, $t0, $t1               ; 38:         and     $t3, $t0, $t1       # R-type logical
-[0x00400038]	0x000a6080  sll $t4, $t2, 2                 ; 39:         sll     $t4, $t2, 2         # shift
-[0x0040003c]	0x3c011001  lui $at, 4097                   ; 40:         lw      $t5, src            # load from data segment
-[0x00400040]	0x8c2d0000  lw $t5, 0($at)                  ; 40:         lw      $t5, src            # load from data segment
-[0x00400044]	0x3c011001  lui $at, 4097                   ; 41:         sw      $t2, dst            # store to data segment
-[0x00400048]	0xac2a0004  sw $t2, 4($at)                  ; 41:         sw      $t2, dst            # store to data segment
-[0x0040004c]	0x11090002  beq $t0, $t1, 8 [skip-0x0040004c]; 42:         beq     $t0, $t1, skip      # branch (not taken)
-[0x00400050]	0x210e0001  addi $t6, $t0, 1                ; 43:         addi    $t6, $t0, 1         # falls through
-[0x00400054]	0x15090002  bne $t0, $t1, 8 [done-0x00400054]; 44: skip:   bne     $t0, $t1, done      # branch (taken)
+[0x00400028]	0x34080005  ori $t0, $r0, 5                 ; 44:         li      $t0, 5              # I-type immediate (addiu)
+[0x0040002c]	0x34090007  ori $t1, $r0, 7                 ; 45:         li      $t1, 7
+[0x00400030]	0x01095020  add $t2, $t0, $t1               ; 46:         add     $t2, $t0, $t1       # R-type signed add
+[0x00400034]	0x01095824  and $t3, $t0, $t1               ; 47:         and     $t3, $t0, $t1       # R-type logical
+[0x00400038]	0x000a6080  sll $t4, $t2, 2                 ; 48:         sll     $t4, $t2, 2         # shift
+[0x0040003c]	0x3c011001  lui $at, 4097                   ; 49:         lw      $t5, src            # load from data segment
+[0x00400040]	0x8c2d0000  lw $t5, 0($at)                  ; 49:         lw      $t5, src            # load from data segment
+[0x00400044]	0x3c011001  lui $at, 4097                   ; 50:         sw      $t2, dst            # store to data segment
+[0x00400048]	0xac2a0004  sw $t2, 4($at)                  ; 50:         sw      $t2, dst            # store to data segment
+[0x0040004c]	0x11090002  beq $t0, $t1, 8 [skip-0x0040004c]; 51:         beq     $t0, $t1, skip      # branch (not taken)
+[0x00400050]	0x210e0001  addi $t6, $t0, 1                ; 52:         addi    $t6, $t0, 1         # falls through
+[0x00400054]	0x15090002  bne $t0, $t1, 8 [done-0x00400054]; 53: skip:   bne     $t0, $t1, done      # branch (taken)
 [0x00400058]	0x00000000  nop
-[0x0040005c]	0x3c011001  lui $at, 4097 [hello]           ; 46: done:   la      $a0, hello          # pseudo-op for address load
-[0x00400060]	0x34240008  ori $a0, $at, 8 [hello]         ; 46: done:   la      $a0, hello          # pseudo-op for address load
-[0x00400064]	0x3c0e1001  lui $t6, 4097 [src]             ; 52:         la      $t6, src            # $t6 points into .data
-[0x00400068]	0x8dcf0000  lw $t7, 0($t6)                  ; 53:         lw      $t7, 0($t6)         # load with zero offset
-[0x0040006c]	0x81d80000  lb $t8, 0($t6)                  ; 54:         lb      $t8, 0($t6)         # byte load via base+offset
-[0x00400070]	0x27bdfff8  addiu $sp, $sp, -8              ; 55:         addiu   $sp, $sp, -8        # allocate an 8-byte stack frame
-[0x00400074]	0xafaf0004  sw $t7, 4($sp)                  ; 56:         sw      $t7, 4($sp)         # store with non-zero offset into frame
-[0x00400078]	0x8fb90004  lw $t9, 4($sp)                  ; 57:         lw      $t9, 4($sp)         # load back from the frame slot
-[0x0040007c]	0x27bd0008  addiu $sp, $sp, 8               ; 58:         addiu   $sp, $sp, 8         # tear down the frame
-[0x00400080]	0x27bdffec  addiu $sp, $sp, -20             ; 66:         addiu   $sp, $sp, -20       # 5-word frame (slot 0 = arg area)
-[0x00400084]	0xafa40004  sw $a0, 4($sp)                  ; 67:         sw      $a0,  4($sp)        # save arg 0
-[0x00400088]	0xafa50008  sw $a1, 8($sp)                  ; 68:         sw      $a1,  8($sp)        # save arg 1
-[0x0040008c]	0xafa6000c  sw $a2, 12($sp)                 ; 69:         sw      $a2, 12($sp)        # save arg 2
-[0x00400090]	0xafbf0010  sw $ra, 16($sp)                 ; 70:         sw      $ra, 16($sp)        # save return address
-[0x00400094]	0x8fa40004  lw $a0, 4($sp)                  ; 71:         lw      $a0,  4($sp)        # restore arg 0
-[0x00400098]	0x8fa50008  lw $a1, 8($sp)                  ; 72:         lw      $a1,  8($sp)        # restore arg 1
-[0x0040009c]	0x8fa6000c  lw $a2, 12($sp)                 ; 73:         lw      $a2, 12($sp)        # restore arg 2
-[0x004000a0]	0x8fbf0010  lw $ra, 16($sp)                 ; 74:         lw      $ra, 16($sp)        # restore return address
-[0x004000a4]	0x27bd0014  addiu $sp, $sp, 20              ; 75:         addiu   $sp, $sp, 20        # tear down frame
-[0x004000a8]	0x001df021  addu $fp, $r0, $sp              ; 82:         move    $fp, $sp            # remember the top of frame
-[0x004000ac]	0x27bdfff8  addiu $sp, $sp, -8              ; 83:         addiu   $sp, $sp, -8        # carve out 2 words of locals
-[0x004000b0]	0x3409006f  ori $t1, $r0, 111               ; 84:         li      $t1, 111
-[0x004000b4]	0xafc9fffc  sw $t1, -4($fp)                 ; 85:         sw      $t1, -4($fp)        # store local 0 (signed immediate)
-[0x004000b8]	0x340a00de  ori $t2, $r0, 222               ; 86:         li      $t2, 222
-[0x004000bc]	0xafcafff8  sw $t2, -8($fp)                 ; 87:         sw      $t2, -8($fp)        # store local 1
-[0x004000c0]	0x8fcbfffc  lw $t3, -4($fp)                 ; 88:         lw      $t3, -4($fp)        # load local 0
-[0x004000c4]	0x8fccfff8  lw $t4, -8($fp)                 ; 89:         lw      $t4, -8($fp)        # load local 1
-[0x004000c8]	0x27bd0008  addiu $sp, $sp, 8               ; 90:         addiu   $sp, $sp, 8         # release locals
-[0x004000cc]	0x3c011001  lui $at, 4097 [ubuf]            ; 97:         la      $t0, ubuf
-[0x004000d0]	0x34280010  ori $t0, $at, 16 [ubuf]         ; 97:         la      $t0, ubuf
-[0x004000d4]	0x3c01aaaa  lui $at, -21846                 ; 98:         li      $t1, 0xaaaaaaaa     # garbage in destination
-[0x004000d8]	0x3429aaaa  ori $t1, $at, -21846            ; 98:         li      $t1, 0xaaaaaaaa     # garbage in destination
-[0x004000dc]	0x89090004  lwl $t1, 4($t0)                 ; 99:         lwl     $t1, 4($t0)         # merge high bytes
-[0x004000e0]	0x99090001  lwr $t1, 1($t0)                 ; 100:         lwr     $t1, 1($t0)         # merge low bytes
-[0x004000e4]	0x3c019988  lui $at, -26232                 ; 101:         li      $t2, 0x99887766     # word to spill
-[0x004000e8]	0x342a7766  ori $t2, $at, 30566             ; 101:         li      $t2, 0x99887766     # word to spill
-[0x004000ec]	0xa90a0004  swl $t2, 4($t0)                 ; 102:         swl     $t2, 4($t0)         # spill high bytes
-[0x004000f0]	0xb90a0001  swr $t2, 1($t0)                 ; 103:         swr     $t2, 1($t0)         # spill low bytes
-[0x004000f4]	0x3c011001  lui $at, 4097 [ubuf]            ; 110:         la      $t0, ubuf
-[0x004000f8]	0x34280010  ori $t0, $at, 16 [ubuf]         ; 110:         la      $t0, ubuf
-[0x004000fc]	0xc1090000  ll $t1, 0($t0)                  ; 111:         ll      $t1, 0($t0)
-[0x00400100]	0x21290001  addi $t1, $t1, 1                ; 112:         addi    $t1, $t1, 1         # the increment-via-CAS idiom
-[0x00400104]	0xe1090000  sc $t1, 0($t0)                  ; 113:         sc      $t1, 0($t0)
-[0x00400108]	0x3c011001  lui $at, 4097 [ubuf]            ; 117:         la      $t0, ubuf
-[0x0040010c]	0x34280010  ori $t0, $at, 16 [ubuf]         ; 117:         la      $t0, ubuf
-[0x00400110]	0xc5000000  lwc1 $f0, 0($t0)                ; 118:         lwc1    $f0, 0($t0)         # load word into $f0
-[0x00400114]	0xe5000004  swc1 $f0, 4($t0)                ; 119:         swc1    $f0, 4($t0)         # store $f0 at $t0+4
-[0x00400118]	0x3c011001  lui $at, 4097 [ubuf]            ; 125:         la      $t0, ubuf
-[0x0040011c]	0x34280010  ori $t0, $at, 16 [ubuf]         ; 125:         la      $t0, ubuf
-[0x00400120]	0xd5020000  ldc1 $f2, 0($t0)                ; 126:         ldc1    $f2, 0($t0)         # load 8 bytes into $f2/$f3 pair
-[0x00400124]	0xf5020000  sdc1 $f2, 0($t0)                ; 127:         sdc1    $f2, 0($t0)         # store them back
-[0x00400128]	0x01098021  addu $s0, $t0, $t1              ; 130:         addu    $s0, $t0, $t1       # unsigned add
-[0x0040012c]	0x01288823  subu $s1, $t1, $t0              ; 131:         subu    $s1, $t1, $t0       # unsigned sub
-[0x00400130]	0x3112000f  andi $s2, $t0, 15               ; 134:         andi    $s2, $t0, 0x0f      # AND with 16-bit immediate
-[0x00400134]	0x351300f0  ori $s3, $t0, 240               ; 135:         ori     $s3, $t0, 0xf0      # OR  with 16-bit immediate
-[0x00400138]	0x391400ff  xori $s4, $t0, 255              ; 136:         xori    $s4, $t0, 0xff      # XOR with 16-bit immediate
-[0x0040013c]	0x000aa842  srl $s5, $t2, 1                 ; 137:         srl     $s5, $t2, 1         # logical shift right (zero fill)
-[0x00400140]	0x000ab043  sra $s6, $t2, 1                 ; 138:         sra     $s6, $t2, 1         # arithmetic shift right (sign fill)
-[0x00400144]	0x0109b82a  slt $s7, $t0, $t1               ; 141:         slt     $s7, $t0, $t1       # signed:    ($t0 < $t1) ? 1 : 0
-[0x00400148]	0x290b0064  slti $t3, $t0, 100              ; 142:         slti    $t3, $t0, 100       # signed immediate
-[0x0040014c]	0x0109602b  sltu $t4, $t0, $t1              ; 143:         sltu    $t4, $t0, $t1       # unsigned compare
-[0x00400150]	0x2d0d0064  sltiu $t5, $t0, 100             ; 144:         sltiu   $t5, $t0, 100       # unsigned immediate
-[0x00400154]	0x340e0001  ori $t6, $r0, 1                 ; 147:         li      $t6, 1
-[0x00400158]	0x1dc00002  bgtz $t6 8 [zb1-0x00400158]     ; 148:         bgtz    $t6, zb1            # 1 > 0
+[0x0040005c]	0x3c011001  lui $at, 4097 [hello]           ; 55: done:   la      $a0, hello          # pseudo-op for address load
+[0x00400060]	0x34240008  ori $a0, $at, 8 [hello]         ; 55: done:   la      $a0, hello          # pseudo-op for address load
+[0x00400064]	0x3c0e1001  lui $t6, 4097 [src]             ; 61:         la      $t6, src            # $t6 points into .data
+[0x00400068]	0x8dcf0000  lw $t7, 0($t6)                  ; 62:         lw      $t7, 0($t6)         # load with zero offset
+[0x0040006c]	0x81d80000  lb $t8, 0($t6)                  ; 63:         lb      $t8, 0($t6)         # byte load via base+offset
+[0x00400070]	0x27bdfff8  addiu $sp, $sp, -8              ; 64:         addiu   $sp, $sp, -8        # allocate an 8-byte stack frame
+[0x00400074]	0xafaf0004  sw $t7, 4($sp)                  ; 65:         sw      $t7, 4($sp)         # store with non-zero offset into frame
+[0x00400078]	0x8fb90004  lw $t9, 4($sp)                  ; 66:         lw      $t9, 4($sp)         # load back from the frame slot
+[0x0040007c]	0x27bd0008  addiu $sp, $sp, 8               ; 67:         addiu   $sp, $sp, 8         # tear down the frame
+[0x00400080]	0x27bdffec  addiu $sp, $sp, -20             ; 75:         addiu   $sp, $sp, -20       # 5-word frame (slot 0 = arg area)
+[0x00400084]	0xafa40004  sw $a0, 4($sp)                  ; 76:         sw      $a0,  4($sp)        # save arg 0
+[0x00400088]	0xafa50008  sw $a1, 8($sp)                  ; 77:         sw      $a1,  8($sp)        # save arg 1
+[0x0040008c]	0xafa6000c  sw $a2, 12($sp)                 ; 78:         sw      $a2, 12($sp)        # save arg 2
+[0x00400090]	0xafbf0010  sw $ra, 16($sp)                 ; 79:         sw      $ra, 16($sp)        # save return address
+[0x00400094]	0x8fa40004  lw $a0, 4($sp)                  ; 80:         lw      $a0,  4($sp)        # restore arg 0
+[0x00400098]	0x8fa50008  lw $a1, 8($sp)                  ; 81:         lw      $a1,  8($sp)        # restore arg 1
+[0x0040009c]	0x8fa6000c  lw $a2, 12($sp)                 ; 82:         lw      $a2, 12($sp)        # restore arg 2
+[0x004000a0]	0x8fbf0010  lw $ra, 16($sp)                 ; 83:         lw      $ra, 16($sp)        # restore return address
+[0x004000a4]	0x27bd0014  addiu $sp, $sp, 20              ; 84:         addiu   $sp, $sp, 20        # tear down frame
+[0x004000a8]	0x001df021  addu $fp, $r0, $sp              ; 91:         move    $fp, $sp            # remember the top of frame
+[0x004000ac]	0x27bdfff8  addiu $sp, $sp, -8              ; 92:         addiu   $sp, $sp, -8        # carve out 2 words of locals
+[0x004000b0]	0x3409006f  ori $t1, $r0, 111               ; 93:         li      $t1, 111
+[0x004000b4]	0xafc9fffc  sw $t1, -4($fp)                 ; 94:         sw      $t1, -4($fp)        # store local 0 (signed immediate)
+[0x004000b8]	0x340a00de  ori $t2, $r0, 222               ; 95:         li      $t2, 222
+[0x004000bc]	0xafcafff8  sw $t2, -8($fp)                 ; 96:         sw      $t2, -8($fp)        # store local 1
+[0x004000c0]	0x8fcbfffc  lw $t3, -4($fp)                 ; 97:         lw      $t3, -4($fp)        # load local 0
+[0x004000c4]	0x8fccfff8  lw $t4, -8($fp)                 ; 98:         lw      $t4, -8($fp)        # load local 1
+[0x004000c8]	0x27bd0008  addiu $sp, $sp, 8               ; 99:         addiu   $sp, $sp, 8         # release locals
+[0x004000cc]	0x3c011001  lui $at, 4097 [ubuf]            ; 106:         la      $t0, ubuf
+[0x004000d0]	0x34280010  ori $t0, $at, 16 [ubuf]         ; 106:         la      $t0, ubuf
+[0x004000d4]	0x3c01aaaa  lui $at, -21846                 ; 107:         li      $t1, 0xaaaaaaaa     # garbage in destination
+[0x004000d8]	0x3429aaaa  ori $t1, $at, -21846            ; 107:         li      $t1, 0xaaaaaaaa     # garbage in destination
+[0x004000dc]	0x89090004  lwl $t1, 4($t0)                 ; 108:         lwl     $t1, 4($t0)         # merge high bytes
+[0x004000e0]	0x99090001  lwr $t1, 1($t0)                 ; 109:         lwr     $t1, 1($t0)         # merge low bytes
+[0x004000e4]	0x3c019988  lui $at, -26232                 ; 110:         li      $t2, 0x99887766     # word to spill
+[0x004000e8]	0x342a7766  ori $t2, $at, 30566             ; 110:         li      $t2, 0x99887766     # word to spill
+[0x004000ec]	0xa90a0004  swl $t2, 4($t0)                 ; 111:         swl     $t2, 4($t0)         # spill high bytes
+[0x004000f0]	0xb90a0001  swr $t2, 1($t0)                 ; 112:         swr     $t2, 1($t0)         # spill low bytes
+[0x004000f4]	0x3c011001  lui $at, 4097 [ubuf]            ; 119:         la      $t0, ubuf
+[0x004000f8]	0x34280010  ori $t0, $at, 16 [ubuf]         ; 119:         la      $t0, ubuf
+[0x004000fc]	0xc1090000  ll $t1, 0($t0)                  ; 120:         ll      $t1, 0($t0)
+[0x00400100]	0x21290001  addi $t1, $t1, 1                ; 121:         addi    $t1, $t1, 1         # the increment-via-CAS idiom
+[0x00400104]	0xe1090000  sc $t1, 0($t0)                  ; 122:         sc      $t1, 0($t0)
+[0x00400108]	0x3c011001  lui $at, 4097 [ubuf]            ; 126:         la      $t0, ubuf
+[0x0040010c]	0x34280010  ori $t0, $at, 16 [ubuf]         ; 126:         la      $t0, ubuf
+[0x00400110]	0xc5000000  lwc1 $f0, 0($t0)                ; 127:         lwc1    $f0, 0($t0)         # load word into $f0
+[0x00400114]	0xe5000004  swc1 $f0, 4($t0)                ; 128:         swc1    $f0, 4($t0)         # store $f0 at $t0+4
+[0x00400118]	0x3c011001  lui $at, 4097 [ubuf]            ; 134:         la      $t0, ubuf
+[0x0040011c]	0x34280010  ori $t0, $at, 16 [ubuf]         ; 134:         la      $t0, ubuf
+[0x00400120]	0xd5020000  ldc1 $f2, 0($t0)                ; 135:         ldc1    $f2, 0($t0)         # load 8 bytes into $f2/$f3 pair
+[0x00400124]	0xf5020000  sdc1 $f2, 0($t0)                ; 136:         sdc1    $f2, 0($t0)         # store them back
+[0x00400128]	0x01098021  addu $s0, $t0, $t1              ; 139:         addu    $s0, $t0, $t1       # unsigned add
+[0x0040012c]	0x01288823  subu $s1, $t1, $t0              ; 140:         subu    $s1, $t1, $t0       # unsigned sub
+[0x00400130]	0x3112000f  andi $s2, $t0, 15               ; 143:         andi    $s2, $t0, 0x0f      # AND with 16-bit immediate
+[0x00400134]	0x351300f0  ori $s3, $t0, 240               ; 144:         ori     $s3, $t0, 0xf0      # OR  with 16-bit immediate
+[0x00400138]	0x391400ff  xori $s4, $t0, 255              ; 145:         xori    $s4, $t0, 0xff      # XOR with 16-bit immediate
+[0x0040013c]	0x000aa842  srl $s5, $t2, 1                 ; 146:         srl     $s5, $t2, 1         # logical shift right (zero fill)
+[0x00400140]	0x000ab043  sra $s6, $t2, 1                 ; 147:         sra     $s6, $t2, 1         # arithmetic shift right (sign fill)
+[0x00400144]	0x0109b82a  slt $s7, $t0, $t1               ; 150:         slt     $s7, $t0, $t1       # signed:    ($t0 < $t1) ? 1 : 0
+[0x00400148]	0x290b0064  slti $t3, $t0, 100              ; 151:         slti    $t3, $t0, 100       # signed immediate
+[0x0040014c]	0x0109602b  sltu $t4, $t0, $t1              ; 152:         sltu    $t4, $t0, $t1       # unsigned compare
+[0x00400150]	0x2d0d0064  sltiu $t5, $t0, 100             ; 153:         sltiu   $t5, $t0, 100       # unsigned immediate
+[0x00400154]	0x340e0001  ori $t6, $r0, 1                 ; 156:         li      $t6, 1
+[0x00400158]	0x1dc00002  bgtz $t6 8 [zb1-0x00400158]     ; 157:         bgtz    $t6, zb1            # 1 > 0
 [0x0040015c]	0x00000000  nop
-[0x00400160]	0x05c10002  bgez $t6 8 [zb2-0x00400160]     ; 150: zb1:    bgez    $t6, zb2            # 1 >= 0
+[0x00400160]	0x05c10002  bgez $t6 8 [zb2-0x00400160]     ; 159: zb1:    bgez    $t6, zb2            # 1 >= 0
 [0x00400164]	0x00000000  nop
-[0x00400168]	0x3c01ffff  lui $at, -1                     ; 152: zb2:    li      $t6, -1
-[0x0040016c]	0x342effff  ori $t6, $at, -1                ; 152: zb2:    li      $t6, -1
-[0x00400170]	0x05c00002  bltz $t6 8 [zb3-0x00400170]     ; 153:         bltz    $t6, zb3            # -1 < 0
+[0x00400168]	0x3c01ffff  lui $at, -1                     ; 161: zb2:    li      $t6, -1
+[0x0040016c]	0x342effff  ori $t6, $at, -1                ; 161: zb2:    li      $t6, -1
+[0x00400170]	0x05c00002  bltz $t6 8 [zb3-0x00400170]     ; 162:         bltz    $t6, zb3            # -1 < 0
 [0x00400174]	0x00000000  nop
-[0x00400178]	0x19c00002  blez $t6 8 [zb4-0x00400178]     ; 155: zb3:    blez    $t6, zb4            # -1 <= 0
+[0x00400178]	0x19c00002  blez $t6 8 [zb4-0x00400178]     ; 164: zb3:    blez    $t6, zb4            # -1 <= 0
 [0x0040017c]	0x00000000  nop
-[0x00400180]	0x3c011001  lui $at, 4097 [dst]             ; 160:         la      $t7, dst
-[0x00400184]	0x342f0004  ori $t7, $at, 4 [dst]           ; 160:         la      $t7, dst
-[0x00400188]	0x341800ab  ori $t8, $r0, 171               ; 161:         li      $t8, 0xab
-[0x0040018c]	0xa1f80000  sb $t8, 0($t7)                  ; 162:         sb      $t8, 0($t7)         # byte store
-[0x00400190]	0x3418cdef  ori $t8, $r0, -12817            ; 163:         li      $t8, 0xcdef
-[0x00400194]	0xa5f80002  sh $t8, 2($t7)                  ; 164:         sh      $t8, 2($t7)         # halfword store at offset 2
-[0x00400198]	0x3c19dead  lui $t9, -8531                  ; 168:         lui     $t9, 0xdead
-[0x0040019c]	0x3739beef  ori $t9, $t9, -16657            ; 169:         ori     $t9, $t9, 0xbeef    # $t9 now = 0xdeadbeef
-[0x004001a0]	0x34080007  ori $t0, $r0, 7                 ; 172:         li      $t0, 7
-[0x004001a4]	0x34090006  ori $t1, $r0, 6                 ; 173:         li      $t1, 6
-[0x004001a8]	0x01090018  mult $t0, $t1                   ; 174:         mult    $t0, $t1            # HI:LO = 7 * 6
-[0x004001ac]	0x00008012  mflo $s0                        ; 175:         mflo    $s0                 # $s0 = 42 (low word)
-[0x004001b0]	0x00008810  mfhi $s1                        ; 176:         mfhi    $s1                 # $s1 = 0  (high word)
-[0x004001b4]	0x34080064  ori $t0, $r0, 100               ; 177:         li      $t0, 100
-[0x004001b8]	0x34090007  ori $t1, $r0, 7                 ; 178:         li      $t1, 7
-[0x004001bc]	0x0109001a  div $t0, $t1                    ; 179:         div     $t0, $t1            # LO = quotient, HI = remainder
-[0x004001c0]	0x00008012  mflo $s0                        ; 180:         mflo    $s0                 # $s0 = 14
-[0x004001c4]	0x00008810  mfhi $s1                        ; 181:         mfhi    $s1                 # $s1 = 2
-[0x004001c8]	0x340a0003  ori $t2, $r0, 3                 ; 186:         li      $t2, 3
-[0x004001cc]	0x34120000  ori $s2, $r0, 0                 ; 187:         li      $s2, 0
-[0x004001d0]	0x024a9021  addu $s2, $s2, $t2              ; 188: loop:   addu    $s2, $s2, $t2       # accumulator += counter
-[0x004001d4]	0x214affff  addi $t2, $t2, -1               ; 189:         addi    $t2, $t2, -1
-[0x004001d8]	0x1540fffe  bne $t2, $r0, -8 [loop-0x004001d8]; 190:         bne     $t2, $zero, loop    # iterate while counter != 0
-[0x004001dc]	0x01098025  or $s0, $t0, $t1                ; 195:         or      $s0, $t0, $t1       # bitwise OR
-[0x004001e0]	0x01098826  xor $s1, $t0, $t1               ; 196:         xor     $s1, $t0, $t1       # bitwise XOR
-[0x004001e4]	0x01009027  nor $s2, $t0, $r0               ; 197:         nor     $s2, $t0, $zero     # bitwise NOT of $t0 via NOR with $zero
-[0x004001e8]	0x01289822  sub $s3, $t1, $t0               ; 200:         sub     $s3, $t1, $t0       # 7 - 5 = 2 (well within range, no trap)
-[0x004001ec]	0x3c01ffff  lui $at, -1                     ; 205:         li      $t0, 0xfffffffe
-[0x004001f0]	0x3428fffe  ori $t0, $at, -2                ; 205:         li      $t0, 0xfffffffe
-[0x004001f4]	0x34090003  ori $t1, $r0, 3                 ; 206:         li      $t1, 3
-[0x004001f8]	0x01090019  multu $t0, $t1                  ; 207:         multu   $t0, $t1            # 64-bit unsigned product
-[0x004001fc]	0x0000a012  mflo $s4                        ; 208:         mflo    $s4
-[0x00400200]	0x0000a810  mfhi $s5                        ; 209:         mfhi    $s5
-[0x00400204]	0x0109001b  divu $t0, $t1                   ; 210:         divu    $t0, $t1            # unsigned divide
-[0x00400208]	0x0000a012  mflo $s4                        ; 211:         mflo    $s4
-[0x0040020c]	0x0000a810  mfhi $s5                        ; 212:         mfhi    $s5
-[0x00400210]	0x3c011001  lui $at, 4097 [dst]             ; 218:         la      $t0, dst
-[0x00400214]	0x34280004  ori $t0, $at, 4 [dst]           ; 218:         la      $t0, dst
-[0x00400218]	0x81160000  lb $s6, 0($t0)                  ; 219:         lb      $s6, 0($t0)         # 0xab → 0xffffffab  (signed -85)
-[0x0040021c]	0x91170000  lbu $s7, 0($t0)                 ; 220:         lbu     $s7, 0($t0)         # 0xab → 0x000000ab  (unsigned 171)
-[0x00400220]	0x850a0002  lh $t2, 2($t0)                  ; 221:         lh      $t2, 2($t0)         # halfword 0xcdef → 0xffffcdef
-[0x00400224]	0x950b0002  lhu $t3, 2($t0)                 ; 222:         lhu     $t3, 2($t0)         # halfword 0xcdef → 0x0000cdef
-[0x00400228]	0x0810008c  j 0x00400230 [afterj]           ; 225:         j       afterj
+[0x00400180]	0x3c011001  lui $at, 4097 [dst]             ; 169:         la      $t7, dst
+[0x00400184]	0x342f0004  ori $t7, $at, 4 [dst]           ; 169:         la      $t7, dst
+[0x00400188]	0x341800ab  ori $t8, $r0, 171               ; 170:         li      $t8, 0xab
+[0x0040018c]	0xa1f80000  sb $t8, 0($t7)                  ; 171:         sb      $t8, 0($t7)         # byte store
+[0x00400190]	0x3418cdef  ori $t8, $r0, -12817            ; 172:         li      $t8, 0xcdef
+[0x00400194]	0xa5f80002  sh $t8, 2($t7)                  ; 173:         sh      $t8, 2($t7)         # halfword store at offset 2
+[0x00400198]	0x3c19dead  lui $t9, -8531                  ; 177:         lui     $t9, 0xdead
+[0x0040019c]	0x3739beef  ori $t9, $t9, -16657            ; 178:         ori     $t9, $t9, 0xbeef    # $t9 now = 0xdeadbeef
+[0x004001a0]	0x34080007  ori $t0, $r0, 7                 ; 181:         li      $t0, 7
+[0x004001a4]	0x34090006  ori $t1, $r0, 6                 ; 182:         li      $t1, 6
+[0x004001a8]	0x01090018  mult $t0, $t1                   ; 183:         mult    $t0, $t1            # HI:LO = 7 * 6
+[0x004001ac]	0x00008012  mflo $s0                        ; 184:         mflo    $s0                 # $s0 = 42 (low word)
+[0x004001b0]	0x00008810  mfhi $s1                        ; 185:         mfhi    $s1                 # $s1 = 0  (high word)
+[0x004001b4]	0x34080064  ori $t0, $r0, 100               ; 186:         li      $t0, 100
+[0x004001b8]	0x34090007  ori $t1, $r0, 7                 ; 187:         li      $t1, 7
+[0x004001bc]	0x0109001a  div $t0, $t1                    ; 188:         div     $t0, $t1            # LO = quotient, HI = remainder
+[0x004001c0]	0x00008012  mflo $s0                        ; 189:         mflo    $s0                 # $s0 = 14
+[0x004001c4]	0x00008810  mfhi $s1                        ; 190:         mfhi    $s1                 # $s1 = 2
+[0x004001c8]	0x340a0003  ori $t2, $r0, 3                 ; 195:         li      $t2, 3
+[0x004001cc]	0x34120000  ori $s2, $r0, 0                 ; 196:         li      $s2, 0
+[0x004001d0]	0x024a9021  addu $s2, $s2, $t2              ; 197: loop:   addu    $s2, $s2, $t2       # accumulator += counter
+[0x004001d4]	0x214affff  addi $t2, $t2, -1               ; 198:         addi    $t2, $t2, -1
+[0x004001d8]	0x1540fffe  bne $t2, $r0, -8 [loop-0x004001d8]; 199:         bne     $t2, $zero, loop    # iterate while counter != 0
+[0x004001dc]	0x01098025  or $s0, $t0, $t1                ; 204:         or      $s0, $t0, $t1       # bitwise OR
+[0x004001e0]	0x01098826  xor $s1, $t0, $t1               ; 205:         xor     $s1, $t0, $t1       # bitwise XOR
+[0x004001e4]	0x01009027  nor $s2, $t0, $r0               ; 206:         nor     $s2, $t0, $zero     # bitwise NOT of $t0 via NOR with $zero
+[0x004001e8]	0x01289822  sub $s3, $t1, $t0               ; 209:         sub     $s3, $t1, $t0       # 7 - 5 = 2 (well within range, no trap)
+[0x004001ec]	0x3c01ffff  lui $at, -1                     ; 214:         li      $t0, 0xfffffffe
+[0x004001f0]	0x3428fffe  ori $t0, $at, -2                ; 214:         li      $t0, 0xfffffffe
+[0x004001f4]	0x34090003  ori $t1, $r0, 3                 ; 215:         li      $t1, 3
+[0x004001f8]	0x01090019  multu $t0, $t1                  ; 216:         multu   $t0, $t1            # 64-bit unsigned product
+[0x004001fc]	0x0000a012  mflo $s4                        ; 217:         mflo    $s4
+[0x00400200]	0x0000a810  mfhi $s5                        ; 218:         mfhi    $s5
+[0x00400204]	0x0109001b  divu $t0, $t1                   ; 219:         divu    $t0, $t1            # unsigned divide
+[0x00400208]	0x0000a012  mflo $s4                        ; 220:         mflo    $s4
+[0x0040020c]	0x0000a810  mfhi $s5                        ; 221:         mfhi    $s5
+[0x00400210]	0x3c011001  lui $at, 4097 [dst]             ; 227:         la      $t0, dst
+[0x00400214]	0x34280004  ori $t0, $at, 4 [dst]           ; 227:         la      $t0, dst
+[0x00400218]	0x81160000  lb $s6, 0($t0)                  ; 228:         lb      $s6, 0($t0)         # 0xab → 0xffffffab  (signed -85)
+[0x0040021c]	0x91170000  lbu $s7, 0($t0)                 ; 229:         lbu     $s7, 0($t0)         # 0xab → 0x000000ab  (unsigned 171)
+[0x00400220]	0x850a0002  lh $t2, 2($t0)                  ; 230:         lh      $t2, 2($t0)         # halfword 0xcdef → 0xffffcdef
+[0x00400224]	0x950b0002  lhu $t3, 2($t0)                 ; 231:         lhu     $t3, 2($t0)         # halfword 0xcdef → 0x0000cdef
+[0x00400228]	0x0810008c  j 0x00400230 [afterj]           ; 234:         j       afterj
 [0x0040022c]	0x00000000  nop
-[0x00400230]	0x34040005  ori $a0, $r0, 5                 ; 230:         li      $a0, 5
-[0x00400234]	0x0c1000b4  jal 0x004002d0 [square]         ; 231:         jal     square              # call helper; result in $v0 = 25
-[0x00400238]	0x3c010040  lui $at, 64 [square]            ; 234:         la      $t9, square
-[0x0040023c]	0x343902d0  ori $t9, $at, 720 [square]      ; 234:         la      $t9, square
-[0x00400240]	0x34040008  ori $a0, $r0, 8                 ; 235:         li      $a0, 8
-[0x00400244]	0x0320f809  jalr $ra, $t9                   ; 236:         jalr    $t9                 # call $t9; return address goes to $ra
-[0x00400248]	0x3c010040  lui $at, 64 [square_hb]         ; 240:         la      $t9, square_hb
-[0x0040024c]	0x343902dc  ori $t9, $at, 732 [square_hb]   ; 240:         la      $t9, square_hb
-[0x00400250]	0x34040008  ori $a0, $r0, 8                 ; 241:         li      $a0, 8
-[0x00400254]	0x0320fc09  jalr.hb $ra, $t9                ; 242:         jalr.hb $t9                 # call, as jalr; returns with jr.hb
-[0x00400258]	0x00402021  addu $a0, $v0, $r0              ; 245:         addu    $a0, $v0, $zero     # $a0 = 64 (the squared result)
-[0x0040025c]	0x34020001  ori $v0, $r0, 1                 ; 246:         li      $v0, 1              # syscall: print_int
-[0x00400260]	0x0000000c  syscall
-[0x00400264]	0x3404000a  ori $a0, $r0, 10                ; 250:         li      $a0, 0x0a           # ASCII newline
-[0x00400268]	0x3402000b  ori $v0, $r0, 11                ; 251:         li      $v0, 11             # syscall: print_char
-[0x0040026c]	0x0000000c  syscall
-[0x00400270]	0x34080005  ori $t0, $r0, 5                 ; 259:         li      $t0, 5
-[0x00400274]	0x34090007  ori $t1, $r0, 7                 ; 260:         li      $t1, 7
-[0x00400278]	0x00088021  addu $s0, $r0, $t0              ; 261:         move    $s0, $t0            # single-inst pseudo-op (→ addu)
-[0x0040027c]	0x01008827  nor $s1, $t0, $r0               ; 262:         not     $s1, $t0            # single-inst pseudo-op (→ nor with $0)
-[0x00400280]	0x00089022  sub $s2, $r0, $t0               ; 263:         neg     $s2, $t0            # single-inst pseudo-op (→ sub from $0)
-[0x00400284]	0x00000000  nop
-[0x00400288]	0x10000002  beq $r0, $r0, 8 [ps_b1-0x00400288]; 265:         beqz    $zero, ps_b1        # single-inst zero-compare pseudo-op
-[0x0040028c]	0x00000000  nop
-[0x00400290]	0x15000002  bne $t0, $r0, 8 [ps_b2-0x00400290]; 267: ps_b1:  bnez    $t0, ps_b2          # taken (5 != 0)
-[0x00400294]	0x00000000  nop
-[0x00400298]	0x0109082a  slt $at, $t0, $t1               ; 269: ps_b2:  blt     $t0, $t1, ps_b3     # multi-inst pseudo-op (→ slt + bne)
-[0x0040029c]	0x14200002  bne $at, $r0, 8 [ps_b3-0x0040029c]; 269: ps_b2:  blt     $t0, $t1, ps_b3     # multi-inst pseudo-op (→ slt + bne)
-[0x004002a0]	0x00000000  nop
-[0x004002a4]	0x0128082a  slt $at, $t1, $t0               ; 271: ps_b3:  bge     $t1, $t0, ps_b4     # multi-inst pseudo-op (→ slt + beq)
-[0x004002a8]	0x10200002  beq $at, $r0, 8 [ps_b4-0x004002a8]; 271: ps_b3:  bge     $t1, $t0, ps_b4     # multi-inst pseudo-op (→ slt + beq)
-[0x004002ac]	0x00000000  nop
-[0x004002b0]	0x04010002  bgez $r0 8 [ps_end-0x004002b0]  ; 273: ps_b4:  b       ps_end              # unconditional branch pseudo-op (→ beq $0,$0)
-[0x004002b4]	0x00000000  nop
-[0x004002b8]	0x3c011001  lui $at, 4097 [hello]           ; 289:         la      $a0, hello          # reload (jal arg clobbered it)
-[0x004002bc]	0x34240008  ori $a0, $at, 8 [hello]         ; 289:         la      $a0, hello          # reload (jal arg clobbered it)
-[0x004002c0]	0x34020004  ori $v0, $r0, 4                 ; 290:         li      $v0, 4              # syscall: print_string
-[0x004002c4]	0x0000000c  syscall
-[0x004002c8]	0x3402000a  ori $v0, $r0, 10                ; 292:         li      $v0, 10             # syscall: exit
-[0x004002cc]	0x0000000c  syscall
-[0x004002d0]	0x00840018  mult $a0, $a0                   ; 297: square: mult    $a0, $a0
-[0x004002d4]	0x00001012  mflo $v0                        ; 298:         mflo    $v0
-[0x004002d8]	0x03e00008  jr $ra                          ; 299:         jr      $ra
-[0x004002dc]	0x00840018  mult $a0, $a0                   ; 303:         mult    $a0, $a0
-[0x004002e0]	0x00001012  mflo $v0                        ; 304:         mflo    $v0
-[0x004002e4]	0x03e00408  jr.hb $ra                       ; 305:         jr.hb   $ra
+[0x00400230]	0x3c011001  lui $at, 4097 [pptr]            ; 241:         la      $t0, pptr
+[0x00400234]	0x3428001c  ori $t0, $at, 28 [pptr]         ; 241:         la      $t0, pptr
+[0x00400238]	0x8d090000  lw $t1, 0($t0)                  ; 242:         lw      $t1, 0($t0)         # $t1 = ptr's address (what pptr holds)
+[0x0040023c]	0x8d2a0000  lw $t2, 0($t1)                  ; 243:         lw      $t2, 0($t1)         # $t2 = src's address (what ptr holds)
+[0x00400240]	0x8d4b0000  lw $t3, 0($t2)                  ; 244:         lw      $t3, 0($t2)         # $t3 = 0x12345678 (what src holds)
+[0x00400244]	0x3c011001  lui $at, 4097 [arr]             ; 246:         la      $t0, arr
+[0x00400248]	0x34280020  ori $t0, $at, 32 [arr]          ; 246:         la      $t0, arr
+[0x0040024c]	0x34090002  ori $t1, $r0, 2                 ; 247:         li      $t1, 2              # the index
+[0x00400250]	0x00095080  sll $t2, $t1, 2                 ; 248:         sll     $t2, $t1, 2         # its byte offset, index * 4
+[0x00400254]	0x010a5821  addu $t3, $t0, $t2              ; 249:         addu    $t3, $t0, $t2       # the address of arr[2]
+[0x00400258]	0x340c0014  ori $t4, $r0, 20                ; 250:         li      $t4, 20
+[0x0040025c]	0xad6c0000  sw $t4, 0($t3)                  ; 251:         sw      $t4, 0($t3)         # store through that address
+[0x00400260]	0x3c011001  lui $at, 4097 [jtable]          ; 253:         la      $t0, jtable
+[0x00400264]	0x34280030  ori $t0, $at, 48 [jtable]       ; 253:         la      $t0, jtable
+[0x00400268]	0x34090001  ori $t1, $r0, 1                 ; 254:         li      $t1, 1              # case 1
+[0x0040026c]	0x00094880  sll $t1, $t1, 2                 ; 255:         sll     $t1, $t1, 2
+[0x00400270]	0x01094021  addu $t0, $t0, $t1              ; 256:         addu    $t0, $t0, $t1       # the address of jtable[1]
+[0x00400274]	0x8d0a0000  lw $t2, 0($t0)                  ; 257:         lw      $t2, 0($t0)         # $t2 = case1's address
+[0x00400278]	0x01400008  jr $t2                          ; 258:         jr      $t2                 # jump through it
+[0x0040027c]	0x00000000  nop
+[0x00400280]	0x34100064  ori $s0, $r0, 100               ; 260: case0:  li      $s0, 100            # skipped: the table sent us to case1
+[0x00400284]	0x081000a4  j 0x00400290 [jt_end]           ; 261:         j       jt_end
+[0x00400288]	0x00000000  nop
+[0x0040028c]	0x34100065  ori $s0, $r0, 101               ; 263: case1:  li      $s0, 101
+[0x00400290]	0x3c011001  lui $at, 4097 [ftable]          ; 266:         la      $t0, ftable
+[0x00400294]	0x34280038  ori $t0, $at, 56 [ftable]       ; 266:         la      $t0, ftable
+[0x00400298]	0x8d190004  lw $t9, 4($t0)                  ; 267:         lw      $t9, 4($t0)         # $t9 = square_hb's address (ftable[1])
+[0x0040029c]	0x34040003  ori $a0, $r0, 3                 ; 268:         li      $a0, 3
+[0x004002a0]	0x0320f809  jalr $ra, $t9                   ; 269:         jalr    $t9                 # call through the pointer; $v0 = 9
+[0x004002a4]	0x34040005  ori $a0, $r0, 5                 ; 272:         li      $a0, 5
+[0x004002a8]	0x0c1000d1  jal 0x00400344 [square]         ; 273:         jal     square              # call helper; result in $v0 = 25
+[0x004002ac]	0x3c010040  lui $at, 64 [square]            ; 276:         la      $t9, square
+[0x004002b0]	0x34390344  ori $t9, $at, 836 [square]      ; 276:         la      $t9, square
+[0x004002b4]	0x34040008  ori $a0, $r0, 8                 ; 277:         li      $a0, 8
+[0x004002b8]	0x0320f809  jalr $ra, $t9                   ; 278:         jalr    $t9                 # call $t9; return address goes to $ra
+[0x004002bc]	0x3c010040  lui $at, 64 [square_hb]         ; 282:         la      $t9, square_hb
+[0x004002c0]	0x34390350  ori $t9, $at, 848 [square_hb]   ; 282:         la      $t9, square_hb
+[0x004002c4]	0x34040008  ori $a0, $r0, 8                 ; 283:         li      $a0, 8
+[0x004002c8]	0x0320fc09  jalr.hb $ra, $t9                ; 284:         jalr.hb $t9                 # call, as jalr; returns with jr.hb
+[0x004002cc]	0x00402021  addu $a0, $v0, $r0              ; 287:         addu    $a0, $v0, $zero     # $a0 = 64 (the squared result)
+[0x004002d0]	0x34020001  ori $v0, $r0, 1                 ; 288:         li      $v0, 1              # syscall: print_int
+[0x004002d4]	0x0000000c  syscall
+[0x004002d8]	0x3404000a  ori $a0, $r0, 10                ; 292:         li      $a0, 0x0a           # ASCII newline
+[0x004002dc]	0x3402000b  ori $v0, $r0, 11                ; 293:         li      $v0, 11             # syscall: print_char
+[0x004002e0]	0x0000000c  syscall
+[0x004002e4]	0x34080005  ori $t0, $r0, 5                 ; 301:         li      $t0, 5
+[0x004002e8]	0x34090007  ori $t1, $r0, 7                 ; 302:         li      $t1, 7
+[0x004002ec]	0x00088021  addu $s0, $r0, $t0              ; 303:         move    $s0, $t0            # single-inst pseudo-op (→ addu)
+[0x004002f0]	0x01008827  nor $s1, $t0, $r0               ; 304:         not     $s1, $t0            # single-inst pseudo-op (→ nor with $0)
+[0x004002f4]	0x00089022  sub $s2, $r0, $t0               ; 305:         neg     $s2, $t0            # single-inst pseudo-op (→ sub from $0)
+[0x004002f8]	0x00000000  nop
+[0x004002fc]	0x10000002  beq $r0, $r0, 8 [ps_b1-0x004002fc]; 307:         beqz    $zero, ps_b1        # single-inst zero-compare pseudo-op
+[0x00400300]	0x00000000  nop
+[0x00400304]	0x15000002  bne $t0, $r0, 8 [ps_b2-0x00400304]; 309: ps_b1:  bnez    $t0, ps_b2          # taken (5 != 0)
+[0x00400308]	0x00000000  nop
+[0x0040030c]	0x0109082a  slt $at, $t0, $t1               ; 311: ps_b2:  blt     $t0, $t1, ps_b3     # multi-inst pseudo-op (→ slt + bne)
+[0x00400310]	0x14200002  bne $at, $r0, 8 [ps_b3-0x00400310]; 311: ps_b2:  blt     $t0, $t1, ps_b3     # multi-inst pseudo-op (→ slt + bne)
+[0x00400314]	0x00000000  nop
+[0x00400318]	0x0128082a  slt $at, $t1, $t0               ; 313: ps_b3:  bge     $t1, $t0, ps_b4     # multi-inst pseudo-op (→ slt + beq)
+[0x0040031c]	0x10200002  beq $at, $r0, 8 [ps_b4-0x0040031c]; 313: ps_b3:  bge     $t1, $t0, ps_b4     # multi-inst pseudo-op (→ slt + beq)
+[0x00400320]	0x00000000  nop
+[0x00400324]	0x04010002  bgez $r0 8 [ps_end-0x00400324]  ; 315: ps_b4:  b       ps_end              # unconditional branch pseudo-op (→ beq $0,$0)
+[0x00400328]	0x00000000  nop
+[0x0040032c]	0x3c011001  lui $at, 4097 [hello]           ; 331:         la      $a0, hello          # reload (jal arg clobbered it)
+[0x00400330]	0x34240008  ori $a0, $at, 8 [hello]         ; 331:         la      $a0, hello          # reload (jal arg clobbered it)
+[0x00400334]	0x34020004  ori $v0, $r0, 4                 ; 332:         li      $v0, 4              # syscall: print_string
+[0x00400338]	0x0000000c  syscall
+[0x0040033c]	0x3402000a  ori $v0, $r0, 10                ; 334:         li      $v0, 10             # syscall: exit
+[0x00400340]	0x0000000c  syscall
+[0x00400344]	0x00840018  mult $a0, $a0                   ; 339: square: mult    $a0, $a0
+[0x00400348]	0x00001012  mflo $v0                        ; 340:         mflo    $v0
+[0x0040034c]	0x03e00008  jr $ra                          ; 341:         jr      $ra
+[0x00400350]	0x00840018  mult $a0, $a0                   ; 345:         mult    $a0, $a0
+[0x00400354]	0x00001012  mflo $v0                        ; 346:         mflo    $v0
+[0x00400358]	0x03e00408  jr.hb $ra                       ; 347:         jr.hb   $ra
 
 
 ══════════════════════════════════════════════════════════
@@ -403,7 +432,7 @@ Stepped at PC = 0x00400014:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400028:
     memory[0x00400028] = 0x34080005   →   ori $t0, $r0, 5
-    source line 35:         li      $t0, 5              # I-type immediate (addiu)
+    source line 44:         li      $t0, 5              # I-type immediate (addiu)
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -429,7 +458,7 @@ Stepped at PC = 0x00400028:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040002c:
     memory[0x0040002c] = 0x34090007   →   ori $t1, $r0, 7
-    source line 36:         li      $t1, 7
+    source line 45:         li      $t1, 7
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -455,7 +484,7 @@ Stepped at PC = 0x0040002c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400030:
     memory[0x00400030] = 0x01095020   →   add $t2, $t0, $t1
-    source line 37:         add     $t2, $t0, $t1       # R-type signed add
+    source line 46:         add     $t2, $t0, $t1       # R-type signed add
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -476,7 +505,7 @@ Stepped at PC = 0x00400030:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400034:
     memory[0x00400034] = 0x01095824   →   and $t3, $t0, $t1
-    source line 38:         and     $t3, $t0, $t1       # R-type logical
+    source line 47:         and     $t3, $t0, $t1       # R-type logical
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -497,7 +526,7 @@ Stepped at PC = 0x00400034:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400038:
     memory[0x00400038] = 0x000a6080   →   sll $t4, $t2, 2
-    source line 39:         sll     $t4, $t2, 2         # shift
+    source line 48:         sll     $t4, $t2, 2         # shift
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -518,7 +547,7 @@ Stepped at PC = 0x00400038:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040003c:
     memory[0x0040003c] = 0x3c011001   →   lui $at, 4097
-    source line 40:         lw      $t5, src            # load from data segment
+    source line 49:         lw      $t5, src            # load from data segment
   `lw` (as written in source) needs more than one real instruction:
     its operand does not fit in one, so the assembler expanded the line.
   This was the first of the 2 real instructions the assembler emitted for it.
@@ -544,7 +573,7 @@ Stepped at PC = 0x0040003c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400040:
     memory[0x00400040] = 0x8c2d0000   →   lw $t5, 0($at)
-    source line 40:         lw      $t5, src            # load from data segment
+    source line 49:         lw      $t5, src            # load from data segment
   (continuation of the `lw` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -576,7 +605,7 @@ Stepped at PC = 0x00400040:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400044:
     memory[0x00400044] = 0x3c011001   →   lui $at, 4097
-    source line 41:         sw      $t2, dst            # store to data segment
+    source line 50:         sw      $t2, dst            # store to data segment
   `sw` (as written in source) needs more than one real instruction:
     its operand does not fit in one, so the assembler expanded the line.
   This was the first of the 2 real instructions the assembler emitted for it.
@@ -602,7 +631,7 @@ Stepped at PC = 0x00400044:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400048:
     memory[0x00400048] = 0xac2a0004   →   sw $t2, 4($at)
-    source line 41:         sw      $t2, dst            # store to data segment
+    source line 50:         sw      $t2, dst            # store to data segment
   (continuation of the `sw` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -635,7 +664,7 @@ Stepped at PC = 0x00400048:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040004c:
     memory[0x0040004c] = 0x11090002   →   beq $t0, $t1, 8 [skip-0x0040004c]
-    source line 42:         beq     $t0, $t1, skip      # branch (not taken)
+    source line 51:         beq     $t0, $t1, skip      # branch (not taken)
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -658,7 +687,7 @@ Stepped at PC = 0x0040004c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400050:
     memory[0x00400050] = 0x210e0001   →   addi $t6, $t0, 1
-    source line 43:         addi    $t6, $t0, 1         # falls through
+    source line 52:         addi    $t6, $t0, 1         # falls through
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -684,7 +713,7 @@ Stepped at PC = 0x00400050:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400054:
     memory[0x00400054] = 0x15090002   →   bne $t0, $t1, 8 [done-0x00400054]
-    source line 44: skip:   bne     $t0, $t1, done      # branch (taken)
+    source line 53: skip:   bne     $t0, $t1, done      # branch (taken)
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -707,7 +736,7 @@ Stepped at PC = 0x00400054:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040005c:
     memory[0x0040005c] = 0x3c011001   →   lui $at, 4097 [hello]
-    source line 46: done:   la      $a0, hello          # pseudo-op for address load
+    source line 55: done:   la      $a0, hello          # pseudo-op for address load
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -735,7 +764,7 @@ Stepped at PC = 0x0040005c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400060:
     memory[0x00400060] = 0x34240008   →   ori $a0, $at, 8 [hello]
-    source line 46: done:   la      $a0, hello          # pseudo-op for address load
+    source line 55: done:   la      $a0, hello          # pseudo-op for address load
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -759,7 +788,7 @@ Stepped at PC = 0x00400060:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400064:
     memory[0x00400064] = 0x3c0e1001   →   lui $t6, 4097 [src]
-    source line 52:         la      $t6, src            # $t6 points into .data
+    source line 61:         la      $t6, src            # $t6 points into .data
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -787,7 +816,7 @@ Stepped at PC = 0x00400064:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400068:
     memory[0x00400068] = 0x8dcf0000   →   lw $t7, 0($t6)
-    source line 53:         lw      $t7, 0($t6)         # load with zero offset
+    source line 62:         lw      $t7, 0($t6)         # load with zero offset
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -817,7 +846,7 @@ Stepped at PC = 0x00400068:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040006c:
     memory[0x0040006c] = 0x81d80000   →   lb $t8, 0($t6)
-    source line 54:         lb      $t8, 0($t6)         # byte load via base+offset
+    source line 63:         lb      $t8, 0($t6)         # byte load via base+offset
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -847,7 +876,7 @@ Stepped at PC = 0x0040006c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400070:
     memory[0x00400070] = 0x27bdfff8   →   addiu $sp, $sp, -8
-    source line 55:         addiu   $sp, $sp, -8        # allocate an 8-byte stack frame
+    source line 64:         addiu   $sp, $sp, -8        # allocate an 8-byte stack frame
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -876,7 +905,7 @@ Stepped at PC = 0x00400070:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400074:
     memory[0x00400074] = 0xafaf0004   →   sw $t7, 4($sp)
-    source line 56:         sw      $t7, 4($sp)         # store with non-zero offset into frame
+    source line 65:         sw      $t7, 4($sp)         # store with non-zero offset into frame
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -907,7 +936,7 @@ Stepped at PC = 0x00400074:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400078:
     memory[0x00400078] = 0x8fb90004   →   lw $t9, 4($sp)
-    source line 57:         lw      $t9, 4($sp)         # load back from the frame slot
+    source line 66:         lw      $t9, 4($sp)         # load back from the frame slot
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -937,7 +966,7 @@ Stepped at PC = 0x00400078:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040007c:
     memory[0x0040007c] = 0x27bd0008   →   addiu $sp, $sp, 8
-    source line 58:         addiu   $sp, $sp, 8         # tear down the frame
+    source line 67:         addiu   $sp, $sp, 8         # tear down the frame
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -966,7 +995,7 @@ Stepped at PC = 0x0040007c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400080:
     memory[0x00400080] = 0x27bdffec   →   addiu $sp, $sp, -20
-    source line 66:         addiu   $sp, $sp, -20       # 5-word frame (slot 0 = arg area)
+    source line 75:         addiu   $sp, $sp, -20       # 5-word frame (slot 0 = arg area)
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -995,7 +1024,7 @@ Stepped at PC = 0x00400080:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400084:
     memory[0x00400084] = 0xafa40004   →   sw $a0, 4($sp)
-    source line 67:         sw      $a0,  4($sp)        # save arg 0
+    source line 76:         sw      $a0,  4($sp)        # save arg 0
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1026,7 +1055,7 @@ Stepped at PC = 0x00400084:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400088:
     memory[0x00400088] = 0xafa50008   →   sw $a1, 8($sp)
-    source line 68:         sw      $a1,  8($sp)        # save arg 1
+    source line 77:         sw      $a1,  8($sp)        # save arg 1
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1057,7 +1086,7 @@ Stepped at PC = 0x00400088:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040008c:
     memory[0x0040008c] = 0xafa6000c   →   sw $a2, 12($sp)
-    source line 69:         sw      $a2, 12($sp)        # save arg 2
+    source line 78:         sw      $a2, 12($sp)        # save arg 2
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1088,7 +1117,7 @@ Stepped at PC = 0x0040008c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400090:
     memory[0x00400090] = 0xafbf0010   →   sw $ra, 16($sp)
-    source line 70:         sw      $ra, 16($sp)        # save return address
+    source line 79:         sw      $ra, 16($sp)        # save return address
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1119,7 +1148,7 @@ Stepped at PC = 0x00400090:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400094:
     memory[0x00400094] = 0x8fa40004   →   lw $a0, 4($sp)
-    source line 71:         lw      $a0,  4($sp)        # restore arg 0
+    source line 80:         lw      $a0,  4($sp)        # restore arg 0
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1150,7 +1179,7 @@ Stepped at PC = 0x00400094:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400098:
     memory[0x00400098] = 0x8fa50008   →   lw $a1, 8($sp)
-    source line 72:         lw      $a1,  8($sp)        # restore arg 1
+    source line 81:         lw      $a1,  8($sp)        # restore arg 1
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1181,7 +1210,7 @@ Stepped at PC = 0x00400098:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040009c:
     memory[0x0040009c] = 0x8fa6000c   →   lw $a2, 12($sp)
-    source line 73:         lw      $a2, 12($sp)        # restore arg 2
+    source line 82:         lw      $a2, 12($sp)        # restore arg 2
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1212,7 +1241,7 @@ Stepped at PC = 0x0040009c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000a0:
     memory[0x004000a0] = 0x8fbf0010   →   lw $ra, 16($sp)
-    source line 74:         lw      $ra, 16($sp)        # restore return address
+    source line 83:         lw      $ra, 16($sp)        # restore return address
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1243,7 +1272,7 @@ Stepped at PC = 0x004000a0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000a4:
     memory[0x004000a4] = 0x27bd0014   →   addiu $sp, $sp, 20
-    source line 75:         addiu   $sp, $sp, 20        # tear down frame
+    source line 84:         addiu   $sp, $sp, 20        # tear down frame
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -1272,7 +1301,7 @@ Stepped at PC = 0x004000a4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000a8:
     memory[0x004000a8] = 0x001df021   →   addu $fp, $r0, $sp
-    source line 82:         move    $fp, $sp            # remember the top of frame
+    source line 91:         move    $fp, $sp            # remember the top of frame
   Pseudo-instruction `move` (as written in source):
     Move — copy $rs into $rd. Encoded as `addu $rd, $0, $rs` (adding $zero
     is the simplest way to copy a register).
@@ -1300,7 +1329,7 @@ Stepped at PC = 0x004000a8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000ac:
     memory[0x004000ac] = 0x27bdfff8   →   addiu $sp, $sp, -8
-    source line 83:         addiu   $sp, $sp, -8        # carve out 2 words of locals
+    source line 92:         addiu   $sp, $sp, -8        # carve out 2 words of locals
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -1329,7 +1358,7 @@ Stepped at PC = 0x004000ac:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000b0:
     memory[0x004000b0] = 0x3409006f   →   ori $t1, $r0, 111
-    source line 84:         li      $t1, 111
+    source line 93:         li      $t1, 111
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -1355,7 +1384,7 @@ Stepped at PC = 0x004000b0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000b4:
     memory[0x004000b4] = 0xafc9fffc   →   sw $t1, -4($fp)
-    source line 85:         sw      $t1, -4($fp)        # store local 0 (signed immediate)
+    source line 94:         sw      $t1, -4($fp)        # store local 0 (signed immediate)
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1386,7 +1415,7 @@ Stepped at PC = 0x004000b4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000b8:
     memory[0x004000b8] = 0x340a00de   →   ori $t2, $r0, 222
-    source line 86:         li      $t2, 222
+    source line 95:         li      $t2, 222
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -1412,7 +1441,7 @@ Stepped at PC = 0x004000b8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000bc:
     memory[0x004000bc] = 0xafcafff8   →   sw $t2, -8($fp)
-    source line 87:         sw      $t2, -8($fp)        # store local 1
+    source line 96:         sw      $t2, -8($fp)        # store local 1
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1443,7 +1472,7 @@ Stepped at PC = 0x004000bc:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000c0:
     memory[0x004000c0] = 0x8fcbfffc   →   lw $t3, -4($fp)
-    source line 88:         lw      $t3, -4($fp)        # load local 0
+    source line 97:         lw      $t3, -4($fp)        # load local 0
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1473,7 +1502,7 @@ Stepped at PC = 0x004000c0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000c4:
     memory[0x004000c4] = 0x8fccfff8   →   lw $t4, -8($fp)
-    source line 89:         lw      $t4, -8($fp)        # load local 1
+    source line 98:         lw      $t4, -8($fp)        # load local 1
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -1503,7 +1532,7 @@ Stepped at PC = 0x004000c4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000c8:
     memory[0x004000c8] = 0x27bd0008   →   addiu $sp, $sp, 8
-    source line 90:         addiu   $sp, $sp, 8         # release locals
+    source line 99:         addiu   $sp, $sp, 8         # release locals
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -1532,7 +1561,7 @@ Stepped at PC = 0x004000c8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000cc:
     memory[0x004000cc] = 0x3c011001   →   lui $at, 4097 [ubuf]
-    source line 97:         la      $t0, ubuf
+    source line 106:         la      $t0, ubuf
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -1560,7 +1589,7 @@ Stepped at PC = 0x004000cc:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000d0:
     memory[0x004000d0] = 0x34280010   →   ori $t0, $at, 16 [ubuf]
-    source line 97:         la      $t0, ubuf
+    source line 106:         la      $t0, ubuf
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -1584,7 +1613,7 @@ Stepped at PC = 0x004000d0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000d4:
     memory[0x004000d4] = 0x3c01aaaa   →   lui $at, -21846
-    source line 98:         li      $t1, 0xaaaaaaaa     # garbage in destination
+    source line 107:         li      $t1, 0xaaaaaaaa     # garbage in destination
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -1612,7 +1641,7 @@ Stepped at PC = 0x004000d4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000d8:
     memory[0x004000d8] = 0x3429aaaa   →   ori $t1, $at, -21846
-    source line 98:         li      $t1, 0xaaaaaaaa     # garbage in destination
+    source line 107:         li      $t1, 0xaaaaaaaa     # garbage in destination
   (continuation of the `li` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -1636,7 +1665,7 @@ Stepped at PC = 0x004000d8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000dc:
     memory[0x004000dc] = 0x89090004   →   lwl $t1, 4($t0)
-    source line 99:         lwl     $t1, 4($t0)         # merge high bytes
+    source line 108:         lwl     $t1, 4($t0)         # merge high bytes
 
   What it did:
     Load Word Left — merged the high bytes of the addressed word into $t1; preserved the other bytes already there.
@@ -1659,7 +1688,7 @@ Stepped at PC = 0x004000dc:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000e0:
     memory[0x004000e0] = 0x99090001   →   lwr $t1, 1($t0)
-    source line 100:         lwr     $t1, 1($t0)         # merge low bytes
+    source line 109:         lwr     $t1, 1($t0)         # merge low bytes
 
   What it did:
     Load Word Right — merged the low bytes of the addressed word into $t1; preserved the other bytes already there.
@@ -1682,7 +1711,7 @@ Stepped at PC = 0x004000e0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000e4:
     memory[0x004000e4] = 0x3c019988   →   lui $at, -26232
-    source line 101:         li      $t2, 0x99887766     # word to spill
+    source line 110:         li      $t2, 0x99887766     # word to spill
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -1710,7 +1739,7 @@ Stepped at PC = 0x004000e4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000e8:
     memory[0x004000e8] = 0x342a7766   →   ori $t2, $at, 30566
-    source line 101:         li      $t2, 0x99887766     # word to spill
+    source line 110:         li      $t2, 0x99887766     # word to spill
   (continuation of the `li` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -1734,7 +1763,7 @@ Stepped at PC = 0x004000e8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000ec:
     memory[0x004000ec] = 0xa90a0004   →   swl $t2, 4($t0)
-    source line 102:         swl     $t2, 4($t0)         # spill high bytes
+    source line 111:         swl     $t2, 4($t0)         # spill high bytes
 
   What it did:
     Store Word Left — wrote the high bytes of $rt from $t2 into the word containing the effective address; preserved the other bytes of that word.
@@ -1757,7 +1786,7 @@ Stepped at PC = 0x004000ec:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000f0:
     memory[0x004000f0] = 0xb90a0001   →   swr $t2, 1($t0)
-    source line 103:         swr     $t2, 1($t0)         # spill low bytes
+    source line 112:         swr     $t2, 1($t0)         # spill low bytes
 
   What it did:
     Store Word Right — wrote the low bytes of $rt from $t2 into the word containing the effective address; preserved the other bytes of that word.
@@ -1780,7 +1809,7 @@ Stepped at PC = 0x004000f0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000f4:
     memory[0x004000f4] = 0x3c011001   →   lui $at, 4097 [ubuf]
-    source line 110:         la      $t0, ubuf
+    source line 119:         la      $t0, ubuf
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -1808,7 +1837,7 @@ Stepped at PC = 0x004000f4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000f8:
     memory[0x004000f8] = 0x34280010   →   ori $t0, $at, 16 [ubuf]
-    source line 110:         la      $t0, ubuf
+    source line 119:         la      $t0, ubuf
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -1832,7 +1861,7 @@ Stepped at PC = 0x004000f8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004000fc:
     memory[0x004000fc] = 0xc1090000   →   ll $t1, 0($t0)
-    source line 111:         ll      $t1, 0($t0)
+    source line 120:         ll      $t1, 0($t0)
 
   What it did:
     Load Linked — read a 32-bit word from memory at the effective address; placed the result in $t1.
@@ -1854,7 +1883,7 @@ Stepped at PC = 0x004000fc:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400100:
     memory[0x00400100] = 0x21290001   →   addi $t1, $t1, 1
-    source line 112:         addi    $t1, $t1, 1         # the increment-via-CAS idiom
+    source line 121:         addi    $t1, $t1, 1         # the increment-via-CAS idiom
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -1880,7 +1909,7 @@ Stepped at PC = 0x00400100:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400104:
     memory[0x00400104] = 0xe1090000   →   sc $t1, 0($t0)
-    source line 113:         sc      $t1, 0($t0)
+    source line 122:         sc      $t1, 0($t0)
 
   What it did:
     Store Conditional — wrote the 32-bit value from $t1 into memory at the effective address.
@@ -1903,7 +1932,7 @@ Stepped at PC = 0x00400104:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400108:
     memory[0x00400108] = 0x3c011001   →   lui $at, 4097 [ubuf]
-    source line 117:         la      $t0, ubuf
+    source line 126:         la      $t0, ubuf
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -1931,7 +1960,7 @@ Stepped at PC = 0x00400108:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040010c:
     memory[0x0040010c] = 0x34280010   →   ori $t0, $at, 16 [ubuf]
-    source line 117:         la      $t0, ubuf
+    source line 126:         la      $t0, ubuf
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -1955,7 +1984,7 @@ Stepped at PC = 0x0040010c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400110:
     memory[0x00400110] = 0xc5000000   →   lwc1 $f0, 0($t0)
-    source line 118:         lwc1    $f0, 0($t0)         # load word into $f0
+    source line 127:         lwc1    $f0, 0($t0)         # load word into $f0
 
   What it did:
     Load Word Coprocessor 1 — read 4 bytes from memory at the effective address; placed the result in FP register $f0.
@@ -1976,7 +2005,7 @@ Stepped at PC = 0x00400110:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400114:
     memory[0x00400114] = 0xe5000004   →   swc1 $f0, 4($t0)
-    source line 119:         swc1    $f0, 4($t0)         # store $f0 at $t0+4
+    source line 128:         swc1    $f0, 4($t0)         # store $f0 at $t0+4
 
   What it did:
     Store Word Coprocessor 1 — wrote 4 bytes from FP register $f0 into memory at the effective address.
@@ -1996,7 +2025,7 @@ Stepped at PC = 0x00400114:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400118:
     memory[0x00400118] = 0x3c011001   →   lui $at, 4097 [ubuf]
-    source line 125:         la      $t0, ubuf
+    source line 134:         la      $t0, ubuf
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -2024,7 +2053,7 @@ Stepped at PC = 0x00400118:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040011c:
     memory[0x0040011c] = 0x34280010   →   ori $t0, $at, 16 [ubuf]
-    source line 125:         la      $t0, ubuf
+    source line 134:         la      $t0, ubuf
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -2048,7 +2077,7 @@ Stepped at PC = 0x0040011c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400120:
     memory[0x00400120] = 0xd5020000   →   ldc1 $f2, 0($t0)
-    source line 126:         ldc1    $f2, 0($t0)         # load 8 bytes into $f2/$f3 pair
+    source line 135:         ldc1    $f2, 0($t0)         # load 8 bytes into $f2/$f3 pair
 
   What it did:
     Load Double Coprocessor 1 — read 8 bytes from memory at the effective address; placed them in the FP register pair $f2 / $f3.
@@ -2070,7 +2099,7 @@ Stepped at PC = 0x00400120:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400124:
     memory[0x00400124] = 0xf5020000   →   sdc1 $f2, 0($t0)
-    source line 127:         sdc1    $f2, 0($t0)         # store them back
+    source line 136:         sdc1    $f2, 0($t0)         # store them back
 
   What it did:
     Store Double Coprocessor 1 — wrote 8 bytes from the FP register pair $f2 / $f3 into memory at the effective address.
@@ -2091,7 +2120,7 @@ Stepped at PC = 0x00400124:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400128:
     memory[0x00400128] = 0x01098021   →   addu $s0, $t0, $t1
-    source line 130:         addu    $s0, $t0, $t1       # unsigned add
+    source line 139:         addu    $s0, $t0, $t1       # unsigned add
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -2116,7 +2145,7 @@ Stepped at PC = 0x00400128:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040012c:
     memory[0x0040012c] = 0x01288823   →   subu $s1, $t1, $t0
-    source line 131:         subu    $s1, $t1, $t0       # unsigned sub
+    source line 140:         subu    $s1, $t1, $t0       # unsigned sub
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -2141,7 +2170,7 @@ Stepped at PC = 0x0040012c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400130:
     memory[0x00400130] = 0x3112000f   →   andi $s2, $t0, 15
-    source line 134:         andi    $s2, $t0, 0x0f      # AND with 16-bit immediate
+    source line 143:         andi    $s2, $t0, 0x0f      # AND with 16-bit immediate
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -2167,7 +2196,7 @@ Stepped at PC = 0x00400130:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400134:
     memory[0x00400134] = 0x351300f0   →   ori $s3, $t0, 240
-    source line 135:         ori     $s3, $t0, 0xf0      # OR  with 16-bit immediate
+    source line 144:         ori     $s3, $t0, 0xf0      # OR  with 16-bit immediate
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -2193,7 +2222,7 @@ Stepped at PC = 0x00400134:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400138:
     memory[0x00400138] = 0x391400ff   →   xori $s4, $t0, 255
-    source line 136:         xori    $s4, $t0, 0xff      # XOR with 16-bit immediate
+    source line 145:         xori    $s4, $t0, 0xff      # XOR with 16-bit immediate
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -2219,7 +2248,7 @@ Stepped at PC = 0x00400138:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040013c:
     memory[0x0040013c] = 0x000aa842   →   srl $s5, $t2, 1
-    source line 137:         srl     $s5, $t2, 1         # logical shift right (zero fill)
+    source line 146:         srl     $s5, $t2, 1         # logical shift right (zero fill)
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -2240,7 +2269,7 @@ Stepped at PC = 0x0040013c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400140:
     memory[0x00400140] = 0x000ab043   →   sra $s6, $t2, 1
-    source line 138:         sra     $s6, $t2, 1         # arithmetic shift right (sign fill)
+    source line 147:         sra     $s6, $t2, 1         # arithmetic shift right (sign fill)
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -2261,7 +2290,7 @@ Stepped at PC = 0x00400140:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400144:
     memory[0x00400144] = 0x0109b82a   →   slt $s7, $t0, $t1
-    source line 141:         slt     $s7, $t0, $t1       # signed:    ($t0 < $t1) ? 1 : 0
+    source line 150:         slt     $s7, $t0, $t1       # signed:    ($t0 < $t1) ? 1 : 0
 
   Category: Comparison
     Compare two values and set a register to 1 or 0; a following
@@ -2283,7 +2312,7 @@ Stepped at PC = 0x00400144:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400148:
     memory[0x00400148] = 0x290b0064   →   slti $t3, $t0, 100
-    source line 142:         slti    $t3, $t0, 100       # signed immediate
+    source line 151:         slti    $t3, $t0, 100       # signed immediate
 
   Category: Comparison
     Compare two values and set a register to 1 or 0; a following
@@ -2310,7 +2339,7 @@ Stepped at PC = 0x00400148:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040014c:
     memory[0x0040014c] = 0x0109602b   →   sltu $t4, $t0, $t1
-    source line 143:         sltu    $t4, $t0, $t1       # unsigned compare
+    source line 152:         sltu    $t4, $t0, $t1       # unsigned compare
 
   Category: Comparison
     Compare two values and set a register to 1 or 0; a following
@@ -2335,7 +2364,7 @@ Stepped at PC = 0x0040014c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400150:
     memory[0x00400150] = 0x2d0d0064   →   sltiu $t5, $t0, 100
-    source line 144:         sltiu   $t5, $t0, 100       # unsigned immediate
+    source line 153:         sltiu   $t5, $t0, 100       # unsigned immediate
 
   Category: Comparison
     Compare two values and set a register to 1 or 0; a following
@@ -2364,7 +2393,7 @@ Stepped at PC = 0x00400150:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400154:
     memory[0x00400154] = 0x340e0001   →   ori $t6, $r0, 1
-    source line 147:         li      $t6, 1
+    source line 156:         li      $t6, 1
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -2390,7 +2419,7 @@ Stepped at PC = 0x00400154:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400158:
     memory[0x00400158] = 0x1dc00002   →   bgtz $t6 8 [zb1-0x00400158]
-    source line 148:         bgtz    $t6, zb1            # 1 > 0
+    source line 157:         bgtz    $t6, zb1            # 1 > 0
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -2412,7 +2441,7 @@ Stepped at PC = 0x00400158:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400160:
     memory[0x00400160] = 0x05c10002   →   bgez $t6 8 [zb2-0x00400160]
-    source line 150: zb1:    bgez    $t6, zb2            # 1 >= 0
+    source line 159: zb1:    bgez    $t6, zb2            # 1 >= 0
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -2434,7 +2463,7 @@ Stepped at PC = 0x00400160:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400168:
     memory[0x00400168] = 0x3c01ffff   →   lui $at, -1
-    source line 152: zb2:    li      $t6, -1
+    source line 161: zb2:    li      $t6, -1
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -2462,7 +2491,7 @@ Stepped at PC = 0x00400168:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040016c:
     memory[0x0040016c] = 0x342effff   →   ori $t6, $at, -1
-    source line 152: zb2:    li      $t6, -1
+    source line 161: zb2:    li      $t6, -1
   (continuation of the `li` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -2486,7 +2515,7 @@ Stepped at PC = 0x0040016c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400170:
     memory[0x00400170] = 0x05c00002   →   bltz $t6 8 [zb3-0x00400170]
-    source line 153:         bltz    $t6, zb3            # -1 < 0
+    source line 162:         bltz    $t6, zb3            # -1 < 0
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -2508,7 +2537,7 @@ Stepped at PC = 0x00400170:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400178:
     memory[0x00400178] = 0x19c00002   →   blez $t6 8 [zb4-0x00400178]
-    source line 155: zb3:    blez    $t6, zb4            # -1 <= 0
+    source line 164: zb3:    blez    $t6, zb4            # -1 <= 0
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -2530,7 +2559,7 @@ Stepped at PC = 0x00400178:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400180:
     memory[0x00400180] = 0x3c011001   →   lui $at, 4097 [dst]
-    source line 160:         la      $t7, dst
+    source line 169:         la      $t7, dst
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -2558,7 +2587,7 @@ Stepped at PC = 0x00400180:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400184:
     memory[0x00400184] = 0x342f0004   →   ori $t7, $at, 4 [dst]
-    source line 160:         la      $t7, dst
+    source line 169:         la      $t7, dst
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -2582,7 +2611,7 @@ Stepped at PC = 0x00400184:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400188:
     memory[0x00400188] = 0x341800ab   →   ori $t8, $r0, 171
-    source line 161:         li      $t8, 0xab
+    source line 170:         li      $t8, 0xab
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -2608,7 +2637,7 @@ Stepped at PC = 0x00400188:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040018c:
     memory[0x0040018c] = 0xa1f80000   →   sb $t8, 0($t7)
-    source line 162:         sb      $t8, 0($t7)         # byte store
+    source line 171:         sb      $t8, 0($t7)         # byte store
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -2639,7 +2668,7 @@ Stepped at PC = 0x0040018c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400190:
     memory[0x00400190] = 0x3418cdef   →   ori $t8, $r0, -12817
-    source line 163:         li      $t8, 0xcdef
+    source line 172:         li      $t8, 0xcdef
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -2665,7 +2694,7 @@ Stepped at PC = 0x00400190:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400194:
     memory[0x00400194] = 0xa5f80002   →   sh $t8, 2($t7)
-    source line 164:         sh      $t8, 2($t7)         # halfword store at offset 2
+    source line 173:         sh      $t8, 2($t7)         # halfword store at offset 2
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -2695,7 +2724,7 @@ Stepped at PC = 0x00400194:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400198:
     memory[0x00400198] = 0x3c19dead   →   lui $t9, -8531
-    source line 168:         lui     $t9, 0xdead
+    source line 177:         lui     $t9, 0xdead
 
   Category: Constant
     Build a constant in a register, with no memory access: `lui`
@@ -2718,7 +2747,7 @@ Stepped at PC = 0x00400198:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040019c:
     memory[0x0040019c] = 0x3739beef   →   ori $t9, $t9, -16657
-    source line 169:         ori     $t9, $t9, 0xbeef    # $t9 now = 0xdeadbeef
+    source line 178:         ori     $t9, $t9, 0xbeef    # $t9 now = 0xdeadbeef
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -2744,7 +2773,7 @@ Stepped at PC = 0x0040019c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001a0:
     memory[0x004001a0] = 0x34080007   →   ori $t0, $r0, 7
-    source line 172:         li      $t0, 7
+    source line 181:         li      $t0, 7
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -2770,7 +2799,7 @@ Stepped at PC = 0x004001a0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001a4:
     memory[0x004001a4] = 0x34090006   →   ori $t1, $r0, 6
-    source line 173:         li      $t1, 6
+    source line 182:         li      $t1, 6
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -2796,7 +2825,7 @@ Stepped at PC = 0x004001a4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001a8:
     memory[0x004001a8] = 0x01090018   →   mult $t0, $t1
-    source line 174:         mult    $t0, $t1            # HI:LO = 7 * 6
+    source line 183:         mult    $t0, $t1            # HI:LO = 7 * 6
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -2820,7 +2849,7 @@ Stepped at PC = 0x004001a8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001ac:
     memory[0x004001ac] = 0x00008012   →   mflo $s0
-    source line 175:         mflo    $s0                 # $s0 = 42 (low word)
+    source line 184:         mflo    $s0                 # $s0 = 42 (low word)
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -2841,7 +2870,7 @@ Stepped at PC = 0x004001ac:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001b0:
     memory[0x004001b0] = 0x00008810   →   mfhi $s1
-    source line 176:         mfhi    $s1                 # $s1 = 0  (high word)
+    source line 185:         mfhi    $s1                 # $s1 = 0  (high word)
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -2862,7 +2891,7 @@ Stepped at PC = 0x004001b0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001b4:
     memory[0x004001b4] = 0x34080064   →   ori $t0, $r0, 100
-    source line 177:         li      $t0, 100
+    source line 186:         li      $t0, 100
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -2888,7 +2917,7 @@ Stepped at PC = 0x004001b4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001b8:
     memory[0x004001b8] = 0x34090007   →   ori $t1, $r0, 7
-    source line 178:         li      $t1, 7
+    source line 187:         li      $t1, 7
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -2914,7 +2943,7 @@ Stepped at PC = 0x004001b8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001bc:
     memory[0x004001bc] = 0x0109001a   →   div $t0, $t1
-    source line 179:         div     $t0, $t1            # LO = quotient, HI = remainder
+    source line 188:         div     $t0, $t1            # LO = quotient, HI = remainder
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -2937,7 +2966,7 @@ Stepped at PC = 0x004001bc:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001c0:
     memory[0x004001c0] = 0x00008012   →   mflo $s0
-    source line 180:         mflo    $s0                 # $s0 = 14
+    source line 189:         mflo    $s0                 # $s0 = 14
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -2958,7 +2987,7 @@ Stepped at PC = 0x004001c0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001c4:
     memory[0x004001c4] = 0x00008810   →   mfhi $s1
-    source line 181:         mfhi    $s1                 # $s1 = 2
+    source line 190:         mfhi    $s1                 # $s1 = 2
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -2979,7 +3008,7 @@ Stepped at PC = 0x004001c4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001c8:
     memory[0x004001c8] = 0x340a0003   →   ori $t2, $r0, 3
-    source line 186:         li      $t2, 3
+    source line 195:         li      $t2, 3
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -3005,7 +3034,7 @@ Stepped at PC = 0x004001c8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001cc:
     memory[0x004001cc] = 0x34120000   →   ori $s2, $r0, 0
-    source line 187:         li      $s2, 0
+    source line 196:         li      $s2, 0
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -3031,7 +3060,7 @@ Stepped at PC = 0x004001cc:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d0:
     memory[0x004001d0] = 0x024a9021   →   addu $s2, $s2, $t2
-    source line 188: loop:   addu    $s2, $s2, $t2       # accumulator += counter
+    source line 197: loop:   addu    $s2, $s2, $t2       # accumulator += counter
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3056,7 +3085,7 @@ Stepped at PC = 0x004001d0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d4:
     memory[0x004001d4] = 0x214affff   →   addi $t2, $t2, -1
-    source line 189:         addi    $t2, $t2, -1
+    source line 198:         addi    $t2, $t2, -1
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3082,7 +3111,7 @@ Stepped at PC = 0x004001d4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d8:
     memory[0x004001d8] = 0x1540fffe   →   bne $t2, $r0, -8 [loop-0x004001d8]
-    source line 190:         bne     $t2, $zero, loop    # iterate while counter != 0
+    source line 199:         bne     $t2, $zero, loop    # iterate while counter != 0
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -3104,7 +3133,7 @@ Stepped at PC = 0x004001d8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d0:
     memory[0x004001d0] = 0x024a9021   →   addu $s2, $s2, $t2
-    source line 188: loop:   addu    $s2, $s2, $t2       # accumulator += counter
+    source line 197: loop:   addu    $s2, $s2, $t2       # accumulator += counter
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3129,7 +3158,7 @@ Stepped at PC = 0x004001d0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d4:
     memory[0x004001d4] = 0x214affff   →   addi $t2, $t2, -1
-    source line 189:         addi    $t2, $t2, -1
+    source line 198:         addi    $t2, $t2, -1
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3155,7 +3184,7 @@ Stepped at PC = 0x004001d4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d8:
     memory[0x004001d8] = 0x1540fffe   →   bne $t2, $r0, -8 [loop-0x004001d8]
-    source line 190:         bne     $t2, $zero, loop    # iterate while counter != 0
+    source line 199:         bne     $t2, $zero, loop    # iterate while counter != 0
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -3177,7 +3206,7 @@ Stepped at PC = 0x004001d8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d0:
     memory[0x004001d0] = 0x024a9021   →   addu $s2, $s2, $t2
-    source line 188: loop:   addu    $s2, $s2, $t2       # accumulator += counter
+    source line 197: loop:   addu    $s2, $s2, $t2       # accumulator += counter
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3202,7 +3231,7 @@ Stepped at PC = 0x004001d0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d4:
     memory[0x004001d4] = 0x214affff   →   addi $t2, $t2, -1
-    source line 189:         addi    $t2, $t2, -1
+    source line 198:         addi    $t2, $t2, -1
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3228,7 +3257,7 @@ Stepped at PC = 0x004001d4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001d8:
     memory[0x004001d8] = 0x1540fffe   →   bne $t2, $r0, -8 [loop-0x004001d8]
-    source line 190:         bne     $t2, $zero, loop    # iterate while counter != 0
+    source line 199:         bne     $t2, $zero, loop    # iterate while counter != 0
 
   Category: Conditional branch
     Test a condition; if true, transfer PC to a labeled target.
@@ -3250,7 +3279,7 @@ Stepped at PC = 0x004001d8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001dc:
     memory[0x004001dc] = 0x01098025   →   or $s0, $t0, $t1
-    source line 195:         or      $s0, $t0, $t1       # bitwise OR
+    source line 204:         or      $s0, $t0, $t1       # bitwise OR
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -3271,7 +3300,7 @@ Stepped at PC = 0x004001dc:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001e0:
     memory[0x004001e0] = 0x01098826   →   xor $s1, $t0, $t1
-    source line 196:         xor     $s1, $t0, $t1       # bitwise XOR
+    source line 205:         xor     $s1, $t0, $t1       # bitwise XOR
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -3292,7 +3321,7 @@ Stepped at PC = 0x004001e0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001e4:
     memory[0x004001e4] = 0x01009027   →   nor $s2, $t0, $r0
-    source line 197:         nor     $s2, $t0, $zero     # bitwise NOT of $t0 via NOR with $zero
+    source line 206:         nor     $s2, $t0, $zero     # bitwise NOT of $t0 via NOR with $zero
 
   Category: Logical
     Bitwise operations and shifts. (COD §2.6.)
@@ -3312,7 +3341,7 @@ Stepped at PC = 0x004001e4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001e8:
     memory[0x004001e8] = 0x01289822   →   sub $s3, $t1, $t0
-    source line 200:         sub     $s3, $t1, $t0       # 7 - 5 = 2 (well within range, no trap)
+    source line 209:         sub     $s3, $t1, $t0       # 7 - 5 = 2 (well within range, no trap)
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3333,7 +3362,7 @@ Stepped at PC = 0x004001e8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001ec:
     memory[0x004001ec] = 0x3c01ffff   →   lui $at, -1
-    source line 205:         li      $t0, 0xfffffffe
+    source line 214:         li      $t0, 0xfffffffe
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -3361,7 +3390,7 @@ Stepped at PC = 0x004001ec:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001f0:
     memory[0x004001f0] = 0x3428fffe   →   ori $t0, $at, -2
-    source line 205:         li      $t0, 0xfffffffe
+    source line 214:         li      $t0, 0xfffffffe
   (continuation of the `li` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -3385,7 +3414,7 @@ Stepped at PC = 0x004001f0:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001f4:
     memory[0x004001f4] = 0x34090003   →   ori $t1, $r0, 3
-    source line 206:         li      $t1, 3
+    source line 215:         li      $t1, 3
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -3411,7 +3440,7 @@ Stepped at PC = 0x004001f4:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001f8:
     memory[0x004001f8] = 0x01090019   →   multu $t0, $t1
-    source line 207:         multu   $t0, $t1            # 64-bit unsigned product
+    source line 216:         multu   $t0, $t1            # 64-bit unsigned product
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3439,7 +3468,7 @@ Stepped at PC = 0x004001f8:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x004001fc:
     memory[0x004001fc] = 0x0000a012   →   mflo $s4
-    source line 208:         mflo    $s4
+    source line 217:         mflo    $s4
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3460,7 +3489,7 @@ Stepped at PC = 0x004001fc:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400200:
     memory[0x00400200] = 0x0000a810   →   mfhi $s5
-    source line 209:         mfhi    $s5
+    source line 218:         mfhi    $s5
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3481,7 +3510,7 @@ Stepped at PC = 0x00400200:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400204:
     memory[0x00400204] = 0x0109001b   →   divu $t0, $t1
-    source line 210:         divu    $t0, $t1            # unsigned divide
+    source line 219:         divu    $t0, $t1            # unsigned divide
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3508,7 +3537,7 @@ Stepped at PC = 0x00400204:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400208:
     memory[0x00400208] = 0x0000a012   →   mflo $s4
-    source line 211:         mflo    $s4
+    source line 220:         mflo    $s4
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3529,7 +3558,7 @@ Stepped at PC = 0x00400208:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040020c:
     memory[0x0040020c] = 0x0000a810   →   mfhi $s5
-    source line 212:         mfhi    $s5
+    source line 221:         mfhi    $s5
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3550,7 +3579,7 @@ Stepped at PC = 0x0040020c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400210:
     memory[0x00400210] = 0x3c011001   →   lui $at, 4097 [dst]
-    source line 218:         la      $t0, dst
+    source line 227:         la      $t0, dst
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -3578,7 +3607,7 @@ Stepped at PC = 0x00400210:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400214:
     memory[0x00400214] = 0x34280004   →   ori $t0, $at, 4 [dst]
-    source line 218:         la      $t0, dst
+    source line 227:         la      $t0, dst
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -3602,7 +3631,7 @@ Stepped at PC = 0x00400214:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400218:
     memory[0x00400218] = 0x81160000   →   lb $s6, 0($t0)
-    source line 219:         lb      $s6, 0($t0)         # 0xab → 0xffffffab  (signed -85)
+    source line 228:         lb      $s6, 0($t0)         # 0xab → 0xffffffab  (signed -85)
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -3632,7 +3661,7 @@ Stepped at PC = 0x00400218:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x0040021c:
     memory[0x0040021c] = 0x91170000   →   lbu $s7, 0($t0)
-    source line 220:         lbu     $s7, 0($t0)         # 0xab → 0x000000ab  (unsigned 171)
+    source line 229:         lbu     $s7, 0($t0)         # 0xab → 0x000000ab  (unsigned 171)
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -3664,7 +3693,7 @@ Stepped at PC = 0x0040021c:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400220:
     memory[0x00400220] = 0x850a0002   →   lh $t2, 2($t0)
-    source line 221:         lh      $t2, 2($t0)         # halfword 0xcdef → 0xffffcdef
+    source line 230:         lh      $t2, 2($t0)         # halfword 0xcdef → 0xffffcdef
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -3693,7 +3722,7 @@ Stepped at PC = 0x00400220:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400224:
     memory[0x00400224] = 0x950b0002   →   lhu $t3, 2($t0)
-    source line 222:         lhu     $t3, 2($t0)         # halfword 0xcdef → 0x0000cdef
+    source line 231:         lhu     $t3, 2($t0)         # halfword 0xcdef → 0x0000cdef
 
   Category: Data transfer
     Move data between registers and memory.  MIPS is
@@ -3724,7 +3753,7 @@ Stepped at PC = 0x00400224:
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400228:
     memory[0x00400228] = 0x0810008c   →   j 0x00400230 [afterj]
-    source line 225:         j       afterj
+    source line 234:         j       afterj
 
   Category: Unconditional jump
     Transfer PC unconditionally — no condition test. (COD §2.8.)
@@ -3741,8 +3770,732 @@ Stepped at PC = 0x00400228:
 
 ──────────────────────────────────────────────────────────
 Stepped at PC = 0x00400230:
-    memory[0x00400230] = 0x34040005   →   ori $a0, $r0, 5
-    source line 230:         li      $a0, 5
+    memory[0x00400230] = 0x3c011001   →   lui $at, 4097 [pptr]
+    source line 241:         la      $t0, pptr
+  Pseudo-instruction `la` (as written in source):
+    Load Address — set $rd to the 32-bit address of a label. Expands to
+    `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
+    when the low 16 bits are 0; `la $rd, N($rs)` is `addi $rd, $rs, N`.
+  This was the first of the 2 real instructions the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    Load Upper Immediate — placed the 16-bit immediate into the
+    upper 16 bits of $at, zeroing the lower 16. Often paired with
+    `ori` to construct a full 32-bit constant.
+  Inputs (before this step):
+    immediate = 4097  (0x1001)
+  Wrote:
+    $at:  0x10010000  →  0x10010000   (decimal 268500992)
+  Try it yourself:
+    print $at
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400230  →  0x00400234
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400234:
+    memory[0x00400234] = 0x3428001c   →   ori $t0, $at, 28 [pptr]
+    source line 241:         la      $t0, pptr
+  (continuation of the `la` expansion above — same source line,
+   this was real instruction 2 of 2)
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $at OR zero-extended immediate; the result was placed in $t0.
+  Inputs (before this step):
+    $at = 0x10010000  (decimal 268500992)
+    immediate = 28  (0x001c, zero-extended)
+  Wrote:
+    $t0:  0x10010004  →  0x1001001c   (decimal 268501020)
+  Try it yourself:
+    print $at
+    print $t0
+    print_all_regs         # show every register
+  PC:  0x00400234  →  0x00400238
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400238:
+    memory[0x00400238] = 0x8d090000   →   lw $t1, 0($t0)
+    source line 242:         lw      $t1, 0($t0)         # $t1 = ptr's address (what pptr holds)
+
+  Category: Data transfer
+    Move data between registers and memory.  MIPS is
+    load/store — math never operates on memory directly.
+    (COD §2.3, §2.9.)
+  Modifiers in `lw`:
+    `w` — word width: the load/store transfers 32 bits — one full
+          register's worth.  MIPS is word-aligned, so the
+          effective address must be a multiple of 4.
+  What it did:
+    Load Word — read a 32-bit word from memory at the effective address; placed the result in $t1.
+    Effective address = $t0 + 0  =  0x1001001c + 0  =  0x1001001c.
+  Inputs (before this step):
+    $t0 = 0x1001001c  (decimal 268501020)
+    offset = 0  (0x0000)
+    memory at 0x1001001c = 0x10010018
+  Wrote:
+    $t1:  0x00000003  →  0x10010018   (decimal 268501016)
+  Try it yourself:
+    print $t0
+    print $t1
+    print 0x1001001c       # inspect that memory
+    print 0($t0)           # same memory, using the N($reg) form you wrote
+  PC:  0x00400238  →  0x0040023c
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x0040023c:
+    memory[0x0040023c] = 0x8d2a0000   →   lw $t2, 0($t1)
+    source line 243:         lw      $t2, 0($t1)         # $t2 = src's address (what ptr holds)
+
+  Category: Data transfer
+    Move data between registers and memory.  MIPS is
+    load/store — math never operates on memory directly.
+    (COD §2.3, §2.9.)
+  Modifiers in `lw`:
+    `w` — word width: the load/store transfers 32 bits — one full
+          register's worth.  MIPS is word-aligned, so the
+          effective address must be a multiple of 4.
+  What it did:
+    Load Word — read a 32-bit word from memory at the effective address; placed the result in $t2.
+    Effective address = $t1 + 0  =  0x10010018 + 0  =  0x10010018.
+  Inputs (before this step):
+    $t1 = 0x10010018  (decimal 268501016)
+    offset = 0  (0x0000)
+    memory at 0x10010018 = 0x10010000
+  Wrote:
+    $t2:  0xffffcdef  →  0x10010000   (decimal 268500992)
+  Try it yourself:
+    print $t1
+    print $t2
+    print 0x10010018       # inspect that memory
+    print 0($t1)           # same memory, using the N($reg) form you wrote
+  PC:  0x0040023c  →  0x00400240
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400240:
+    memory[0x00400240] = 0x8d4b0000   →   lw $t3, 0($t2)
+    source line 244:         lw      $t3, 0($t2)         # $t3 = 0x12345678 (what src holds)
+
+  Category: Data transfer
+    Move data between registers and memory.  MIPS is
+    load/store — math never operates on memory directly.
+    (COD §2.3, §2.9.)
+  Modifiers in `lw`:
+    `w` — word width: the load/store transfers 32 bits — one full
+          register's worth.  MIPS is word-aligned, so the
+          effective address must be a multiple of 4.
+  What it did:
+    Load Word — read a 32-bit word from memory at the effective address; placed the result in $t3.
+    Effective address = $t2 + 0  =  0x10010000 + 0  =  0x10010000.
+  Inputs (before this step):
+    $t2 = 0x10010000  (decimal 268500992)
+    offset = 0  (0x0000)
+    memory at 0x10010000 = 0x12345678
+  Wrote:
+    $t3:  0x0000cdef  →  0x12345678   (decimal 305419896)
+  Try it yourself:
+    print $t2
+    print $t3
+    print 0x10010000       # inspect that memory
+    print 0($t2)           # same memory, using the N($reg) form you wrote
+  PC:  0x00400240  →  0x00400244
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400244:
+    memory[0x00400244] = 0x3c011001   →   lui $at, 4097 [arr]
+    source line 246:         la      $t0, arr
+  Pseudo-instruction `la` (as written in source):
+    Load Address — set $rd to the 32-bit address of a label. Expands to
+    `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
+    when the low 16 bits are 0; `la $rd, N($rs)` is `addi $rd, $rs, N`.
+  This was the first of the 2 real instructions the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    Load Upper Immediate — placed the 16-bit immediate into the
+    upper 16 bits of $at, zeroing the lower 16. Often paired with
+    `ori` to construct a full 32-bit constant.
+  Inputs (before this step):
+    immediate = 4097  (0x1001)
+  Wrote:
+    $at:  0x10010000  →  0x10010000   (decimal 268500992)
+  Try it yourself:
+    print $at
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400244  →  0x00400248
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400248:
+    memory[0x00400248] = 0x34280020   →   ori $t0, $at, 32 [arr]
+    source line 246:         la      $t0, arr
+  (continuation of the `la` expansion above — same source line,
+   this was real instruction 2 of 2)
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $at OR zero-extended immediate; the result was placed in $t0.
+  Inputs (before this step):
+    $at = 0x10010000  (decimal 268500992)
+    immediate = 32  (0x0020, zero-extended)
+  Wrote:
+    $t0:  0x1001001c  →  0x10010020   (decimal 268501024)
+  Try it yourself:
+    print $at
+    print $t0
+    print_all_regs         # show every register
+  PC:  0x00400248  →  0x0040024c
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x0040024c:
+    memory[0x0040024c] = 0x34090002   →   ori $t1, $r0, 2
+    source line 247:         li      $t1, 2              # the index
+  Pseudo-instruction `li` (as written in source):
+    Load Immediate — set $rd to a 32-bit constant. One that fits in 16
+    unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
+    + `ori`, or just the `lui` when the low 16 bits are 0.
+  This was the single real instruction the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $r0 OR zero-extended immediate; the result was placed in $t1.
+  Inputs (before this step):
+    immediate = 2  (0x0002, zero-extended)
+  Wrote:
+    $t1:  0x10010018  →  0x00000002   (decimal 2)
+  Try it yourself:
+    print $t1
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x0040024c  →  0x00400250
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400250:
+    memory[0x00400250] = 0x00095080   →   sll $t2, $t1, 2
+    source line 248:         sll     $t2, $t1, 2         # its byte offset, index * 4
+
+  Category: Logical
+    Bitwise operations and shifts. (COD §2.6.)
+  What it did:
+    Shift Left Logical — shifted $t1 left, filling with 0 by 2 bits; the result was placed in $t2.
+  Inputs (before this step):
+    $t1 = 0x00000002  (decimal 2)
+    shift amount = 2
+  Wrote:
+    $t2:  0x10010000  →  0x00000008   (decimal 8)
+  Try it yourself:
+    print $t1
+    print $t2
+    print_all_regs         # show every register
+  PC:  0x00400250  →  0x00400254
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400254:
+    memory[0x00400254] = 0x010a5821   →   addu $t3, $t0, $t2
+    source line 249:         addu    $t3, $t0, $t2       # the address of arr[2]
+
+  Category: Arithmetic
+    Integer math on registers. (COD §2.2.)
+  Modifiers in `addu`:
+    `u` — no overflow trap: the `u` form wraps around on overflow,
+          where the plain (no-`u`) form traps.  Despite the
+          name the operands are not treated as unsigned.
+  What it did:
+    Add Unsigned — computed $t0 + $t2 with no overflow trap; the result was placed in $t3.
+  Inputs (before this step):
+    $t0 = 0x10010020  (decimal 268501024)
+    $t2 = 0x00000008  (decimal 8)
+  Wrote:
+    $t3:  0x12345678  →  0x10010028   (decimal 268501032)
+  Try it yourself:
+    print $t0
+    print $t2
+    print $t3
+  PC:  0x00400254  →  0x00400258
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400258:
+    memory[0x00400258] = 0x340c0014   →   ori $t4, $r0, 20
+    source line 250:         li      $t4, 20
+  Pseudo-instruction `li` (as written in source):
+    Load Immediate — set $rd to a 32-bit constant. One that fits in 16
+    unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
+    + `ori`, or just the `lui` when the low 16 bits are 0.
+  This was the single real instruction the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $r0 OR zero-extended immediate; the result was placed in $t4.
+  Inputs (before this step):
+    immediate = 20  (0x0014, zero-extended)
+  Wrote:
+    $t4:  0x00000001  →  0x00000014   (decimal 20)
+  Try it yourself:
+    print $t4
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400258  →  0x0040025c
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x0040025c:
+    memory[0x0040025c] = 0xad6c0000   →   sw $t4, 0($t3)
+    source line 251:         sw      $t4, 0($t3)         # store through that address
+
+  Category: Data transfer
+    Move data between registers and memory.  MIPS is
+    load/store — math never operates on memory directly.
+    (COD §2.3, §2.9.)
+  Modifiers in `sw`:
+    `w` — word width: the load/store transfers 32 bits — one full
+          register's worth.  MIPS is word-aligned, so the
+          effective address must be a multiple of 4.
+  What it did:
+    Store Word — wrote the 32-bit value from $t4 into memory at the effective address.
+    Effective address = $t3 + 0  =  0x10010028 + 0  =  0x10010028.
+  Inputs (before this step):
+    $t3 = 0x10010028  (decimal 268501032)
+    $t4 = 0x00000014  (decimal 20)
+    offset = 0  (0x0000)
+    memory at 0x10010028 = 0x00000000
+  Wrote to memory:
+    0x10010028:  0x00000000  →  0x00000014
+  Try it yourself:
+    print $t3
+    print $t4
+    print 0x10010028       # inspect that memory
+    print 0($t3)           # same memory, using the N($reg) form you wrote
+  PC:  0x0040025c  →  0x00400260
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400260:
+    memory[0x00400260] = 0x3c011001   →   lui $at, 4097 [jtable]
+    source line 253:         la      $t0, jtable
+  Pseudo-instruction `la` (as written in source):
+    Load Address — set $rd to the 32-bit address of a label. Expands to
+    `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
+    when the low 16 bits are 0; `la $rd, N($rs)` is `addi $rd, $rs, N`.
+  This was the first of the 2 real instructions the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    Load Upper Immediate — placed the 16-bit immediate into the
+    upper 16 bits of $at, zeroing the lower 16. Often paired with
+    `ori` to construct a full 32-bit constant.
+  Inputs (before this step):
+    immediate = 4097  (0x1001)
+  Wrote:
+    $at:  0x10010000  →  0x10010000   (decimal 268500992)
+  Try it yourself:
+    print $at
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400260  →  0x00400264
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400264:
+    memory[0x00400264] = 0x34280030   →   ori $t0, $at, 48 [jtable]
+    source line 253:         la      $t0, jtable
+  (continuation of the `la` expansion above — same source line,
+   this was real instruction 2 of 2)
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $at OR zero-extended immediate; the result was placed in $t0.
+  Inputs (before this step):
+    $at = 0x10010000  (decimal 268500992)
+    immediate = 48  (0x0030, zero-extended)
+  Wrote:
+    $t0:  0x10010020  →  0x10010030   (decimal 268501040)
+  Try it yourself:
+    print $at
+    print $t0
+    print_all_regs         # show every register
+  PC:  0x00400264  →  0x00400268
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400268:
+    memory[0x00400268] = 0x34090001   →   ori $t1, $r0, 1
+    source line 254:         li      $t1, 1              # case 1
+  Pseudo-instruction `li` (as written in source):
+    Load Immediate — set $rd to a 32-bit constant. One that fits in 16
+    unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
+    + `ori`, or just the `lui` when the low 16 bits are 0.
+  This was the single real instruction the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $r0 OR zero-extended immediate; the result was placed in $t1.
+  Inputs (before this step):
+    immediate = 1  (0x0001, zero-extended)
+  Wrote:
+    $t1:  0x00000002  →  0x00000001   (decimal 1)
+  Try it yourself:
+    print $t1
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400268  →  0x0040026c
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x0040026c:
+    memory[0x0040026c] = 0x00094880   →   sll $t1, $t1, 2
+    source line 255:         sll     $t1, $t1, 2
+
+  Category: Logical
+    Bitwise operations and shifts. (COD §2.6.)
+  What it did:
+    Shift Left Logical — shifted $t1 left, filling with 0 by 2 bits; the result was placed in $t1.
+  Inputs (before this step):
+    $t1 = 0x00000001  (decimal 1)
+    shift amount = 2
+  Wrote:
+    $t1:  0x00000001  →  0x00000004   (decimal 4)
+  Try it yourself:
+    print $t1
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x0040026c  →  0x00400270
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400270:
+    memory[0x00400270] = 0x01094021   →   addu $t0, $t0, $t1
+    source line 256:         addu    $t0, $t0, $t1       # the address of jtable[1]
+
+  Category: Arithmetic
+    Integer math on registers. (COD §2.2.)
+  Modifiers in `addu`:
+    `u` — no overflow trap: the `u` form wraps around on overflow,
+          where the plain (no-`u`) form traps.  Despite the
+          name the operands are not treated as unsigned.
+  What it did:
+    Add Unsigned — computed $t0 + $t1 with no overflow trap; the result was placed in $t0.
+  Inputs (before this step):
+    $t0 = 0x10010030  (decimal 268501040)
+    $t1 = 0x00000004  (decimal 4)
+  Wrote:
+    $t0:  0x10010030  →  0x10010034   (decimal 268501044)
+  Try it yourself:
+    print $t0
+    print $t1
+    print_all_regs         # show every register
+  PC:  0x00400270  →  0x00400274
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400274:
+    memory[0x00400274] = 0x8d0a0000   →   lw $t2, 0($t0)
+    source line 257:         lw      $t2, 0($t0)         # $t2 = case1's address
+
+  Category: Data transfer
+    Move data between registers and memory.  MIPS is
+    load/store — math never operates on memory directly.
+    (COD §2.3, §2.9.)
+  Modifiers in `lw`:
+    `w` — word width: the load/store transfers 32 bits — one full
+          register's worth.  MIPS is word-aligned, so the
+          effective address must be a multiple of 4.
+  What it did:
+    Load Word — read a 32-bit word from memory at the effective address; placed the result in $t2.
+    Effective address = $t0 + 0  =  0x10010034 + 0  =  0x10010034.
+  Inputs (before this step):
+    $t0 = 0x10010034  (decimal 268501044)
+    offset = 0  (0x0000)
+    memory at 0x10010034 = 0x0040028c
+  Wrote:
+    $t2:  0x00000008  →  0x0040028c   (decimal 4194956)
+  Try it yourself:
+    print $t0
+    print $t2
+    print 0x10010034       # inspect that memory
+    print 0($t0)           # same memory, using the N($reg) form you wrote
+  PC:  0x00400274  →  0x00400278
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400278:
+    memory[0x00400278] = 0x01400008   →   jr $t2
+    source line 258:         jr      $t2                 # jump through it
+
+  Category: Unconditional jump
+    Transfer PC unconditionally — no condition test. (COD §2.8.)
+  What it did:
+    Jump Register — jumped to the address held in $t2.
+    (Used to return from a subroutine when $rs == $ra.)
+    Destination = 0x0040028c.
+  Inputs (before this step):
+    $t2 = 0x0040028c  (decimal 4194956)
+  Try it yourself:
+    print $t2
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400278  →  0x0040028c
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x0040028c:
+    memory[0x0040028c] = 0x34100065   →   ori $s0, $r0, 101
+    source line 263: case1:  li      $s0, 101
+  Pseudo-instruction `li` (as written in source):
+    Load Immediate — set $rd to a 32-bit constant. One that fits in 16
+    unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
+    + `ori`, or just the `lui` when the low 16 bits are 0.
+  This was the single real instruction the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $r0 OR zero-extended immediate; the result was placed in $s0.
+  Inputs (before this step):
+    immediate = 101  (0x0065, zero-extended)
+  Wrote:
+    $s0:  0x00000067  →  0x00000065   (decimal 101)
+  Try it yourself:
+    print $s0
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x0040028c  →  0x00400290
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400290:
+    memory[0x00400290] = 0x3c011001   →   lui $at, 4097 [ftable]
+    source line 266:         la      $t0, ftable
+  Pseudo-instruction `la` (as written in source):
+    Load Address — set $rd to the 32-bit address of a label. Expands to
+    `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
+    when the low 16 bits are 0; `la $rd, N($rs)` is `addi $rd, $rs, N`.
+  This was the first of the 2 real instructions the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    Load Upper Immediate — placed the 16-bit immediate into the
+    upper 16 bits of $at, zeroing the lower 16. Often paired with
+    `ori` to construct a full 32-bit constant.
+  Inputs (before this step):
+    immediate = 4097  (0x1001)
+  Wrote:
+    $at:  0x10010000  →  0x10010000   (decimal 268500992)
+  Try it yourself:
+    print $at
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400290  →  0x00400294
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400294:
+    memory[0x00400294] = 0x34280038   →   ori $t0, $at, 56 [ftable]
+    source line 266:         la      $t0, ftable
+  (continuation of the `la` expansion above — same source line,
+   this was real instruction 2 of 2)
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $at OR zero-extended immediate; the result was placed in $t0.
+  Inputs (before this step):
+    $at = 0x10010000  (decimal 268500992)
+    immediate = 56  (0x0038, zero-extended)
+  Wrote:
+    $t0:  0x10010034  →  0x10010038   (decimal 268501048)
+  Try it yourself:
+    print $at
+    print $t0
+    print_all_regs         # show every register
+  PC:  0x00400294  →  0x00400298
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400298:
+    memory[0x00400298] = 0x8d190004   →   lw $t9, 4($t0)
+    source line 267:         lw      $t9, 4($t0)         # $t9 = square_hb's address (ftable[1])
+
+  Category: Data transfer
+    Move data between registers and memory.  MIPS is
+    load/store — math never operates on memory directly.
+    (COD §2.3, §2.9.)
+  Modifiers in `lw`:
+    `w` — word width: the load/store transfers 32 bits — one full
+          register's worth.  MIPS is word-aligned, so the
+          effective address must be a multiple of 4.
+  What it did:
+    Load Word — read a 32-bit word from memory at the effective address; placed the result in $t9.
+    Effective address = $t0 + 4  =  0x10010038 + 4  =  0x1001003c.
+  Inputs (before this step):
+    $t0 = 0x10010038  (decimal 268501048)
+    offset = 4  (0x0004)
+    memory at 0x1001003c = 0x00400350
+  Wrote:
+    $t9:  0xdeadbeef  →  0x00400350   (decimal 4195152)
+  Try it yourself:
+    print $t0
+    print $t9
+    print 0x1001003c       # inspect that memory
+    print 4($t0)           # same memory, using the N($reg) form you wrote
+  PC:  0x00400298  →  0x0040029c
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x0040029c:
+    memory[0x0040029c] = 0x34040003   →   ori $a0, $r0, 3
+    source line 268:         li      $a0, 3
+  Pseudo-instruction `li` (as written in source):
+    Load Immediate — set $rd to a 32-bit constant. One that fits in 16
+    unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
+    + `ori`, or just the `lui` when the low 16 bits are 0.
+  This was the single real instruction the assembler emitted for it.
+
+  Category: Constant
+    Build a constant in a register, with no memory access: `lui`
+    sets the upper 16 bits, `ori` the lower 16. (COD §2.10.)
+  What it did:
+    OR Immediate — computed $r0 OR zero-extended immediate; the result was placed in $a0.
+  Inputs (before this step):
+    immediate = 3  (0x0003, zero-extended)
+  Wrote:
+    $a0:  0x10010008  →  0x00000003   (decimal 3)
+  Try it yourself:
+    print $a0
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x0040029c  →  0x004002a0
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x004002a0:
+    memory[0x004002a0] = 0x0320f809   →   jalr $ra, $t9
+    source line 269:         jalr    $t9                 # call through the pointer; $v0 = 9
+
+  Category: Unconditional jump
+    Transfer PC unconditionally — no condition test. (COD §2.8.)
+  Modifiers in `jalr`:
+    `al` — and link: save the return address (PC+4, or PC+8 with
+          delayed branches) into $ra. Turns the
+          branch/jump into a subroutine call.
+  What it did:
+    Jump and Link Register — saved the return address into $ra,
+    then jumped to the address in $t9 (0x00400350).
+  Inputs (before this step):
+    $t9 = 0x00400350  (decimal 4195152)
+  Wrote:
+    $ra:  0x00400018  →  0x004002a4   (decimal 4194980)
+  Try it yourself:
+    print $t9
+    print $ra
+    print_all_regs         # show every register
+  PC:  0x004002a0  →  0x00400350
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400350:
+    memory[0x00400350] = 0x00840018   →   mult $a0, $a0
+    source line 345:         mult    $a0, $a0
+
+  Category: Arithmetic
+    Integer math on registers. (COD §2.2.)
+  What it did:
+    Multiply (signed) — computed $a0 * $a0 as a 64-bit result.
+    The high 32 bits went to HI; the low 32 bits went to LO.
+    Use mfhi / mflo to retrieve them.
+  Inputs (before this step):
+    $a0 = 0x00000003  (decimal 3)
+    $a0 = 0x00000003  (decimal 3)
+  Wrote:
+    HI:   0x00000002  →  0x00000000
+    LO:   0x55555554  →  0x00000009
+  Try it yourself:
+    print $a0
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400350  →  0x00400354
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400354:
+    memory[0x00400354] = 0x00001012   →   mflo $v0
+    source line 346:         mflo    $v0
+
+  Category: Arithmetic
+    Integer math on registers. (COD §2.2.)
+  What it did:
+    Move From LO — copied the special LO register into $v0.
+    LO holds the low half of a multiplication, or the quotient of a division.
+  Inputs (before this step):
+    LO = 0x00000009
+  Wrote:
+    $v0:  0x00000004  →  0x00000009   (decimal 9)
+  Try it yourself:
+    print $v0
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400354  →  0x00400358
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x00400358:
+    memory[0x00400358] = 0x03e00408   →   jr.hb $ra
+    source line 347:         jr.hb   $ra
+
+  Category: Unconditional jump
+    Transfer PC unconditionally — no condition test. (COD §2.8.)
+  What it did:
+    Jump Register — jumped to the address held in $ra.
+    (Used to return from a subroutine when $rs == $ra.)
+    Destination = 0x004002a4.
+    The `.hb` (hazard barrier) form also waits until earlier
+    changes to processor state have taken effect; spim has no
+    such hazards, so it runs this as the plain jump.
+  Inputs (before this step):
+    $ra = 0x004002a4  (decimal 4194980)
+  Try it yourself:
+    print $ra
+    print_all_regs         # show every register
+    step                   # advance to the next instruction
+  PC:  0x00400358  →  0x004002a4
+
+
+──────────────────────────────────────────────────────────
+Stepped at PC = 0x004002a4:
+    memory[0x004002a4] = 0x34040005   →   ori $a0, $r0, 5
+    source line 272:         li      $a0, 5
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -3757,18 +4510,18 @@ Stepped at PC = 0x00400230:
   Inputs (before this step):
     immediate = 5  (0x0005, zero-extended)
   Wrote:
-    $a0:  0x10010008  →  0x00000005   (decimal 5)
+    $a0:  0x00000003  →  0x00000005   (decimal 5)
   Try it yourself:
     print $a0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400230  →  0x00400234
+  PC:  0x004002a4  →  0x004002a8
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400234:
-    memory[0x00400234] = 0x0c1000b4   →   jal 0x004002d0 [square]
-    source line 231:         jal     square              # call helper; result in $v0 = 25
+Stepped at PC = 0x004002a8:
+    memory[0x004002a8] = 0x0c1000d1   →   jal 0x00400344 [square]
+    source line 273:         jal     square              # call helper; result in $v0 = 25
 
   Category: Unconditional jump
     Transfer PC unconditionally — no condition test. (COD §2.8.)
@@ -3778,23 +4531,23 @@ Stepped at PC = 0x00400234:
           branch/jump into a subroutine call.
   What it did:
     Jump and Link — saved the return address into $ra,
-    then jumped to 0x004002d0.
+    then jumped to 0x00400344.
     (Standard subroutine call: $ra holds the return address.)
   Inputs (before this step):
     (none)
   Wrote:
-    $ra:  0x00400018  →  0x00400238   (decimal 4194872)
+    $ra:  0x004002a4  →  0x004002ac   (decimal 4194988)
   Try it yourself:
     print $ra
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400234  →  0x004002d0
+  PC:  0x004002a8  →  0x00400344
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002d0:
-    memory[0x004002d0] = 0x00840018   →   mult $a0, $a0
-    source line 297: square: mult    $a0, $a0
+Stepped at PC = 0x00400344:
+    memory[0x00400344] = 0x00840018   →   mult $a0, $a0
+    source line 339: square: mult    $a0, $a0
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3806,19 +4559,19 @@ Stepped at PC = 0x004002d0:
     $a0 = 0x00000005  (decimal 5)
     $a0 = 0x00000005  (decimal 5)
   Wrote:
-    HI:   0x00000002  →  0x00000000
-    LO:   0x55555554  →  0x00000019
+    HI:   0x00000000  →  0x00000000
+    LO:   0x00000009  →  0x00000019
   Try it yourself:
     print $a0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002d0  →  0x004002d4
+  PC:  0x00400344  →  0x00400348
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002d4:
-    memory[0x004002d4] = 0x00001012   →   mflo $v0
-    source line 298:         mflo    $v0
+Stepped at PC = 0x00400348:
+    memory[0x00400348] = 0x00001012   →   mflo $v0
+    source line 340:         mflo    $v0
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3828,38 +4581,38 @@ Stepped at PC = 0x004002d4:
   Inputs (before this step):
     LO = 0x00000019
   Wrote:
-    $v0:  0x00000004  →  0x00000019   (decimal 25)
+    $v0:  0x00000009  →  0x00000019   (decimal 25)
   Try it yourself:
     print $v0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002d4  →  0x004002d8
+  PC:  0x00400348  →  0x0040034c
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002d8:
-    memory[0x004002d8] = 0x03e00008   →   jr $ra
-    source line 299:         jr      $ra
+Stepped at PC = 0x0040034c:
+    memory[0x0040034c] = 0x03e00008   →   jr $ra
+    source line 341:         jr      $ra
 
   Category: Unconditional jump
     Transfer PC unconditionally — no condition test. (COD §2.8.)
   What it did:
     Jump Register — jumped to the address held in $ra.
     (Used to return from a subroutine when $rs == $ra.)
-    Destination = 0x00400238.
+    Destination = 0x004002ac.
   Inputs (before this step):
-    $ra = 0x00400238  (decimal 4194872)
+    $ra = 0x004002ac  (decimal 4194988)
   Try it yourself:
     print $ra
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002d8  →  0x00400238
+  PC:  0x0040034c  →  0x004002ac
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400238:
-    memory[0x00400238] = 0x3c010040   →   lui $at, 64 [square]
-    source line 234:         la      $t9, square
+Stepped at PC = 0x004002ac:
+    memory[0x004002ac] = 0x3c010040   →   lui $at, 64 [square]
+    source line 276:         la      $t9, square
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -3881,13 +4634,13 @@ Stepped at PC = 0x00400238:
     print $at
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400238  →  0x0040023c
+  PC:  0x004002ac  →  0x004002b0
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x0040023c:
-    memory[0x0040023c] = 0x343902d0   →   ori $t9, $at, 720 [square]
-    source line 234:         la      $t9, square
+Stepped at PC = 0x004002b0:
+    memory[0x004002b0] = 0x34390344   →   ori $t9, $at, 836 [square]
+    source line 276:         la      $t9, square
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -3898,20 +4651,20 @@ Stepped at PC = 0x0040023c:
     OR Immediate — computed $at OR zero-extended immediate; the result was placed in $t9.
   Inputs (before this step):
     $at = 0x00400000  (decimal 4194304)
-    immediate = 720  (0x02d0, zero-extended)
+    immediate = 836  (0x0344, zero-extended)
   Wrote:
-    $t9:  0xdeadbeef  →  0x004002d0   (decimal 4195024)
+    $t9:  0x00400350  →  0x00400344   (decimal 4195140)
   Try it yourself:
     print $at
     print $t9
     print_all_regs         # show every register
-  PC:  0x0040023c  →  0x00400240
+  PC:  0x004002b0  →  0x004002b4
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400240:
-    memory[0x00400240] = 0x34040008   →   ori $a0, $r0, 8
-    source line 235:         li      $a0, 8
+Stepped at PC = 0x004002b4:
+    memory[0x004002b4] = 0x34040008   →   ori $a0, $r0, 8
+    source line 277:         li      $a0, 8
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -3931,13 +4684,13 @@ Stepped at PC = 0x00400240:
     print $a0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400240  →  0x00400244
+  PC:  0x004002b4  →  0x004002b8
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400244:
-    memory[0x00400244] = 0x0320f809   →   jalr $ra, $t9
-    source line 236:         jalr    $t9                 # call $t9; return address goes to $ra
+Stepped at PC = 0x004002b8:
+    memory[0x004002b8] = 0x0320f809   →   jalr $ra, $t9
+    source line 278:         jalr    $t9                 # call $t9; return address goes to $ra
 
   Category: Unconditional jump
     Transfer PC unconditionally — no condition test. (COD §2.8.)
@@ -3947,22 +4700,22 @@ Stepped at PC = 0x00400244:
           branch/jump into a subroutine call.
   What it did:
     Jump and Link Register — saved the return address into $ra,
-    then jumped to the address in $t9 (0x004002d0).
+    then jumped to the address in $t9 (0x00400344).
   Inputs (before this step):
-    $t9 = 0x004002d0  (decimal 4195024)
+    $t9 = 0x00400344  (decimal 4195140)
   Wrote:
-    $ra:  0x00400238  →  0x00400248   (decimal 4194888)
+    $ra:  0x004002ac  →  0x004002bc   (decimal 4195004)
   Try it yourself:
     print $t9
     print $ra
     print_all_regs         # show every register
-  PC:  0x00400244  →  0x004002d0
+  PC:  0x004002b8  →  0x00400344
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002d0:
-    memory[0x004002d0] = 0x00840018   →   mult $a0, $a0
-    source line 297: square: mult    $a0, $a0
+Stepped at PC = 0x00400344:
+    memory[0x00400344] = 0x00840018   →   mult $a0, $a0
+    source line 339: square: mult    $a0, $a0
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -3980,13 +4733,13 @@ Stepped at PC = 0x004002d0:
     print $a0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002d0  →  0x004002d4
+  PC:  0x00400344  →  0x00400348
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002d4:
-    memory[0x004002d4] = 0x00001012   →   mflo $v0
-    source line 298:         mflo    $v0
+Stepped at PC = 0x00400348:
+    memory[0x00400348] = 0x00001012   →   mflo $v0
+    source line 340:         mflo    $v0
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -4001,33 +4754,33 @@ Stepped at PC = 0x004002d4:
     print $v0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002d4  →  0x004002d8
+  PC:  0x00400348  →  0x0040034c
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002d8:
-    memory[0x004002d8] = 0x03e00008   →   jr $ra
-    source line 299:         jr      $ra
+Stepped at PC = 0x0040034c:
+    memory[0x0040034c] = 0x03e00008   →   jr $ra
+    source line 341:         jr      $ra
 
   Category: Unconditional jump
     Transfer PC unconditionally — no condition test. (COD §2.8.)
   What it did:
     Jump Register — jumped to the address held in $ra.
     (Used to return from a subroutine when $rs == $ra.)
-    Destination = 0x00400248.
+    Destination = 0x004002bc.
   Inputs (before this step):
-    $ra = 0x00400248  (decimal 4194888)
+    $ra = 0x004002bc  (decimal 4195004)
   Try it yourself:
     print $ra
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002d8  →  0x00400248
+  PC:  0x0040034c  →  0x004002bc
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400248:
-    memory[0x00400248] = 0x3c010040   →   lui $at, 64 [square_hb]
-    source line 240:         la      $t9, square_hb
+Stepped at PC = 0x004002bc:
+    memory[0x004002bc] = 0x3c010040   →   lui $at, 64 [square_hb]
+    source line 282:         la      $t9, square_hb
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -4049,13 +4802,13 @@ Stepped at PC = 0x00400248:
     print $at
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400248  →  0x0040024c
+  PC:  0x004002bc  →  0x004002c0
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x0040024c:
-    memory[0x0040024c] = 0x343902dc   →   ori $t9, $at, 732 [square_hb]
-    source line 240:         la      $t9, square_hb
+Stepped at PC = 0x004002c0:
+    memory[0x004002c0] = 0x34390350   →   ori $t9, $at, 848 [square_hb]
+    source line 282:         la      $t9, square_hb
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -4066,20 +4819,20 @@ Stepped at PC = 0x0040024c:
     OR Immediate — computed $at OR zero-extended immediate; the result was placed in $t9.
   Inputs (before this step):
     $at = 0x00400000  (decimal 4194304)
-    immediate = 732  (0x02dc, zero-extended)
+    immediate = 848  (0x0350, zero-extended)
   Wrote:
-    $t9:  0x004002d0  →  0x004002dc   (decimal 4195036)
+    $t9:  0x00400344  →  0x00400350   (decimal 4195152)
   Try it yourself:
     print $at
     print $t9
     print_all_regs         # show every register
-  PC:  0x0040024c  →  0x00400250
+  PC:  0x004002c0  →  0x004002c4
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400250:
-    memory[0x00400250] = 0x34040008   →   ori $a0, $r0, 8
-    source line 241:         li      $a0, 8
+Stepped at PC = 0x004002c4:
+    memory[0x004002c4] = 0x34040008   →   ori $a0, $r0, 8
+    source line 283:         li      $a0, 8
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -4099,13 +4852,13 @@ Stepped at PC = 0x00400250:
     print $a0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400250  →  0x00400254
+  PC:  0x004002c4  →  0x004002c8
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400254:
-    memory[0x00400254] = 0x0320fc09   →   jalr.hb $ra, $t9
-    source line 242:         jalr.hb $t9                 # call, as jalr; returns with jr.hb
+Stepped at PC = 0x004002c8:
+    memory[0x004002c8] = 0x0320fc09   →   jalr.hb $ra, $t9
+    source line 284:         jalr.hb $t9                 # call, as jalr; returns with jr.hb
 
   Category: Unconditional jump
     Transfer PC unconditionally — no condition test. (COD §2.8.)
@@ -4115,25 +4868,25 @@ Stepped at PC = 0x00400254:
           branch/jump into a subroutine call.
   What it did:
     Jump and Link Register — saved the return address into $ra,
-    then jumped to the address in $t9 (0x004002dc).
+    then jumped to the address in $t9 (0x00400350).
     The `.hb` (hazard barrier) form also waits until earlier
     changes to processor state have taken effect; spim has no
     such hazards, so it runs this as the plain jump.
   Inputs (before this step):
-    $t9 = 0x004002dc  (decimal 4195036)
+    $t9 = 0x00400350  (decimal 4195152)
   Wrote:
-    $ra:  0x00400248  →  0x00400258   (decimal 4194904)
+    $ra:  0x004002bc  →  0x004002cc   (decimal 4195020)
   Try it yourself:
     print $t9
     print $ra
     print_all_regs         # show every register
-  PC:  0x00400254  →  0x004002dc
+  PC:  0x004002c8  →  0x00400350
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002dc:
-    memory[0x004002dc] = 0x00840018   →   mult $a0, $a0
-    source line 303:         mult    $a0, $a0
+Stepped at PC = 0x00400350:
+    memory[0x00400350] = 0x00840018   →   mult $a0, $a0
+    source line 345:         mult    $a0, $a0
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -4151,13 +4904,13 @@ Stepped at PC = 0x004002dc:
     print $a0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002dc  →  0x004002e0
+  PC:  0x00400350  →  0x00400354
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002e0:
-    memory[0x004002e0] = 0x00001012   →   mflo $v0
-    source line 304:         mflo    $v0
+Stepped at PC = 0x00400354:
+    memory[0x00400354] = 0x00001012   →   mflo $v0
+    source line 346:         mflo    $v0
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -4172,36 +4925,36 @@ Stepped at PC = 0x004002e0:
     print $v0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002e0  →  0x004002e4
+  PC:  0x00400354  →  0x00400358
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002e4:
-    memory[0x004002e4] = 0x03e00408   →   jr.hb $ra
-    source line 305:         jr.hb   $ra
+Stepped at PC = 0x00400358:
+    memory[0x00400358] = 0x03e00408   →   jr.hb $ra
+    source line 347:         jr.hb   $ra
 
   Category: Unconditional jump
     Transfer PC unconditionally — no condition test. (COD §2.8.)
   What it did:
     Jump Register — jumped to the address held in $ra.
     (Used to return from a subroutine when $rs == $ra.)
-    Destination = 0x00400258.
+    Destination = 0x004002cc.
     The `.hb` (hazard barrier) form also waits until earlier
     changes to processor state have taken effect; spim has no
     such hazards, so it runs this as the plain jump.
   Inputs (before this step):
-    $ra = 0x00400258  (decimal 4194904)
+    $ra = 0x004002cc  (decimal 4195020)
   Try it yourself:
     print $ra
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002e4  →  0x00400258
+  PC:  0x00400358  →  0x004002cc
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400258:
-    memory[0x00400258] = 0x00402021   →   addu $a0, $v0, $r0
-    source line 245:         addu    $a0, $v0, $zero     # $a0 = 64 (the squared result)
+Stepped at PC = 0x004002cc:
+    memory[0x004002cc] = 0x00402021   →   addu $a0, $v0, $r0
+    source line 287:         addu    $a0, $v0, $zero     # $a0 = 64 (the squared result)
 
   Category: Arithmetic
     Integer math on registers. (COD §2.2.)
@@ -4219,13 +4972,13 @@ Stepped at PC = 0x00400258:
     print $v0
     print $a0
     print_all_regs         # show every register
-  PC:  0x00400258  →  0x0040025c
+  PC:  0x004002cc  →  0x004002d0
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x0040025c:
-    memory[0x0040025c] = 0x34020001   →   ori $v0, $r0, 1
-    source line 246:         li      $v0, 1              # syscall: print_int
+Stepped at PC = 0x004002d0:
+    memory[0x004002d0] = 0x34020001   →   ori $v0, $r0, 1
+    source line 288:         li      $v0, 1              # syscall: print_int
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -4245,12 +4998,12 @@ Stepped at PC = 0x0040025c:
     print $v0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x0040025c  →  0x00400260
+  PC:  0x004002d0  →  0x004002d4
 
 64
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400260:
-    memory[0x00400260] = 0x0000000c   →   syscall
+Stepped at PC = 0x004002d4:
+    memory[0x004002d4] = 0x0000000c   →   syscall
 
   Category: System / coprocessor
     Operating-system services and miscellaneous control.
@@ -4267,13 +5020,13 @@ Stepped at PC = 0x00400260:
     print $v0
     print $a0
     print_all_regs         # show every register
-  PC:  0x00400260  →  0x00400264
+  PC:  0x004002d4  →  0x004002d8
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400264:
-    memory[0x00400264] = 0x3404000a   →   ori $a0, $r0, 10
-    source line 250:         li      $a0, 0x0a           # ASCII newline
+Stepped at PC = 0x004002d8:
+    memory[0x004002d8] = 0x3404000a   →   ori $a0, $r0, 10
+    source line 292:         li      $a0, 0x0a           # ASCII newline
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -4293,13 +5046,13 @@ Stepped at PC = 0x00400264:
     print $a0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400264  →  0x00400268
+  PC:  0x004002d8  →  0x004002dc
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400268:
-    memory[0x00400268] = 0x3402000b   →   ori $v0, $r0, 11
-    source line 251:         li      $v0, 11             # syscall: print_char
+Stepped at PC = 0x004002dc:
+    memory[0x004002dc] = 0x3402000b   →   ori $v0, $r0, 11
+    source line 293:         li      $v0, 11             # syscall: print_char
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -4319,13 +5072,13 @@ Stepped at PC = 0x00400268:
     print $v0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400268  →  0x0040026c
+  PC:  0x004002dc  →  0x004002e0
 
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x0040026c:
-    memory[0x0040026c] = 0x0000000c   →   syscall
+Stepped at PC = 0x004002e0:
+    memory[0x004002e0] = 0x0000000c   →   syscall
 
   Category: System / coprocessor
     Operating-system services and miscellaneous control.
@@ -4342,13 +5095,13 @@ Stepped at PC = 0x0040026c:
     print $v0
     print $a0
     print_all_regs         # show every register
-  PC:  0x0040026c  →  0x00400270
+  PC:  0x004002e0  →  0x004002e4
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400270:
-    memory[0x00400270] = 0x34080005   →   ori $t0, $r0, 5
-    source line 259:         li      $t0, 5
+Stepped at PC = 0x004002e4:
+    memory[0x004002e4] = 0x34080005   →   ori $t0, $r0, 5
+    source line 301:         li      $t0, 5
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -4363,18 +5116,18 @@ Stepped at PC = 0x00400270:
   Inputs (before this step):
     immediate = 5  (0x0005, zero-extended)
   Wrote:
-    $t0:  0x10010004  →  0x00000005   (decimal 5)
+    $t0:  0x10010038  →  0x00000005   (decimal 5)
   Try it yourself:
     print $t0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400270  →  0x00400274
+  PC:  0x004002e4  →  0x004002e8
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400274:
-    memory[0x00400274] = 0x34090007   →   ori $t1, $r0, 7
-    source line 260:         li      $t1, 7
+Stepped at PC = 0x004002e8:
+    memory[0x004002e8] = 0x34090007   →   ori $t1, $r0, 7
+    source line 302:         li      $t1, 7
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -4389,18 +5142,18 @@ Stepped at PC = 0x00400274:
   Inputs (before this step):
     immediate = 7  (0x0007, zero-extended)
   Wrote:
-    $t1:  0x00000003  →  0x00000007   (decimal 7)
+    $t1:  0x00000004  →  0x00000007   (decimal 7)
   Try it yourself:
     print $t1
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400274  →  0x00400278
+  PC:  0x004002e8  →  0x004002ec
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400278:
-    memory[0x00400278] = 0x00088021   →   addu $s0, $r0, $t0
-    source line 261:         move    $s0, $t0            # single-inst pseudo-op (→ addu)
+Stepped at PC = 0x004002ec:
+    memory[0x004002ec] = 0x00088021   →   addu $s0, $r0, $t0
+    source line 303:         move    $s0, $t0            # single-inst pseudo-op (→ addu)
   Pseudo-instruction `move` (as written in source):
     Move — copy $rs into $rd. Encoded as `addu $rd, $0, $rs` (adding $zero
     is the simplest way to copy a register).
@@ -4417,18 +5170,18 @@ Stepped at PC = 0x00400278:
   Inputs (before this step):
     $t0 = 0x00000005  (decimal 5)
   Wrote:
-    $s0:  0x00000067  →  0x00000005   (decimal 5)
+    $s0:  0x00000065  →  0x00000005   (decimal 5)
   Try it yourself:
     print $t0
     print $s0
     print_all_regs         # show every register
-  PC:  0x00400278  →  0x0040027c
+  PC:  0x004002ec  →  0x004002f0
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x0040027c:
-    memory[0x0040027c] = 0x01008827   →   nor $s1, $t0, $r0
-    source line 262:         not     $s1, $t0            # single-inst pseudo-op (→ nor with $0)
+Stepped at PC = 0x004002f0:
+    memory[0x004002f0] = 0x01008827   →   nor $s1, $t0, $r0
+    source line 304:         not     $s1, $t0            # single-inst pseudo-op (→ nor with $0)
   Pseudo-instruction `not` (as written in source):
     Bitwise NOT — set $rd to the one's complement of $rs. Encoded as
     `nor $rd, $rs, $0` (NOR with $zero is logical NOT).
@@ -4446,13 +5199,13 @@ Stepped at PC = 0x0040027c:
     print $t0
     print $s1
     print_all_regs         # show every register
-  PC:  0x0040027c  →  0x00400280
+  PC:  0x004002f0  →  0x004002f4
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400280:
-    memory[0x00400280] = 0x00089022   →   sub $s2, $r0, $t0
-    source line 263:         neg     $s2, $t0            # single-inst pseudo-op (→ sub from $0)
+Stepped at PC = 0x004002f4:
+    memory[0x004002f4] = 0x00089022   →   sub $s2, $r0, $t0
+    source line 305:         neg     $s2, $t0            # single-inst pseudo-op (→ sub from $0)
   Pseudo-instruction `neg` (as written in source):
     Negate (signed; traps on overflow) — set $rd = -$rs. Encoded as
     `sub $rd, $0, $rs`.
@@ -4470,12 +5223,12 @@ Stepped at PC = 0x00400280:
     print $t0
     print $s2
     print_all_regs         # show every register
-  PC:  0x00400280  →  0x00400284
+  PC:  0x004002f4  →  0x004002f8
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400284:
-    memory[0x00400284] = 0x00000000   →   nop
+Stepped at PC = 0x004002f8:
+    memory[0x004002f8] = 0x00000000   →   nop
   Pseudo-instruction `nop` (as written in source):
     No Operation — do nothing for one cycle. Encoded as `sll $0, $0, 0`
     (a shift writing to $zero, which is hardwired to 0 and discards
@@ -4493,13 +5246,13 @@ Stepped at PC = 0x00400284:
     print_all_regs         # show every register
     step                   # advance to the next instruction
     continue               # run until the next breakpoint
-  PC:  0x00400284  →  0x00400288
+  PC:  0x004002f8  →  0x004002fc
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400288:
-    memory[0x00400288] = 0x10000002   →   beq $r0, $r0, 8 [ps_b1-0x00400288]
-    source line 265:         beqz    $zero, ps_b1        # single-inst zero-compare pseudo-op
+Stepped at PC = 0x004002fc:
+    memory[0x004002fc] = 0x10000002   →   beq $r0, $r0, 8 [ps_b1-0x004002fc]
+    source line 307:         beqz    $zero, ps_b1        # single-inst zero-compare pseudo-op
   Pseudo-instruction `beqz` (as written in source):
     Branch if Equal to Zero — branch if $rs == 0. Encoded as
     `beq $rs, $0, label`.
@@ -4509,22 +5262,22 @@ Stepped at PC = 0x00400288:
     Test a condition; if true, transfer PC to a labeled target.
     (COD §2.7.)
   What it did:
-    Branch if Equal — would transfer to 0x00400290 if ($r0 == $r0).
+    Branch if Equal — would transfer to 0x00400304 if ($r0 == $r0).
   Comparison:
     0 == 0  →  true  →  branch was taken
   Inputs (before this step):
-    branch target = 0x00400290
+    branch target = 0x00400304
   Try it yourself:
     print_all_regs         # show every register
     step                   # advance to the next instruction
     continue               # run until the next breakpoint
-  PC:  0x00400288  →  0x00400290
+  PC:  0x004002fc  →  0x00400304
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400290:
-    memory[0x00400290] = 0x15000002   →   bne $t0, $r0, 8 [ps_b2-0x00400290]
-    source line 267: ps_b1:  bnez    $t0, ps_b2          # taken (5 != 0)
+Stepped at PC = 0x00400304:
+    memory[0x00400304] = 0x15000002   →   bne $t0, $r0, 8 [ps_b2-0x00400304]
+    source line 309: ps_b1:  bnez    $t0, ps_b2          # taken (5 != 0)
   Pseudo-instruction `bnez` (as written in source):
     Branch if Not Equal to Zero — branch if $rs != 0. Encoded as
     `bne $rs, $0, label`.
@@ -4534,23 +5287,23 @@ Stepped at PC = 0x00400290:
     Test a condition; if true, transfer PC to a labeled target.
     (COD §2.7.)
   What it did:
-    Branch if Not Equal — would transfer to 0x00400298 if ($t0 != $r0).
+    Branch if Not Equal — would transfer to 0x0040030c if ($t0 != $r0).
   Comparison:
     5 != 0  →  true  →  branch was taken
   Inputs (before this step):
     $t0 = 0x00000005  (decimal 5)
-    branch target = 0x00400298
+    branch target = 0x0040030c
   Try it yourself:
     print $t0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x00400290  →  0x00400298
+  PC:  0x00400304  →  0x0040030c
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x00400298:
-    memory[0x00400298] = 0x0109082a   →   slt $at, $t0, $t1
-    source line 269: ps_b2:  blt     $t0, $t1, ps_b3     # multi-inst pseudo-op (→ slt + bne)
+Stepped at PC = 0x0040030c:
+    memory[0x0040030c] = 0x0109082a   →   slt $at, $t0, $t1
+    source line 311: ps_b2:  blt     $t0, $t1, ps_b3     # multi-inst pseudo-op (→ slt + bne)
   Pseudo-instruction `blt` (as written in source):
     Branch if Less Than (signed) — branch if $rs < $rt. Expands to
     `slt $at, $rs, $rt` + `bne $at, $0, label` (with an immediate,
@@ -4571,13 +5324,13 @@ Stepped at PC = 0x00400298:
     print $t0
     print $t1
     print $at
-  PC:  0x00400298  →  0x0040029c
+  PC:  0x0040030c  →  0x00400310
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x0040029c:
-    memory[0x0040029c] = 0x14200002   →   bne $at, $r0, 8 [ps_b3-0x0040029c]
-    source line 269: ps_b2:  blt     $t0, $t1, ps_b3     # multi-inst pseudo-op (→ slt + bne)
+Stepped at PC = 0x00400310:
+    memory[0x00400310] = 0x14200002   →   bne $at, $r0, 8 [ps_b3-0x00400310]
+    source line 311: ps_b2:  blt     $t0, $t1, ps_b3     # multi-inst pseudo-op (→ slt + bne)
   (continuation of the `blt` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -4585,23 +5338,23 @@ Stepped at PC = 0x0040029c:
     Test a condition; if true, transfer PC to a labeled target.
     (COD §2.7.)
   What it did:
-    Branch if Not Equal — would transfer to 0x004002a4 if ($at != $r0).
+    Branch if Not Equal — would transfer to 0x00400318 if ($at != $r0).
   Comparison:
     1 != 0  →  true  →  branch was taken
   Inputs (before this step):
     $at = 0x00000001  (decimal 1)
-    branch target = 0x004002a4
+    branch target = 0x00400318
   Try it yourself:
     print $at
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x0040029c  →  0x004002a4
+  PC:  0x00400310  →  0x00400318
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002a4:
-    memory[0x004002a4] = 0x0128082a   →   slt $at, $t1, $t0
-    source line 271: ps_b3:  bge     $t1, $t0, ps_b4     # multi-inst pseudo-op (→ slt + beq)
+Stepped at PC = 0x00400318:
+    memory[0x00400318] = 0x0128082a   →   slt $at, $t1, $t0
+    source line 313: ps_b3:  bge     $t1, $t0, ps_b4     # multi-inst pseudo-op (→ slt + beq)
   Pseudo-instruction `bge` (as written in source):
     Branch if Greater or Equal (signed) — branch if $rs >= $rt. Expands
     to `slt $at, $rs, $rt` + `beq $at, $0, label` (with an immediate,
@@ -4622,13 +5375,13 @@ Stepped at PC = 0x004002a4:
     print $t1
     print $t0
     print $at
-  PC:  0x004002a4  →  0x004002a8
+  PC:  0x00400318  →  0x0040031c
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002a8:
-    memory[0x004002a8] = 0x10200002   →   beq $at, $r0, 8 [ps_b4-0x004002a8]
-    source line 271: ps_b3:  bge     $t1, $t0, ps_b4     # multi-inst pseudo-op (→ slt + beq)
+Stepped at PC = 0x0040031c:
+    memory[0x0040031c] = 0x10200002   →   beq $at, $r0, 8 [ps_b4-0x0040031c]
+    source line 313: ps_b3:  bge     $t1, $t0, ps_b4     # multi-inst pseudo-op (→ slt + beq)
   (continuation of the `bge` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -4636,23 +5389,23 @@ Stepped at PC = 0x004002a8:
     Test a condition; if true, transfer PC to a labeled target.
     (COD §2.7.)
   What it did:
-    Branch if Equal — would transfer to 0x004002b0 if ($at == $r0).
+    Branch if Equal — would transfer to 0x00400324 if ($at == $r0).
   Comparison:
     0 == 0  →  true  →  branch was taken
   Inputs (before this step):
     $at = 0x00000000  (decimal 0)
-    branch target = 0x004002b0
+    branch target = 0x00400324
   Try it yourself:
     print $at
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002a8  →  0x004002b0
+  PC:  0x0040031c  →  0x00400324
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002b0:
-    memory[0x004002b0] = 0x04010002   →   bgez $r0 8 [ps_end-0x004002b0]
-    source line 273: ps_b4:  b       ps_end              # unconditional branch pseudo-op (→ beq $0,$0)
+Stepped at PC = 0x00400324:
+    memory[0x00400324] = 0x04010002   →   bgez $r0 8 [ps_end-0x00400324]
+    source line 315: ps_b4:  b       ps_end              # unconditional branch pseudo-op (→ beq $0,$0)
   Pseudo-instruction `b` (as written in source):
     Branch — unconditional jump to a label. Encoded as `bgez $0, label`
     ($0 is never negative, so the branch is always taken).
@@ -4662,22 +5415,22 @@ Stepped at PC = 0x004002b0:
     Test a condition; if true, transfer PC to a labeled target.
     (COD §2.7.)
   What it did:
-    Branch if Greater or Equal Zero — would transfer to 0x004002b8 if ($r0 >= 0).
+    Branch if Greater or Equal Zero — would transfer to 0x0040032c if ($r0 >= 0).
   Comparison:
     0 >= 0  →  true  →  branch was taken
   Inputs (before this step):
-    branch target = 0x004002b8
+    branch target = 0x0040032c
   Try it yourself:
     print_all_regs         # show every register
     step                   # advance to the next instruction
     continue               # run until the next breakpoint
-  PC:  0x004002b0  →  0x004002b8
+  PC:  0x00400324  →  0x0040032c
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002b8:
-    memory[0x004002b8] = 0x3c011001   →   lui $at, 4097 [hello]
-    source line 289:         la      $a0, hello          # reload (jal arg clobbered it)
+Stepped at PC = 0x0040032c:
+    memory[0x0040032c] = 0x3c011001   →   lui $at, 4097 [hello]
+    source line 331:         la      $a0, hello          # reload (jal arg clobbered it)
   Pseudo-instruction `la` (as written in source):
     Load Address — set $rd to the 32-bit address of a label. Expands to
     `lui $rd, hi(addr)` + `ori $rd, $rd, lo(addr)`, or just the `lui`
@@ -4699,13 +5452,13 @@ Stepped at PC = 0x004002b8:
     print $at
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002b8  →  0x004002bc
+  PC:  0x0040032c  →  0x00400330
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002bc:
-    memory[0x004002bc] = 0x34240008   →   ori $a0, $at, 8 [hello]
-    source line 289:         la      $a0, hello          # reload (jal arg clobbered it)
+Stepped at PC = 0x00400330:
+    memory[0x00400330] = 0x34240008   →   ori $a0, $at, 8 [hello]
+    source line 331:         la      $a0, hello          # reload (jal arg clobbered it)
   (continuation of the `la` expansion above — same source line,
    this was real instruction 2 of 2)
 
@@ -4723,13 +5476,13 @@ Stepped at PC = 0x004002bc:
     print $at
     print $a0
     print_all_regs         # show every register
-  PC:  0x004002bc  →  0x004002c0
+  PC:  0x00400330  →  0x00400334
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002c0:
-    memory[0x004002c0] = 0x34020004   →   ori $v0, $r0, 4
-    source line 290:         li      $v0, 4              # syscall: print_string
+Stepped at PC = 0x00400334:
+    memory[0x00400334] = 0x34020004   →   ori $v0, $r0, 4
+    source line 332:         li      $v0, 4              # syscall: print_string
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -4749,13 +5502,13 @@ Stepped at PC = 0x004002c0:
     print $v0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002c0  →  0x004002c4
+  PC:  0x00400334  →  0x00400338
 
 hi
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002c4:
-    memory[0x004002c4] = 0x0000000c   →   syscall
+Stepped at PC = 0x00400338:
+    memory[0x00400338] = 0x0000000c   →   syscall
 
   Category: System / coprocessor
     Operating-system services and miscellaneous control.
@@ -4773,13 +5526,13 @@ Stepped at PC = 0x004002c4:
     print $v0
     print $a0
     print 0x10010008       # inspect string memory
-  PC:  0x004002c4  →  0x004002c8
+  PC:  0x00400338  →  0x0040033c
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002c8:
-    memory[0x004002c8] = 0x3402000a   →   ori $v0, $r0, 10
-    source line 292:         li      $v0, 10             # syscall: exit
+Stepped at PC = 0x0040033c:
+    memory[0x0040033c] = 0x3402000a   →   ori $v0, $r0, 10
+    source line 334:         li      $v0, 10             # syscall: exit
   Pseudo-instruction `li` (as written in source):
     Load Immediate — set $rd to a 32-bit constant. One that fits in 16
     unsigned bits is one `ori $rd, $0, imm`; any other expands to `lui`
@@ -4799,12 +5552,12 @@ Stepped at PC = 0x004002c8:
     print $v0
     print_all_regs         # show every register
     step                   # advance to the next instruction
-  PC:  0x004002c8  →  0x004002cc
+  PC:  0x0040033c  →  0x00400340
 
 
 ──────────────────────────────────────────────────────────
-Stepped at PC = 0x004002cc:
-    memory[0x004002cc] = 0x0000000c   →   syscall
+Stepped at PC = 0x00400340:
+    memory[0x00400340] = 0x0000000c   →   syscall
   What it did:
     System Call 10 (exit) — the program ended.
   The program exited with status 0.

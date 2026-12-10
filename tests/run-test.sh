@@ -191,6 +191,13 @@ case "$NAME" in
     expect_exit 2 "$rc"
     grep -q 'cop2 is not supported: spim has no coprocessor 2' "$out" || fail "missing the cop2 error"
     ;;
+  indirect_forms)
+    # A load or store's address through a register: label($reg),
+    # label+constant($reg) and ($reg), each read as the sum it names.
+    "$SPIM" -exception_file "$EF" -f tt.indirect_forms.s >"$out" 2>&1; rc=$?
+    expect_exit 0 "$rc"
+    grep -q '^20 30 10 20$' "$out" || fail "an indirect address read the wrong word"
+    ;;
   ast_lines)
     # Each AST node carries its statement's own line, also when the scanner
     # has read the newline after the last operand (syscall, addi ... 0), and
