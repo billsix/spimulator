@@ -51,6 +51,7 @@
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  long bytes_read;
   char* buf;
   long total;
   long capacity;
@@ -58,6 +59,8 @@ int my_main(int argc, char** argv) {
   long i;
   long end;
   long start;
+  char last;
+  char before;
   if (argc > 2) {
     print_string("usage: tac [FILE|-]\n");
     return 1;
@@ -87,7 +90,9 @@ int my_main(int argc, char** argv) {
   total = 0;
   capacity = 0;
 
-  while (os_read(fd, &c, 1) > 0) {
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     if (total >= capacity) {
       capacity += GROW_BY;
       os_brk(buf + capacity);
@@ -101,17 +106,22 @@ int my_main(int argc, char** argv) {
   i = total;
   while (i > 0) {
     end = i;
-    if (buf[end - 1] == '\n') {
-      /* Line ends with newline at index end-1.  Find start. */
+    last = buf[end - 1];
+    if (last == '\n') {
+      /* Line ends with newline at index end-1: scan back from there. */
       start = end - 1;
-      while (start > 0 && buf[start - 1] != '\n') start--;
     } else {
       /* Final line (no trailing newline). */
       start = end;
-      while (start > 0 && buf[start - 1] != '\n') start--;
+    }
+    /* Back up to just after the previous newline, or to the start. */
+    while (start > 0) {
+      before = buf[start - 1];
+      if (before == '\n') break;
+      start--;
     }
     os_write(STDOUT, buf + start, end - start);
-    if (buf[end - 1] != '\n') os_write(STDOUT, "\n", 1);
+    if (last != '\n') os_write(STDOUT, "\n", 1);
     i = start;
   }
   return 0;

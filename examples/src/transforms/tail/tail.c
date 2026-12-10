@@ -75,6 +75,7 @@ int my_main(int argc, char** argv) {
   int count;
   int start;
   int s;
+  long bytes_read;
 
   /* Parse [-n N] [FILE|-] */
   if (argc == 1) {
@@ -108,7 +109,9 @@ int my_main(int argc, char** argv) {
 
   slot = 0;  /* next write slot in the ring */
   total = 0; /* total complete lines seen */
-  while (os_read(fd, &c, 1) > 0) {
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     if (c == '\n') {
       /* Commit cur_line to the ring at `slot` */
       for (i = 0; i < cur_line_len; i++) ring[slot][i] = cur_line[i];

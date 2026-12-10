@@ -54,7 +54,9 @@
 #  data        | -20($fp)    | $t5 (copy) | int *     |   4   | the array: the break when the run started
 #  value       | -24($fp)    | $v0 (read) | int       |   4   | the number just read
 #  last        | -28($fp)    | $t2 (copy) | int       |   4   | n - 1 - i: the inner loop's bound
-#  t           | —           | $t6        | int       |   4   | swap temporary (data[j]; data[j+1] is $t7)
+#  t           | —           | $t6        | int       |   4   | swap temporary (data[j])
+#  next        | —           | $t7        | int       |   4   | data[j + 1]
+#  status      | —           | $a3        | int       |   4   | read_int's 0 ok / 1 EOF
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  SNAPSHOT (input: bubble-sort.input = 9 4 1 7, at read_loop after the third
@@ -102,11 +104,11 @@ main:
         li $t0, 0
         sw $t0, -8($fp)              # n = 0
 
-        # while (read_int_from_stdin(&value) == 0)
+        # while (1): status = read_int_from_stdin(&value)
 read_loop:
         li $v0, 5                    # syscall 5 = read_int
         syscall
-        bnez $a3, after_read         # $a3 = 1 -> EOF
+        bnez $a3, after_read         # if (status != 0) break: EOF
         sw $v0, -24($fp)             # value
         # Move the break past one more int.
         li $a0, 4
@@ -143,9 +145,9 @@ inner:
         lw $t5, -20($fp)             # data
         addu $t5, $t5, $t4           # &data[j]
         lw $t6, 0($t5)               # data[j]
-        lw $t7, 4($t5)               # data[j + 1]
-        ble $t6, $t7, no_swap        # if (data[j] > data[j + 1])
-        sw $t7, 0($t5)               # data[j] = data[j + 1]
+        lw $t7, 4($t5)               # next = data[j + 1]
+        ble $t6, $t7, no_swap        # if (data[j] > next)
+        sw $t7, 0($t5)               # data[j] = next
         sw $t6, 4($t5)               # data[j + 1] = t
 no_swap:
         lw $t3, -16($fp)

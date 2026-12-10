@@ -61,6 +61,7 @@
 #  argv        | -12($fp)      | $t1 (copy) | char **    |    4  | arrives in $a1; argv[i] fetched per open
 #  nfds        | -16($fp)      | $t0 (copy) | int        |    4  | count of open fds (also next fds[] slot)
 #  i           | -20($fp)      | $t0 (copy) | int        |    4  | open-loop index 1..argc-1
+#  file_count  | —             | $t0        | int        |    4  | argc - 1, checked against MAX_OUT
 #  n           | -24($fp)      | $t0 (copy) | long       |    4  | bytes from the last read; sign -> exit status
 #  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1
 #  fds[8]      | -60..-32($fp) | $t0 (addr) | int[8]     |   32  | open() results; fds[0] at -60, fds[7] at -32
@@ -115,9 +116,9 @@ main:
         sw $a0, -8($fp)              # argc = $a0
         sw $a1, -12($fp)             # argv = $a1
 
-        # if (argc - 1 > MAX_OUT) too_many;
+        # file_count = argc - 1; if (file_count > MAX_OUT) too_many;
         lw $t0, -8($fp)              # $t0 = argc
-        addi $t0, $t0, -1            # argc - 1
+        addi $t0, $t0, -1            # file_count = argc - 1
         li $t1, 8
         bgt $t0, $t1, too_many
 

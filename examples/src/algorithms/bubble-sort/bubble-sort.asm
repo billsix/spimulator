@@ -45,6 +45,11 @@
 #  n           | -8($fp)     | $t8 (copy) | int       |   4   | count of ints read (also print bound)
 #  i           | -12($fp)    | $t0 (copy) | int       |   4   | outer pass index (also the print index)
 #  j           | -16($fp)    | $t3 (copy) | int       |   4   | inner comparison index
+#  value       | —           | $v0        | int       |   4   | the int read_int returned
+#  status      | —           | $a3        | int       |   4   | read_int's 0 ok / 1 EOF
+#  passes      | —           | $t1        | int       |   4   | n - 1, recomputed at each outer test
+#  last        | —           | $t2        | int       |   4   | passes - i, recomputed at each inner test
+#  next        | —           | $t7        | int       |   4   | data[j + 1]
 #  data[]      | data (.data)| —          | int[256]  | 1024  | file-scope array; sorted in place
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -77,10 +82,10 @@ main:
 read_loop:
         lw $t0, -8($fp)              # n
         li $t1, 256
-        bge $t0, $t1, after_read     # cap at 256
+        bge $t0, $t1, after_read     # while (n < MAX_N): cap at 256
         li $v0, 5                    # syscall 5 = read_int
         syscall
-        bnez $a3, after_read         # $a3 = 1 -> EOF
+        bnez $a3, after_read         # status ($a3) != 0 -> EOF: break
         lw $t0, -8($fp)              # n
         sll $t1, $t0, 2
         la $t2, data
@@ -97,8 +102,8 @@ after_read:
 outer:
         lw $t0, -12($fp)             # i
         lw $t8, -8($fp)              # n
-        addi $t1, $t8, -1            # n - 1
-        bge $t0, $t1, after_sort     # for (i = 0; i < n-1; i++)
+        addi $t1, $t8, -1            # passes = n - 1
+        bge $t0, $t1, after_sort     # for (i = 0; i < passes; i++)
         li $t0, 0
         sw $t0, -16($fp)             # j = 0
 inner:
@@ -106,13 +111,13 @@ inner:
         lw $t8, -8($fp)              # n
         lw $t0, -12($fp)             # i
         sub $t2, $t8, $t0
-        addi $t2, $t2, -1            # n - 1 - i
-        bge $t3, $t2, next_outer     # for (j = 0; j < n-1-i; j++)
+        addi $t2, $t2, -1            # last = passes - i
+        bge $t3, $t2, next_outer     # for (j = 0; j < last; j++)
         sll $t4, $t3, 2
         la $t5, data
         add $t5, $t5, $t4            # &data[j]
         lw $t6, 0($t5)               # data[j]
-        lw $t7, 4($t5)               # data[j+1]
+        lw $t7, 4($t5)               # next = data[j + 1]
         ble $t6, $t7, no_swap
         sw $t7, 0($t5)
         sw $t6, 4($t5)

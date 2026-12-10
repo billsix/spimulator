@@ -80,6 +80,7 @@ int my_main(int argc, char** argv) {
   int i;
   int lo;
   int hi;
+  long bytes_read;
   /* Require: cut -c N-M [FILE|-] */
   enough_arguments = argc >= 3;
   not_too_many = argc <= 4;
@@ -136,7 +137,9 @@ int my_main(int argc, char** argv) {
   }
 
   len = 0;
-  while (os_read(fd, &c, 1) > 0) {
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     if (c == '\n') {
       /* Emit chars at positions lo..hi (1-indexed, inclusive). */
       for (i = lo - 1; i < hi && i < len; i++) print_char(line[i]);

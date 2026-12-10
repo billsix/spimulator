@@ -108,6 +108,7 @@ int my_main(int argc, char** argv) {
   int offset;
   int col;
   char c;
+  long bytes_read;
   if (argc > 2) {
     print_string("usage: od [FILE|-]\n");
     return 1;
@@ -134,7 +135,9 @@ int my_main(int argc, char** argv) {
 
   offset = 0;
   col = 0;
-  while (os_read(fd, &c, 1) > 0) {
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     if (col == 0) {
       print_offset(offset);
     }

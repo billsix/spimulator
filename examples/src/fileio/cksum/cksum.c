@@ -150,7 +150,9 @@ int my_main(int argc, char** argv) {
 
   ck = 0;
   len = 0;
-  while ((n = os_read(fd, buf, sizeof(buf))) > 0) {
+  while (1) {
+    n = os_read(fd, buf, sizeof(buf));
+    if (n <= 0) break; /* end of input */
     for (i = 0; i < n; i++) ck = (ck << 8) ^ crctab[(ck >> 24) ^ buf[i]];
     len = len + (unsigned int)n;
   }

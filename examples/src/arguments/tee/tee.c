@@ -80,8 +80,10 @@ int my_main(int argc, char** argv) {
   int fd;
   static char buf[BUFSIZE];
   long n;
+  int file_count;
 
-  if (argc - 1 > MAX_OUT) {
+  file_count = argc - 1; /* the named files: every argument */
+  if (file_count > MAX_OUT) {
     print_string("tee: too many output files\n");
     return 1;
   }
@@ -98,7 +100,9 @@ int my_main(int argc, char** argv) {
     fds[nfds++] = fd;
   }
 
-  while ((n = os_read(STDIN, buf, sizeof(buf))) > 0) {
+  while (1) {
+    n = os_read(STDIN, buf, sizeof(buf));
+    if (n <= 0) break; /* end of input */
     os_write(STDOUT, buf, n);
     for (i = 0; i < nfds; i++) os_write(fds[i], buf, n);
   }

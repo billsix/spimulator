@@ -291,8 +291,8 @@ pd_not_nan:
         syscall
         neg.d $f12, $f12             # value = -value
 pd_nonneg:
-        add.d $f16, $f12, $f12       # inf check: value != 0 && value+value == value
-        c.eq.d $f16, $f12
+        add.d $f16, $f12, $f12       # doubled = value + value (inf test)
+        c.eq.d $f16, $f12            # doubled == value ?
         bc1f pd_finite
         c.eq.d $f12, $f14            # value == 0 ?
         bc1t pd_finite               # 0 is finite (prints "0")

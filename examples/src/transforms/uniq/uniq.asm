@@ -35,6 +35,7 @@
 #   prevLine   |                  |            |            |       |
 #  curLen/     | *Len (.data)     | —          | int        |    4  | file-scope current/previous lengths
 #   prevLen    |                  |            |            |       |  (prevLen = -1 means "no previous line")
+#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)          | —          | code addr  |    4  | jal emit_if_new
 #  (saved $fp) | -8($fp)          | —          | frame ptr  |    4  | caller's frame pointer
 #
@@ -94,7 +95,7 @@ read_loop:
         la $a1, oneByte
         li $a2, 1
         syscall
-        blez $v0, after_read
+        blez $v0, after_read         # if (bytes_read <= 0) break
 
         lb $t0, oneByte
         bne $t0, '\n', append

@@ -113,6 +113,7 @@ static void print_double(double value) {
   double fraction;
   int i;
   int digit;
+  double doubled;
 
   if (value != value) {
     print_string("nan");
@@ -122,7 +123,8 @@ static void print_double(double value) {
     print_char('-');
     value = -value;
   }
-  if (value != 0.0 && value + value == value) {
+  doubled = value + value;
+  if (value != 0.0 && doubled == value) {
     print_string("inf");
     return;
   }

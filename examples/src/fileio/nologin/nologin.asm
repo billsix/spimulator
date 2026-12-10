@@ -99,7 +99,7 @@ read_loop:
         la $a1, buf
         li $a2, 256
         syscall
-        blez $v0, close_and_exit     # 0 = EOF, <0 = error
+        blez $v0, close_and_exit     # if (n <= 0) break: 0 = EOF, < 0 = error
         sw $v0, -12($fp)             # n
 
         # write(STDOUT, buf, n);

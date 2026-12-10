@@ -65,7 +65,9 @@ int my_main(int argc, char** argv) {
   (void)argv;
 
   line_count = 0;
-  while (line_count < N && (c = read_char()) != -1) {
+  while (line_count < N) {
+    c = read_char();
+    if (c == -1) break; /* end of input */
     print_char((char)c);
     if (c == '\n') {
       line_count++;

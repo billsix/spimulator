@@ -56,7 +56,7 @@
 #  line_count   | -16($fp)    | $t0 (copy) | int       |   4   | running tally (newlines only)
 #  file_arg     | -20($fp)    | $t1 (copy) | char *    |   4   | argv[1] (name or "-"); 0 if none
 #  c            | -24($fp)    | —          | char      |   1   | read landing pad; &c passed to read
-#  n (read ret) | —           | $v0        | long      |   4   | bytes read this call; tested, transient
+#  bytes_read   | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $fp)  | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  (fd, byte_count and line_count each use $t0 as their scratch copy
@@ -134,13 +134,13 @@ read_setup:
         sw $0, -16($fp)              # line_count = 0
 
 read_loop:
-        # n = read(fd, &c, 1)
+        # bytes_read = os_read(fd, &c, 1)
         li $v0, 14                   # 14 = read
         lw $a0, -8($fp)              # fd
         addiu $a1, $fp, -24          # &c  (address of c's stack slot)
         li $a2, 1
         syscall
-        blez $v0, read_done          # 0 = EOF, <0 = error
+        blez $v0, read_done          # if (bytes_read <= 0) break
 
         lw $t0, -12($fp)             # byte_count
         addi $t0, $t0, 1

@@ -48,6 +48,7 @@
 #  file_arg    | -20($fp)    | $t0 (copy) | char *    |   4   | NULL, "-", or FILE from argv
 #  argv        | -24($fp)    | $t0 (copy) | char **   |   4   | entry $a1, kept across the jals
 #  line_count  | -28($fp)    | $t0 (copy) | int       |   4   | newlines echoed so far (stop at n)
+#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal str_eq / jal atoi
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -166,7 +167,7 @@ read_loop:
         la $a1, oneByte
         li $a2, 1
         syscall
-        blez $v0, read_done
+        blez $v0, read_done          # if (bytes_read <= 0) break
 
         # print_char(c)
         lb $a0, oneByte

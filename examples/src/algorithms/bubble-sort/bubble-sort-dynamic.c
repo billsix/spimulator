@@ -70,6 +70,8 @@ int my_main(int argc, char** argv) {
   int j;
   int last;
   int t;
+  int status;
+  int next;
 
   /* crt0.h fixes the my_main(argc, argv) signature; this demo checks argc but
    * takes no argv, so cast the unused argv to void to silence
@@ -83,7 +85,9 @@ int my_main(int argc, char** argv) {
   /* The array starts at the current break; it holds no ints yet. */
   data = (int*)os_brk(0);
   n = 0;
-  while (read_int_from_stdin(&value) == 0) {
+  while (1) {
+    status = read_int_from_stdin(&value);
+    if (status != 0) break; /* end of input */
     /* Move the break past one more int, then store the number there. */
     os_brk(data + n + 1);
     data[n] = value;
@@ -95,9 +99,10 @@ int my_main(int argc, char** argv) {
   for (i = 0; i < n; i++) {
     last = n - 1 - i;
     for (j = 0; j < last; j++) {
-      if (data[j] > data[j + 1]) {
+      next = data[j + 1];
+      if (data[j] > next) {
         t = data[j];
-        data[j] = data[j + 1];
+        data[j] = next;
         data[j + 1] = t;
       }
     }

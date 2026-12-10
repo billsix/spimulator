@@ -26,7 +26,8 @@
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (routine: main): fd -> -12($fp), argv1 -> -16($fp), offset ->
-#  -20($fp), col -> -24($fp); saved $ra/$fp at -4/-8($fp).
+#  -20($fp), col -> -24($fp); bytes_read (os_read's return) -> $v0;
+#  saved $ra/$fp at -4/-8($fp).
 #
 #  No #CANONICAL block: od's rows carry fixed column spacing (and a trailing
 #  offset line) that a comment anchor would have to reproduce exactly; gated by
@@ -88,7 +89,7 @@ read_loop:
         la $a1, oneByte
         li $a2, 1
         syscall
-        blez $v0, after_read
+        blez $v0, after_read         # if (bytes_read <= 0) break
 
         # if col == 0: print offset
         lw $t0, -24($fp)             # col

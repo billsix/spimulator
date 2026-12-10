@@ -60,7 +60,11 @@ __attribute__((noreturn)) void _start(void) {
   long n;
   static const char alt[] = "The account is currently unavailable.\n";
   if (fd >= 0) {
-    while ((n = os_read(fd, buf, sizeof(buf))) > 0) os_write(STDOUT, buf, n);
+    while (1) {
+      n = os_read(fd, buf, sizeof(buf));
+      if (n <= 0) break; /* end of input */
+      os_write(STDOUT, buf, n);
+    }
     os_close(fd);
   } else {
     os_write(STDOUT, alt, sizeof(alt) - 1);

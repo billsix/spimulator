@@ -73,6 +73,7 @@ int my_main(int argc, char** argv) {
   unsigned char* sieve;
   int i;
   int j;
+  int square;
   if (argc == 2) {
     limit = parse_int(argv[1]);
     if (limit < 2) {
@@ -89,12 +90,17 @@ int my_main(int argc, char** argv) {
   sieve = (unsigned char*)os_brk(0);
   os_brk(sieve + limit + 1);
 
-  for (i = 2; i * i <= limit; i++) {
+  /* Mark the multiples of each i whose square is within the limit. */
+  i = 2;
+  while (1) {
+    square = i * i;
+    if (square > limit) break;
     if (!sieve[i]) {
-      for (j = i * i; j <= limit; j += i) {
+      for (j = square; j <= limit; j += i) {
         sieve[j] = 1;
       }
     }
+    i++;
   }
   for (i = 2; i <= limit; i++) {
     if (!sieve[i]) {

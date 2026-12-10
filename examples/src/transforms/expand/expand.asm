@@ -46,6 +46,7 @@
 #  fd          | -8($fp)     | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
 #  argv1       | -12($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  col         | -16($fp)    | $t0 (copy) | int       |   4   | current output column (resets at '\n')
+#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  No #CANONICAL block: a tab expands to a run of spaces whose exact count a
@@ -98,7 +99,7 @@ read_loop:
         la $a1, oneByte
         li $a2, 1
         syscall
-        blez $v0, read_done
+        blez $v0, read_done          # if (bytes_read <= 0) break
 
         lb $t1, oneByte
         beq $t1, '\t', is_tab

@@ -70,12 +70,18 @@ static void bubble_sort(int* array, int count) {
   int i;
   int j;
   int t;
+  int passes;
+  int last;
+  int next;
 
-  for (i = 0; i < count - 1; i++) {
-    for (j = 0; j < count - 1 - i; j++) {
-      if (array[j] > array[j + 1]) {
+  passes = count - 1;
+  for (i = 0; i < passes; i++) {
+    last = passes - i;
+    for (j = 0; j < last; j++) {
+      next = array[j + 1];
+      if (array[j] > next) {
         t = array[j];
-        array[j] = array[j + 1];
+        array[j] = next;
         array[j + 1] = t;
       }
     }

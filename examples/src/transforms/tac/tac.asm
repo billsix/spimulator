@@ -41,6 +41,10 @@
 #  capacity    | -20($fp)    | $t1 (copy) | int       |   4   | currently allocated size
 #  argv1       | -24($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  i           | -28($fp)    | $t0 (copy) | int       |   4   | backward-walk cursor (end of the next line)
+#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
+#  end, start  | —           | $t0, $t4   | long      |   4   | this line's bounds (end is i)
+#  last        | —           | $t3        | char      |   1   | buf[end - 1]: ends in '\n'?
+#  before      | —           | $t7        | char      |   1   | buf[start - 1] in the backward scan
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
@@ -103,7 +107,7 @@ read_loop:
         la $a1, oneByte
         li $a2, 1
         syscall
-        blez $v0, read_done
+        blez $v0, read_done          # if (bytes_read <= 0) break
 
         # if total >= capacity: grow by 4096
         lw $t0, -16($fp)             # total
@@ -144,11 +148,11 @@ walk_loop:
         lw $t0, -28($fp)             # i (also serves as `end` this step)
         blez $t0, exit_ok
 
-        # If buf[end-1] == '\n': start scan from end-1; else start = end.
+        # last = buf[end - 1]; start = end - 1 if it is '\n', else end.
         addi $t1, $t0, -1            # end - 1
         lw $t8, -12($fp)             # buf base
         add $t2, $t8, $t1
-        lb $t3, ($t2)
+        lb $t3, ($t2)                # last
         beq $t3, '\n', has_nl
         move $t4, $t0                # no trailing '\n': start = end
         j find_start
@@ -156,13 +160,13 @@ has_nl:
         move $t4, $t1                # start = end - 1
 
 find_start:
-        # while (start > 0 && buf[start-1] != '\n') start--
+        # while (start > 0) { before = buf[start - 1]; if '\n', break; start-- }
 fs_loop:
         blez $t4, write_line
         addi $t5, $t4, -1
         lw $t8, -12($fp)             # buf base
         add $t6, $t8, $t5
-        lb $t7, ($t6)
+        lb $t7, ($t6)                # before
         beq $t7, '\n', write_line
         move $t4, $t5
         j fs_loop
@@ -179,7 +183,7 @@ write_line:
         syscall
 
 after_line:
-        # If buf[end-1] != '\n', append '\n'
+        # if (last != '\n') append '\n' (last reloaded from buf[end - 1])
         addi $t5, $t0, -1
         lw $t8, -12($fp)             # buf base
         add $t6, $t8, $t5

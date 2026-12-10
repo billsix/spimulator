@@ -55,8 +55,12 @@ show:
   first (`remainder = i % 15; if (remainder == 0)`, `next = numbers[j + 1]`), while a
   name, a constant, a plain array element (`numbers[j]`, `argv[1][0]`) or a plain
   dereference (`*string`) stays as an operand (William Emerison Six <billsix@gmail.com>,
-  2026-12-04; the remaining sites are
-  `tasks/examples-split-computed-comparison-operands.md`).
+  2026-12-04). A bound that is a constant expression (`INPUT_MAX - 1`, a macro cast)
+  stays too. When the computation is part of a loop's test (`d * d <= n`, a read in the
+  condition), the loop becomes `while (1)` with the computation and an `if (…) break;`
+  at the top of its body, the shape the asm already has: input loops read as
+  `n = os_read(fd, &c, 1); if (n <= 0) break;`. Record:
+  `tasks/archive/2026/12/10/examples-split-computed-comparison-operands.md`.
 - **Avoid idioms with no obvious asm shadow** — heavy `const`, designated /
   compound-literal initializers, `typeof`/`auto`, and `_Generic` either compile away or
   complicate the mapping without teaching anything about the machine. Leave them out.

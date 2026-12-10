@@ -53,12 +53,16 @@ static int read_line(int file_descriptor, char* buffer, int capacity) {
   int len = 0;
   char c;
   long n;
-  while ((n = os_read(file_descriptor, &c, 1)) > 0) {
+  int room;
+  room = capacity - 1; /* the last byte is kept for the NUL */
+  while (1) {
+    n = os_read(file_descriptor, &c, 1);
+    if (n <= 0) break; /* end of input */
     if (c == '\n') {
       buffer[len] = 0;
       return len;
     }
-    if (len < capacity - 1) buffer[len++] = c;
+    if (len < room) buffer[len++] = c;
   }
   if (len == 0) return -1; /* EOF and nothing in buffer */
   buffer[len] = 0;

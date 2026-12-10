@@ -41,6 +41,9 @@
 #  n           | -8($fp)     | $t9 (copy) | int       |   4   | element count (6)
 #  i           | -12($fp)    | $t0 (copy) | int       |   4   | outer pass index (also the print index)
 #  j           | -16($fp)    | $t2 (copy) | int       |   4   | inner comparison index
+#  passes      | —           | $t1        | int       |   4   | n - 1, recomputed at each outer test
+#  last        | —           | $t3        | int       |   4   | passes - i, recomputed at each inner test
+#  next        | —           | $t7        | int       |   4   | data[j + 1]
 #  data[]      | data (.data)| —          | int[6]    |  24   | file-scope array sorted in place
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -71,8 +74,8 @@ main:
 outer:
         lw   $t0, -12($fp)           # i
         lw   $t9, -8($fp)            # n
-        addi $t1, $t9, -1            # n - 1
-        bge  $t0, $t1, outer_done    # for (i = 0; i < n-1; i++)
+        addi $t1, $t9, -1            # passes = n - 1
+        bge  $t0, $t1, outer_done    # for (i = 0; i < passes; i++)
         li   $t0, 0
         sw   $t0, -16($fp)           # j = 0
 inner:
@@ -80,14 +83,14 @@ inner:
         lw   $t9, -8($fp)            # n
         lw   $t0, -12($fp)           # i
         sub  $t3, $t9, $t0
-        addi $t3, $t3, -1            # n - 1 - i
-        bge  $t2, $t3, inner_done    # for (j = 0; j < n-1-i; j++)
+        addi $t3, $t3, -1            # last = passes - i
+        bge  $t2, $t3, inner_done    # for (j = 0; j < last; j++)
         sll  $t4, $t2, 2             # j * 4
         la   $t5, data
         add  $t5, $t5, $t4           # &data[j]
         lw   $t6, 0($t5)             # data[j]
-        lw   $t7, 4($t5)             # data[j+1]
-        ble  $t6, $t7, no_swap       # if (data[j] > data[j+1]) swap
+        lw   $t7, 4($t5)             # next = data[j + 1]
+        ble  $t6, $t7, no_swap       # if (data[j] > next) swap
         sw   $t7, 0($t5)
         sw   $t6, 4($t5)
 no_swap:

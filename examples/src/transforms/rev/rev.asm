@@ -48,6 +48,7 @@
 #  argv1       | -12($fp)        | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  len         | -16($fp)        | $t2 (copy) | int       |   4   | current line length (0..256)
 #  buf         | buf (.data)     | —          | char[256] |  256  | static line buffer
+#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $fp) | -4($fp)         | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
@@ -105,7 +106,7 @@ read_loop:
         la $a1, oneByte
         li $a2, 1
         syscall
-        blez $v0, read_done          # EOF
+        blez $v0, read_done          # if (bytes_read <= 0) break
 
         lb $t0, oneByte
         beq $t0, '\n', flush_line

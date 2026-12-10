@@ -119,7 +119,9 @@ int my_main(int argc, char** argv) {
 
   ck = 0;
   len = 0;
-  while ((c = read_char()) != -1) {
+  while (1) {
+    c = read_char();
+    if (c == -1) break; /* end of input */
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ (unsigned char)c];
     len++;
   }

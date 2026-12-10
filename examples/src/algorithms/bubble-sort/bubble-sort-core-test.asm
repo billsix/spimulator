@@ -115,21 +115,21 @@ bubble_sort:
         sw   $t0, -8($fp)            # i = 0
 bs_outer:
         lw   $t0, -8($fp)            # i
-        addi $t1, $a1, -1            # n - 1
-        bge  $t0, $t1, bs_done       # for (i = 0; i < n-1; i++)
+        addi $t1, $a1, -1            # passes = n - 1
+        bge  $t0, $t1, bs_done       # for (i = 0; i < passes; i++)
         li   $t0, 0
         sw   $t0, -12($fp)           # j = 0
 bs_inner:
         lw   $t2, -12($fp)           # j
         lw   $t0, -8($fp)            # i
         sub  $t3, $a1, $t0
-        addi $t3, $t3, -1            # n - 1 - i
-        bge  $t2, $t3, bs_inner_done # for (j = 0; j < n-1-i; j++)
+        addi $t3, $t3, -1            # last = passes - i
+        bge  $t2, $t3, bs_inner_done # for (j = 0; j < last; j++)
         sll  $t4, $t2, 2
         add  $t5, $a0, $t4           # &array[j]
         lw   $t6, 0($t5)             # array[j]
-        lw   $t7, 4($t5)             # array[j+1]
-        ble  $t6, $t7, bs_noswap     # if (array[j] > array[j+1]) swap
+        lw   $t7, 4($t5)             # next = array[j + 1]
+        ble  $t6, $t7, bs_noswap     # if (array[j] > next) swap
         sw   $t7, 0($t5)
         sw   $t6, 4($t5)
 bs_noswap:

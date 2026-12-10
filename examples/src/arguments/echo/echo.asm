@@ -47,6 +47,7 @@
 #  argc        | -8($fp)     | $t1 (copy) | int       |   4   | arrives in $a0; stored, reloaded to test
 #  argv        | -12($fp)    | $t1 (copy) | char **   |   4   | arrives in $a1; argv[i] fetched each pass
 #  i           | -16($fp)    | $t0 (copy) | int       |   4   | loop index 1..argc-1
+#  next        | —           | $t0        | int       |   4   | i + 1: is there another argument?
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  ($t1 is a reused scratch: it holds argc when testing, argv when
@@ -102,9 +103,9 @@ loop:
         li $v0, 4
         syscall
 
-        # if (i + 1 < argc) print_char(' ');
+        # next = i + 1; if (next < argc) print_char(' ');
         lw $t0, -16($fp)             # $t0 = i
-        addi $t0, $t0, 1             # i + 1
+        addi $t0, $t0, 1             # next = i + 1
         lw $t1, -8($fp)              # $t1 = argc
         bge $t0, $t1, no_space
         li $v0, 4

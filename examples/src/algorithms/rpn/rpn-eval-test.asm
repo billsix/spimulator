@@ -344,8 +344,8 @@ pd_not_nan:
         syscall
         neg.d $f12, $f12
 pd_nonneg:
-        add.d $f16, $f12, $f12
-        c.eq.d $f16, $f12
+        add.d $f16, $f12, $f12       # doubled = value + value (inf test)
+        c.eq.d $f16, $f12            # doubled == value ?
         bc1f pd_finite
         c.eq.d $f12, $f14
         bc1t pd_finite

@@ -76,6 +76,7 @@ int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
   char c;
+  long bytes_read;
   if (argc > 2) {
     print_string("usage: uniq [FILE|-]\n");
     return 1;
@@ -100,7 +101,9 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  while (os_read(fd, &c, 1) > 0) {
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     if (c == '\n') {
       emit_if_new();
       cur_len = 0;
