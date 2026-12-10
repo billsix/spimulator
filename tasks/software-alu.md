@@ -1,6 +1,6 @@
 # Task: implement the ALU in C, bit-level, per H&P
 
-**Status:** proposed — investigate first, then plan, then build
+**Status:** proposed — needs go-ahead (open questions below)
 
 **Priority:** 6
 
@@ -8,10 +8,25 @@
 
 ## BLUF
 
-Replace host arithmetic for MIPS ALU instructions with a bit-level software ALU
-(ripple-carry adder from full-adder slices, per Patterson & Hennessy ch. 4), optionally
-narrated by the teaching mode. Done means the chosen tier gives the same results as
-today on every suite, in C and every port.
+Add a bit-level software ALU (ripple-carry adder from full-adder slices, per Patterson
+& Hennessy ch. 4) beside the host arithmetic, chosen at compile time by a `#define`
+that is **off by default**. The default build keeps host arithmetic; the image build
+also compiles spim with the software ALU on and runs the regression suite against it.
+Done means: the chosen tiers give the same results as host arithmetic on every suite,
+and that second build is a gate in the `Dockerfile`.
+
+## Decisions
+
+- **Compile-time switch, off by default** (William Emerison Six <billsix@gmail.com>,
+  2026-12-10): a `#define` selects the software ALU; the default build uses host
+  arithmetic, so speed and the ports are unaffected unless someone turns it on. This
+  replaces the `-fast-alu` runtime flag floated under "Risks" below.
+- **Tested in the image build, if possible** (same date): the `Dockerfile` builds spim
+  a second time with the define on and runs the regression suite against it, so a
+  build with the software ALU cannot rot while the default build is green. The
+  sanitizer gate (`RUN_SANITIZERS`, a second `meson setup` in `/tmp` building only the
+  `spimulator` target, then `meson test --no-rebuild --suite regression`) is the
+  pattern to copy.
 
 ## Context
 
@@ -137,8 +152,8 @@ This would slot in as a new L5 or as a sub-mode of L4 in the existing `-explain`
 
 - **Speed.** Software-modeled ALU is at least 50–100× slower than native arithmetic. For
   a teaching tool where students step one instruction at a time, this is invisible. For
-  a `run` of a large program (e.g. a sort), it'd be noticeable. Worth a CLI flag to opt
-  out: `-fast-alu` skips the simulation and falls back to host arithmetic.
+  a `run` of a large program (e.g. a sort), it'd be noticeable. Settled by the
+  compile-time switch, off by default ("Decisions").
 - **Testing parity.** Every ALU function needs to produce bit-exact results against the
   host arithmetic version. The existing test suite (`tt.bare.s`, `tt.core.s`, `tt.le.s`)
   gives some coverage; a per-ALU-function unit test (random inputs, compare against C
@@ -177,10 +192,27 @@ estimates; real calendar time is typically 2–3× given test/debug cycles.
 ## Ports (added 2026-11-11)
 
 The software ALU must give the same results as the hardware one, so the ports need no
-change for the arithmetic. Anything it makes visible (the optional bit-level state for
+change for the arithmetic, and with the define off by default the ports see no change at
+all. Anything it makes visible (the optional bit-level state for
 explain mode, a new flag) is output, and follows in every port (`CLAUDE.md`: "A C
 behavior change must be followed in every port"; the port suites (`port-python`,
 `port-haskell`, `port-rust`) fail until each port matches).
+
+## Open questions
+
+1. Set the define through a meson option, `-Dsoftware_alu=true` in
+   `meson_options.txt` (default `false`) adding `-DSPIM_SOFTWARE_ALU=1` for `src/`, rather
+   than editing a header? Recommendation: yes, so the image gate is one `meson setup`
+   flag, like the sanitizers.
+2. Should the image's software-ALU gate always run, rather than being opt-in behind a
+   build arg as `RUN_SANITIZERS` is? Recommendation: always; it is one more compile of
+   `src/` and one regression run, small next to the port builds.
+3. Leave the bit-level explain narration ("Optional: expose bit-level state") out of
+   this task? Recommendation: yes. With the define off by default it would be output
+   only some builds produce, and every port would have to follow it; a later task can
+   decide that.
+4. Scope Tiers 1–3 (integer, shifts, multiply/divide) and leave Tier 4 (floating
+   point) for a separate decision, as the tier list suggests? Recommendation: yes.
 
 ## First concrete step
 
