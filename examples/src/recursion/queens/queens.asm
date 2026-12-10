@@ -69,13 +69,15 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: safe — leaf helper, no jal)
 #
-#  C variable  | memory addr | register   | C type | bytes | role / notes
-#  ------------+-------------+------------+--------+-------+---------------------------
-#  (arg) row   | —           | $a0        | int    |   4   | row being tested; read-only
-#  (arg) col   | —           | $a1        | int    |   4   | candidate column; read-only
-#  i           | -8($fp)     | $t0 (copy) | int    |   4   | scans earlier rows 0..row-1
-#  c           | —           | $t3        | int    |   4   | transient columns[i]
-#  (saved $fp) | -4($fp)     | —          | frame ptr |  4  | caller's frame pointer
+#  C variable    | memory addr | register   | C type | bytes | role / notes
+#  --------------+-------------+------------+--------+-------+---------------------------
+#  (arg) row     | —           | $a0        | int    |   4   | row being tested; read-only
+#  (arg) col     | —           | $a1        | int    |   4   | candidate column; read-only
+#  i             | -8($fp)     | $t0 (copy) | int    |   4   | scans earlier rows 0..row-1
+#  c             | —           | $t3        | int    |   4   | transient columns[i]
+#  column_offset | —           | $t4        | int    |   4   | c - col, then col - c
+#  row_distance  | —           | $t5        | int    |   4   | row - i
+#  (saved $fp)   | -4($fp)     | —          | frame ptr |  4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: print_solution — leaf helper, syscalls only)
@@ -253,12 +255,12 @@ safe_loop:
 
         # same column?        if (c == col) return 0;
         beq $t3, $a1, safe_no
-        # same '\' diagonal?  if (c - col == row - i) return 0;
-        sub $t4, $t3, $a1            # c - col
-        sub $t5, $a0, $t0            # row - i
+        # same '\' diagonal?  if (column_offset == row_distance) return 0;
+        sub $t4, $t3, $a1            # column_offset = c - col
+        sub $t5, $a0, $t0            # row_distance = row - i
         beq $t4, $t5, safe_no
-        # same '/' diagonal?  if (col - c == row - i) return 0;
-        sub $t4, $a1, $t3            # col - c
+        # same '/' diagonal?  if (column_offset == row_distance) return 0;
+        sub $t4, $a1, $t3            # column_offset = col - c
         beq $t4, $t5, safe_no
 
         # i++;

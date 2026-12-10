@@ -45,8 +45,8 @@ side cannot reproduce that string.
 ## Simulator parser idiosyncrasies found (2026-09-02)
 
 These are real; work around them (and note them for
-`tasks/reference/inherited-idiosyncrasies.md` / `tasks/ast-column-tracking.md`, which
-this corroborates):
+`tasks/reference/inherited-idiosyncrasies.md` /
+`tasks/archive/2026/12/10/ast-column-tracking.md`, which this corroborates):
 
 1. **A labeled `.double`/`.float` directive immediately followed on a later line by
    ANOTHER labeled statement fails to parse** —

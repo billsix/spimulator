@@ -53,12 +53,16 @@ static int read_line(int file_descriptor, char* buffer, int capacity) {
   int len = 0;
   char c;
   long n;
-  while ((n = os_read(file_descriptor, &c, 1)) > 0) {
+  int room;
+  room = capacity - 1; /* the last byte is kept for the NUL */
+  while (1) {
+    n = os_read(file_descriptor, &c, 1);
+    if (n <= 0) break; /* end of input */
     if (c == '\n') {
       buffer[len] = 0;
       return len;
     }
-    if (len < capacity - 1) buffer[len++] = c;
+    if (len < room) buffer[len++] = c;
   }
   if (len == 0) return -1; /* EOF and nothing in buffer */
   buffer[len] = 0;
@@ -74,18 +78,24 @@ static int line_cmp(const char* left, const char* right) {
 }
 
 int my_main(int argc, char** argv) {
+  int fa;
+  int fb;
+  int la;
+  int lb;
+  int c;
+
   if (argc != 3) {
     print_string("usage: comm A B\n");
     return 1;
   }
-  int fa = (int)os_open(argv[1], OS_O_RDONLY, 0);
+  fa = (int)os_open(argv[1], OS_O_RDONLY, 0);
   if (fa < 0) {
     print_string("comm: cannot open ");
     print_string(argv[1]);
     print_char('\n');
     return 1;
   }
-  int fb = (int)os_open(argv[2], OS_O_RDONLY, 0);
+  fb = (int)os_open(argv[2], OS_O_RDONLY, 0);
   if (fb < 0) {
     print_string("comm: cannot open ");
     print_string(argv[2]);
@@ -94,8 +104,8 @@ int my_main(int argc, char** argv) {
     return 1;
   }
 
-  int la = read_line(fa, line_a, LINEMAX);
-  int lb = read_line(fb, line_b, LINEMAX);
+  la = read_line(fa, line_a, LINEMAX);
+  lb = read_line(fb, line_b, LINEMAX);
 
   while (la >= 0 || lb >= 0) {
     if (la < 0) {
@@ -110,7 +120,7 @@ int my_main(int argc, char** argv) {
       print_char('\n');
       la = read_line(fa, line_a, LINEMAX);
     } else {
-      int c = line_cmp(line_a, line_b);
+      c = line_cmp(line_a, line_b);
       if (c == 0) {
         /* in both */
         print_char('\t');

@@ -107,10 +107,10 @@ static int parse_expr(void) {
 }
 
 int my_main(int argc, char** argv) {
+  int value;
+
   (void)argc;
   (void)argv;
-
-  int value;
 
   advance(); /* prime the first lookahead character */
   while (cur != -1) {

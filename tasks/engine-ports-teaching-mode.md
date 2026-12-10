@@ -2,6 +2,10 @@
 
 **Status:** proposed — needs go-ahead
 
+**Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch:
+porting the teaching mode to three engines is a multi-session job, too large to finish
+unattended in one night.
+
 **Depends on:** the C teaching mode's correctness fixes and redesign:
 `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
 `tasks/explain-levels-redesign.md`.

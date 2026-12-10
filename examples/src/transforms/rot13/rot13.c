@@ -81,7 +81,9 @@
 
 __attribute__((noreturn)) void _start(void) {
   int ch;
-  while ((ch = read_char()) != -1) {
+  while (1) {
+    ch = read_char();
+    if (ch == -1) break; /* end of input */
     if (ch >= 'a' && ch <= 'z')
       ch = 'a' + (ch - 'a' + 13) % 26;
     else if (ch >= 'A' && ch <= 'Z')

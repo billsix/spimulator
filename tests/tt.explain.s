@@ -16,6 +16,10 @@
 #   - mult/div signed AND unsigned, with HI:LO and mfhi/mflo
 #   - jumps and procedure calls: unconditional (j), direct call (jal),
 #     indirect call (jalr), return (jr)
+#   - indirect references, memory reached through an address held in a
+#     register: a pointer to a pointer, a store through a computed address,
+#     a jump table (jr through a loaded address) and a function-pointer
+#     table (jalr through a loaded address)
 #   - syscalls: print_string=4, print_int=1, print_char=11, exit=10
 #     (read_int=5 and read_string=8 are present but commented out —
 #      they block on stdin)
@@ -28,6 +32,11 @@ dst:    .word   0
 hello:  .asciiz "hi\n"
         .align  3                   # 8-byte alignment for ldc1/sdc1
 ubuf:   .word   0x11223344, 0x55667788
+ptr:    .word   src                 # a pointer: src's address
+pptr:   .word   ptr                 # a pointer to that pointer
+arr:    .word   0, 0, 0, 0          # an array the code indexes
+jtable: .word   case0, case1        # a jump table: one address per case
+ftable: .word   square, square_hb   # function pointers
 
         .text
         .globl  main
@@ -225,6 +234,39 @@ loop:   addu    $s2, $s2, $t2       # accumulator += counter
         j       afterj
         nop                         # delay slot (executed in -delayed mode)
 afterj:
+
+        # --- indirect references (an address in a register, then memory) ---
+        # A pointer to a pointer: each load goes through the address the
+        # load before it found.
+        la      $t0, pptr
+        lw      $t1, 0($t0)         # $t1 = ptr's address (what pptr holds)
+        lw      $t2, 0($t1)         # $t2 = src's address (what ptr holds)
+        lw      $t3, 0($t2)         # $t3 = 0x12345678 (what src holds)
+        # A store through a computed address: arr[2] = 20.
+        la      $t0, arr
+        li      $t1, 2              # the index
+        sll     $t2, $t1, 2         # its byte offset, index * 4
+        addu    $t3, $t0, $t2       # the address of arr[2]
+        li      $t4, 20
+        sw      $t4, 0($t3)         # store through that address
+        # A jump table: load the case's address, then jr to it (a switch).
+        la      $t0, jtable
+        li      $t1, 1              # case 1
+        sll     $t1, $t1, 2
+        addu    $t0, $t0, $t1       # the address of jtable[1]
+        lw      $t2, 0($t0)         # $t2 = case1's address
+        jr      $t2                 # jump through it
+        nop                         # delay slot (executed in -delayed mode)
+case0:  li      $s0, 100            # skipped: the table sent us to case1
+        j       jt_end
+        nop
+case1:  li      $s0, 101
+jt_end:
+        # A function pointer: load the callee's address, then jalr to it.
+        la      $t0, ftable
+        lw      $t9, 4($t0)         # $t9 = square_hb's address (ftable[1])
+        li      $a0, 3
+        jalr    $t9                 # call through the pointer; $v0 = 9
 
         # --- procedure call + return (jal / jr $ra) ---
         li      $a0, 5

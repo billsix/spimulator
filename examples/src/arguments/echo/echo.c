@@ -63,9 +63,13 @@
                        kernel-stack -> my_main conventions. */
 
 int my_main(int argc, char** argv) {
-  for (int i = 1; i < argc; i++) {
+  int i;
+  int next;
+
+  for (i = 1; i < argc; i++) {
     print_string(argv[i]);
-    if (i + 1 < argc) print_char(' ');
+    next = i + 1;
+    if (next < argc) print_char(' '); /* a space between, not after */
   }
   print_char('\n');
   return 0;

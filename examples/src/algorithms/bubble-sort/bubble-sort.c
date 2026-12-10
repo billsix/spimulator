@@ -72,11 +72,21 @@
 static int data[MAX_N];
 
 static void bubble_sort(int* array, int count) {
-  for (int i = 0; i < count - 1; i++) {
-    for (int j = 0; j < count - 1 - i; j++) {
-      if (array[j] > array[j + 1]) {
-        int t = array[j];
-        array[j] = array[j + 1];
+  int i;
+  int j;
+  int t;
+  int passes;
+  int last;
+  int next;
+
+  passes = count - 1;
+  for (i = 0; i < passes; i++) {
+    last = passes - i;
+    for (j = 0; j < last; j++) {
+      next = array[j + 1];
+      if (array[j] > next) {
+        t = array[j];
+        array[j] = next;
         array[j + 1] = t;
       }
     }
@@ -88,21 +98,27 @@ int my_main(int argc, char** argv) {
    * takes no argv, so cast the unused argv to void to silence
    * -Wunused-parameter (the build enables it via warning_level=3 / -Wextra).
    * The cast evaluates-and-discards, emitting no code. */
+  int n;
+  int value;
+  int i;
+  int status;
+
   (void)argv;
   if (argc != 1) {
     print_string("usage: bubble-sort   (reads ints from stdin)\n");
     return 1;
   }
 
-  int n = 0;
-  int value;
-  while (n < MAX_N && read_int_from_stdin(&value) == 0) {
+  n = 0;
+  while (n < MAX_N) {
+    status = read_int_from_stdin(&value);
+    if (status != 0) break; /* end of input */
     data[n++] = value;
   }
 
   bubble_sort(data, n);
 
-  for (int i = 0; i < n; i++) {
+  for (i = 0; i < n; i++) {
     print_int(data[i]);
     print_char('\n');
   }

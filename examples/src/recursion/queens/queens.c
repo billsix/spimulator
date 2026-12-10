@@ -69,17 +69,28 @@ static int columns[MAX_N];
 static int N_global;
 
 static int safe(int row, int col) {
-  for (int i = 0; i < row; i++) {
-    int c = columns[i];
-    if (c == col) return 0;            // same column
-    if (c - col == row - i) return 0;  // one diagonal
-    if (col - c == row - i) return 0;  // the other diagonal
+  int i;
+  int c;
+  int column_offset;
+  int row_distance;
+
+  for (i = 0; i < row; i++) {
+    c = columns[i];
+    if (c == col) return 0;  // same column
+    /* On a diagonal, the columns differ by as much as the rows do. */
+    column_offset = c - col;
+    row_distance = row - i;
+    if (column_offset == row_distance) return 0;  // one diagonal
+    column_offset = col - c;
+    if (column_offset == row_distance) return 0;  // the other diagonal
   }
   return 1;
 }
 
 static void print_solution(void) {
-  for (int i = 0; i < N_global; i++) {
+  int i;
+
+  for (i = 0; i < N_global; i++) {
     print_int(columns[i]);
     print_char(' ');
   }
@@ -87,11 +98,13 @@ static void print_solution(void) {
 }
 
 static void solve(int row) {
+  int col;
+
   if (row == N_global) {
     print_solution();
     return;
   }
-  for (int col = 0; col < N_global; col++) {
+  for (col = 0; col < N_global; col++) {
     if (safe(row, col)) {
       columns[row] = col;
       solve(row + 1);

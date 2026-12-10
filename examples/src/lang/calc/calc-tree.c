@@ -158,6 +158,12 @@ static Node* make_binop(int operator, Node* left, Node* right) {
 /* Print `value` deterministically — identical to rpn's / calc-sdt's printer, so
  * all sides agree byte-for-byte. */
 static void print_double(double value) {
+  int integer_part;
+  double fraction;
+  int i;
+  int digit;
+  double doubled;
+
   if (value != value) {
     print_string("nan");
     return;
@@ -166,20 +172,21 @@ static void print_double(double value) {
     print_char('-');
     value = -value;
   }
-  if (value != 0.0 && value + value == value) {
+  doubled = value + value;
+  if (value != 0.0 && doubled == value) {
     print_string("inf");
     return;
   }
-  int integer_part = (int)value;
-  double fraction = value - (double)integer_part;
+  integer_part = (int)value;
+  fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
     return;
   }
   print_char('.');
-  for (int i = 0; i < FRAC_DIGITS; i++) {
+  for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    int digit = (int)fraction;
+    digit = (int)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -194,6 +201,12 @@ static Node* parse_factor(void) {
   int is_digit;
   int is_point;
   int starts_number;
+  Node* node;
+  double mantissa;
+  int fractional_digits;
+  int seen_digit;
+  double value;
+  int i;
 
   skip_blanks();
   if (cur == '-') {
@@ -202,7 +215,7 @@ static Node* parse_factor(void) {
   }
   if (cur == '(') {
     advance();
-    Node* node = parse_expr();
+    node = parse_expr();
     skip_blanks();
     if (cur == ')') {
       advance();
@@ -217,9 +230,9 @@ static Node* parse_factor(void) {
   is_point = cur == '.';
   starts_number = is_digit || is_point;
   if (starts_number) {
-    double mantissa = 0.0;
-    int fractional_digits = 0;
-    int seen_digit = 0;
+    mantissa = 0.0;
+    fractional_digits = 0;
+    seen_digit = 0;
     while (cur >= '0' && cur <= '9') {
       mantissa = mantissa * 10.0 + (double)(cur - '0');
       seen_digit = 1;
@@ -238,8 +251,8 @@ static Node* parse_factor(void) {
       had_error = 1; /* a lone '.' is not a number */
       return make_num(0.0);
     }
-    double value = mantissa;
-    for (int i = 0; i < fractional_digits; i++) {
+    value = mantissa;
+    for (i = 0; i < fractional_digits; i++) {
       value = value / 10.0;
     }
     return make_num(value);
@@ -285,6 +298,9 @@ static Node* parse_expr(void) {
 /* Walk the finished tree, computing its value.  This is the whole point of the
  * tree architecture: parsing and evaluation are now two separate passes. */
 static double eval(Node* node) {
+  double left;
+  double right;
+
   if (node->kind == NODE_NUM) {
     return node->value;
   }
@@ -292,8 +308,8 @@ static double eval(Node* node) {
     return -eval(node->left);
   }
   /* NODE_BINOP: evaluate both children, then apply the operator. */
-  double left = eval(node->left);
-  double right = eval(node->right);
+  left = eval(node->left);
+  right = eval(node->right);
   switch (node->op) {
     case '+':
       return left + right;
@@ -314,6 +330,8 @@ int my_main(int argc, char** argv) {
    * parameters to void marks them deliberately-ignored and silences
    * -Wunused-parameter (the build enables it via warning_level=3 / -Wextra).
    * The casts evaluate-and-discard, emitting no code. */
+  Node* tree;
+
   (void)argc;
   (void)argv;
 
@@ -328,7 +346,7 @@ int my_main(int argc, char** argv) {
       break;
     }
     had_error = 0;
-    Node* tree = parse_expr();
+    tree = parse_expr();
     skip_blanks();
     if (cur != '\n' && cur != -1) {
       had_error = 1; /* trailing garbage after a complete expression */

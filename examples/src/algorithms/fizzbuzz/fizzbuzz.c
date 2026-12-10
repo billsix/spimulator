@@ -64,6 +64,10 @@
 
 int my_main(int argc, char** argv) {
   int n = 100;
+  int i;
+  int remainder_15;
+  int remainder_3;
+  int remainder_5;
   if (argc == 2) {
     n = parse_int(argv[1]);
   } else if (argc > 2) {
@@ -71,12 +75,15 @@ int my_main(int argc, char** argv) {
     return 1;
   }
 
-  for (int i = 1; i <= n; i++) {
-    if (i % 15 == 0)
+  for (i = 1; i <= n; i++) {
+    remainder_15 = i % 15;
+    remainder_3 = i % 3;
+    remainder_5 = i % 5;
+    if (remainder_15 == 0)
       print_string("FizzBuzz");
-    else if (i % 3 == 0)
+    else if (remainder_3 == 0)
       print_string("Fizz");
-    else if (i % 5 == 0)
+    else if (remainder_5 == 0)
       print_string("Buzz");
     else
       print_int(i);

@@ -15,11 +15,12 @@
 
 int parse_int(const char* string) {
   int sign = 1;
+  int value;
   if (*string == '-') {
     sign = -1;
     string++;
   }
-  int value = 0;
+  value = 0;
   while (*string >= '0' && *string <= '9') {
     value = value * 10 + (*string - '0');
     string++;

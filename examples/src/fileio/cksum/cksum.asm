@@ -174,7 +174,7 @@ read_loop:
         la $a1, buf
         li $a2, 4096
         syscall
-        blez $v0, after_read
+        blez $v0, after_read         # if (n <= 0) break: 0 = EOF, < 0 = error
 
         # len += n;  walk buf[0 .. n)
         lw $t1, -24($fp)             # len

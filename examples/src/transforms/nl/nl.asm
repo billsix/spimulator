@@ -32,6 +32,7 @@
 #  argv1         | -16($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  line_num      | -20($fp)    | $t0 (copy) | int       |   4   | current line number (1-based)
 #  line_started  | -24($fp)    | $t0 (copy) | int       |   4   | has the current line's number been printed?
+#  bytes_read    | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra)   | -4($fp)     | —          | code addr |   4   | jal print_padded
 #  (saved $fp)   | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -87,7 +88,7 @@ read_loop:
         la $a1, oneByte
         li $a2, 1
         syscall
-        blez $v0, after_read
+        blez $v0, after_read         # if (bytes_read <= 0) break
 
         # if (!line_started) print padded N + '\t'
         lw $t0, -24($fp)             # line_started

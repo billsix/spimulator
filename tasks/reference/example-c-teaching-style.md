@@ -33,8 +33,9 @@ show:
   (`int i;` in the top block, then `for (i = 0; …)`, never `for (int i = 0; …)`) and a
   variable declared inside a nested block. This is the canonical case and the reason
   this doc exists. (Loop-variable clause: William Emerison Six <billsix@gmail.com>,
-  2026-12-04; the examples still carrying late declarations are listed in
-  `tasks/examples-declarations-at-top-and-simple-conditions.md`.)
+  2026-12-04; applied to every example by
+  `tasks/archive/2026/12/10/examples-declarations-at-top-and-simple-conditions.md`, the
+  musl-derived `lib/libstdlib` and `lib/libstr` excepted.)
 - **Keep the control flow flat and explicit** — a plain `for`/`while`/`if` maps to
   visible branches and labels. Helper extraction, early-return restructuring, and clever
   expressions move or hide the codegen the demo is tracing.
@@ -49,7 +50,17 @@ show:
   one `&&` of two comparisons (`c >= '0' && c <= '9'`) stays as it is. (William Emerison
   Six <billsix@gmail.com>, 2026-12-02; applied to the RPN and calc ladders, `read-int.c`
   and the argv checks of the fileio/transforms demos. The `libstr-demo` assertion lines
-  and the musl-derived `libstr` were left as written.)
+  and the musl-derived `libstr` were left as written.) A comparison operand that is a
+  computation is split out the same way: the computation goes into a named variable
+  first (`remainder = i % 15; if (remainder == 0)`, `next = numbers[j + 1]`), while a
+  name, a constant, a plain array element (`numbers[j]`, `argv[1][0]`) or a plain
+  dereference (`*string`) stays as an operand (William Emerison Six <billsix@gmail.com>,
+  2026-12-04). A bound that is a constant expression (`INPUT_MAX - 1`, a macro cast)
+  stays too. When the computation is part of a loop's test (`d * d <= n`, a read in the
+  condition), the loop becomes `while (1)` with the computation and an `if (…) break;`
+  at the top of its body, the shape the asm already has: input loops read as
+  `n = os_read(fd, &c, 1); if (n <= 0) break;`. Record:
+  `tasks/archive/2026/12/10/examples-split-computed-comparison-operands.md`.
 - **Avoid idioms with no obvious asm shadow** — heavy `const`, designated /
   compound-literal initializers, `typeof`/`auto`, and `_Generic` either compile away or
   complicate the mapping without teaching anything about the machine. Leave them out.

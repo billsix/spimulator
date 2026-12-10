@@ -114,10 +114,12 @@ static const unsigned int crctab[256] = {
 /* The pure core under test (cksum-core's cksum_of, verbatim). */
 unsigned int cksum_of(const unsigned char* data, unsigned int length) {
   unsigned int ck = 0;
-  for (unsigned int i = 0; i < length; i++) {
+  unsigned int i;
+  unsigned int n;
+  for (i = 0; i < length; i++) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ data[i]];
   }
-  unsigned int n = length;
+  n = length;
   while (n != 0) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ (n & 0xff)];
     n = n >> 8;
@@ -145,12 +147,16 @@ static const unsigned char* datas[] = {
 static const unsigned int lens[] = {0, 1, 3, 6, 9};
 
 int my_main(int argc, char** argv) {
+  int case_count;
+  int i;
+  unsigned int ck;
+
   (void)argc;
   (void)argv;
 
-  int case_count = (int)(sizeof(lens) / sizeof(lens[0]));
-  for (int i = 0; i < case_count; i++) {
-    unsigned int ck = cksum_of(datas[i], lens[i]);
+  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
+  for (i = 0; i < case_count; i++) {
+    ck = cksum_of(datas[i], lens[i]);
     print_string(labels[i]);
     print_string(" => ");
     print_uint(ck);

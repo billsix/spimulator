@@ -14,6 +14,8 @@ module AsmCommon
     sourceLine,
     lineNo,
     statementLineNo,
+    statementColumnBegin,
+    lastTokenColumnEnd,
     setLineNo,
     fire,
     fixCurrentLabelAddress,
@@ -46,6 +48,16 @@ lineNo s = scanStateLineNo <$> get (scanner s)
 -- already moved on once it has read the newline ending the last operand.
 statementLineNo :: Spim -> IO Int
 statementLineNo s = scanStateStatementLineNo <$> get (scanner s)
+
+-- | The 1-based column of the first token of the statement being parsed
+-- (C: @scanner_statement_column_begin@).
+statementColumnBegin :: Spim -> IO Int
+statementColumnBegin s = scanStateStatementColumnBegin <$> get (scanner s)
+
+-- | The 1-based column just past the last token taken
+-- (C: @scanner_last_token_column_end@).
+lastTokenColumnEnd :: Spim -> IO Int
+lastTokenColumnEnd s = scanStateLastTokenColumnEnd <$> get (scanner s)
 
 setLineNo :: Spim -> Int -> IO ()
 setLineNo s n = modify (scanner s) (\st -> st {scanStateLineNo = n})

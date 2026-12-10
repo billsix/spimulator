@@ -58,6 +58,11 @@
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  int col;
+  char c;
+  int spaces;
+  int i;
+  long bytes_read;
 
   if (argc > 2) {
     print_string("usage: expand [FILE|-]\n");
@@ -83,12 +88,13 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  int col = 0;
-  char c;
-  while (os_read(fd, &c, 1) > 0) {
+  col = 0;
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     if (c == '\t') {
-      int spaces = TAB_WIDTH - (col % TAB_WIDTH);
-      for (int i = 0; i < spaces; i++) print_char(' ');
+      spaces = TAB_WIDTH - (col % TAB_WIDTH);
+      for (i = 0; i < spaces; i++) print_char(' ');
       col = col + spaces;
     } else if (c == '\n') {
       print_char('\n');

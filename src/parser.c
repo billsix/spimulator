@@ -83,6 +83,9 @@ static ast_node* current_pseudo = nullptr;
    its child list; otherwise the file root. */
 static void ast_append(ast_node* node) {
   if (node == nullptr) return;
+  /* Every operand has been consumed by the time a node is appended, so the
+     last token's end is the statement's end. */
+  node->column_end = scanner_last_token_column_end();
   if (current_pseudo != nullptr) {
     ast_pseudo_append(current_pseudo, node);
   } else if (current_file != nullptr) {
@@ -365,6 +368,7 @@ static void emit_data_string(const char* string,
 
 static void emit_label_normal(const char* name) {
   ast_append(ast_make_label_normal(name));
+  scanner_start_statement();
 }
 
 static void emit_label_constant(const char* name, int value) {
@@ -603,6 +607,10 @@ static int parse_factor(void) {
            PC. */
         if (expression_unresolved_label == nullptr) {
           expression_unresolved_label = l;
+        } else {
+          /* Only the one label is patched in when it is defined; a second
+             one would be dropped, and `b - a` would assemble to b. */
+          parse_error_at("Only one label may appear in an expression");
         }
         free(symbol_name);
         return 0;
@@ -619,10 +627,17 @@ static int parse_factor(void) {
 
 /* TRM : FACTOR ( ('*'|'/') FACTOR )* */
 static int parse_term(void) {
+  const bool label_before = expression_unresolved_label != nullptr;
   int v = parse_factor();
   while (scanner_peek() == '*' || scanner_peek() == '/') {
     const int operator = scanner_advance();
+    /* The operator's line: the scanner may read past the newline after r. */
+    const int line = line_no;
     const int r = parse_factor();
+    /* The label's address is added when it is defined, so it cannot be
+       scaled. */
+    if (!label_before && expression_unresolved_label != nullptr)
+      parse_error_on_line("A label may not be multiplied or divided", line);
     /* The assembler's constant arithmetic wraps at 32 bits, as the machine's
        does; C's signed overflow (and INT_MIN / -1) would be undefined
        behavior.  Division by zero gives 0. */
@@ -643,7 +658,16 @@ static int parse_sum_of_terms(void) {
   int v = parse_term();
   while (scanner_peek() == '+' || scanner_peek() == '-') {
     const int operator = scanner_advance();
+    const bool label_before = expression_unresolved_label != nullptr;
+    /* The operator's line: the scanner may read past the newline after r. */
+    const int line = line_no;
     const int r = parse_term();
+    /* The label's address is added when it is defined, never subtracted. */
+    if (operator == '-' && !label_before &&
+        expression_unresolved_label != nullptr)
+      parse_error_on_line(
+          "A label may only be added in an expression, not subtracted",
+          line);
     if (operator == '+')
       v = (int)((unsigned)v + (unsigned)r);
     else
@@ -1363,12 +1387,14 @@ static void parse_pseudo(int opcode) {
 
   /* The expansion is the pseudo-op's line, even when its last operand
      read on to the newline before a child was built. */
-  for (ast_node* c = pseudo_node->payload.pseudo.child; c != nullptr;
-       c = c->next)
-    c->source_line = saved_line;
-
   current_pseudo = saved_pseudo;
   ast_append(pseudo_node);
+  for (ast_node* c = pseudo_node->payload.pseudo.child; c != nullptr;
+       c = c->next) {
+    c->source_line = saved_line;
+    c->column_begin = pseudo_node->column_begin;
+    c->column_end = pseudo_node->column_end;
+  }
 }
 
 static void do_parse_pseudo(int opcode) {

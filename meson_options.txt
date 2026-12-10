@@ -6,3 +6,7 @@ option('core_werror',
        type: 'boolean',
        value: true,
        description: 'Treat warnings as errors when compiling the simulator core (src/). Does not gate the teaching examples under examples/, which carry their own warning posture. Override with -Dcore_werror=false.')
+option('software_alu',
+       type: 'boolean',
+       value: false,
+       description: 'Run every integer instruction on the bit-level ALU in src/alu.c (gates, a ripple-carry adder, a barrel shifter, a shift-and-add multiplier and a restoring divider) instead of the host arithmetic. Same results, many times slower; the image build tests it.')

@@ -2,6 +2,12 @@
 
 **Status:** proposed — questions answered; ready to start on go-ahead
 
+**Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch: the
+lowest priority of the ready tasks, and its vendoring of ncurses and libedit plus a new
+image stage needs repeated image builds, which would have competed with the batch's two
+`make ci-local` runs (one image build at a time). Next step unchanged: fetch and vendor
+the two sources.
+
 **Priority:** 8
 
 **Difficulty:** 5

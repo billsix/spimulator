@@ -47,17 +47,24 @@ static void print_padded(int number, int width) {
   /* count digits */
   int digits = 1;
   int t = number;
+  int i;
+  int spaces;
   while (t >= 10) {
     digits++;
     t /= 10;
   }
-  for (int i = 0; i < width - digits; i++) print_char(' ');
+  spaces = width - digits;
+  for (i = 0; i < spaces; i++) print_char(' ');
   print_int(number);
 }
 
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  int line_num;
+  int line_started;
+  char c;
+  long bytes_read;
   if (argc > 2) {
     print_string("usage: nl [FILE|-]\n");
     return 1;
@@ -82,10 +89,11 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  int line_num = 1;
-  int line_started = 0;
-  char c;
-  while (os_read(fd, &c, 1) > 0) {
+  line_num = 1;
+  line_started = 0;
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     if (!line_started) {
       print_padded(line_num, PADWIDTH);
       print_char('\t');

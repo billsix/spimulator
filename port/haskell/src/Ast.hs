@@ -29,6 +29,11 @@ import Types (ImmediateExpression (..), Label (..))
 data Node = Node
   { -- | the source line number
     nodeLine :: Int,
+    -- | the statement's columns on that line, 1-based: its first character,
+    -- and just past its last (0 if unknown); a pseudo-instruction's
+    -- expansion carries the pseudo-instruction's
+    nodeColumnBegin :: Int,
+    nodeColumnEnd :: Int,
     -- | the source text, as "NNN: text"
     nodeSource :: Maybe String,
     nodeKind :: NodeKind
@@ -80,7 +85,7 @@ printAst = printNode 0
 
 printNode :: Int -> Node -> String
 printNode depth node =
-  concat (replicate depth "  ") ++ printf "[line %d] " (nodeLine node) ++ body
+  concat (replicate depth "  ") ++ printf "[line %d, col %d-%d] " (nodeLine node) (nodeColumnBegin node) (nodeColumnEnd node) ++ body
   where
     children :: [Node] -> String
     children = concatMap (printNode (depth + 1))
@@ -154,7 +159,7 @@ printAstJson :: Node -> String
 printAstJson n = jsonNode n ++ "\n"
 
 jsonNode :: Node -> String
-jsonNode node = "{\"kind\":\"" ++ kindName ++ "\",\"source_line\":" ++ show (nodeLine node) ++ fields ++ "}"
+jsonNode node = "{\"kind\":\"" ++ kindName ++ "\",\"source_line\":" ++ show (nodeLine node) ++ ",\"col_begin\":" ++ show (nodeColumnBegin node) ++ ",\"col_end\":" ++ show (nodeColumnEnd node) ++ fields ++ "}"
   where
     kindName :: String
     fields :: String

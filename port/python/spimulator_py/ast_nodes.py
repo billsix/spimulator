@@ -88,6 +88,9 @@ class Node:
     Attributes:
         kind: what the node is.
         source_line: the line number when the node was built.
+        column_begin, column_end: the statement's columns on that line,
+            1-based, the end just past its last character; a pseudo-op's
+            expansion carries the pseudo-op's.
         source_text: the source line ("NNN: text") when the node was built;
             emit_ast gives it to the instructions the node stores.
         op, rd, rs, rt, shamt, fd, fs, ft, cc: an instruction's opcode token
@@ -108,6 +111,8 @@ class Node:
 
     kind: Kind
     source_line: int = 0
+    column_begin: int = 0
+    column_end: int = 0
     source_text: str | None = None
     opcode: int = 0
     destination_register: int = 0
@@ -136,6 +141,7 @@ def make(kind: Kind, **fields: Any) -> Node:
     """A new node, stamped with its statement's line (C ``new_node``)."""
     node: Node = Node(kind, **fields)
     node.source_line = scanner.statement_line_no
+    node.column_begin = scanner.statement_column_begin()
     node.source_text = scanner.source_line()
     return node
 
@@ -250,7 +256,10 @@ def _describe(node: Node) -> str:
 
 def format_tree(node: Node, depth: int = 0) -> str:
     """The indented text dump of node and its descendants (C ``ast_print``)."""
-    text: str = "  " * depth + f"[line {node.source_line}] {_describe(node)}\n"
+    text: str = "  " * depth + (
+        f"[line {node.source_line}, col {node.column_begin}-{node.column_end}] "
+        f"{_describe(node)}\n"
+    )
     if node.kind in (Kind.FILE, Kind.PSEUDO):
         text += "".join(format_tree(child, depth + 1) for child in node.children)
     return text
@@ -388,6 +397,7 @@ def _json_node(node: Node) -> str:
     """One node as a JSON object."""
     return (
         f'{{"kind":"{printed_name(node.kind)}","source_line":{node.source_line}'
+        f',"col_begin":{node.column_begin},"col_end":{node.column_end}'
         f"{_json_fields(node)}}}"
     )
 

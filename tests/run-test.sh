@@ -191,17 +191,37 @@ case "$NAME" in
     expect_exit 2 "$rc"
     grep -q 'cop2 is not supported: spim has no coprocessor 2' "$out" || fail "missing the cop2 error"
     ;;
+  label_expression)
+    # A data expression may add one label; two labels, a subtracted label and
+    # a scaled one are errors (the label is patched in by adding its address).
+    "$SPIM" -exception_file "$EF" -f tt.label_expression.s >"$out" 2>&1; rc=$?
+    expect_exit 2 "$rc"
+    grep -q 'Only one label may appear in an expression on line 7' "$out" || fail "two labels not rejected"
+    grep -q 'A label may only be added in an expression, not subtracted on line 8' "$out" || fail "a subtracted label not rejected"
+    grep -q 'A label may not be multiplied or divided on line 9' "$out" || fail "a scaled label not rejected"
+    ;;
+  indirect_forms)
+    # A load or store's address through a register: label($reg),
+    # label+constant($reg) and ($reg), each read as the sum it names.
+    "$SPIM" -exception_file "$EF" -f tt.indirect_forms.s >"$out" 2>&1; rc=$?
+    expect_exit 0 "$rc"
+    grep -q '^20 30 10 20$' "$out" || fail "an indirect address read the wrong word"
+    ;;
   ast_lines)
     # Each AST node carries its statement's own line, also when the scanner
-    # has read the newline after the last operand (syscall, addi ... 0).
+    # has read the newline after the last operand (syscall, addi ... 0), and
+    # the statement's columns: its first character, and just past its last.
+    # A label and the instruction after it on one line get their own columns.
     "$SPIM" -noexception -print-ast -f tt.ast_lines.s >"$out" 2>&1; rc=$?
     expect_exit 0 "$rc"
-    grep -q '^  \[line 6\] INST_R op=syscall' "$out" || fail "-print-ast: syscall is not line 6"
-    grep -q '^  \[line 7\] INST_I op=addi' "$out" || fail "-print-ast: addi is not line 7"
+    grep -q '^  \[line 6, col 2-9\] INST_R op=syscall' "$out" || fail "-print-ast: syscall is not line 6, columns 2-9"
+    grep -q '^  \[line 7, col 2-17\] INST_I op=addi' "$out" || fail "-print-ast: addi is not line 7, columns 2-17"
+    grep -q '^  \[line 9, col 1-6\] LABEL_DEF name=done' "$out" || fail "-print-ast: label done is not line 9, columns 1-6"
+    grep -q '^  \[line 9, col 7-13\] INST_R op=jr' "$out" || fail "-print-ast: jr after the label is not columns 7-13"
     "$SPIM" -noexception -print-ast-json -f tt.ast_lines.s >"$out" 2>&1; rc=$?
     expect_exit 0 "$rc"
-    grep -q '"source_line":6,"op":[0-9]*,"mnemonic":"syscall"' "$out" || fail "-print-ast-json: syscall is not line 6"
-    grep -q '"source_line":7,"op":[0-9]*,"mnemonic":"addi"' "$out" || fail "-print-ast-json: addi is not line 7"
+    grep -q '"source_line":6,"col_begin":2,"col_end":9,"op":[0-9]*,"mnemonic":"syscall"' "$out" || fail "-print-ast-json: syscall is not line 6, columns 2-9"
+    grep -q '"source_line":7,"col_begin":2,"col_end":17,"op":[0-9]*,"mnemonic":"addi"' "$out" || fail "-print-ast-json: addi is not line 7, columns 2-17"
     ;;
   paired_single_rejected)
     # Paired-single (.ps) instructions are unsupported (the engine cannot run
@@ -444,11 +464,13 @@ case "$NAME" in
     # the PSEUDO bge line by checking the count of indented expansion
     # entries.
     # Children name their opcode and carry the pseudo-op's own line, even
-    # when its last operand read on to the newline.
-    grep -q '^  \[line 8\] INST_I op=ori rt=8 rs=0 imm=100000$' "$out" \
-      || fail "li's child is not 'ori' on line 8"
-    grep -q '^  \[line 9\] INST_I op=ori rt=4 rs=0 imm=msg$' "$out" \
-      || fail "la's child is not 'ori' on line 9"
+    # when its last operand read on to the newline, and its columns.
+    grep -q '^\[line 8, col 9-28\] PSEUDO mnemonic=li' "$out" \
+      || fail "li is not line 8, columns 9-28"
+    grep -q '^  \[line 8, col 9-28\] INST_I op=ori rt=8 rs=0 imm=100000$' "$out" \
+      || fail "li's child is not 'ori' on line 8, columns 9-28"
+    grep -q '^  \[line 9, col 9-25\] INST_I op=ori rt=4 rs=0 imm=msg$' "$out" \
+      || fail "la's child is not 'ori' on line 9, columns 9-25"
     awk '/PSEUDO mnemonic=bge/{flag=1; next} flag && /^  \[line/{c++; next} flag && /^\[line/{flag=0} END{exit (c >= 2 ? 0 : 1)}' "$out" \
       || fail "bge PSEUDO should have >=2 expansion children"
     ;;

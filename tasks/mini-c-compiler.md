@@ -2,6 +2,10 @@
 
 **Status:** proposed — investigate first, then plan, then build
 
+**Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch: a
+multi-session project (investigate, plan, build), too large to finish unattended in one
+night.
+
 **Priority:** 6
 
 **Difficulty:** 9

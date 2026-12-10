@@ -91,13 +91,17 @@ impl Machine {
         AstNode {
             kind,
             source_line: self.scanner.statement_line_no(),
+            column_begin: self.scanner.statement_column_begin(),
+            column_end: 0,
             source_text: self.scanner.source_line(),
         }
     }
 
     /// Append a node to the pseudo-instruction being expanded, or else to
-    /// the file (`ast_append`).
-    fn ast_append(&mut self, node: AstNode) {
+    /// the file (`ast_append`).  Every operand has been consumed by then, so
+    /// the last token's end is the statement's end.
+    fn ast_append(&mut self, mut node: AstNode) {
+        node.column_end = self.scanner.last_token_column_end();
         if let Some(pseudo) = self.asm.pseudo_stack.last_mut() {
             if let AstKind::Pseudo { children, .. } = &mut pseudo.kind {
                 children.push(node);
@@ -358,6 +362,9 @@ impl Machine {
                 if address == 0 {
                     if self.asm.expression_unresolved_label.is_none() {
                         self.asm.expression_unresolved_label = Some(id);
+                    } else {
+                        // Only the one label is patched in when it is defined.
+                        self.parse_error_at("Only one label may appear in an expression");
                     }
                     return 0;
                 }
@@ -374,10 +381,15 @@ impl Machine {
     /// 32 bits, as the machine's does (`i32::MIN / -1` is `i32::MIN`), and
     /// dividing by 0 gives 0.
     fn parse_term(&mut self) -> i32 {
+        let label_before: bool = self.asm.expression_unresolved_label.is_some();
         let mut value: i32 = self.parse_factor();
         while self.peek() == i32::from(b'*') || self.peek() == i32::from(b'/') {
             let op: i32 = self.advance();
+            let line: i32 = self.scanner.line_no();
             let right: i32 = self.parse_factor();
+            if !label_before && self.asm.expression_unresolved_label.is_some() {
+                self.parse_error_on_line("A label may not be multiplied or divided", line);
+            }
             value = if op == i32::from(b'*') {
                 value.wrapping_mul(right)
             } else if right == 0 {
@@ -394,7 +406,18 @@ impl Machine {
         let mut value: i32 = self.parse_term();
         while self.peek() == i32::from(b'+') || self.peek() == i32::from(b'-') {
             let op: i32 = self.advance();
+            let label_before: bool = self.asm.expression_unresolved_label.is_some();
+            let line: i32 = self.scanner.line_no();
             let right: i32 = self.parse_term();
+            if op == i32::from(b'-')
+                && !label_before
+                && self.asm.expression_unresolved_label.is_some()
+            {
+                self.parse_error_on_line(
+                    "A label may only be added in an expression, not subtracted",
+                    line,
+                );
+            }
             value = if op == i32::from(b'+') {
                 value.wrapping_add(right)
             } else {
@@ -791,9 +814,16 @@ impl Machine {
             .expect("parse_pseudo pushed this node");
         // The expansion is the pseudo-op's line, even when its last operand
         // read on to the newline before a child was built.
+        // The expansion has no source text of its own, so it carries the
+        // pseudo-op's columns too.
+        pseudo.column_end = self.scanner.last_token_column_end();
+        let column_begin: i32 = pseudo.column_begin;
+        let column_end: i32 = pseudo.column_end;
         if let AstKind::Pseudo { children, .. } = &mut pseudo.kind {
             for child in children.iter_mut() {
                 child.source_line = saved_line;
+                child.column_begin = column_begin;
+                child.column_end = column_end;
             }
         }
         self.ast_append(pseudo);
@@ -1774,6 +1804,7 @@ impl Machine {
         let separator: i32 = self.advance();
         if separator == i32::from(b':') {
             self.emit_node(AstKind::LabelNormal(name));
+            self.scanner.start_statement();
         } else {
             let value: i32 = self.parse_expression();
             self.emit_node(AstKind::LabelConstant(name, value));
@@ -1827,10 +1858,12 @@ impl Machine {
         self.asm.parse_error_occurred = false;
         self.asm.data_dir = false;
         self.asm.text_directive = true;
-        let file: AstNode = self.node(AstKind::File {
+        let mut file: AstNode = self.node(AstKind::File {
             source_file: Some(file_name.to_vec()),
             children: Vec::new(),
         });
+        // A file is not a statement: it has no columns.
+        file.column_begin = 0;
         self.asm.file = Some(file);
     }
 

@@ -106,6 +106,12 @@ static void skip_blanks(void) {
 /* Print `value` deterministically — identical to rpn's printer and to
  * calc-sdt.asm, so all three agree byte-for-byte. */
 static void print_double(double value) {
+  int integer_part;
+  double fraction;
+  int i;
+  int digit;
+  double doubled;
+
   if (value != value) {
     print_string("nan");
     return;
@@ -114,20 +120,21 @@ static void print_double(double value) {
     print_char('-');
     value = -value;
   }
-  if (value != 0.0 && value + value == value) {
+  doubled = value + value;
+  if (value != 0.0 && doubled == value) {
     print_string("inf");
     return;
   }
-  int integer_part = (int)value;
-  double fraction = value - (double)integer_part;
+  integer_part = (int)value;
+  fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
     return;
   }
   print_char('.');
-  for (int i = 0; i < FRAC_DIGITS; i++) {
+  for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    int digit = (int)fraction;
+    digit = (int)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -142,6 +149,11 @@ static double parse_factor(void) {
   int is_digit;
   int is_point;
   int starts_number;
+  double value;
+  double mantissa;
+  int fractional_digits;
+  int seen_digit;
+  int i;
 
   skip_blanks();
   if (cur == '-') {
@@ -150,7 +162,7 @@ static double parse_factor(void) {
   }
   if (cur == '(') {
     advance();
-    double value = parse_expr();
+    value = parse_expr();
     skip_blanks();
     if (cur == ')') {
       advance();
@@ -165,9 +177,9 @@ static double parse_factor(void) {
   is_point = cur == '.';
   starts_number = is_digit || is_point;
   if (starts_number) {
-    double mantissa = 0.0;
-    int fractional_digits = 0;
-    int seen_digit = 0;
+    mantissa = 0.0;
+    fractional_digits = 0;
+    seen_digit = 0;
     while (cur >= '0' && cur <= '9') {
       mantissa = mantissa * 10.0 + (double)(cur - '0');
       seen_digit = 1;
@@ -186,8 +198,8 @@ static double parse_factor(void) {
       had_error = 1; /* a lone '.' is not a number */
       return 0.0;
     }
-    double value = mantissa;
-    for (int i = 0; i < fractional_digits; i++) {
+    value = mantissa;
+    for (i = 0; i < fractional_digits; i++) {
       value = value / 10.0;
     }
     return value;
@@ -236,6 +248,8 @@ int my_main(int argc, char** argv) {
    * parameters to void marks them deliberately-ignored and silences
    * -Wunused-parameter (the build enables it via warning_level=3 / -Wextra).
    * The casts evaluate-and-discard, emitting no code. */
+  double value;
+
   (void)argc;
   (void)argv;
 
@@ -250,7 +264,7 @@ int my_main(int argc, char** argv) {
       break;
     }
     had_error = 0;
-    double value = parse_expr();
+    value = parse_expr();
     skip_blanks();
     if (cur != '\n' && cur != -1) {
       had_error = 1; /* trailing garbage after a complete expression */

@@ -40,6 +40,7 @@
 #  cur_line_len  | -36($fp)       | $t8 (copy) | int       |   4   | bytes in the current (unterminated) line
 #  ring/ringLen/ | .data          | —          | buffers   |       | file-scope ring of lines + per-slot lengths
 #   curLine      |                |            |           |       |
+#  bytes_read    | —              | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra)   | -4($fp)        | —          | code addr |   4   | jal str_eq / jal atoi
 #  (saved $fp)   | -8($fp)        | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -156,7 +157,7 @@ read_loop:
         la $a1, oneByte
         li $a2, 1
         syscall
-        blez $v0, after_read
+        blez $v0, after_read         # if (bytes_read <= 0) break
 
         lb $t0, oneByte
         bne $t0, '\n', append_char

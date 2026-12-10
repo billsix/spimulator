@@ -57,6 +57,10 @@
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
+  int byte_count;
+  int line_count;
+  char c;
+  long bytes_read;
 
   if (argc > 2) {
     print_string("usage: wc [FILE|-]\n");
@@ -84,10 +88,11 @@ int my_main(int argc, char** argv) {
   }
   /* Otherwise fd stays at STDIN (both `wc` and `wc -`). */
 
-  int byte_count = 0;
-  int line_count = 0;
-  char c;
-  while (os_read(fd, &c, 1) > 0) {
+  byte_count = 0;
+  line_count = 0;
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     byte_count++;
     if (c == '\n') line_count++;
   }

@@ -96,11 +96,13 @@ static void hanoi(int n, char src, char dst, char tmp) {
 }
 
 int my_main(int argc, char** argv) {
+  int n;
+
   if (argc != 2) {
     print_string("usage: hanoi N\n");
     return 1;
   }
-  int n = parse_int(argv[1]);
+  n = parse_int(argv[1]);
   hanoi(n, 'A', 'C', 'B');
   return 0;
 }

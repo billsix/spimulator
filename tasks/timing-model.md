@@ -18,7 +18,8 @@ accordingly, and every port matches.
 ## Context
 
 - Investigate, then plan, then execute, in that order (phases below).
-- Shares cycle vocabulary with `tasks/software-alu.md` if both land.
+- Shares cycle vocabulary with `tasks/archive/2026/12/10/software-alu.md` (the software
+  ALU, done 2026-12-10).
 
 ## Request (William Emerison Six <billsix@gmail.com>, 2026-07-07)
 

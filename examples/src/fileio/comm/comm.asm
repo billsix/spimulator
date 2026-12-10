@@ -265,6 +265,7 @@ usage:
 #  (arg) buffer          | —               | $t1      | char * |   4   | destination line buffer
 #  len                   | —               | $t2      | int    |   4   | bytes stored so far
 #  c                     | —               | $t3      | char   |   4   | the byte just read
+#  room                  | —               | $t4      | int    |   4   | capacity - 1, a constant 1023 here
 #  oneByte               | oneByte (.data) | —        | char   |   1   | static 1-byte read landing pad
 read_line:
         move $t0, $a0                # file_descriptor
@@ -284,8 +285,8 @@ rl_loop:
         lb $t3, oneByte
         beq $t3, '\n', rl_done
 
-        # if (len < 1023) buffer[len++] = c
-        li $t4, 1023
+        # if (len < room) buffer[len++] = c
+        li $t4, 1023                 # room = capacity - 1 (both callers pass 1024)
         bge $t2, $t4, rl_loop
         add $t4, $t1, $t2
         sb $t3, ($t4)

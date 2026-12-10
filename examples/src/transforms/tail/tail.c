@@ -68,6 +68,14 @@ int my_main(int argc, char** argv) {
   int n = 10;
   int fd = STDIN;
   const char* file_arg = 0;
+  int slot;
+  int total;
+  char c;
+  int i;
+  int count;
+  int start;
+  int s;
+  long bytes_read;
 
   /* Parse [-n N] [FILE|-] */
   if (argc == 1) {
@@ -99,13 +107,14 @@ int my_main(int argc, char** argv) {
     }
   }
 
-  int slot = 0;  /* next write slot in the ring */
-  int total = 0; /* total complete lines seen */
-  char c;
-  while (os_read(fd, &c, 1) > 0) {
+  slot = 0;  /* next write slot in the ring */
+  total = 0; /* total complete lines seen */
+  while (1) {
+    bytes_read = os_read(fd, &c, 1);
+    if (bytes_read <= 0) break; /* end of input, or an error */
     if (c == '\n') {
       /* Commit cur_line to the ring at `slot` */
-      for (int i = 0; i < cur_line_len; i++) ring[slot][i] = cur_line[i];
+      for (i = 0; i < cur_line_len; i++) ring[slot][i] = cur_line[i];
       ring_len[slot] = cur_line_len;
       slot = (slot + 1) % n;
       total++;
@@ -116,10 +125,10 @@ int my_main(int argc, char** argv) {
   }
 
   /* Output: print min(total, n) lines, starting from oldest. */
-  int count = (total < n) ? total : n;
-  int start = (total <= n) ? 0 : slot;
-  for (int i = 0; i < count; i++) {
-    int s = (start + i) % n;
+  count = (total < n) ? total : n;
+  start = (total <= n) ? 0 : slot;
+  for (i = 0; i < count; i++) {
+    s = (start + i) % n;
     os_write(STDOUT, ring[s], ring_len[s]);
     os_write(STDOUT, "\n", 1);
   }

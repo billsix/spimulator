@@ -67,6 +67,12 @@
 
 /* Print `value` deterministically — identical to rpn/calc's printer. */
 static void print_double(double value) {
+  int integer_part;
+  double fraction;
+  int i;
+  int digit;
+  double doubled;
+
   if (value != value) {
     print_string("nan");
     return;
@@ -75,20 +81,21 @@ static void print_double(double value) {
     print_char('-');
     value = -value;
   }
-  if (value != 0.0 && value + value == value) {
+  doubled = value + value;
+  if (value != 0.0 && doubled == value) {
     print_string("inf");
     return;
   }
-  int integer_part = (int)value;
-  double fraction = value - (double)integer_part;
+  integer_part = (int)value;
+  fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
     return;
   }
   print_char('.');
-  for (int i = 0; i < FRAC_DIGITS; i++) {
+  for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    int digit = (int)fraction;
+    digit = (int)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -115,11 +122,8 @@ static int is_operator(int character) {
 }
 
 int my_main(int argc, char** argv) {
-  (void)argc;
-  (void)argv;
-
   double stack[STACK_MAX];
-  int depth = 0;
+  int depth;
   int is_space;
   int is_newline;
   int is_tab;
@@ -127,7 +131,20 @@ int my_main(int argc, char** argv) {
   int space_or_newline;
   int tab_or_return;
   int is_whitespace;
-  int c = read_char();
+  int c;
+  double mantissa;
+  int fractional_digits;
+  double value;
+  int i;
+  double right;
+  double left;
+  double result;
+
+  (void)argc;
+  (void)argv;
+
+  depth = 0;
+  c = read_char();
 
   while (c != -1) {
     is_space = c == ' ';
@@ -142,8 +159,8 @@ int my_main(int argc, char** argv) {
       continue;
     }
     if (c >= '0' && c <= '9') {
-      double mantissa = 0.0;
-      int fractional_digits = 0;
+      mantissa = 0.0;
+      fractional_digits = 0;
       while (c >= '0' && c <= '9') {
         mantissa = mantissa * 10.0 + (double)(c - '0');
         c = read_char();
@@ -156,17 +173,16 @@ int my_main(int argc, char** argv) {
           c = read_char();
         }
       }
-      double value = mantissa;
-      for (int i = 0; i < fractional_digits; i++) {
+      value = mantissa;
+      for (i = 0; i < fractional_digits; i++) {
         value = value / 10.0;
       }
       stack[depth++] = value;
       continue; /* c already holds the next unconsumed character */
     }
     if (is_operator(c)) {
-      double right = stack[--depth];
-      double left = stack[--depth];
-      double result;
+      right = stack[--depth];
+      left = stack[--depth];
       if (c == '+') {
         result = left + right;
       } else if (c == '-') {

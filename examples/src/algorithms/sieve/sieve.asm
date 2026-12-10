@@ -46,6 +46,7 @@
 #  sieve       | -16($fp)    | $t3 (copy) | char *    |   4   | flag array base (from sbrk; heap)
 #  i           | -20($fp)    | $t0 (copy) | int       |   4   | outer counter (mark + print)
 #  j           | -24($fp)    | $t0 (copy) | int       |   4   | inner mark counter (i*i, i*i+i, ...)
+#  square      | —           | $t2        | int       |   4   | i * i, the outer loop's test
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal atoi
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -92,9 +93,9 @@ alloc:
 mark_outer:
         lw $t0, -20($fp)             # i
         mult $t0, $t0
-        mflo $t2                     # i*i (transient)
+        mflo $t2                     # square = i * i (transient)
         lw $t1, -12($fp)             # limit
-        bgt $t2, $t1, after_mark
+        bgt $t2, $t1, after_mark     # if (square > limit) break
 
         # if (!sieve[i])
         lw $t3, -16($fp)             # sieve base
@@ -102,7 +103,7 @@ mark_outer:
         lbu $t4, ($t1)
         bnez $t4, mark_next_i
 
-        sw $t2, -24($fp)             # j = i*i
+        sw $t2, -24($fp)             # j = square
 
 mark_inner:
         lw $t0, -24($fp)             # j

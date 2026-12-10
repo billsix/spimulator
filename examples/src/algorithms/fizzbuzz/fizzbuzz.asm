@@ -31,21 +31,24 @@
 #
 #          STACK-VISIBLE STYLE: the C locals `n` (upper bound) and `i` (loop
 #          counter) live in stack slots; a scratch register holds only a working
-#          COPY (and the modulo remainder is a transient in $t1).  argc/argv are
+#          COPY (and the three remainders are transients in $t2-$t4).  argc/argv are
 #          used once at entry, so they stay in $a0/$a1.  main makes `jal atoi`,
 #          so it saves $ra.  atoi is a shared leaf helper.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register   | C type    | bytes | role / notes
-#  ------------+-------------+------------+-----------+-------+---------------------------
-#  argc        | —           | $a0        | int       |   4   | entry only; 1 -> default, 2 -> parse N
-#  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] for atoi
-#  n           | -12($fp)    | $t1 (copy) | int       |   4   | upper bound (argv[1] or 100)
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | loop counter 1..n
-#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal atoi
-#  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#  C variable   | memory addr | register   | C type    | bytes | role / notes
+#  -------------+-------------+------------+-----------+-------+---------------------------
+#  argc         | —           | $a0        | int       |   4   | entry only; 1 -> default, 2 -> parse N
+#  argv         | —           | $a1        | char **   |   4   | entry only; argv[1] for atoi
+#  n            | -12($fp)    | $t1 (copy) | int       |   4   | upper bound (argv[1] or 100)
+#  i            | -16($fp)    | $t0 (copy) | int       |   4   | loop counter 1..n
+#  remainder_15 | —           | $t2        | int       |   4   | i % 15, tested first
+#  remainder_3  | —           | $t3        | int       |   4   | i % 3
+#  remainder_5  | —           | $t4        | int       |   4   | i % 5
+#  (saved $ra)  | -4($fp)     | —          | code addr |   4   | jal atoi
+#  (saved $fp)  | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
 #  args: 15
@@ -102,32 +105,32 @@ loop:
         lw $t1, -12($fp)             # n
         bgt $t0, $t1, done
 
-        # if (i % 15 == 0)
+        # remainder_15 = i % 15; remainder_3 = i % 3; remainder_5 = i % 5
         lw $t0, -16($fp)
         li $t1, 15
         div $t0, $t1
-        mfhi $t1
-        bnez $t1, try3
+        mfhi $t2                     # remainder_15
+        li $t1, 3
+        div $t0, $t1
+        mfhi $t3                     # remainder_3
+        li $t1, 5
+        div $t0, $t1
+        mfhi $t4                     # remainder_5
+
+        # if (remainder_15 == 0)
+        bnez $t2, try3
         la $a0, fizzBuzzMsg
         li $v0, 4
         syscall
         j newline
 try3:
-        lw $t0, -16($fp)
-        li $t1, 3
-        div $t0, $t1
-        mfhi $t1
-        bnez $t1, try5
+        bnez $t3, try5               # else if (remainder_3 == 0)
         la $a0, fizzMsg
         li $v0, 4
         syscall
         j newline
 try5:
-        lw $t0, -16($fp)
-        li $t1, 5
-        div $t0, $t1
-        mfhi $t1
-        bnez $t1, printNum
+        bnez $t4, printNum           # else if (remainder_5 == 0)
         la $a0, buzzMsg
         li $v0, 4
         syscall

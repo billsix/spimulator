@@ -68,6 +68,8 @@ static int row[MAX_ROWS + 1] = {1};
 
 int my_main(int argc, char** argv) {
   int rows = DEFAULT_ROWS;
+  int n;
+  int j;
   if (argc == 2) {
     rows = parse_int(argv[1]);
     if (rows < 1 || rows > MAX_ROWS) {
@@ -79,9 +81,9 @@ int my_main(int argc, char** argv) {
     return 1;
   }
 
-  for (int n = 0; n < rows; n++) {
-    for (int j = n; j > 0; j--) row[j] += row[j - 1];
-    for (int j = 0; j <= n; j++) {
+  for (n = 0; n < rows; n++) {
+    for (j = n; j > 0; j--) row[j] += row[j - 1];
+    for (j = 0; j <= n; j++) {
       print_int(row[j]);
       print_char(' ');
     }

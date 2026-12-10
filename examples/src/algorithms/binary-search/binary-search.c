@@ -83,7 +83,9 @@ static const int data[] = {3, 7, 11, 19, 23, 31, 41, 53, 67, 71};
 #define DATA_LEN ((int)(sizeof(data) / sizeof(data[0])))
 
 static int linear_search(int target) {
-  for (int i = 0; i < DATA_LEN; i++) {
+  int i;
+
+  for (i = 0; i < DATA_LEN; i++) {
     if (data[i] == target) return i;
   }
   return -1;
@@ -91,8 +93,9 @@ static int linear_search(int target) {
 
 static int binary_search(int target) {
   int lo = 0, hi = DATA_LEN - 1;
+  int mid;
   while (lo <= hi) {
-    int mid = (lo + hi) / 2;
+    mid = (lo + hi) / 2;
     if (data[mid] == target) return mid;
     if (data[mid] < target)
       lo = mid + 1;
@@ -112,11 +115,13 @@ static void print_result(const char* prefix, int index) {
 }
 
 int my_main(int argc, char** argv) {
+  int target;
+
   if (argc != 2) {
     print_string("usage: binary-search TARGET\n");
     return 1;
   }
-  int target = parse_int(argv[1]);
+  target = parse_int(argv[1]);
   print_result("linear: ", linear_search(target));
   print_result("binary: ", binary_search(target));
   return 0;

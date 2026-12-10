@@ -57,11 +57,13 @@
 #include "crt0.h"
 
 int my_main(int argc, char** argv) {
+  int fd;
+
   if (argc != 2) {
     print_string("usage: touch FILE\n");
     return 1;
   }
-  int fd = (int)os_open(argv[1], OS_O_WRONLY | OS_O_CREAT, 0644);
+  fd = (int)os_open(argv[1], OS_O_WRONLY | OS_O_CREAT, 0644);
   if (fd < 0) {
     print_string("touch: cannot create ");
     print_string(argv[1]);

@@ -37,6 +37,7 @@ static ast_node* new_node(ast_node initialize) {
      (line_no may already be on the next line) and its text; emit_ast
      replays source_text at emit time (see ast_node.source_text). */
   initialize.source_line = statement_line_no;
+  initialize.column_begin = scanner_statement_column_begin();
   initialize.source_text = source_line();
   *n = initialize;
   return n;
@@ -288,11 +289,14 @@ ast_node* ast_make_label_constant(const char* name, int32_t value) {
 /* ------------------------------------------------------------------ */
 
 ast_node* ast_make_file(const char* source_file) {
-  return new_node((ast_node){
+  ast_node* const file = new_node((ast_node){
       .kind = AST_FILE,
       .payload.file = {.source_file =
                            source_file ? strdup(source_file) : nullptr},
   });
+  /* A file is not a statement: it has no columns. */
+  file->column_begin = 0;
+  return file;
 }
 
 /* ------------------------------------------------------------------ */
@@ -460,7 +464,11 @@ static void print_node(const ast_node* node, FILE* output, int depth) {
   if (node == nullptr) return;
 
   indent(output, depth);
-  fprintf(output, "[line %d] ", node->source_line);
+  fprintf(output,
+          "[line %d, col %d-%d] ",
+          node->source_line,
+          node->column_begin,
+          node->column_end);
 
   switch (node->kind) {
     case AST_FILE:
@@ -831,6 +839,10 @@ static void json_kind_header(const ast_node* node, FILE* output) {
   fputs(kind_name, output);
   fputs("\",\"source_line\":", output);
   fprintf(output, "%d", node->source_line);
+  fprintf(output,
+          ",\"col_begin\":%d,\"col_end\":%d",
+          node->column_begin,
+          node->column_end);
 }
 
 static void json_node(const ast_node* node, FILE* output);

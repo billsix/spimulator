@@ -131,6 +131,83 @@ the same tree as JSON, to standard output; then exit.
 .IP "\fB\-show\-expansion\fP" 8
 just the pseudo-instructions and what each becomes, to standard error; then
 exit.
+.SH "THE PROMPT"
+With no file to run, \fBspimulator\fP reads commands from a prompt.  A command
+may be shortened to any prefix that is unique (\fBex\fP for \fBexit\fP,
+\fBs\fP for \fBstep\fP, \fBp\fP for \fBprint\fP), and an empty line repeats
+the last command.
+.IP "\fBread\fP \fI\(dqfile\(dq\fP, \fBload\fP \fI\(dqfile\(dq\fP" 8
+Assemble \fIfile\fP into memory.  Several files accumulate, as with
+repeated \fB\-file\fP options.
+.IP "\fBrun\fP [\fIaddress\fP]" 8
+Run the program from \fB__start\fP, or from \fIaddress\fP.
+.IP "\fBargs\fP [\fIarg\fP ...]" 8
+Set the arguments the next \fBrun\fP passes to the program; argv[0] stays the
+loaded program's path.  With no operands it clears them.
+.IP "\fBstep\fP [\fIN\fP]" 8
+Run \fIN\fP instructions (1 by default), printing each one.
+.IP "\fBcontinue\fP" 8
+Run on from where the program stopped.
+.IP "\fBprint\fP \fB$\fP\fIN\fP | \fB$f\fP\fIN\fP | \fIaddress\fP" 8
+Print general-purpose register \fIN\fP, floating-point register \fIN\fP, or
+the memory at \fIaddress\fP.
+.IP "\fBprint_symbols\fP" 8
+Print every global symbol.
+.IP "\fBprint_all_regs\fP [\fBhex\fP]" 8
+Print every register, in hexadecimal with \fBhex\fP.
+.IP "\fBreinitialize\fP" 8
+Clear memory and the registers.
+.IP "\fBbreakpoint\fP \fIaddress\fP, \fBdelete\fP \fIaddress\fP, \fBlist\fP" 8
+Set a breakpoint, delete one, or list them all.
+.IP "\fBdump\fP [\fI\(dqfile\(dq\fP], \fBdumpnative\fP [\fI\(dqfile\(dq\fP]" 8
+Write the assembled code to spim.dump or \fIfile\fP, in network byte order
+or in the host's.
+.IP "\fBdisasm\fP" 8
+Print a disassembly of the loaded program's text segment.
+.IP "\fB.\fP \fIinstruction\fP" 8
+Assemble and execute one instruction, the rest of the line.
+.IP "\fBhelp\fP, \fB?\fP" 8
+List the commands.
+.IP "\fBexit\fP, \fBquit\fP" 8
+Leave the simulator.
+.SH "SYSTEM CALLS"
+A program asks for a service by putting its number in \fB$v0\fP and its
+arguments in \fB$a0\fP\(en\fB$a3\fP (\fB$f12\fP for a floating-point value),
+then executing \fBsyscall\fP.  A result comes back in \fB$v0\fP (\fB$f0\fP for
+a floating-point one).
+.IP "\fB1\fP print_int" 8
+Print the integer in \fB$a0\fP.
+.IP "\fB2\fP print_float, \fB3\fP print_double" 8
+Print the single in \fB$f12\fP, or the double in \fB$f12\fP/\fB$f13\fP.
+.IP "\fB4\fP print_string" 8
+Print the null-terminated string at the address in \fB$a0\fP.
+.IP "\fB5\fP read_int" 8
+Read an integer into \fB$v0\fP, skipping white space; \fB$a3\fP is 0, or 1 at
+end of input or when no number follows.
+.IP "\fB6\fP read_float, \fB7\fP read_double" 8
+Read a single or a double into \fB$f0\fP.
+.IP "\fB8\fP read_string" 8
+Read a line into the buffer at \fB$a0\fP, at most \fB$a1\fP \- 1 characters
+and a null; \fB$a3\fP is 1 at end of input, else 0.
+.IP "\fB9\fP sbrk" 8
+Grow the data segment by \fB$a0\fP bytes; \fB$v0\fP is the address of the new
+space (the old break).  The first break is 0x10040000, the end of the 256 KB
+data segment (\fB\-sdata\fP), not the end of the program's data; the segment
+cannot grow past \fB\-ldata\fP.  The stack grows down from 0x80000000, doubling
+on demand up to \fB\-lstack\fP.
+.IP "\fB10\fP exit" 8
+End the program with status 0.
+.IP "\fB11\fP print_character" 8
+Print the character in \fB$a0\fP.
+.IP "\fB12\fP read_character" 8
+Read one character into \fB$v0\fP, as a value 0\(en255, or \-1 at end of
+input.
+.IP "\fB13\fP open, \fB14\fP read, \fB15\fP write, \fB16\fP close" 8
+The host's open(2) (\fB$a0\fP the path, \fB$a1\fP the flags, \fB$a2\fP the
+mode), read(2) and write(2) (\fB$a0\fP the descriptor, \fB$a1\fP the buffer,
+\fB$a2\fP the count), and close(2); the result, or \-1, in \fB$v0\fP.
+.IP "\fB17\fP exit2" 8
+End the program with the status in \fB$a0\fP.
 .SH "EXIT STATUS"
 .IP \(bu 3
 The program's status: the value it passes to the exit2 syscall (17), or

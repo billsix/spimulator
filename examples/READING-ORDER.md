@@ -129,7 +129,10 @@ in confident about.
 7. **`bubble-sort`** — reads ints from stdin (syscall 5 + `$a3` EOF flag); nested loops,
    in-place swap. *Ladder (tasks/reference/incremental-example-decomposition.md):*
    `bubble-sort-1-fixed` (sort a fixed array — the algorithm alone) → this (add reading
-   ints from stdin). *Unit tests:* `bubble-sort-core-test` drives the already-pure
+   ints from stdin). *Extra version:* `bubble-sort-dynamic` drops the 256-number cap:
+   its array starts at the break and grows by one int per number read (`os_brk` in C,
+   syscall 9 `sbrk` in the asm), the growing counterpart of `sieve`'s one-shot `brk`.
+   *Unit tests:* `bubble-sort-core-test` drives the already-pure
    `bubble_sort(int*, int)` over a hardcoded array battery (unsorted, sorted, reversed,
    duplicates, single, empty, negatives) with no stdin, printing `<input> => <sorted>`
    (golden-pinned).
@@ -179,7 +182,9 @@ filename, except the pure filter forms (13/14) which take no file arg.
 21. **`gcd`** — two atois back-to-back; the "park argv in `$s2`" trick.
 22. **`binary-search TARGET`** — linear + binary search variants; target from argv,
     sorted ints from stdin.
-23. **`tee`** — variable argc, fd array in `.data`, per-block fan-out write.
+23. **`tee`** — variable argc, fd array in the stack frame, per-block fan-out write.
+    *Extra version:* `tee-dynamic` drops the 8-file cap: one sbrk of `argc - 1` ints
+    holds the fd list.
 
 ## Part 6 — Stack frames and recursion (4 demos)
 
@@ -217,7 +222,9 @@ tool's job and forces you to think about a specific asm pattern.
     printable/escape/octal dispatch.
 36. **`tac`** — **incremental sbrk** for an unbounded input buffer; reverse-walk on the
     saved bytes. The curriculum's first taste of "grow the heap as you go".
-37. **`tail -n N`** — ring buffer of the last N lines; end-relative output.
+37. **`tail -n N`** — ring buffer of the last N lines; end-relative output. *Extra
+    version:* `tail-dynamic` drops the 64-line cap: it allocates the ring with one sbrk
+    once N is known, and finds slot s at `ring + s * LINEMAX`.
 38. **`comm A B`** — two files open for reading simultaneously; line-by-line merge.
 39. **`base64`** — bit-twiddling across three-byte input triples to produce four 6-bit
     indices; column wrap.

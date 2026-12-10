@@ -2,6 +2,10 @@
 
 **Status:** proposed — investigate first (needs go-ahead)
 
+**Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch: an
+open-ended investigation whose outcome needs the maintainer's choices, too large to
+finish unattended in one night.
+
 **Priority:** 7
 
 **Difficulty:** 8

@@ -58,12 +58,16 @@
 #define N 10 /* fixed line count (the finished head makes this the -n flag) */
 
 int my_main(int argc, char** argv) {
+  int line_count;
+  int c;
+
   (void)argc;
   (void)argv;
 
-  int line_count = 0;
-  int c;
-  while (line_count < N && (c = read_char()) != -1) {
+  line_count = 0;
+  while (line_count < N) {
+    c = read_char();
+    if (c == -1) break; /* end of input */
     print_char((char)c);
     if (c == '\n') {
       line_count++;

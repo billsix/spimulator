@@ -31,6 +31,8 @@
 #  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched for atoi
 #  n           | -12($fp)    | $t0 (copy) | int       |   4   | the number, divided down by its factors
 #  d           | -16($fp)    | $t1 (copy) | int       |   4   | trial divisor, 2 upward
+#  square      | —           | $t1        | int       |   4   | d * d, the outer loop's test
+#  remainder   | —           | $t2        | int       |   4   | n % d, the inner loop's test
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime (atoi uses jal)
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -99,19 +101,19 @@ main:
         sw $t0, -16($fp)             # d = 2
 
 outer:
-        # while (d * d <= n)
+        # square = d * d; if (square > n) break;
         lw $t0, -16($fp)             # $t0 = d
         mult $t0, $t0
-        mflo $t1                     # $t1 = d*d
+        mflo $t1                     # square = d * d
         lw $t0, -12($fp)             # $t0 = n
         bgt $t1, $t0, after_loop
 
 inner:
-        # while (n % d == 0) { print " " + d; n /= d; }
+        # remainder = n % d; if (remainder != 0) break; print " " + d; n /= d;
         lw $t0, -12($fp)             # $t0 = n
         lw $t1, -16($fp)             # $t1 = d
         div $t0, $t1
-        mfhi $t2                     # $t2 = n % d
+        mfhi $t2                     # remainder = n % d
         bnez $t2, next_d             # remainder != 0 -> stop dividing by d
 
         # print_char(' '); print_int(d);

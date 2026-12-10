@@ -13,6 +13,13 @@
 void scanner_initialize(FILE* input_stream);
 char* erroneous_line(void);
 void scanner_start_line(void);
+/* Mark the next token as the start of a statement: after a label definition,
+   so the instruction that follows it on the line gets its own columns. */
+void scanner_start_statement(void);
+/* The 1-based column of the first token of the statement being parsed. */
+int scanner_statement_column_begin(void);
+/* The 1-based column just past the last token consumed. */
+int scanner_last_token_column_end(void);
 int scanner_peek(void);
 int scanner_peek2(void);
 int scanner_advance(void);

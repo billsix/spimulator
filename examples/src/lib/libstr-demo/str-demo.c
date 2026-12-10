@@ -50,6 +50,11 @@ static void report(const char* name, int ok) {
 
 __attribute__((noreturn)) void _start(void) {
   char buf[16];
+  const char* s;
+  const char* m;
+  char fwd[8] = {'a', 'b', 'c', 'd', 'e', 'f', 0, 0};
+  char bwd[8] = {'a', 'b', 'c', 'd', 'e', 'f', 0, 0};
+  char dst2[8];
 
   /* ---- strlen: byte loop to the NUL sentinel ---- */
   report("strlen_empty", strlen("") == 0);
@@ -78,13 +83,13 @@ __attribute__((noreturn)) void _start(void) {
   report("strncpy_trunc", buf[0] == 'h' && buf[1] == 'e' && buf[2] == 'l');
 
   /* ---- strchr: pointer-returning byte search (NUL matches) ---- */
-  const char* s = "hello";
+  s = "hello";
   report("strchr_found", strchr(s, 'l') == s + 2); /* first 'l' */
   report("strchr_notfound", strchr(s, 'z') == NULL);
   report("strchr_nul", strchr(s, '\0') == s + 5); /* the terminator */
 
   /* ---- memchr: bounded byte search ---- */
-  const char* m = "hello";
+  m = "hello";
   report("memchr_found", memchr(m, 'l', 5) == m + 2);
   report("memchr_notfound", memchr(m, 'z', 5) == NULL);
   report("memchr_bounded", memchr(m, 'o', 3) == NULL); /* 'o' is past n=3 */
@@ -103,17 +108,14 @@ __attribute__((noreturn)) void _start(void) {
   report("memset_zero", buf[0] == 0 && buf[1] == 0 && buf[2] == 0);
 
   /* ---- memmove: overlap-aware copy ---- */
-  char fwd[8] = {'a', 'b', 'c', 'd', 'e', 'f', 0, 0};
   memmove(fwd, fwd + 1, 4); /* dst<src, forward -> "bcdeef" */
   report("memmove_fwd_overlap",
          fwd[0] == 'b' && fwd[1] == 'c' && fwd[2] == 'd' && fwd[3] == 'e' &&
              fwd[4] == 'e' && fwd[5] == 'f');
-  char bwd[8] = {'a', 'b', 'c', 'd', 'e', 'f', 0, 0};
   memmove(bwd + 1, bwd, 4); /* dst>src, backward -> "aabcdf" */
   report("memmove_bwd_overlap",
          bwd[0] == 'a' && bwd[1] == 'a' && bwd[2] == 'b' && bwd[3] == 'c' &&
              bwd[4] == 'd' && bwd[5] == 'f');
-  char dst2[8];
   memmove(dst2, "xyz", 4); /* non-overlapping -> "xyz\0" */
   report("memmove_nonoverlap",
          dst2[0] == 'x' && dst2[1] == 'y' && dst2[2] == 'z' && dst2[3] == '\0');

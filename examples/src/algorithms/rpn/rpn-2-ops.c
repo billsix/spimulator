@@ -80,11 +80,8 @@ static int is_operator(int character) {
 }
 
 int my_main(int argc, char** argv) {
-  (void)argc;
-  (void)argv;
-
   int stack[STACK_MAX];
-  int depth = 0;
+  int depth;
   int is_space;
   int is_newline;
   int is_tab;
@@ -92,7 +89,17 @@ int my_main(int argc, char** argv) {
   int space_or_newline;
   int tab_or_return;
   int is_whitespace;
-  int c = read_char();
+  int c;
+  int value;
+  int right;
+  int left;
+  int result;
+
+  (void)argc;
+  (void)argv;
+
+  depth = 0;
+  c = read_char();
 
   while (c != -1) {
     is_space = c == ' ';
@@ -107,7 +114,7 @@ int my_main(int argc, char** argv) {
       continue;
     }
     if (c >= '0' && c <= '9') {
-      int value = 0;
+      value = 0;
       while (c >= '0' && c <= '9') {
         value = value * 10 + (c - '0');
         c = read_char();
@@ -116,9 +123,8 @@ int my_main(int argc, char** argv) {
       continue; /* c already holds the next unconsumed character */
     }
     if (is_operator(c)) {
-      int right = stack[--depth];
-      int left = stack[--depth];
-      int result;
+      right = stack[--depth];
+      left = stack[--depth];
       if (c == '+') {
         result = left + right;
       } else if (c == '-') {

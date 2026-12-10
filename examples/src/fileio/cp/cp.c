@@ -44,12 +44,17 @@
 #define BUFSIZE 4096
 
 int my_main(int argc, char** argv) {
+  int src;
+  int dst;
+  static char buf[BUFSIZE];
+  long n;
+
   if (argc != 3) {
     print_string("usage: cp SRC DST\n");
     return 1;
   }
 
-  int src = (int)os_open(argv[1], OS_O_RDONLY, 0);
+  src = (int)os_open(argv[1], OS_O_RDONLY, 0);
   if (src < 0) {
     print_string("cp: cannot open ");
     print_string(argv[1]);
@@ -57,7 +62,7 @@ int my_main(int argc, char** argv) {
     return 1;
   }
 
-  int dst = (int)os_open(argv[2], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
+  dst = (int)os_open(argv[2], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
   if (dst < 0) {
     print_string("cp: cannot create ");
     print_string(argv[2]);
@@ -66,9 +71,11 @@ int my_main(int argc, char** argv) {
     return 1;
   }
 
-  static char buf[BUFSIZE];
-  long n;
-  while ((n = os_read(src, buf, sizeof(buf))) > 0) os_write(dst, buf, n);
+  while (1) {
+    n = os_read(src, buf, sizeof(buf));
+    if (n <= 0) break; /* end of input */
+    os_write(dst, buf, n);
+  }
 
   os_close(src);
   os_close(dst);

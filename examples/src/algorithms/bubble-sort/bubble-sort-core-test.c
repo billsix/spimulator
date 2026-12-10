@@ -64,11 +64,21 @@
 
 /* The pure core under test (bubble-sort's bubble_sort, verbatim). */
 static void bubble_sort(int* array, int count) {
-  for (int i = 0; i < count - 1; i++) {
-    for (int j = 0; j < count - 1 - i; j++) {
-      if (array[j] > array[j + 1]) {
-        int t = array[j];
-        array[j] = array[j + 1];
+  int i;
+  int j;
+  int t;
+  int passes;
+  int last;
+  int next;
+
+  passes = count - 1;
+  for (i = 0; i < passes; i++) {
+    last = passes - i;
+    for (j = 0; j < last; j++) {
+      next = array[j + 1];
+      if (array[j] > next) {
+        t = array[j];
+        array[j] = next;
         array[j + 1] = t;
       }
     }
@@ -78,7 +88,9 @@ static void bubble_sort(int* array, int count) {
 /* Print count ints space-separated (no trailing space); nothing for count == 0.
  */
 static void print_ints(const int* array, int count) {
-  for (int i = 0; i < count; i++) {
+  int i;
+
+  for (i = 0; i < count; i++) {
     if (i > 0) {
       print_char(' ');
     }
@@ -98,11 +110,14 @@ static int* cases[] = {c0, c1, c2, c3, c4, 0, c5};
 static int lens[] = {7, 5, 5, 5, 1, 0, 5};
 
 int my_main(int argc, char** argv) {
+  int case_count;
+  int i;
+
   (void)argc;
   (void)argv;
 
-  int case_count = (int)(sizeof(lens) / sizeof(lens[0]));
-  for (int i = 0; i < case_count; i++) {
+  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
+  for (i = 0; i < case_count; i++) {
     print_ints(cases[i], lens[i]); /* the input */
     print_string(" => ");
     bubble_sort(cases[i], lens[i]);

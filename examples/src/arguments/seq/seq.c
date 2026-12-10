@@ -59,6 +59,7 @@
 
 int my_main(int argc, char** argv) {
   int m, n;
+  int i;
   if (argc == 2) {
     m = 1;
     n = parse_int(argv[1]);
@@ -69,7 +70,7 @@ int my_main(int argc, char** argv) {
     print_string("usage: seq N | seq M N\n");
     return 1;
   }
-  for (int i = m; i <= n; i++) {
+  for (i = m; i <= n; i++) {
     print_int(i);
     print_char('\n');
   }
