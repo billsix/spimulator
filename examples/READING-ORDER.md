@@ -182,7 +182,9 @@ filename, except the pure filter forms (13/14) which take no file arg.
 21. **`gcd`** — two atois back-to-back; the "park argv in `$s2`" trick.
 22. **`binary-search TARGET`** — linear + binary search variants; target from argv,
     sorted ints from stdin.
-23. **`tee`** — variable argc, fd array in `.data`, per-block fan-out write.
+23. **`tee`** — variable argc, fd array in the stack frame, per-block fan-out write.
+    *Extra version:* `tee-dynamic` drops the 8-file cap: one sbrk of `argc - 1` ints
+    holds the fd list.
 
 ## Part 6 — Stack frames and recursion (4 demos)
 

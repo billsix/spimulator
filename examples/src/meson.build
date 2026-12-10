@@ -167,6 +167,7 @@ demos = [
   ['factorial',              'arguments/factorial/factorial.c'],
   ['gcd',                    'arguments/gcd/gcd.c'],
   ['tee',                    'arguments/tee/tee.c'],
+  ['tee-dynamic',            'arguments/tee/tee-dynamic.c'],
   ['seq',                    'arguments/seq/seq.c'],
   ['factor',                 'arguments/factor/factor.c'],
   # ---- recursion: per-call stack frames ----
