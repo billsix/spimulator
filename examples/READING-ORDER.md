@@ -220,7 +220,9 @@ tool's job and forces you to think about a specific asm pattern.
     printable/escape/octal dispatch.
 36. **`tac`** — **incremental sbrk** for an unbounded input buffer; reverse-walk on the
     saved bytes. The curriculum's first taste of "grow the heap as you go".
-37. **`tail -n N`** — ring buffer of the last N lines; end-relative output.
+37. **`tail -n N`** — ring buffer of the last N lines; end-relative output. *Extra
+    version:* `tail-dynamic` drops the 64-line cap: it allocates the ring with one sbrk
+    once N is known, and finds slot s at `ring + s * LINEMAX`.
 38. **`comm A B`** — two files open for reading simultaneously; line-by-line merge.
 39. **`base64`** — bit-twiddling across three-byte input triples to produce four 6-bit
     indices; column wrap.

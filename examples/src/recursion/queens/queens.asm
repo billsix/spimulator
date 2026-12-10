@@ -69,15 +69,15 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: safe — leaf helper, no jal)
 #
-#  C variable  | memory addr | register   | C type | bytes | role / notes
-#  ------------+-------------+------------+--------+-------+---------------------------
-#  (arg) row   | —           | $a0        | int    |   4   | row being tested; read-only
-#  (arg) col   | —           | $a1        | int    |   4   | candidate column; read-only
-#  i           | -8($fp)     | $t0 (copy) | int    |   4   | scans earlier rows 0..row-1
-#  c           | —           | $t3        | int    |   4   | transient columns[i]
-#  column_offset | —         | $t4        | int    |   4   | c - col, then col - c
-#  row_distance  | —         | $t5        | int    |   4   | row - i
-#  (saved $fp) | -4($fp)     | —          | frame ptr |  4  | caller's frame pointer
+#  C variable    | memory addr | register   | C type | bytes | role / notes
+#  --------------+-------------+------------+--------+-------+---------------------------
+#  (arg) row     | —           | $a0        | int    |   4   | row being tested; read-only
+#  (arg) col     | —           | $a1        | int    |   4   | candidate column; read-only
+#  i             | -8($fp)     | $t0 (copy) | int    |   4   | scans earlier rows 0..row-1
+#  c             | —           | $t3        | int    |   4   | transient columns[i]
+#  column_offset | —           | $t4        | int    |   4   | c - col, then col - c
+#  row_distance  | —           | $t5        | int    |   4   | row - i
+#  (saved $fp)   | -4($fp)     | —          | frame ptr |  4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: print_solution — leaf helper, syscalls only)

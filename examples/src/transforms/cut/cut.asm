@@ -36,7 +36,7 @@
 #  argv        | -24($fp)     | $a1 (copy) | char **   |   4   | kept for argv[2]/argv[3] + error msg
 #  len         | -28($fp)     | $t2 (copy) | int       |   4   | current line length
 #  line[]      | line (.data) | —          | char[4096]| 4096  | file-scope line buffer
-#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
+#  bytes_read  | —            | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)      | —          | code addr |   4   | jal emit_range
 #  (saved $fp) | -8($fp)      | —          | frame ptr |   4   | caller's frame pointer
 #

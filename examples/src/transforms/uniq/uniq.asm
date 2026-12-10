@@ -35,7 +35,7 @@
 #   prevLine   |                  |            |            |       |
 #  curLen/     | *Len (.data)     | —          | int        |    4  | file-scope current/previous lengths
 #   prevLen    |                  |            |            |       |  (prevLen = -1 means "no previous line")
-#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
+#  bytes_read  | —                | $v0        | long       |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)          | —          | code addr  |    4  | jal emit_if_new
 #  (saved $fp) | -8($fp)          | —          | frame ptr  |    4  | caller's frame pointer
 #

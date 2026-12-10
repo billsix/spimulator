@@ -51,6 +51,7 @@ fail() {
 expected_status=""
 input=""
 asm_only=""
+args=""
 case "$NAME" in
   strings)
     # First non-library demo with a pinned golden: printable-run
@@ -163,6 +164,16 @@ case "$NAME" in
     expected=$SRC_DIR/algorithms/bubble-sort/bubble-sort-dynamic.expected
     input=$SRC_DIR/algorithms/bubble-sort/bubble-sort-dynamic.input
     asm_files="-f $SRC_DIR/algorithms/bubble-sort/bubble-sort-dynamic.asm"
+    ;;
+  tail-dynamic)
+    # tail with no cap on N: the ring is allocated with sbrk once N is known.
+    # -n 70 is more than tail's 64; the input is 1..100.  The asm is named
+    # bare, not with -f: after `-f FILE`, spim warns about a program flag like
+    # -n on stderr (tasks/spim-warns-on-program-flags-after-dash-f.md).
+    expected=$SRC_DIR/transforms/tail/tail-dynamic.expected
+    input=$SRC_DIR/transforms/tail/tail-dynamic.input
+    asm_files="$SRC_DIR/transforms/tail/tail-dynamic.asm"
+    args="-n 70"
     ;;
   bubble-sort-core-test)
     # Unit tests for the pure bubble_sort(): a hardcoded array battery, no stdin;
@@ -289,12 +300,12 @@ esac
 if [ -n "$asm_only" ]; then
   c_status=0
 else
-  "$C_BIN_DIR/spimulator-example-$NAME" < "${input:-/dev/null}" > "$out_c" 2>&1
+  "$C_BIN_DIR/spimulator-example-$NAME" $args < "${input:-/dev/null}" > "$out_c" 2>&1
   c_status=$?
 fi
 
 # --- Run the asm side under spim ---
-$SPIM -exception_file "$EF" -noexplain -quiet $asm_files \
+$SPIM -exception_file "$EF" -noexplain -quiet $asm_files $args \
   < "${input:-/dev/null}" > "$out_asm" 2>&1
 asm_status=$?
 
