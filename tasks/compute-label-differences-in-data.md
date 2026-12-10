@@ -13,13 +13,12 @@ Emerison Six <billsix@gmail.com>) authorized that day, as the follow-up to
 ## BLUF
 
 Since 2026-12-10 a data expression may add one label; `.word second - first` is an
-assembly error ("Only one label may appear in an expression"), where it used to
-assemble silently to `second`. Upstream SPIM computed it when both labels were defined
-earlier in the source, and GNU `as` computes it for labels in one section. Done = a data
-expression may add and subtract labels (each with coefficient +1 or -1, so
-`(end - start) / 4` stays an error unless the design takes it on), the C engine and every
-port agree, the AST printers show the terms, and the regression case
-`label_expression` is updated.
+assembly error ("Only one label may appear in an expression"), where it used to assemble
+silently to `second`. Upstream SPIM computed it when both labels were defined earlier in
+the source, and GNU `as` computes it for labels in one section. Done = a data expression
+may add and subtract labels (each with coefficient +1 or -1, so `(end - start) / 4`
+stays an error unless the design takes it on), the C engine and every port agree, the
+AST printers show the terms, and the regression case `label_expression` is updated.
 
 ## Context
 
