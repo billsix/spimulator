@@ -21,5 +21,5 @@ task; if the cap should rise, raise `MAX_N` instead.
 
 ## Open questions
 
-1. Close it (recommended), or raise `MAX_N` (to what), or add the sbrk version anyway as a
-   second brk example?
+1. Close it (recommended), or raise `MAX_N` (to what), or add the sbrk version anyway as
+   a second brk example?

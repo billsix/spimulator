@@ -25,7 +25,8 @@ extra version, `tail-dynamic.c` and `.asm` beside it, that takes the ring's size
   closer fit here: N is known before any line is read).
 - Registration: `examples/src/meson.build` (the demo list and `lib_demo_tests`),
   `examples/tests/run-demo.sh`, `examples/READING-ORDER.md`; style:
-  `tasks/reference/example-c-teaching-style.md`, `tasks/reference/mips-asm-teaching-style.md`.
+  `tasks/reference/example-c-teaching-style.md`,
+  `tasks/reference/mips-asm-teaching-style.md`.
 - `LINEMAX` (the line length) stays fixed: lines of any length would be a second lesson.
 
 ## Open questions

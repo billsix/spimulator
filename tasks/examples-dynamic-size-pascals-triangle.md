@@ -13,11 +13,11 @@ Emerison Six <billsix@gmail.com>) authorized that day, per decision 2 of
 ## BLUF
 
 Decision 2 of the bubble-sort task asked for a task per fixed-capacity example.
-`examples/src/algorithms/pascals-triangle/pascals-triangle.c` caps rows at `MAX_ROWS 34`,
-but the 35-cell `row` array is not what limits it: row 35's middle entry, C(34, 17) =
-2,333,606,220, does not fit a 32-bit `int`. Growing the array with sbrk would let the
-program print wrong numbers. The agent recommends closing this task without a dynamic
-version, or turning it into a lesson on overflow.
+`examples/src/algorithms/pascals-triangle/pascals-triangle.c` caps rows at
+`MAX_ROWS 34`, but the 35-cell `row` array is not what limits it: row 35's middle entry,
+C(34, 17) = 2,333,606,220, does not fit a 32-bit `int`. Growing the array with sbrk
+would let the program print wrong numbers. The agent recommends closing this task
+without a dynamic version, or turning it into a lesson on overflow.
 
 ## Open questions
 
