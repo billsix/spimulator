@@ -3,9 +3,10 @@
 **Created and completed:** 2026-12-11 (William Emerison Six <billsix@gmail.com> asked
 for it; the agent did it in the overnight batch on branch `software-alu-followups`).
 
-**Related:** `tasks/alu-ifdef-inside-each-function.md`,
-`tasks/software-alu-regular-functions.md` (both reshape `include/alu.h` next),
-`tasks/archive/2026/12/10/software-alu.md` (the work this revisited).
+**Related:** `tasks/archive/2026/12/11/alu-ifdef-inside-each-function.md`,
+`tasks/archive/2026/12/11/software-alu-regular-functions.md` (both reshaped
+`include/alu.h` afterwards), `tasks/archive/2026/12/10/software-alu.md` (the work this
+revisited).
 
 ## What was done
 
