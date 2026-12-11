@@ -1,37 +1,25 @@
 # Software ALU: one `#ifdef` inside each `arithmetic_*` function
 
-**Status:** proposed — waits on the runClaude rule
+**Created and completed:** 2026-12-11 (William Emerison Six <billsix@gmail.com> asked
+for it; the agent did it in the overnight batch on branch `software-alu-followups`, in
+the same commit as `tasks/archive/2026/12/11/software-alu-regular-functions.md`).
 
-**Priority:** 4
+**Rule:** the C coding standard's "an `#ifdef` that selects an implementation goes
+inside each function's body" (github.com/billsix/runClaudeInContainer
+`tasks/reference/c-coding-standard.md`, added by its
+`tasks/archive/2026/12/11/c-ifdef-inside-each-function.md`).
 
-**Difficulty:** 2
+## What was done
 
-**Created:** 2026-12-11 (William Emerison Six <billsix@gmail.com>).
+`include/alu.h` had defined each of the seventeen `arithmetic_*` functions twice, under
+one file-level `#ifdef SPIM_SOFTWARE_ALU` and its `#else`. Each is now defined once, in
+`src/alu.c`, with the `#ifdef SPIM_SOFTWARE_ALU` / `#else` / `#endif` inside its body:
+the bit-level `alu_*` call first, the host code (restored by
+`tasks/archive/2026/12/11/software-alu-restore-host-path.md`) second.
 
-**Depends on:** github.com/billsix/runClaudeInContainer
-`tasks/c-ifdef-inside-each-function.md` (adds the rule to its `c-coding-standard.md`);
-`tasks/software-alu-restore-host-path.md` (changes the `#else` bodies first).
+## Verification
 
-## BLUF
-
-`include/alu.h` defines fifteen `arithmetic_*` functions twice: once under one
-`#ifdef SPIM_SOFTWARE_ALU`, once under its `#else`. Rewrite it as one definition per
-function with the `#ifdef` inside its body, per the new C rule. Done = each
-`arithmetic_*` is written once, both builds pass `meson test`, and the image builds.
-
-## Context
-
-- The current shape: `#ifdef SPIM_SOFTWARE_ALU` at the top of the `arithmetic_*` block,
-  `#else` about 60 lines later, `#endif` after the host versions; `arithmetic_add` and
-  `arithmetic_subtract` follow, outside both.
-- If `tasks/software-alu-regular-functions.md` moves the functions into `src/alu.c`,
-  this rewrite happens there instead; doing the two together is fine.
-
-## Plan
-
-1. Once the C rule has landed, merge each pair into one function.
-2. Gates: `meson test` in both builds, `entrypoint/format.sh`, `make ci-local`.
-
-## Open questions
-
-None.
+Both builds (default, and `-Dsoftware_alu=true`) passed
+`meson test --suite alu --suite regression`, 60 of 60 each (including `dispatch_check`
+and `designated_init_check`, which read `src/alu.c`), and `entrypoint/format.sh` passed.
+`make ci-local` runs once at the end of the batch.

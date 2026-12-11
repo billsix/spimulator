@@ -1,40 +1,24 @@
 # Software ALU: regular functions, not `static inline`
 
-**Status:** proposed — needs go-ahead
+**Created and completed:** 2026-12-11 (William Emerison Six <billsix@gmail.com> asked
+for it: the software ALU is for learning, so its speed does not matter; the agent did it
+in the overnight batch on branch `software-alu-followups`, in the same commit as
+`tasks/archive/2026/12/11/alu-ifdef-inside-each-function.md`).
 
-**Priority:** 4
+## What was done
 
-**Difficulty:** 2
+The `arithmetic_*` functions are ordinary functions: declared in `include/alu.h`,
+defined in `src/alu.c` next to the gate-level `alu_*` functions they call, so a student
+can step into one in a debugger, break on it, and find both versions of an operation in
+one `.c` file. `include/alu.h` has no `static inline` left, and `<stdckdint.h>` moved
+from it to `src/alu.c`. `alu-check` and `spimulator` both compile `src/alu.c` with the
+core flags, so the `SPIM_SOFTWARE_ALU` test inside each function follows
+`-Dsoftware_alu` in both.
 
-**Created:** 2026-12-11 (William Emerison Six <billsix@gmail.com>).
+The default build now makes a call per integer instruction. The regression suite passed
+in both builds; its timing was not compared against the inline version.
 
-**Related:** `tasks/software-alu-restore-host-path.md`,
-`tasks/alu-ifdef-inside-each-function.md` (both reshape the same functions).
+## Verification
 
-## BLUF
-
-The `arithmetic_*` functions in `include/alu.h` are `static inline`. Make them ordinary
-functions, declared in `include/alu.h` and defined in `src/alu.c`. The software ALU is
-for learning, so its speed does not matter (the maintainer, 2026-12-11), and a function
-a student can step into in a debugger, set a breakpoint on, and find in one `.c` file is
-easier to learn from. Done = no `static inline` in `include/alu.h`, both builds pass
-`meson test`, the image builds.
-
-## Context
-
-- The `alu_*` gate-level functions in `src/alu.c` are already ordinary functions; only
-  the `arithmetic_*` layer is `static inline`.
-- The default build's host versions get the same treatment, so the two versions of each
-  operation stay in one function (with the `#ifdef` inside it). A call per integer
-  instruction in the default build costs a little speed; say so if the regression
-  suite's timing changes noticeably.
-
-## Plan
-
-1. Move the definitions to `src/alu.c`; keep declarations in `include/alu.h`.
-2. Gates: `meson test` in both builds, the dispatch and designated-initializer checks
-   (they now read these functions), `entrypoint/format.sh`, `make ci-local`.
-
-## Open questions
-
-None.
+As in `tasks/archive/2026/12/11/alu-ifdef-inside-each-function.md`: both builds 60 of 60
+on the `alu` and `regression` suites, `entrypoint/format.sh` clean.

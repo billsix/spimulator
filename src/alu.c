@@ -7,6 +7,8 @@
 
 #include "alu.h"
 
+#include <stdckdint.h>
+
 enum { WORD_BITS = 32, SHIFTER_STAGES = 5 };
 
 /* Bit INDEX of WORD, as one wire. */
@@ -231,4 +233,229 @@ alu_pair alu_divide(uint32_t dividend, uint32_t divisor) {
       .low = xor_gate(dividend_negative, divisor_negative)
                  ? negate(magnitudes.low)
                  : magnitudes.low};
+}
+
+/* The arithmetic run.c executes: the bit-level ALU above under
+   SPIM_SOFTWARE_ALU, the host's operators otherwise. */
+
+/* a + b + carry_in.  On the host the sum wraps as unsigned, and it carried
+   out of bit 31 when a step's result is smaller than what it added to.
+   ckd_add reports signed overflow for each step; a + b + carry_in overflows
+   when exactly one step does (a + b can wrap to INT32_MAX and the carry
+   bring it back to INT32_MIN, which is in range). */
+alu_sum arithmetic_add_with_carry(uint32_t a, uint32_t b, bool carry_in) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_add_with_carry(a, b, carry_in);
+#else
+  const uint32_t partial = a + b;
+  const uint32_t value = partial + (uint32_t)carry_in;
+  int32_t signed_partial;
+  const bool first_overflows = ckd_add(&signed_partial, (int32_t)a, (int32_t)b);
+  int32_t signed_value;
+  const bool second_overflows =
+      ckd_add(&signed_value, signed_partial, (int32_t)carry_in);
+  return (alu_sum){.value = value,
+                   .carry_out = partial < a || value < partial,
+                   .overflow = first_overflows != second_overflows};
+#endif
+}
+
+/* add, addi: on the host, the ckd_add check SPIM's add and addi made. */
+alu_sum arithmetic_add(uint32_t a, uint32_t b) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_add(a, b);
+#else
+  int32_t sum;
+  const bool overflow = ckd_add(&sum, (int32_t)a, (int32_t)b);
+  return (alu_sum){.value = (uint32_t)sum,
+                   .carry_out = (uint32_t)sum < a,
+                   .overflow = overflow};
+#endif
+}
+
+/* a - b - (carry_in ? 0 : 1): a carry out of 1 means no borrow.  On the host
+   ckd_sub reports signed overflow for each step, as ckd_add does above. */
+alu_sum arithmetic_subtract_with_carry(uint32_t a, uint32_t b, bool carry_in) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_subtract_with_carry(a, b, carry_in);
+#else
+  const uint32_t borrow_in = carry_in ? 0u : 1u;
+  const uint32_t value = a - b - borrow_in;
+  int32_t signed_partial;
+  const bool first_overflows = ckd_sub(&signed_partial, (int32_t)a, (int32_t)b);
+  int32_t signed_value;
+  const bool second_overflows =
+      ckd_sub(&signed_value, signed_partial, (int32_t)borrow_in);
+  return (alu_sum){.value = value,
+                   .carry_out = (uint64_t)a >= (uint64_t)b + borrow_in,
+                   .overflow = first_overflows != second_overflows};
+#endif
+}
+
+/* sub: on the host, the ckd_sub check SPIM's sub made. */
+alu_sum arithmetic_subtract(uint32_t a, uint32_t b) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_subtract(a, b);
+#else
+  int32_t difference;
+  const bool overflow = ckd_sub(&difference, (int32_t)a, (int32_t)b);
+  return (alu_sum){.value = (uint32_t)difference,
+                   .carry_out = a >= b,
+                   .overflow = overflow};
+#endif
+}
+
+uint32_t arithmetic_and(uint32_t a, uint32_t b) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_and(a, b);
+#else
+  return a & b;
+#endif
+}
+
+uint32_t arithmetic_or(uint32_t a, uint32_t b) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_or(a, b);
+#else
+  return a | b;
+#endif
+}
+
+uint32_t arithmetic_xor(uint32_t a, uint32_t b) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_xor(a, b);
+#else
+  return a ^ b;
+#endif
+}
+
+uint32_t arithmetic_nor(uint32_t a, uint32_t b) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_nor(a, b);
+#else
+  return ~(a | b);
+#endif
+}
+
+bool arithmetic_set_on_less_than(uint32_t a, uint32_t b) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_set_on_less_than(a, b);
+#else
+  return (int32_t)a < (int32_t)b;
+#endif
+}
+
+bool arithmetic_set_on_less_than_unsigned(uint32_t a, uint32_t b) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_set_on_less_than_unsigned(a, b);
+#else
+  return a < b;
+#endif
+}
+
+uint32_t arithmetic_shift_left_logical(uint32_t value, uint32_t amount) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_shift_left_logical(value, amount);
+#else
+  return value << (amount & 0x1f);
+#endif
+}
+
+uint32_t arithmetic_shift_right_logical(uint32_t value, uint32_t amount) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_shift_right_logical(value, amount);
+#else
+  return value >> (amount & 0x1f);
+#endif
+}
+
+uint32_t arithmetic_shift_right_arithmetic(uint32_t value, uint32_t amount) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_shift_right_arithmetic(value, amount);
+#else
+  return (uint32_t)((int32_t)value >> (amount & 0x1f));
+#endif
+}
+
+/* On the host, upstream SPIM's unsigned multiply, in 16-bit halves so no
+   partial product overflows 32 bits:
+
+      A B
+    x C D
+    ------
+    AD || BD
+ AC || CB || 0
+
+   where A and B are the high and low halves of the multiplicand, C and D of
+   the multiplier, and X || Y is (X << 16) + Y. */
+alu_pair arithmetic_multiply_unsigned(uint32_t multiplicand,
+                                      uint32_t multiplier) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_multiply_unsigned(multiplicand, multiplier);
+#else
+  const uint32_t a = (multiplicand >> 16) & 0xffff;
+  const uint32_t b = multiplicand & 0xffff;
+  const uint32_t c = (multiplier >> 16) & 0xffff;
+  const uint32_t d = multiplier & 0xffff;
+
+  const uint32_t bd = b * d;
+  const uint32_t ad = a * d;
+  const uint32_t cb = c * b;
+  const uint32_t ac = a * c;
+
+  const uint32_t mid = ad + cb;
+  uint32_t carry_mid = 0;
+  if (mid < ad || mid < cb) /* the middle sum carried out */
+    carry_mid = 1;
+
+  const uint32_t mid2 = mid + ((bd >> 16) & 0xffff);
+  if (mid2 < mid || mid2 < ((bd >> 16) & 0xffff)) /* and again */
+    carry_mid += 1;
+
+  return (alu_pair){.high = ac + (carry_mid << 16) + ((mid2 >> 16) & 0xffff),
+                    .low = (bd & 0xffff) | ((mid2 & 0xffff) << 16)};
+#endif
+}
+
+/* On the host, upstream SPIM's signed multiply: multiply the magnitudes,
+   then negate the 64-bit product when exactly one operand was negative.
+   Every negation is unsigned, since -INT32_MIN overflows int32_t. */
+alu_pair arithmetic_multiply(uint32_t multiplicand, uint32_t multiplier) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_multiply(multiplicand, multiplier);
+#else
+  bool negative = false;
+  if ((int32_t)multiplicand < 0) {
+    multiplicand = -multiplicand;
+    negative = true;
+  }
+  if ((int32_t)multiplier < 0) {
+    multiplier = -multiplier;
+    negative = !negative;
+  }
+  const alu_pair magnitude =
+      arithmetic_multiply_unsigned(multiplicand, multiplier);
+  if (!negative) return magnitude;
+  const uint32_t low = ~magnitude.low + 1u;
+  return (alu_pair){.high = ~magnitude.high + (low == 0 ? 1u : 0u), .low = low};
+#endif
+}
+
+/* Remainder in high, quotient in low; the caller rules out a zero divisor
+   and 0x80000000 / -1. */
+alu_pair arithmetic_divide(uint32_t dividend, uint32_t divisor) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_divide(dividend, divisor);
+#else
+  return (alu_pair){.high = (uint32_t)((int32_t)dividend % (int32_t)divisor),
+                    .low = (uint32_t)((int32_t)dividend / (int32_t)divisor)};
+#endif
+}
+
+alu_pair arithmetic_divide_unsigned(uint32_t dividend, uint32_t divisor) {
+#ifdef SPIM_SOFTWARE_ALU
+  return alu_divide_unsigned(dividend, divisor);
+#else
+  return (alu_pair){.high = dividend % divisor, .low = dividend / divisor};
+#endif
 }
