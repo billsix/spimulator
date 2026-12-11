@@ -1,55 +1,44 @@
 # Software ALU: the default build runs the pre-ALU host code again
 
-**Status:** proposed — question answered; ready to start
-
-**Priority:** 3
-
-**Difficulty:** 4
-
-**Created:** 2026-12-11 (William Emerison Six <billsix@gmail.com>).
+**Created and completed:** 2026-12-11 (William Emerison Six <billsix@gmail.com> asked
+for it; the agent did it in the overnight batch on branch `software-alu-followups`).
 
 **Related:** `tasks/alu-ifdef-inside-each-function.md`,
-`tasks/software-alu-regular-functions.md` (both reshape `include/alu.h`; suggested order
-below), `tasks/archive/2026/12/10/software-alu.md` (the work this revisits).
+`tasks/software-alu-regular-functions.md` (both reshape `include/alu.h` next),
+`tasks/archive/2026/12/10/software-alu.md` (the work this revisited).
 
-## BLUF
+## What was done
 
-The software-ALU commit (`bef86878`, "Bit-level software ALU, off by default, tested in
-the image build") also rewrote the default build's integer instructions. Put the default
-(`SPIM_SOFTWARE_ALU` off) back to the code it had before that commit: the `ckd_add` /
-`ckd_sub` overflow checks and upstream SPIM's `signed_multiply` / `unsigned_multiply`.
-The software-ALU build stays as it is. Done = with the option off, the integer opcodes
-compute the way `bef86878^:src/run.c` did; both builds pass `meson test` and the image's
-software-ALU gate.
+The software-ALU commit (`bef86878`) had also rewritten the default build's integer
+arithmetic (64-bit host multiply, no `ckd_add` / `ckd_sub`). The default
+(`SPIM_SOFTWARE_ALU` off) now runs the code `bef86878^:src/run.c` had, placed in each
+`arithmetic_*` function's `#else` branch in `include/alu.h` (the maintainer's option
+(a), "inside": `run.c` keeps one call per opcode):
 
-## Context
+- `arithmetic_add` / `arithmetic_subtract` (add, addi, sub): the `ckd_add` / `ckd_sub`
+  overflow checks.
+- `arithmetic_add_with_carry` / `arithmetic_subtract_with_carry`: two `ckd_add` /
+  `ckd_sub` steps; signed overflow is "exactly one step overflowed".
+- `arithmetic_multiply_unsigned`: upstream SPIM's 16-bit-halves multiply.
+- `arithmetic_multiply`: upstream's negate-the-magnitudes signed multiply, all negations
+  unsigned.
+- The bitwise, compare, shift and divide branches were already the host operators and
+  stayed.
 
-- **What `bef86878` changed in the default path** (its done-record, "Decisions taken by
-  the agent"): every integer opcode in `src/run.c` calls an `arithmetic_*` function from
-  `include/alu.h`, whose non-ALU branch is a `static inline` host operator; the host
-  multiply moved to 64-bit C arithmetic, replacing upstream's 16-bit halves; `ckd_add` /
-  `ckd_sub` went; `madd` / `msub` became two 32-bit adds with the carry between them.
-  The maintainer wants the old default back (2026-12-11).
-- **The old code:** `git show bef86878^:src/run.c` (`signed_multiply`,
-  `unsigned_multiply`, and the `ckd_add` / `ckd_sub` calls in the add, addi, sub cases).
-  `git show bef86878 -- src/run.c` is the 494-line diff to read first.
-- **Conventions that apply:** `#ifdef` inside each function's body
-  (github.com/billsix/runClaudeInContainer `tasks/c-ifdef-inside-each-function.md`,
-  being added to its `c-coding-standard.md`).
+The software-ALU branch is unchanged.
 
-## Plan
+## Decisions taken by the agent
 
-1. Read the `run.c` diff and list, per opcode, the old body and the new one.
-2. Restore the old body as the default per question 1, keeping the ALU call under
-   `#ifdef SPIM_SOFTWARE_ALU`.
-3. Gates: `meson test` in both builds, `tests/alu-check.c`, `entrypoint/format.sh`, then
-   `make ci-local` (it builds the image, which runs the software-ALU gate).
+- **`madd` / `msub` keep the two-adds-with-carry shape in `run.c`.** The old code added
+  the low words inline and compared for the carry. Option (a) keeps `run.c` to one
+  `arithmetic_*` call per step, and the host `arithmetic_add_with_carry` is now
+  `ckd_add` code, so the bits are the same.
+- `<stdckdint.h>` moved from `run.c`'s old includes to `include/alu.h`.
 
-Suggested order with the related tasks: this one, then `alu-ifdef-inside-each-function`,
-then `software-alu-regular-functions` (the last two may end up as one change).
+## Verification
 
-## Decision (William Emerison Six <billsix@gmail.com>, 2026-12-11)
-
-1. **Option (a), inside**: the old code goes in each `arithmetic_*` function's `#else`
-   branch, so `run.c` keeps one call per opcode and the two versions of each operation
-   sit side by side (the overflow test calls `ckd_add` inside `arithmetic_add`).
+- Both builds (default, and `-Dsoftware_alu=true`) compiled and passed
+  `meson test --suite alu --suite regression`, 60 of 60 each, in the `spimulator` image
+  (`make shell-exec`). `tests/alu-check.c` compares `arithmetic_*` against the bit-level
+  ALU, so the default build's run checked the restored host code against the gates.
+- `entrypoint/format.sh` passed. `make ci-local` runs once at the end of the batch.
