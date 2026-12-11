@@ -1,55 +1,38 @@
-# Survey: a hardware description language for a working port of spimulator
+# Survey: hardware description languages for a MIPS port
 
-**Status:** proposed — questions answered; ready to start
+**Created and completed:** 2026-12-11 (William Emerison Six <billsix@gmail.com> asked
+for it and answered its questions; the agent did it in the overnight batch on branch
+`software-alu-followups`).
 
-**Priority:** 6
+## What was done
 
-**Difficulty:** 4
+- **`tasks/reference/hardware-description-language-options.md`** compares eight options
+  (Verilog/SystemVerilog, VHDL, Amaranth, MyHDL, Clash, Chisel, SpinalHDL, Bluespec) on
+  simulator, Fedora packaging, route to an FPGA, how tests are written, closeness to the
+  textbook diagrams, and learning curve. It recommends SystemVerilog with Icarus Verilog
+  and Verilator, with Amaranth as the runner-up for Python tests and Clash for a Haskell
+  reader, and sketches how a port would handle the system calls.
+- **The top options were tried**: a one-bit full adder in SystemVerilog (run on Icarus
+  Verilog 13.0 and Verilator 5.046), VHDL (GHDL 6.0) and Amaranth 0.5.10 (pip, in a
+  scratch venv), each tested on all eight inputs; all passed, and Yosys 0.67 synthesized
+  the SystemVerilog adder to five cells. The files were in
+  `tasks/adhoc/hardware-description-language-port-survey/`, removed at archive.
+- **Both sandboxes now install `ghdl`, `iverilog`, `verilator` and `yosys`**
+  (github.com/billsix/runClaudeInContainer `entrypoint/01-install-base.sh` and
+  github.com/billsix/runCrushInContainer `client/entrypoint/01-install-base.sh`, on each
+  repo's `shadowing-and-ifdef-rules` branch). Amaranth is pip-only and is in neither.
+- **Follow-on:** `tasks/hardware-alu-in-systemverilog.md` (proposed, two open
+  questions).
 
-**Created:** 2026-12-11 (William Emerison Six <billsix@gmail.com>).
+## Decisions
 
-## BLUF
-
-Find which hardware description languages (HDLs) could describe a MIPS processor that
-runs the programs spimulator runs, compare several, and recommend one, written for a
-reader new to hardware design. The deliverable is a reference doc,
-`tasks/reference/hardware-description-language-options.md`; any port is a later task.
-Done = the doc compares at least five options on the criteria below, recommends one with
-reasons, and names the first step of a port.
-
-## Context
-
-- The maintainer is new to HDLs (2026-12-11: "I don't know much about this").
-- spimulator emulates the MIPS32 instruction set plus SPIM's system calls (console I/O,
-  `sbrk`, files). A hardware port would implement the processor (likely the integer
-  subset first) and either simulate the system calls or provide them some other way; how
-  is one of the survey's findings.
-- The software ALU (`src/alu.c`, built from gates per Patterson & Hennessy) is the
-  nearest thing in this repo to a hardware description, and a natural first piece to
-  port.
-
-## Options to cover (at least)
-
-Verilog and SystemVerilog (simulated with Verilator or Icarus Verilog), VHDL (GHDL),
-Chisel (Scala), SpinalHDL (Scala), Amaranth (Python), Clash (Haskell), Bluespec, and
-MyHDL (Python). Leave one out only with a reason.
-
-## Criteria
-
-Learning curve for a C and Python programmer; whether a free, open-source toolchain
-simulates it (and runs in this repo's container on Fedora); whether it can target a real
-FPGA board with an open toolchain (Yosys, nextpnr) and which boards; how tests are
-written; how close its code looks to textbook diagrams; teaching material that uses it
-for MIPS (Patterson & Hennessy, Harris & Harris); licences; how active the project is.
-
-## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-11)
-
-1. **Simulation first**, with a note for each option on its route to a real FPGA board.
-2. **Try the top two or three**: install their toolchains and build a one-bit full adder
-   in each. **Install them permanently in both sandboxes**, whether or not spimulator
-   ends up using them: add each Fedora package to
-   github.com/billsix/runClaudeInContainer `entrypoint/01-install-base.sh` and
-   github.com/billsix/runCrushInContainer `client/entrypoint/01-install-base.sh` (each
-   an alphabetical `dnf install` list), as a change on a branch in each of those repos.
-   In spimulator's own image they are a temporary `Dockerfile` addition, removed when
-   the survey is done.
+- (William Emerison Six <billsix@gmail.com>, 2026-12-11) Simulation first; try the top
+  two or three; install them permanently in both sandboxes.
+- (The agent) Which to try: SystemVerilog and VHDL, the two languages of Harris &
+  Harris's MIPS edition, plus Amaranth for the Python route. Clash, Chisel, SpinalHDL
+  and Bluespec need a host-language toolchain Fedora does not package; MyHDL is packaged
+  but overlaps Amaranth and has slowed.
+- (The agent) The trial ran in the sandbox, with the packages installed there, not in
+  this repo's image: the full adders are not spimulator code, and the decision's
+  temporary `Dockerfile` addition would have been added and removed inside the task with
+  no effect on the committed tree.
