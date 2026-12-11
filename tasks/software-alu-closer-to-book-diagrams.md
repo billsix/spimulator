@@ -9,7 +9,8 @@ waits on the open questions
 
 **Created:** 2026-12-11 (William Emerison Six <billsix@gmail.com>).
 
-**Depends on:** `tasks/apue-c-subset-reference-for-the-alu.md`.
+**Depends on:** `tasks/archive/2026/12/11/apue-c-subset-reference-for-the-alu.md`
+(done).
 
 ## BLUF
 
