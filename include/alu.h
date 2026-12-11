@@ -7,7 +7,7 @@
 #ifndef ALU_H
 #define ALU_H
 
-#include <stdint.h>
+#include <stdint.h> /* for uint32_t */
 
 /* A 32-bit adder's outputs: the sum, the carry out of bit 31, and signed
    overflow (the carry into bit 31 differs from the carry out of it). */
@@ -55,141 +55,29 @@ alu_pair alu_multiply_unsigned(uint32_t multiplicand, uint32_t multiplier);
 alu_pair alu_divide(uint32_t dividend, uint32_t divisor);
 alu_pair alu_divide_unsigned(uint32_t dividend, uint32_t divisor);
 
-/* The arithmetic run.c executes.  A build with SPIM_SOFTWARE_ALU set (meson
-   -Dsoftware_alu=true) runs every integer instruction on the bit-level ALU
-   above; the default build uses the host's operators, inlined.  Both give the
-   same bits for every input. */
-#ifdef SPIM_SOFTWARE_ALU
-
-static inline alu_sum arithmetic_add_with_carry(uint32_t a,
-                                                uint32_t b,
-                                                bool carry_in) {
-  return alu_add_with_carry(a, b, carry_in);
-}
-static inline alu_sum arithmetic_subtract_with_carry(uint32_t a,
-                                                     uint32_t b,
-                                                     bool carry_in) {
-  return alu_subtract_with_carry(a, b, carry_in);
-}
-static inline uint32_t arithmetic_and(uint32_t a, uint32_t b) {
-  return alu_and(a, b);
-}
-static inline uint32_t arithmetic_or(uint32_t a, uint32_t b) {
-  return alu_or(a, b);
-}
-static inline uint32_t arithmetic_xor(uint32_t a, uint32_t b) {
-  return alu_xor(a, b);
-}
-static inline uint32_t arithmetic_nor(uint32_t a, uint32_t b) {
-  return alu_nor(a, b);
-}
-static inline bool arithmetic_set_on_less_than(uint32_t a, uint32_t b) {
-  return alu_set_on_less_than(a, b);
-}
-static inline bool arithmetic_set_on_less_than_unsigned(uint32_t a,
-                                                        uint32_t b) {
-  return alu_set_on_less_than_unsigned(a, b);
-}
-static inline uint32_t arithmetic_shift_left_logical(uint32_t value,
-                                                     uint32_t amount) {
-  return alu_shift_left_logical(value, amount);
-}
-static inline uint32_t arithmetic_shift_right_logical(uint32_t value,
-                                                      uint32_t amount) {
-  return alu_shift_right_logical(value, amount);
-}
-static inline uint32_t arithmetic_shift_right_arithmetic(uint32_t value,
-                                                         uint32_t amount) {
-  return alu_shift_right_arithmetic(value, amount);
-}
-static inline alu_pair arithmetic_multiply(uint32_t multiplicand,
-                                           uint32_t multiplier) {
-  return alu_multiply(multiplicand, multiplier);
-}
-static inline alu_pair arithmetic_multiply_unsigned(uint32_t multiplicand,
-                                                    uint32_t multiplier) {
-  return alu_multiply_unsigned(multiplicand, multiplier);
-}
-static inline alu_pair arithmetic_divide(uint32_t dividend, uint32_t divisor) {
-  return alu_divide(dividend, divisor);
-}
-static inline alu_pair arithmetic_divide_unsigned(uint32_t dividend,
-                                                  uint32_t divisor) {
-  return alu_divide_unsigned(dividend, divisor);
-}
-
-#else
-
-static inline alu_sum arithmetic_add_with_carry(uint32_t a,
-                                                uint32_t b,
-                                                bool carry_in) {
-  const uint64_t wide = (uint64_t)a + (uint64_t)b + (uint64_t)carry_in;
-  const int64_t signed_wide =
-      (int64_t)(int32_t)a + (int64_t)(int32_t)b + (int64_t)carry_in;
-  return (alu_sum){
-      .value = (uint32_t)wide,
-      .carry_out = wide > UINT32_MAX,
-      .overflow = signed_wide > INT32_MAX || signed_wide < INT32_MIN};
-}
-static inline alu_sum arithmetic_subtract_with_carry(uint32_t a,
-                                                     uint32_t b,
-                                                     bool carry_in) {
-  return arithmetic_add_with_carry(a, ~b, carry_in);
-}
-static inline uint32_t arithmetic_and(uint32_t a, uint32_t b) { return a & b; }
-static inline uint32_t arithmetic_or(uint32_t a, uint32_t b) { return a | b; }
-static inline uint32_t arithmetic_xor(uint32_t a, uint32_t b) { return a ^ b; }
-static inline uint32_t arithmetic_nor(uint32_t a, uint32_t b) {
-  return ~(a | b);
-}
-static inline bool arithmetic_set_on_less_than(uint32_t a, uint32_t b) {
-  return (int32_t)a < (int32_t)b;
-}
-static inline bool arithmetic_set_on_less_than_unsigned(uint32_t a,
-                                                        uint32_t b) {
-  return a < b;
-}
-static inline uint32_t arithmetic_shift_left_logical(uint32_t value,
-                                                     uint32_t amount) {
-  return value << (amount & 0x1f);
-}
-static inline uint32_t arithmetic_shift_right_logical(uint32_t value,
-                                                      uint32_t amount) {
-  return value >> (amount & 0x1f);
-}
-static inline uint32_t arithmetic_shift_right_arithmetic(uint32_t value,
-                                                         uint32_t amount) {
-  return (uint32_t)((int32_t)value >> (amount & 0x1f));
-}
-static inline alu_pair arithmetic_multiply(uint32_t multiplicand,
-                                           uint32_t multiplier) {
-  const uint64_t product =
-      (uint64_t)((int64_t)(int32_t)multiplicand * (int64_t)(int32_t)multiplier);
-  return (alu_pair){.high = (uint32_t)(product >> 32),
-                    .low = (uint32_t)product};
-}
-static inline alu_pair arithmetic_multiply_unsigned(uint32_t multiplicand,
-                                                    uint32_t multiplier) {
-  const uint64_t product = (uint64_t)multiplicand * (uint64_t)multiplier;
-  return (alu_pair){.high = (uint32_t)(product >> 32),
-                    .low = (uint32_t)product};
-}
-static inline alu_pair arithmetic_divide(uint32_t dividend, uint32_t divisor) {
-  return (alu_pair){.high = (uint32_t)((int32_t)dividend % (int32_t)divisor),
-                    .low = (uint32_t)((int32_t)dividend / (int32_t)divisor)};
-}
-static inline alu_pair arithmetic_divide_unsigned(uint32_t dividend,
-                                                  uint32_t divisor) {
-  return (alu_pair){.high = dividend % divisor, .low = dividend / divisor};
-}
-
-#endif
-
-static inline alu_sum arithmetic_add(uint32_t a, uint32_t b) {
-  return arithmetic_add_with_carry(a, b, false);
-}
-static inline alu_sum arithmetic_subtract(uint32_t a, uint32_t b) {
-  return arithmetic_subtract_with_carry(a, b, true);
-}
+/* The arithmetic run.c executes, in alu.c.  A build with SPIM_SOFTWARE_ALU
+   set (meson -Dsoftware_alu=true) runs every integer instruction on the
+   bit-level ALU above; the default build uses the host's operators, as SPIM
+   did before the ALU existed: ckd_add/ckd_sub for signed overflow, and the
+   16-bit-halves multiply.  Each function holds both versions, chosen by an
+   #ifdef in its body, and both give the same bits for every input. */
+alu_sum arithmetic_add_with_carry(uint32_t a, uint32_t b, bool carry_in);
+alu_sum arithmetic_add(uint32_t a, uint32_t b);
+alu_sum arithmetic_subtract_with_carry(uint32_t a, uint32_t b, bool carry_in);
+alu_sum arithmetic_subtract(uint32_t a, uint32_t b);
+uint32_t arithmetic_and(uint32_t a, uint32_t b);
+uint32_t arithmetic_or(uint32_t a, uint32_t b);
+uint32_t arithmetic_xor(uint32_t a, uint32_t b);
+uint32_t arithmetic_nor(uint32_t a, uint32_t b);
+bool arithmetic_set_on_less_than(uint32_t a, uint32_t b);
+bool arithmetic_set_on_less_than_unsigned(uint32_t a, uint32_t b);
+uint32_t arithmetic_shift_left_logical(uint32_t value, uint32_t amount);
+uint32_t arithmetic_shift_right_logical(uint32_t value, uint32_t amount);
+uint32_t arithmetic_shift_right_arithmetic(uint32_t value, uint32_t amount);
+alu_pair arithmetic_multiply(uint32_t multiplicand, uint32_t multiplier);
+alu_pair arithmetic_multiply_unsigned(uint32_t multiplicand,
+                                      uint32_t multiplier);
+alu_pair arithmetic_divide(uint32_t dividend, uint32_t divisor);
+alu_pair arithmetic_divide_unsigned(uint32_t dividend, uint32_t divisor);
 
 #endif

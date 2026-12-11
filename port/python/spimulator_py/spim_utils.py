@@ -304,9 +304,9 @@ def add_breakpoint(address: int) -> None:
 def delete_breakpoint(address: int) -> None:
     """Remove every breakpoint at addr, restoring the instruction."""
     found: list[_Breakpoint] = [b for b in _breakpoints if b.address == address]
-    for breakpoint in found:
-        memory.write_instruction(address, breakpoint.instruction_module)
-        _breakpoints.remove(breakpoint)
+    for stale in found:
+        memory.write_instruction(address, stale.instruction_module)
+        _breakpoints.remove(stale)
     if not found:
         console.error(f"No breakpoint to delete at 0x{address:08x}\n")
 
@@ -320,5 +320,5 @@ def list_breakpoints() -> None:
     """The REPL's ``list``."""
     if not _breakpoints:
         console.message("No breakpoints set\n")
-    for breakpoint in _breakpoints:
-        console.message(f"Breakpoint at 0x{breakpoint.address:08x}\n")
+    for entry in _breakpoints:
+        console.message(f"Breakpoint at 0x{entry.address:08x}\n")

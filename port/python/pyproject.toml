@@ -5,7 +5,17 @@ line-length = 88
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "UP", "B", "SIM"]
+select = [
+    "E",
+    "F",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "SIM",
+    # Shadowing a builtin is an error (the shared Python coding standard).
+    "A001", "A002", "A005", "PLR1704", "PLW2901", "F402",
+]
 # ruff format sets the width; what it cannot wrap is the C engine's message
 # text, which must stay byte for byte, and a few aligned tables.
 ignore = ["E501"]

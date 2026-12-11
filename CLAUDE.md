@@ -15,9 +15,12 @@ explains instructions as they execute.
   run the integer instructions on the bit-level ALU, below).
 - **ALU:** `src/alu.c` is a bit-level integer ALU built from gates per Patterson &
   Hennessy (ripple-carry adder, barrel shifter, shift-and-add multiplier, restoring
-  divider). `run.c` calls `include/alu.h`'s `arithmetic_*`, which is the host's
-  operators by default and that ALU under `-Dsoftware_alu=true`. `tests/alu-check.c`
-  (suite `alu`) checks both against C arithmetic; record:
+  divider). `run.c` calls the `arithmetic_*` functions (declared in `include/alu.h`,
+  defined in `src/alu.c` with an `#ifdef SPIM_SOFTWARE_ALU` inside each), which run
+  upstream SPIM's host arithmetic by default and that ALU under `-Dsoftware_alu=true`.
+  `tests/alu-check.c` (suite `alu`, run against both builds in the image) checks both
+  against C arithmetic and against hand-written edge cases. The ALU is written in a
+  plain teaching subset of C: `tasks/reference/teaching-c-subset.md`. Record:
   `tasks/archive/2026/12/10/software-alu.md`.
 - **Parser:** hand-written recursive-descent scanner/parser (`scanner.c` / `parser.c`);
   parses to an AST, then `emit_ast` walks it to commit code. Single parse mode. History
@@ -141,8 +144,8 @@ Rationale (trap mode over diagnostic, which under-reports; ASan leak detection d
 off so the gate targets corruption, not spim's intentional exit-time leaks) + the
 integer-UB primer: `tasks/archive/2026/06/16/ubsan-sweep.md`.
 
-**Software-ALU gate** (always on): the image build also compiles spim only with
-`-Dsoftware_alu=true` and runs the regression suite against it.
+**Software-ALU gate** (always on): the image build also compiles spim and `alu-check`
+with `-Dsoftware_alu=true` and runs the regression and `alu` suites against them.
 
 ## Conventions
 

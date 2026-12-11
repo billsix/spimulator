@@ -161,13 +161,14 @@ RUN ${SPIM_SRC_DIR}/port/check-binaries-fresh.sh && \
 # Software-ALU gate, always on: build spim a second time with every integer
 # instruction running on the bit-level ALU (src/alu.c; meson
 # -Dsoftware_alu=true, off in the build above) and run the regression suite
-# against it, so that build cannot rot while the default one is green.  Only
-# the `spimulator` target, as the sanitizer gate below does.  The ALU's own
-# unit test (suite 'alu', tests/alu-check.c) ran in the full suite above.
+# and the ALU's unit test (suite 'alu', tests/alu-check.c: the hand-written
+# edge cases and the comparison with C arithmetic) against it, so that build
+# cannot rot while the default one is green, and a wrong ALU result fails the
+# image.  Only the `spimulator` and `alu-check` targets.
 RUN CC=clang meson setup /tmp/software-alu ${SPIM_SRC_DIR} --buildtype=debug \
         -Dwarning_level=3 -Dsoftware_alu=true && \
-    meson compile -C /tmp/software-alu spimulator && \
-    meson test -C /tmp/software-alu --no-rebuild --suite regression --print-errorlogs && \
+    meson compile -C /tmp/software-alu spimulator alu-check && \
+    meson test -C /tmp/software-alu --no-rebuild --suite regression --suite alu --print-errorlogs && \
     rm -rf /tmp/software-alu
 
 # Run the sanitizer gate at image-build time?  Builds spim a second/third
