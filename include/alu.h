@@ -7,7 +7,7 @@
 #ifndef ALU_H
 #define ALU_H
 
-#include <stdint.h>
+#include <stdint.h> /* for uint32_t */
 
 /* A 32-bit adder's outputs: the sum, the carry out of bit 31, and signed
    overflow (the carry into bit 31 differs from the carry out of it). */

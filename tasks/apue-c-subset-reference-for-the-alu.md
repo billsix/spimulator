@@ -1,65 +1,43 @@
 # A reference doc for the intro C subset (from apue), and the software ALU written in it
 
-**Status:** proposed — questions answered; ready to start
+**Created and completed:** 2026-12-11 (William Emerison Six <billsix@gmail.com> asked
+for it and answered its questions; the agent did it in the overnight batch on branch
+`software-alu-followups`). **Next:** `tasks/software-alu-closer-to-book-diagrams.md`.
 
-**Priority:** 4
+## What was done
 
-**Difficulty:** 4
-
-**Created:** 2026-12-11 (William Emerison Six <billsix@gmail.com>).
-
-**Next:** `tasks/software-alu-closer-to-book-diagrams.md` (after this one is done).
-
-## BLUF
-
-Learn from github.com/billsix/apue the small, plain subset of C the maintainer prefers
-for teaching code, write it up in this repo as `tasks/reference/teaching-c-subset.md`,
-and rewrite the software ALU (`src/alu.c`, and the `arithmetic_*` functions) in that
-style. Done = the reference doc exists, cites where each rule comes from in apue, and
-the ALU follows it with both builds and the image gate green.
-
-## Context
-
-- **Where the subset is written down in apue:** its `CLAUDE.md` ("Modernize to modern C
-  (C23)" and "Teaching style — flatten nested expressions") and
-  `tasks/reference/teaching-flatten-expressions.md`: modern C per the shared
-  `c-coding-standard.md` (fixed-width types where width matters, `const`, `bool`,
-  `nullptr`, declare at first use, designated initializers), and no folded expressions:
-  an assignment is never inside its test, and a deeply nested subexpression gets a named
-  intermediate. Its `apue.3e/` example programs (`intro/` first) are the worked
-  examples; read them to find rules the docs do not state, and record each with the file
-  it came from.
-- **This repo's own examples** went through similar sweeps
-  (`tasks/archive/2026/12/10/examples-declarations-at-top-and-simple-conditions.md`,
-  `examples-split-computed-comparison-operands.md`). Those put every local at the top of
-  its function, which the ALU must **not** do (decision 1).
+- **`tasks/reference/teaching-c-subset.md`** states the subset, nine rules each with its
+  source in github.com/billsix/apue: its `CLAUDE.md` ("Modernize to modern C (C23)",
+  "Teaching style — flatten nested expressions", commented includes), its
+  `tasks/reference/teaching-flatten-expressions.md`, and the example programs
+  `apue.3e/intro/mycat.c`, `intro/shell1.c`, `fileio/seek.c` and `proc/pracct.c`. Three
+  rules came from reading the programs rather than the docs: every `if` and loop body is
+  braced (none unbraced in `intro/`, `fileio/`, `stdio/`), a non-`bool` test is an
+  explicit comparison, and `?:` appears only as a whole argument choosing between two
+  plain values. The doc also records where the ALU differs from apue (two-space Google
+  formatting, the `#ifdef` inside each `arithmetic_*` body) and from this repo's
+  `examples/` (locals at first use, not at the top).
+- **`src/alu.c` rewritten in that subset**, behaviour unchanged: the full adder,
+  multiplexer, adder's overflow, barrel shifter, multiplier, divider and signed
+  operations name each intermediate (`a_xor_b`, `carry_into_sign`, `divisor_fits`,
+  `multiplicand_magnitude`, …); nested `?:` became named magnitudes and an `if` before
+  the return; every body is braced; each `#include` in `src/alu.c` and `include/alu.h`
+  says what it is for. The `bitwise` helper still takes a gate as a function pointer
+  (decision 3).
+- `CLAUDE.md`'s ALU entry points at the reference doc.
 
 ## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-11)
 
-1. **Locals are declared where they are first used**, as the shared C standard says
-   ("Scope and initialization — declare late, initialize always"), not all at the top of
-   the function.
-2. **Heavily nested expressions are pulled out into named locals** (each declared at
-   first use).
-3. **Function pointers are fine and stay** (e.g. the bitwise operations). Whether the
-   ALU should drop such helpers to match the books' diagrams is the follow-up task's
-   question, not this one's.
-4. **The reference doc covers the software ALU only** (and its `arithmetic_*` layer),
-   not upstream SPIM's `src/` code.
-5. **The doc lives in this repo** and cites apue's files by its GitHub URL,
-   github.com/billsix/apue (read from that checkout's `github` remote).
+1. Locals are declared where they are first used, not at the top of the function.
+2. Heavily nested expressions are pulled out into named locals.
+3. Function pointers are fine and stay.
+4. The reference doc covers the software ALU only.
+5. The doc lives in this repo and cites apue by its GitHub URL.
 
-## Plan
+## Verification
 
-1. Read apue's `CLAUDE.md`, its reference doc, and a sample of `apue.3e/` (`intro/`,
-   `fileio/`, `stdio/`); list the rules with a source for each.
-2. Write `tasks/reference/teaching-c-subset.md`: the rules, decisions 1–5 above, and
-   where it differs from apue or from this repo's examples, with a pointer from this
-   repo's `CLAUDE.md`.
-3. Rewrite `src/alu.c` and the `arithmetic_*` functions in it (after the three other ALU
-   tasks, which reshape the same code).
-4. Gates: `meson test` in both builds, `entrypoint/format.sh`, `make ci-local`.
-
-## Open questions
-
-None.
+Both builds (default, and `-Dsoftware_alu=true`) passed
+`meson test --suite alu --suite regression` in the `spimulator` image, with the
+hand-written edge cases of `tasks/archive/2026/12/11/software-alu-edge-case-tests.md` in
+`alu-check`; `entrypoint/format.sh` passed (clang-format rewrapped a few lines).
+`make ci-local` runs once at the end of the batch.
