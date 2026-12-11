@@ -1,28 +1,20 @@
-# Turn on ruff's shadowing rules
+# Turn on ruff's shadowing rules in the Python port
 
-**Status:** proposed — decided by the maintainer; part of an authorized batch
+**Created and completed:** 2026-12-11 (William Emerison Six <billsix@gmail.com> decided
+the rule; the agent applied it in the overnight batch on branch
+`software-alu-followups`). **Source:** github.com/billsix/runClaudeInContainer
+`tasks/archive/2026/12/11/python-error-on-shadowed-names.md` (the rule, "Shadowing a
+builtin is an error" in its `tasks/reference/python-coding-standard.md`, and the sweep
+of every Python project of the maintainer's).
 
-**Priority:** 4
+## What was done
 
-**Difficulty:** 2
+`port/python/pyproject.toml`'s `select` gained `A001`, `A002`, `A005`, `PLR1704`,
+`PLW2901` and `F402`. The two findings were the loop variable `breakpoint` (a builtin)
+in `port/python/spimulator_py/spim_utils.py`, renamed `stale` in `delete_breakpoint` and
+`entry` in `list_breakpoints`.
 
-**Created:** 2026-12-11 (William Emerison Six <billsix@gmail.com>). **Source:**
-github.com/billsix/runClaudeInContainer `tasks/python-error-on-shadowed-names.md` (the
-rule and the sweep of every Python project of the maintainer's).
+## Verification
 
-## BLUF
-
-Add ruff's shadowing rules (`A001`, `A002`, `A005`, `PLR1704`, `PLW2901`, `F402`) to
-this project's ruff lint configuration and fix what they report, so a name that shadows
-a Python builtin is an error. Done = the rules are on in `port/python/pyproject.toml`,
-the findings are fixed (a narrow `noqa` with the reason only for a public parameter, a
-name dictated from outside, or an existing public module), and the project's format gate
-passes.
-
-## Context
-
-- The rule: "Shadowing a builtin is an error" in github.com/billsix/runClaudeInContainer
-  `tasks/reference/python-coding-standard.md`. A nested helper reusing its caller's
-  names is allowed and not checked.
-- Findings with the rules on (ruff 0.17.6 in the sandbox, 2026-12-11): two `A001`, a
-  local `breakpoint` in `port/python/spimulator_py/spim_utils.py` (rename).
+`entrypoint/format.sh` (ruff on the Python port) passed in the `spimulator` image; the
+image build's `port-python` suite runs in `make ci-local` at the end of the batch.
