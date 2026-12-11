@@ -1,6 +1,6 @@
 # Software ALU: edge-case unit tests that gate the image build
 
-**Status:** proposed — needs go-ahead (open question below)
+**Status:** proposed — question answered; ready to start
 
 **Priority:** 3
 
@@ -44,9 +44,7 @@ makes `make image` fail (checked once, then reverted).
 3. Prove the gate: break one operation, watch `make image` fail, revert.
 4. Gates: `meson test` in both builds, `entrypoint/format.sh`, `make ci-local`.
 
-## Open questions
+## Decision (William Emerison Six <billsix@gmail.com>, 2026-12-11)
 
-1. A new test file with a table of hand-written cases (operation, operands, expected
-   result and flags), or new cases added to `tests/alu-check.c`? Recommend a new file,
-   `tests/alu-edge-cases.c`: it reads as a list of facts a student can check against the
-   book, and stays independent of the host-arithmetic comparison.
+1. **Same file**: the hand-written cases go in `tests/alu-check.c`, next to the
+   comparison with host arithmetic, not in a new file.

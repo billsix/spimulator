@@ -1,6 +1,6 @@
 # Software ALU: the default build runs the pre-ALU host code again
 
-**Status:** proposed — needs go-ahead (open question below)
+**Status:** proposed — question answered; ready to start
 
 **Priority:** 3
 
@@ -48,12 +48,8 @@ software-ALU gate.
 Suggested order with the related tasks: this one, then `alu-ifdef-inside-each-function`,
 then `software-alu-regular-functions` (the last two may end up as one change).
 
-## Open questions
+## Decision (William Emerison Six <billsix@gmail.com>, 2026-12-11)
 
-1. Where does the old code go? (a) Inside each `arithmetic_*` function's `#else` branch,
-   so `run.c` keeps one call per opcode and the overflow test reads `ckd_add` inside
-   `arithmetic_add`; or (b) back in each `run.c` case verbatim, with an
-   `#ifdef SPIM_SOFTWARE_ALU` around the ALU call in each case, and the `arithmetic_*`
-   layer kept only for the ALU. Recommend (a): one body per opcode in `run.c`, and the
-   two versions of each operation side by side, which is what the `#ifdef`-per-body rule
-   asks for.
+1. **Option (a), inside**: the old code goes in each `arithmetic_*` function's `#else`
+   branch, so `run.c` keeps one call per opcode and the two versions of each operation
+   sit side by side (the overflow test calls `ckd_add` inside `arithmetic_add`).

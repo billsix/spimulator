@@ -1,6 +1,6 @@
 # A reference doc for the intro C subset (from apue), and the software ALU written in it
 
-**Status:** proposed — needs go-ahead (open questions below)
+**Status:** proposed — questions answered; ready to start
 
 **Priority:** 4
 
@@ -44,12 +44,16 @@ the ALU follows it with both builds and the image gate green.
 3. **Function pointers are fine and stay** (e.g. the bitwise operations). Whether the
    ALU should drop such helpers to match the books' diagrams is the follow-up task's
    question, not this one's.
+4. **The reference doc covers the software ALU only** (and its `arithmetic_*` layer),
+   not upstream SPIM's `src/` code.
+5. **The doc lives in this repo** and cites apue's files by its GitHub URL,
+   github.com/billsix/apue (read from that checkout's `github` remote).
 
 ## Plan
 
 1. Read apue's `CLAUDE.md`, its reference doc, and a sample of `apue.3e/` (`intro/`,
    `fileio/`, `stdio/`); list the rules with a source for each.
-2. Write `tasks/reference/teaching-c-subset.md`: the rules, decisions 1–3 above, and
+2. Write `tasks/reference/teaching-c-subset.md`: the rules, decisions 1–5 above, and
    where it differs from apue or from this repo's examples, with a pointer from this
    repo's `CLAUDE.md`.
 3. Rewrite `src/alu.c` and the `arithmetic_*` functions in it (after the three other ALU
@@ -58,8 +62,4 @@ the ALU follows it with both builds and the image gate green.
 
 ## Open questions
 
-1. Does the reference doc cover all of spimulator's own C (`src/`), or only the software
-   ALU and other teaching code? Recommend the ALU only: `src/` is upstream SPIM's code,
-   and restyling it buries the history; widening later is one sentence.
-2. Should the doc live in this repo only, or in apue (as the source) with this repo's
-   copy citing it? Recommend this repo, as asked, citing apue's files by URL.
+None.

@@ -1,6 +1,6 @@
 # Survey: a hardware description language for a working port of spimulator
 
-**Status:** proposed — needs go-ahead (open questions below)
+**Status:** proposed — questions answered; ready to start
 
 **Priority:** 6
 
@@ -42,11 +42,14 @@ FPGA board with an open toolchain (Yosys, nextpnr) and which boards; how tests a
 written; how close its code looks to textbook diagrams; teaching material that uses it
 for MIPS (Patterson & Hennessy, Harris & Harris); licences; how active the project is.
 
-## Open questions
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-11)
 
-1. Is the goal a simulated processor only, or one that runs on a real FPGA board? It
-   changes which options rank first. Recommend: simulation first, with an FPGA route
-   noted for each option, so the choice does not depend on buying a board.
-2. Should the survey include installing the top two or three toolchains in the container
-   and building a one-bit full adder in each? Recommend yes: it shows the learning curve
-   better than reading about it, and costs one temporary `Dockerfile` addition.
+1. **Simulation first**, with a note for each option on its route to a real FPGA board.
+2. **Try the top two or three**: install their toolchains and build a one-bit full adder
+   in each. **Install them permanently in both sandboxes**, whether or not spimulator
+   ends up using them: add each Fedora package to
+   github.com/billsix/runClaudeInContainer `entrypoint/01-install-base.sh` and
+   github.com/billsix/runCrushInContainer `client/entrypoint/01-install-base.sh` (each
+   an alphabetical `dnf install` list), as a change on a branch in each of those repos.
+   In spimulator's own image they are a temporary `Dockerfile` addition, removed when
+   the survey is done.
