@@ -27,6 +27,9 @@
 (setq company-idle-delay 0)
 (setq company-minimum-prefix-length 1)
 
+;; After a prefix key (C-x, C-c @, ...), pause to see the keys that can follow.
+(which-key-mode)
+
 
 ; force transparancy for streaming
 (if (eq (framep (selected-frame)) 't)
