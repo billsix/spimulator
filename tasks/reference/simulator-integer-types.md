@@ -68,6 +68,33 @@ Staying clean when you touch the core:
   `git log --all -- tasks/adhoc/integer-conversion-hardening/`. The `-Wconversion` gate
   replaced it.
 
+## Instruction field widths: checked at the boundary, not in the type
+
+The instruction fields are wider than their encoding: `uint8_t` register numbers (5 bits
+encoded), `int16_t` opcode, `int` in the AST constructors (`include/ast.h`), and
+`Int`/`i32`/`int` in the ports' ASTs. Their ranges are checked where a value enters, and
+every field is masked when it is encoded:
+
+- **Registers:** `register_name_to_number` (`src/scanner.c`) returns -1 outside 0–31, so
+  `add $t0, $40, $t1` is a parse error.
+- **Immediates:** an out-of-range value is a parse error
+  (`immediate value (70000) out of range (-32768 .. 32767)`) or, for the opcodes that
+  allow it, expands to a full-word sequence (`src/instruction.c`, the check before
+  `i_type_full_word`).
+- **Encoding:** `REGISTERS` and `SET_SHIFT_AMOUNT` mask with `& 0x1f` in
+  `src/instruction.c`; the ports do the same (`port/haskell/src/Instruction.hs`,
+  `registers`).
+- **The one unchecked field is the shift amount:** `sll $t0, $t1, 40` assembles as a
+  shift by 8, with no message, as upstream SPIM did.
+
+C23 `_BitInt(N)` or bit-fields for these fields were considered and dropped
+(`tasks/archive/2026/12/18/fixed-width-instruction-field-types.md`, added in `b253485b`
+and archived the same day): an `unsigned _BitInt(5)` wraps the shift amount just as the
+mask does, so it catches nothing the boundary checks miss, and `_BitInt` is not promoted
+to `int`, which would mean a cast at every use under the `-Wconversion` gate, repeated
+in each port. Catching an out-of-range shift amount takes a check in the parser (C and
+every port), not a narrower type.
+
 ## Not yet covered
 
 - **Big-endian paths** (`#ifdef SPIM_BIGENDIAN` in `memory.c`) are not compiled on the
