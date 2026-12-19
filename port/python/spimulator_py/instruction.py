@@ -1,4 +1,4 @@
-"""Building, encoding, decoding and printing instructions (instruction.c).
+r"""Building, encoding, decoding and printing instructions (instruction.c).
 
 Three jobs, as in the C file:
 
@@ -10,6 +10,16 @@ Three jobs, as in the C file:
 * ``instruction_encode`` / ``instruction_decode`` convert between an Instruction and its
   32-bit machine word;
 * ``format_an_instruction`` prints one line of disassembly.
+
+Example:
+    A machine word and the instruction it encodes convert both ways:
+
+    >>> add: Instruction = _make_r_type(Tok.ADD_OPCODE, 10, 8, 9)
+    >>> word: int = instruction_encode(add)
+    >>> hex(word)
+    '0x1095020'
+    >>> format_an_instruction(instruction_decode(word), 0).split("\t")[1]
+    '0x01095020  add $t2, $t0, $t1\n'
 """
 
 from . import (
@@ -132,32 +142,70 @@ _FLOATING_POINT_MOVE_ON_GENERAL_PURPOSE_REGISTER: frozenset[int] = frozenset(
 
 
 def opcode_is_branch(opcode: int) -> bool:
-    """True for a conditional branch (including the branch pseudo-ops)."""
+    """True for a conditional branch (including the branch pseudo-ops).
+
+    Example:
+        >>> opcode_is_branch(Tok.BNE_OPCODE), opcode_is_branch(Tok.BLT_PSEUDO_OP)
+        (True, True)
+        >>> opcode_is_branch(Tok.J_OPCODE)
+        False
+    """
     return opcode in BRANCH_OPCODES
 
 
 def opcode_is_nullified_branch(opcode: int) -> bool:
-    """True for a branch-likely (``beql``, ...), which nullifies its slot."""
+    """True for a branch-likely (``beql``, ...), which nullifies its slot.
+
+    Example:
+        >>> opcode_is_nullified_branch(Tok.BEQL_OPCODE)
+        True
+        >>> opcode_is_nullified_branch(Tok.BEQ_OPCODE)
+        False
+    """
     return opcode in NULLIFIED_BRANCH_OPCODES
 
 
 def opcode_is_true_branch(opcode: int) -> bool:
-    """True for a coprocessor branch on true (``bc1t``, ...)."""
+    """True for a coprocessor branch on true (``bc1t``, ...).
+
+    Example:
+        >>> opcode_is_true_branch(Tok.BC1T_OPCODE), opcode_is_true_branch(Tok.BC1F_OPCODE)
+        (True, False)
+    """
     return opcode in TRUE_BRANCH_OPCODES
 
 
 def opcode_is_jump(opcode: int) -> bool:
-    """True for ``j`` and ``jal``."""
+    """True for ``j`` and ``jal``.
+
+    Example:
+        >>> opcode_is_jump(Tok.JAL_OPCODE), opcode_is_jump(Tok.JR_OPCODE)
+        (True, False)
+    """
     return opcode in JUMP_OPCODES
 
 
 def opcode_is_load_store(opcode: int) -> bool:
-    """True for a load or a store."""
+    """True for a load or a store.
+
+    Example:
+        >>> opcode_is_load_store(Tok.LW_OPCODE), opcode_is_load_store(Tok.SWC1_OPCODE)
+        (True, True)
+        >>> opcode_is_load_store(Tok.LUI_OPCODE)
+        False
+    """
     return opcode in LOAD_STORE_OPCODES
 
 
 def kind_of(opcode: int) -> int | None:
-    """The operand-shape tag of an opcode token, or None if unknown."""
+    """The operand-shape tag of an opcode token, or None if unknown.
+
+    Example:
+        >>> OpType(kind_of(Tok.SYSCALL_OPCODE)).name
+        'NO_ARGUMENT_TYPE_INSTRUCTION'
+        >>> kind_of(Tok.LI_PSEUDO_OP) == opcodes.PSEUDO_OP, kind_of(0)
+        (True, None)
+    """
     row: opcodes.OpcodeRow | None = opcodes.ROW_BY_TOKEN.get(opcode)
     return row.kind if row is not None else None
 
@@ -170,21 +218,52 @@ _next_kernel_text_location: int = 0
 
 
 def text_begins_at_point(address: int) -> None:
-    """Start the user text segment at addr."""
+    """Start the user text segment at address, and assemble into it.
+
+    Example:
+        >>> text_begins_at_point(0x00400100)
+        >>> hex(current_text_location())
+        '0x400100'
+    """
     global _next_text_location, _in_kernel
     _next_text_location = address
     _in_kernel = False
 
 
 def kernel_text_begins_at_point(address: int) -> None:
-    """Start the kernel text segment at addr."""
+    """Start the kernel text segment at address.
+
+    The next instruction still goes to the user segment, until ``.ktext``.
+
+    Example:
+        >>> text_begins_at_point(0x00400000)
+        >>> kernel_text_begins_at_point(0x80000180)
+        >>> hex(current_text_location())
+        '0x400000'
+        >>> user_kernel_text_segment(True)
+        >>> hex(current_text_location())
+        '0x80000180'
+        >>> user_kernel_text_segment(False)
+    """
     global _next_kernel_text_location, _in_kernel
     _next_kernel_text_location = address
     _in_kernel = False
 
 
 def align_text(alignment: int) -> None:
-    """Round the text PC up to a 2**alignment boundary (``.align`` in text)."""
+    """Round the text PC up to a 2**alignment boundary (``.align`` in text).
+
+    A label on the same line moves with the PC.
+
+    Example:
+        >>> text_begins_at_point(0x00400004)
+        >>> align_text(3)
+        >>> hex(current_text_location())
+        '0x400008'
+        >>> align_text(0)
+        >>> hex(current_text_location())
+        '0x400008'
+    """
     global _next_text_location, _next_kernel_text_location
     if alignment == 0:
         return  # disables auto-alignment, which text never does anyway
@@ -202,7 +281,13 @@ def align_text(alignment: int) -> None:
 
 
 def set_text_location(address: int) -> None:
-    """Put the next instruction at addr (``.text ADDR``)."""
+    """Put the next instruction of the current segment at address (``.text ADDR``).
+
+    Example:
+        >>> set_text_location(0x00400040)
+        >>> hex(current_text_location())
+        '0x400040'
+    """
     global _next_text_location, _next_kernel_text_location
     if _in_kernel:
         _next_kernel_text_location = address
@@ -211,12 +296,31 @@ def set_text_location(address: int) -> None:
 
 
 def current_text_location() -> int:
-    """The address the next instruction will be stored at."""
+    """The address the next instruction will be stored at.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> hex(current_text_location())
+        '0x400000'
+        >>> r_type(Tok.JR_OPCODE, 0, 31, 0)
+        >>> hex(current_text_location())
+        '0x400004'
+    """
     return _next_kernel_text_location if _in_kernel else _next_text_location
 
 
 def _increment_text_location(delta: int) -> None:
-    """Advance the text PC, which must stay inside its segment."""
+    """Advance the text PC, which must stay inside its segment.
+
+    Raises:
+        RunError: the PC reached the end of the segment.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> _increment_text_location(8)
+        >>> hex(current_text_location())
+        '0x400008'
+    """
     global _next_text_location, _next_kernel_text_location
     if _in_kernel:
         _next_kernel_text_location = (_next_kernel_text_location + delta) & 0xFFFFFFFF
@@ -229,7 +333,17 @@ def _increment_text_location(delta: int) -> None:
 
 
 def user_kernel_text_segment(to_kernel: bool) -> None:
-    """Send the next instructions to the kernel (True) or user text segment."""
+    """Send the next instructions to the kernel (True) or user text segment.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> user_kernel_text_segment(True)
+        >>> hex(current_text_location())
+        '0x80000000'
+        >>> user_kernel_text_segment(False)
+        >>> hex(current_text_location())
+        '0x400000'
+    """
     global _in_kernel
     _in_kernel = to_kernel
 
@@ -241,21 +355,53 @@ _emit_source_text: str | None = None
 
 
 def emit_source_set(text: str | None) -> None:
-    """Make the next stored instructions record text as their source line."""
+    """Make the next stored instructions record text as their source line.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> emit_source_set("7: jr $ra")
+        >>> r_type(Tok.JR_OPCODE, 0, 31, 0)
+        >>> memory.text_segment[0].source
+        '7: jr $ra'
+        >>> emit_source_clear()
+    """
     global _emit_source_active, _emit_source_text
     _emit_source_active = True
     _emit_source_text = text
 
 
 def emit_source_clear() -> None:
-    """Go back to recording the scanner's current line."""
+    """Go back to recording the scanner's current line.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> emit_source_set("7: jr $ra")
+        >>> emit_source_clear()
+        >>> r_type(Tok.JR_OPCODE, 0, 31, 0)
+        >>> memory.text_segment[0].source is None
+        True
+    """
     global _emit_source_active, _emit_source_text
     _emit_source_active = False
     _emit_source_text = None
 
 
 def _store_instruction(instruction: Instruction) -> None:
-    """Store inst at the next text address (or as a word in a data segment)."""
+    """Store instruction at the next text address, or as a word of data.
+
+    In a text segment the instruction gets its source line and, if it has
+    none yet, its encoding, and the text PC moves on by 4.  In a data segment
+    its encoding is stored as a ``.word``.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> syscall: Instruction = _make_r_type(Tok.SYSCALL_OPCODE, 0, 0, 0)
+        >>> _store_instruction(syscall)
+        >>> memory.text_segment[0] is syscall, syscall.encoding
+        (True, 12)
+        >>> hex(current_text_location())
+        '0x400004'
+    """
     if parser.data_directive:
         data.store_word(instruction_encode(instruction))
     elif parser.text_directive:
@@ -287,7 +433,23 @@ def make_immediate_expression(
     symbol: str | None,
     program_counter_relative: bool,
 ) -> ImmediateExpression:
-    """``symbol + offset``; naming a symbol creates its label if it is new."""
+    """``symbol + offset``; naming a symbol creates its label if it is new.
+
+    Args:
+        offset: the constant part, wrapped to 32 bits.
+        symbol: the label's name, or None.
+        program_counter_relative: the value is a branch displacement.
+
+    Example:
+        >>> symbol_table.initialize_symbol_table()
+        >>> expression: ImmediateExpression = make_immediate_expression(4, "table", False)
+        >>> expression.offset, expression.symbol.name, expression.bits
+        (4, 'table', 0)
+        >>> symbol_table.label_is_defined("table") is expression.symbol
+        True
+        >>> make_immediate_expression(0xffffffff, None, False).offset
+        -1
+    """
     label: symbol_table.Label | None = (
         symbol_table.lookup_label(symbol) if symbol is not None else None
     )
@@ -295,7 +457,12 @@ def make_immediate_expression(
 
 
 def constant_immediate_expression(value: int) -> ImmediateExpression:
-    """A constant immediate."""
+    """A constant immediate.
+
+    Example:
+        >>> constant_immediate_expression(5) == ImmediateExpression(5)
+        True
+    """
     return make_immediate_expression(value, None, False)
 
 
@@ -303,33 +470,72 @@ def increment_expression_offset(
     expression: ImmediateExpression,
     value: int,
 ) -> ImmediateExpression:
-    """A copy of expr with value added to its offset."""
+    """A copy of expression with value added to its offset.
+
+    Example:
+        >>> base: ImmediateExpression = ImmediateExpression(8)
+        >>> increment_expression_offset(base, 4).offset, base.offset
+        (12, 8)
+    """
     copy: ImmediateExpression = expression.copy()
     copy.offset = machine.s32(copy.offset + value)
     return copy
 
 
 def _upper_bits_of_expression(expression: ImmediateExpression) -> ImmediateExpression:
-    """A copy of expr that yields its upper 16 bits."""
+    """A copy of expression that yields its upper 16 bits.
+
+    Example:
+        >>> whole: ImmediateExpression = ImmediateExpression(0x12345678)
+        >>> upper: ImmediateExpression = _upper_bits_of_expression(whole)
+        >>> upper.bits, hex(evaluate_immediate_expression(upper))
+        (1, '0x1234')
+    """
     copy: ImmediateExpression = expression.copy()
     copy.bits = 1
     return copy
 
 
 def _lower_bits_of_expression(expression: ImmediateExpression) -> ImmediateExpression:
-    """A copy of expr that yields its lower 16 bits."""
+    """A copy of expression that yields its lower 16 bits.
+
+    Example:
+        >>> whole: ImmediateExpression = ImmediateExpression(0x12345678)
+        >>> lower: ImmediateExpression = _lower_bits_of_expression(whole)
+        >>> lower.bits, hex(evaluate_immediate_expression(lower))
+        (-1, '0x5678')
+    """
     copy: ImmediateExpression = expression.copy()
     copy.bits = -1
     return copy
 
 
 def is_zero_immediate(expression: ImmediateExpression) -> bool:
-    """True if expr is the constant 0."""
+    """True if expression is the constant 0.
+
+    Example:
+        >>> is_zero_immediate(ImmediateExpression(0)), is_zero_immediate(ImmediateExpression(4))
+        (True, False)
+        >>> is_zero_immediate(ImmediateExpression(0, symbol_table.Label("zero")))
+        False
+    """
     return expression.offset == 0 and expression.symbol is None
 
 
 def evaluate_immediate_expression(expression: ImmediateExpression) -> int:
-    """The value of expr (or its upper/lower 16 bits)."""
+    """The value of expression (or its upper or lower 16 bits).
+
+    A symbol with no address yet is reported on stderr and counts as 0.
+
+    Example:
+        >>> table: symbol_table.Label = symbol_table.Label("table", 0x10010000)
+        >>> hex(evaluate_immediate_expression(ImmediateExpression(8, table)))
+        '0x10010008'
+        >>> hex(evaluate_immediate_expression(ImmediateExpression(8, table, bits=1)))
+        '0x1001'
+        >>> evaluate_immediate_expression(ImmediateExpression(-1, None, bits=-1))
+        65535
+    """
     value: int
     if expression.symbol is None:
         value = expression.offset
@@ -351,7 +557,13 @@ def make_address_expression(
     symbol: str | None,
     register_no: int,
 ) -> AddressExpression:
-    """``symbol + offset (register_no)``; a $gp-addressed symbol uses $gp."""
+    """``symbol + offset (register_no)``; a $gp-addressed symbol uses $gp.
+
+    Example:
+        >>> address: AddressExpression = make_address_expression(8, None, 29)
+        >>> address.register_no, address.immediate.offset, address.immediate.symbol
+        (29, 8, None)
+    """
     if register_no == 0 and symbol is not None:
         label: symbol_table.Label = symbol_table.lookup_label(symbol)
         if label.global_pointer_flag:
@@ -370,7 +582,22 @@ def make_address_expression(
 
 
 def _needs_full_word(opcode: int, value: int, expression: ImmediateExpression) -> bool:
-    """True if value does not fit the instruction's 16-bit immediate."""
+    """True if value does not fit the instruction's 16-bit immediate.
+
+    An instruction that sign-extends its immediate, or a load or store, takes
+    -32768..32767; the others take 0..65535.
+
+    Example:
+        >>> anything: ImmediateExpression = ImmediateExpression()
+        >>> _needs_full_word(Tok.ADDI_OPCODE, -1, anything)
+        False
+        >>> _needs_full_word(Tok.ADDI_OPCODE, 0x8000, anything)
+        True
+        >>> _needs_full_word(Tok.ORI_OPCODE, 0xffff, anything)
+        False
+        >>> _needs_full_word(Tok.ORI_OPCODE, -1, anything)
+        True
+    """
     if opcode in _SIGNED_IMMEDIATE_OPCODES or (
         opcode_is_load_store(opcode) and expression.bits == 0
     ):
@@ -385,11 +612,29 @@ def i_type(
     source_register: int,
     expression: ImmediateExpression,
 ) -> None:
-    """Store an I-type instruction; a large immediate takes more than one.
+    r"""Store an I-type instruction; a large immediate takes more than one.
 
     On the extended machine an immediate that does not fit 16 bits (or a
     still-undefined symbol whose full value is needed) is built in $at
     first: see :func:`_i_type_full_word`.
+
+    Args:
+        opcode: the opcode token.
+        target_register: rt.
+        source_register: rs.
+        expression: the immediate.
+
+    Example:
+        ``addi $t0, $t1, 5``, then ``ori $t0, $0, 0x12345678``:
+
+        >>> spim_utils.initialize_world(None, False)
+        >>> i_type(Tok.ADDI_OPCODE, 8, 9, constant_immediate_expression(5))
+        >>> i_type(Tok.ORI_OPCODE, 8, 0, constant_immediate_expression(0x12345678))
+        >>> for address in range(0x00400000, current_text_location(), 4):
+        ...     print(instruction_to_string(address).split("\t")[1], end="")
+        0x21280005  addi $t0, $t1, 5
+        0x3c011234  lui $at, 4660
+        0x34285678  ori $t0, $at, 22136
     """
     instruction: Instruction = Instruction(opcode)
     instruction.set_source_register(source_register)
@@ -429,7 +674,18 @@ def _global_pointer_offset(
     expression: ImmediateExpression,
     source_register: int,
 ) -> int | None:
-    """The $gp-relative offset of a $gp-addressed symbol, if it fits."""
+    """The $gp-relative offset of a $gp-addressed symbol, if it fits.
+
+    Example:
+        >>> counter: symbol_table.Label = symbol_table.Label("counter", 16)
+        >>> counter.global_pointer_flag = True
+        >>> _global_pointer_offset(ImmediateExpression(4, counter), 0)
+        20
+        >>> _global_pointer_offset(ImmediateExpression(4, counter), 8) is None
+        True
+        >>> _global_pointer_offset(ImmediateExpression(4), 0) is None
+        True
+    """
     if (
         expression.symbol is not None
         and expression.symbol.global_pointer_flag
@@ -449,7 +705,32 @@ def _i_type_full_word(
     value_known: bool,
     value: int,
 ) -> None:
-    """Build an immediate that may not fit 16 bits from separate instructions."""
+    r"""Build an immediate that may not fit 16 bits from separate instructions.
+
+    A load or store gets ``lui $at`` and the low half as its offset; a
+    ``li``-like instruction loads straight into rt; anything else builds the
+    value in $at and uses the register form of the instruction.
+
+    Args:
+        opcode: the opcode token.
+        target_register: rt.
+        source_register: rs.
+        expression: the immediate.
+        value_known: the expression's value is known now.
+        value: that value.
+
+    Example:
+        ``addi $t0, $t1, 0x12345``:
+
+        >>> spim_utils.initialize_world(None, False)
+        >>> big: ImmediateExpression = constant_immediate_expression(0x12345)
+        >>> _i_type_full_word(Tok.ADDI_OPCODE, 8, 9, big, True, 0x12345)
+        >>> for address in range(0x00400000, current_text_location(), 4):
+        ...     print(instruction_to_string(address).split("\t")[1], end="")
+        0x3c010001  lui $at, 1
+        0x34212345  ori $at, $at, 9029
+        0x01214020  add $t0, $t1, $at
+    """
     global_pointer_offset: int | None = _global_pointer_offset(
         expression,
         source_register,
@@ -527,7 +808,18 @@ def _produce_immediate(
     value_known: bool,
     value: int,
 ) -> None:
-    """Load expr's 32-bit value into rt with lui and/or ori."""
+    r"""Load expression's 32-bit value into target_register with lui and/or ori.
+
+    A known value with a zero lower half takes one ``lui``, one with a zero
+    upper half one ``ori``, and any other ``lui $at`` then ``ori``.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> _produce_immediate(constant_immediate_expression(0x00050000), 8, True, 0x00050000)
+        >>> for address in range(0x00400000, current_text_location(), 4):
+        ...     print(instruction_to_string(address).split("\t")[1], end="")
+        0x3c080005  lui $t0, 5
+    """
     if value_known and value & 0xFFFF == 0:
         i_type(
             Tok.LUI_OPCODE,
@@ -553,7 +845,17 @@ def _produce_immediate(
 
 
 def j_type(opcode: int, target: ImmediateExpression) -> None:
-    """Store a J-type instruction (the target is not PC-relative)."""
+    r"""Store a J-type instruction (the target is not PC-relative).
+
+    The target's offset is dropped: the jump goes to the symbol itself.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> target: symbol_table.Label = symbol_table.record_label("target", 0x00400020, False)
+        >>> j_type(Tok.JAL_OPCODE, ImmediateExpression(symbol=target))
+        >>> instruction_to_string(0x00400000).split("\t")[1]
+        '0x0c100008  jal 0x00400020 [target]\n'
+    """
     instruction: Instruction = Instruction(opcode)
     target.offset = 0
     target.program_counter_relative = False
@@ -571,7 +873,13 @@ def _make_r_type(
     source_register: int,
     target_register: int,
 ) -> Instruction:
-    """An R-type instruction with these fields."""
+    """An R-type instruction with these fields.
+
+    Example:
+        >>> add: Instruction = _make_r_type(Tok.ADD_OPCODE, 10, 8, 9)
+        >>> add.destination_register, add.source_register, add.target_register, add.encoding
+        (10, 8, 9, 0)
+    """
     instruction: Instruction = Instruction(opcode)
     instruction.set_source_register(source_register)
     instruction.set_target_register(target_register)
@@ -585,7 +893,16 @@ def r_type(
     source_register: int,
     target_register: int,
 ) -> None:
-    """Store an R-type instruction."""
+    r"""Store an R-type instruction.
+
+    Example:
+        ``add $t2, $t0, $t1``:
+
+        >>> spim_utils.initialize_world(None, False)
+        >>> r_type(Tok.ADD_OPCODE, 10, 8, 9)
+        >>> instruction_to_string(0x00400000).split("\t")[1]
+        '0x01095020  add $t2, $t0, $t1\n'
+    """
     _store_instruction(
         _make_r_type(opcode, destination_register, source_register, target_register)
     )
@@ -597,7 +914,16 @@ def r_coprocessor_type(
     floating_point_source: int,
     floating_point_target: int,
 ) -> None:
-    """Store a coprocessor R-type instruction (FS in rd, FD in shamt)."""
+    r"""Store a coprocessor R-type instruction (FS in rd, FD in shamt).
+
+    Example:
+        ``add.d $f0, $f2, $f4``:
+
+        >>> spim_utils.initialize_world(None, False)
+        >>> r_coprocessor_type(Tok.ADD_D_OPCODE, 0, 2, 4)
+        >>> instruction_to_string(0x00400000).split("\t")[1]
+        '0x46241000  add.d $f0, $f2, $f4\n'
+    """
     instruction: Instruction = _make_r_type(
         opcode,
         floating_point_source,
@@ -614,7 +940,14 @@ def r_shift_amount_type(
     target_register: int,
     shift_amount: int,
 ) -> None:
-    """Store a shift (the amount is masked to 5 bits)."""
+    r"""Store a shift (the amount is masked to 5 bits).
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> r_shift_amount_type(Tok.SLL_OPCODE, 8, 9, 33)
+        >>> instruction_to_string(0x00400000).split("\t")[1]
+        '0x00094040  sll $t0, $t1, 1\n'
+    """
     instruction: Instruction = _make_r_type(
         opcode,
         destination_register,
@@ -631,7 +964,18 @@ def r_condition_type(
     floating_point_target: int,
     condition_code: int,
 ) -> None:
-    """Store an FP compare, with its condition bits in the rs byte."""
+    r"""Store an FP compare, with its condition bits in the rs byte.
+
+    Example:
+        ``c.lt.d 1, $f2, $f4``:
+
+        >>> spim_utils.initialize_world(None, False)
+        >>> r_condition_type(Tok.C_LT_D_OPCODE, 2, 4, 1)
+        >>> instruction_to_string(0x00400000).split("\t")[1]
+        '0x4624113c  c.lt.d 1, $f2, $f4\n'
+        >>> memory.text_segment[0].source_register == CONDITION_INVALID | CONDITION_LESS_THAN
+        True
+    """
     instruction: Instruction = _make_r_type(
         opcode,
         floating_point_source,
@@ -656,7 +1000,13 @@ _break_instruction: Instruction | None = None
 
 
 def _breakpoint_instruction() -> Instruction:
-    """The one ``break 1`` instruction every breakpoint shares."""
+    """The one ``break 1`` instruction every breakpoint shares.
+
+    Example:
+        >>> shared: Instruction = _breakpoint_instruction()
+        >>> shared is _breakpoint_instruction(), shared.destination_register
+        (True, 1)
+    """
     global _break_instruction
     if _break_instruction is None:
         _break_instruction = _make_r_type(Tok.BREAK_OPCODE, 1, 0, 0)
@@ -664,12 +1014,36 @@ def _breakpoint_instruction() -> Instruction:
 
 
 def instruction_is_breakpoint(address: int) -> bool:
-    """True if a breakpoint is set at addr."""
+    """True if a breakpoint is set at address.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> r_type(Tok.JR_OPCODE, 0, 31, 0)
+        >>> instruction_is_breakpoint(0x00400000)
+        False
+        >>> _: Instruction | None = set_breakpoint(0x00400000)
+        >>> instruction_is_breakpoint(0x00400000)
+        True
+    """
     return memory.read_instruction(address) is _breakpoint_instruction()
 
 
 def set_breakpoint(address: int) -> Instruction | None:
-    """Put a breakpoint at addr; return the instruction it replaced, or None."""
+    """Put a breakpoint at address; return the instruction it replaced, or None.
+
+    None means there already was a breakpoint there, or the address is outside
+    the text segments.  An empty word of a text segment also gives None, but
+    then the breakpoint is stored.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> r_type(Tok.JR_OPCODE, 0, 31, 0)
+        >>> jr: Instruction | None = memory.text_segment[0]
+        >>> set_breakpoint(0x00400000) is jr
+        True
+        >>> set_breakpoint(0x00400000) is None
+        True
+    """
     breakpoint_instruction: Instruction = _breakpoint_instruction()
     traps.exception_occurred = False
     old: Instruction | None = memory.read_instruction(address)
@@ -683,12 +1057,36 @@ def set_breakpoint(address: int) -> Instruction | None:
 
 
 def _registers(value: int, shift: int) -> int:
-    """A register number placed in its 5-bit field."""
+    """A register number placed in its 5-bit field.
+
+    Example:
+        >>> hex(_registers(31, 21)), hex(_registers(33, 16))
+        ('0x3e00000', '0x10000')
+    """
     return (value & 0x1F) << shift
 
 
 def instruction_encode(instruction: Instruction | None) -> int:
-    """The 32-bit machine word of inst (signed), or 0 (C ``instruction_encode``)."""
+    """The 32-bit machine word of instruction (signed), or 0 (C ``instruction_encode``).
+
+    The opcode's fixed bits come from the opcode table, and its operand shape
+    says which fields are added.  None, and an opcode not in the table, give 0.
+
+    Raises:
+        SystemExit: the opcode is a directive or pseudo-instruction.
+
+    Example:
+        >>> hex(instruction_encode(_make_r_type(Tok.ADDU_OPCODE, 10, 8, 9)))
+        '0x1095021'
+        >>> load: Instruction = Instruction(Tok.LW_OPCODE)
+        >>> load.set_target_register(8)
+        >>> load.set_source_register(29)
+        >>> load.set_immediate(-4)
+        >>> hex(machine.u32(instruction_encode(load)))
+        '0x8fa8fffc'
+        >>> instruction_encode(None)
+        0
+    """
     if instruction is None:
         return 0
     row: opcodes.OpcodeRow | None = opcodes.ROW_BY_TOKEN.get(instruction.opcode)
@@ -806,7 +1204,16 @@ def _make_instruction(
     destination_register: int = 0,
     shift_amount: int = 0,
 ) -> Instruction:
-    """A decoded instruction with these bytes (C mk_r_inst/mk_co_r_inst)."""
+    """A decoded instruction with these bytes (C mk_r_inst/mk_co_r_inst).
+
+    Example:
+        >>> syscall: Instruction = _make_instruction(0x0000000c, Tok.SYSCALL_OPCODE)
+        >>> syscall.encoding, syscall.opcode == Tok.SYSCALL_OPCODE
+        (12, True)
+        >>> jump: Instruction = _make_instruction(0, Tok.J_OPCODE, 0x08, 0x00, 0x10, 0x00)
+        >>> hex(jump.target)
+        '0x100008'
+    """
     instruction: Instruction = Instruction(opcode)
     (
         instruction.source_register,
@@ -831,6 +1238,15 @@ def instruction_decode(word: int) -> Instruction:
     opcode; that key is looked up in the table of encodings.  An unknown
     word decodes to an instruction with opcode 0, which prints as
     ``<unknown instruction 0>``.
+
+    Example:
+        >>> load: Instruction = instruction_decode(0x8fa8fffc)
+        >>> Tok(load.opcode).name, load.target_register, load.source_register, load.immediate
+        ('LW_OPCODE', 8, 29, -4)
+        >>> load.encoding == machine.s32(0x8fa8fffc)
+        True
+        >>> instruction_decode(0xfc000000).opcode
+        0
     """
     value: int = machine.u32(word)
     a: int = value & 0xFC000000
@@ -982,7 +1398,12 @@ def instruction_decode(word: int) -> Instruction:
 
 
 def _register_number(number: int) -> str:
-    """The ABI name of general register number ($0 is "r0")."""
+    """The ABI name of general register number ($0 is "r0").
+
+    Example:
+        >>> _register_number(0), _register_number(29)
+        ('r0', 'sp')
+    """
     return regs.INTEGER_REGISTER_NAMES[number]
 
 
@@ -990,7 +1411,21 @@ def _format_immediate_expression(
     expression: ImmediateExpression,
     base_register: int,
 ) -> str:
-    """The ``[symbol...]`` annotation of a symbolic immediate."""
+    """The ``[symbol...]`` annotation of a symbolic immediate.
+
+    Args:
+        expression: the immediate.
+        base_register: a load's or store's base register, or -1.
+
+    Example:
+        >>> loop: symbol_table.Label = symbol_table.Label("loop")
+        >>> _format_immediate_expression(ImmediateExpression(4, loop), -1)
+        'loop'
+        >>> _format_immediate_expression(ImmediateExpression(-0x00400010, loop, 0, True), -1)
+        'loop-0x00400010'
+        >>> _format_immediate_expression(ImmediateExpression(16, loop), 8)
+        'loop+16 (0x00000010)($t0)'
+    """
     text: str = expression.symbol.name if expression.symbol is not None else ""
     if expression.program_counter_relative:
         text += f"-0x{machine.u32(-expression.offset):08x}"
@@ -1011,7 +1446,21 @@ def _format_immediate_expression(
 
 
 def _operands(instruction: Instruction, kind: int) -> str:
-    """The operand text of inst for its operand shape (format_an_instruction)."""
+    """The operand text of instruction for its operand shape (format_an_instruction).
+
+    A branch's displacement is printed in bytes.
+
+    Raises:
+        SystemExit: kind is not an instruction's operand shape.
+
+    Example:
+        >>> load: Instruction = instruction_decode(0x8fa8fffc)
+        >>> _operands(load, kind_of(load.opcode))
+        ' $t0, -4($sp)'
+        >>> branch: Instruction = instruction_decode(0x1509fffe)
+        >>> _operands(branch, kind_of(branch.opcode))
+        ' $t0, $t1, -8'
+    """
     branch_offset: int = machine.s32(machine.s16(instruction.immediate) << 2)
     match kind:
         case OpType.BRANCH_COPROCESSOR_CONDITION_INSTRUCTION:
@@ -1073,10 +1522,27 @@ def _operands(instruction: Instruction, kind: int) -> str:
 
 
 def format_an_instruction(instruction: Instruction | None, address: int) -> str:
-    """One line of disassembly: address, encoding, mnemonic, operands, source.
+    r"""One line of disassembly: address, encoding, mnemonic, operands, source.
 
     The source comment starts at column 57 (counting the tab as one column),
     and a breakpoint is shown as a ``*`` before the line.
+
+    Args:
+        instruction: the instruction, or None for an empty word.
+        address: its address.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> format_an_instruction(instruction_decode(0x8fa8fffc), 0x00400000)
+        '[0x00400000]\t0x8fa8fffc  lw $t0, -4($sp)\n'
+        >>> format_an_instruction(instruction_decode(0), 0x00400004)
+        '[0x00400004]\t0x00000000  nop\n'
+        >>> format_an_instruction(None, 0x00400008)
+        '[0x00400008]\t<none>\n'
+        >>> noted: Instruction = instruction_decode(0x0000000c)
+        >>> noted.source = "3: syscall"
+        >>> print(format_an_instruction(noted, 0x0040000c).expandtabs(1), end="")
+        [0x0040000c] 0x0000000c  syscall                         ; 3: syscall
     """
     if address != 0 and instruction_is_breakpoint(address):
         spim_utils.delete_breakpoint(address)
@@ -1115,10 +1581,19 @@ def format_an_instruction(instruction: Instruction | None, address: int) -> str:
 
 
 def instruction_to_string(address: int) -> str:
-    """The disassembly line of the instruction at addr.
+    r"""The disassembly line of the instruction at address.
 
     The read is side-effect free: showing an instruction neither raises nor
-    clears the exception the program's own step raised.
+    clears the exception the program's own step raised.  An address outside
+    the text segments is reported on stderr and gives ``""``.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> r_type(Tok.JR_OPCODE, 0, 31, 0)
+        >>> instruction_to_string(0x00400000)
+        '[0x00400000]\t0x03e00008  jr $ra\n'
+        >>> instruction_to_string(0x00400004)
+        '[0x00400004]\t<none>\n'
     """
     in_text: bool
     instruction: Instruction | None
@@ -1132,5 +1607,5 @@ def instruction_to_string(address: int) -> str:
 
 
 def print_instruction(address: int) -> None:
-    """Print the instruction at addr on stderr."""
+    """Print the disassembly line of the instruction at address on stderr."""
     console.message(instruction_to_string(address))
