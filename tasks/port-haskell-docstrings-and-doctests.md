@@ -90,3 +90,87 @@ was away).
 4. Should the examples test be a gate or advisory? **Decision: a gate.** An example that
    no longer matches the code is a false statement in the documentation, unlike an
    `hlint` hint, which is advice.
+
+## State at stop (2026-12-19)
+
+The agent was stopped by the session's usage limit partway through step 3. Nothing is
+archived; the task is open.
+
+**Tool decision (step 1), confirmed by measurement.** `doctest` (github.com/sol/doctest)
+from Fedora's `ghc-doctest-devel` package, version 0.24.3 on Fedora 45 with ghc 9.10.3.
+The `-devel` package ships the executable `/usr/bin/doctest` (the `ghc-doctest` package
+alone is the shared library only), so no driver program is needed. It runs on plain
+source files: `doctest -isrc src/Module.hs`, from `port/haskell/`. Rejected:
+doctest-parallel (its README says it cannot run as a standalone binary and expects a
+Cabal or Stack project), cabal-docspec (needs a `.cabal` file and cabal's `plan.json`,
+tests only exported names, not packaged by Fedora), doctest-extract (generates test
+modules, cannot test IO output, last release 2023), the language server's eval plugin
+(editor only). Sources read: https://github.com/sol/doctest,
+https://hackage.haskell.org/package/doctest,
+https://github.com/martijnbastiaan/doctest-parallel,
+https://github.com/phadej/cabal-extras/blob/master/cabal-docspec/MANUAL.md,
+https://hackage.haskell.org/package/doctest-extract,
+https://haskell-haddock.readthedocs.io/latest/markup.html,
+https://haskell-language-server.readthedocs.io/en/latest/features.html.
+
+**Measured in the sandbox with doctest 0.24.3** (not from the documentation):
+
+- An example sees the module's private names and its imports; a name the module does not
+  import needs an `import` line in the example or in `-- $setup`.
+- A typed bind works: `>>> cell :: IORef Int <- newIORef 7`.
+- After a `:{ ... :}` block's expected output, a blank `--` line is required; without it
+  the following `>>>` lines are read as expected output.
+- Output written to standard error, and bytes the port writes straight to file
+  descriptors 1 and 2, are captured in order, so the printing functions can have
+  examples. An exception shows as `*** Exception: RunErrorJump`; `exitWith` shows as
+  `*** Exception: ExitFailure 3` and does not end the run.
+- `$setup` runs before every comment's examples, and doctest's "Examples:" total counts
+  it each time, and counts the examples of imported modules found through `-isrc`.
+- ormolu leaves the examples alone. `prop>` needs QuickCheck, which the image does not
+  have; no property is written.
+
+**Done and committed:** Haddock comments and examples for `State`, `Types`, `Output`,
+`AsmCommon`, `OpcodeTables`, `CFormat`, `Ast` and `Registers` (fields and the
+constructors of sum types included; a one-constructor type's constructor is covered by
+the type's comment). Each module's examples pass (`doctest -isrc src/<Module>.hs`, 0
+failures), `ghc --make -fno-code -Wall -Werror` type-checks the port, and
+`ormolu --mode check` is clean, all in the sandbox. Three comments that named
+identifiers by old spellings (`inFields`, `lblId`, `ImmExpr`, `InstRef` in `Memory` is
+still to do) were corrected.
+`tasks/adhoc/port-haskell-docstrings-and-doctests/inventory.py` counts items; before the
+work it printed module 23/23 commented, data 27 of 28, type 2 of 5, instance 0 of 2,
+foreign import 0 of 7, constructor 42 of 467 (343 are the generated `Opcode`
+constructors), field 40 of 142, binding 320 of 460, and no examples. It still counts a
+record's own constructor as uncommented, which is to be excluded.
+
+**Remaining:**
+
+- Step 3 for `Memory` (read, annotations drafted but not applied), `SymbolTable`,
+  `DataSegment`, `Instruction`, `Assemble`, `InstFormat`, `DisplayUtils`, `Scanner`,
+  `Parser`, `Run`, `Syscall`, `SpimUtils`, `Main`.
+- Check these `Spim` field comments in `State.hs` against the code that uses the fields;
+  they were written from the names: `optionBare`, `firstBadException` (the code records
+  the first exception that is not an interrupt, system call or breakpoint),
+  `delayedLoad1`, `delayedLoad2`, `receiverTimer`, `transmitterTimer`, `dataStoreDepth`,
+  `scannerStack`, `localLabels`, `nullTerm`, `autoAlign`, `cachedBreakInstruction`,
+  `expressionUnresolvedLabel`, `dataDirectiveLine`, `globalPointerMidpoint`,
+  `forceBreak`.
+- Step 4: the generated modules are `Opcodes.hs` and `OpcodeTypes.hs` (not
+  `OpcodeTables.hs`, which is hand-written); their comments and examples go in
+  `haskell_opcodes` and `haskell_opcode_types` of `tools/gen_opcodes.py`.
+- Step 2: add `ghc-doctest-devel` to `entrypoint/05-install-ports.sh`, a script
+  `port/haskell/tests/check-examples.sh` running `doctest -isrc src/*.hs`, and its meson
+  test in the `port-haskell` suite.
+- The no-behaviour-change proof (planned: compare `ghc -ddump-parsed` output of each
+  module at the base commit bfad2f42 and now), `tasks/reference/haskell-doctests.md`,
+  `port/README.md`, `tasks/reference/engine-ports-design.md`, the done-record, the
+  archive.
+- Step 6, not started: the Haskell standard and `doctests-by-default.md` in
+  github.com/billsix/runClaudeInContainer and their mirrors in
+  github.com/billsix/runCrushInContainer; `ghc-doctest-devel` in both sandbox base lists
+  (it was installed in this sandbox with dnf, not persisted).
+
+**Unverified:** `bash port/haskell/build.sh`, `haskell-annotations`,
+`meson test --suite port-haskell`, `make format`, and every gate inside the project's
+image (a `podman build -t spimulator` was running; the image lacks the doctest package
+until it is rebuilt).
