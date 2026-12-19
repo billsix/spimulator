@@ -4,7 +4,7 @@
 overnight batch that William Emerison Six <billsix@gmail.com> authorized to commit
 unsigned and to decide its own open questions.
 
-**Follow-ups:** `tasks/port-rust-docstrings-and-doctests.md`, then
+**Follow-ups:** `tasks/archive/2026/12/19/port-rust-docstrings-and-doctests.md`, then
 `tasks/port-haskell-docstrings-and-doctests.md`.
 
 ## The request (2026-12-19, the maintainer's words)

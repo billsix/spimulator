@@ -1,8 +1,9 @@
 # Haskell port: Haddock comments and doctests everywhere feasible
 
-**Status:** proposed, to start when `tasks/port-rust-docstrings-and-doctests.md` is done
-(overnight batch, authorized to commit unsigned on the branch
-`port-docstrings-and-doctests`; William Emerison Six <billsix@gmail.com>, 2026-12-19)
+**Status:** proposed, to start when
+`tasks/archive/2026/12/19/port-rust-docstrings-and-doctests.md` is done (overnight
+batch, authorized to commit unsigned on the branch `port-docstrings-and-doctests`;
+William Emerison Six <billsix@gmail.com>, 2026-12-19)
 
 **Priority:** 6
 
@@ -10,9 +11,9 @@
 
 **Created:** 2026-12-19 (William Emerison Six <billsix@gmail.com>)
 
-**Depends on:** `tasks/port-rust-docstrings-and-doctests.md`, and before it
-`tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md` (same request; that
-task holds the maintainer's words).
+**Depends on:** `tasks/archive/2026/12/19/port-rust-docstrings-and-doctests.md`, and
+before it `tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md` (same
+request; that task holds the maintainer's words).
 
 ## BLUF
 
