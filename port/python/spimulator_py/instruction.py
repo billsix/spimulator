@@ -1031,9 +1031,8 @@ def instruction_is_breakpoint(address: int) -> bool:
 def set_breakpoint(address: int) -> Instruction | None:
     """Put a breakpoint at address; return the instruction it replaced, or None.
 
-    None means there already was a breakpoint there, or the address is outside
-    the text segments.  An empty word of a text segment also gives None, but
-    then the breakpoint is stored.
+    None means nothing was stored: there already was a breakpoint there, the
+    address is outside the text segments, or the word holds no instruction.
 
     Example:
         >>> spim_utils.initialize_world(None, False)
@@ -1043,11 +1042,18 @@ def set_breakpoint(address: int) -> Instruction | None:
         True
         >>> set_breakpoint(0x00400000) is None
         True
+
+        A word that holds no instruction gets no breakpoint:
+
+        >>> set_breakpoint(0x00400100) is None
+        True
+        >>> instruction_is_breakpoint(0x00400100)
+        False
     """
     breakpoint_instruction: Instruction = _breakpoint_instruction()
     traps.exception_occurred = False
     old: Instruction | None = memory.read_instruction(address)
-    if old is breakpoint_instruction:
+    if old is breakpoint_instruction or old is None:
         return None
     memory.write_instruction(address, breakpoint_instruction)
     return None if traps.exception_occurred else old
