@@ -45,21 +45,61 @@ import System.FilePath (takeDirectory, (</>))
 import System.IO (Handle, IOMode (..), hClose, hFlush, hIsTerminalDevice, hSetBinaryMode, openFile, stderr, stdin)
 import Text.Printf (printf)
 
+-- $setup
+-- >>> :seti -XRecordWildCards
+-- >>> machine :: Spim <- newSpim
+-- >>> initializeWorld machine NoHandler False
+-- >>> let options = Options {exceptionFile = Nothing, loadHandler = False, dumpUser = False, dumpAll = False, assembleOnly = False} :: Options
+-- >>> :{
+-- let typed :: String -> IO ()
+--     typed text = scannerInitialize machine text
+-- :}
+--
+-- >>> :{
+-- let newRepl :: IO Repl
+--     newRepl = do
+--       previousCommand :: IORef Command <- newIORef NopCommand
+--       previousToken :: IORef Token <- newIORef TokenNewline
+--       runAddress :: IORef Word32 <- newIORef 0
+--       stepCount :: IORef Int <- newIORef 0
+--       printLocation :: IORef Int32 <- newIORef 0
+--       breakpointAddress :: IORef Word32 <- newIORef 0
+--       argvRef :: IORef [String] <- newIORef []
+--       pure Repl {..}
+-- :}
+
+-- | C's @strerror@: the message for an @errno@ value.
+--
+-- >>> c_strerror 2 >>= peekCAString
+-- "No such file or directory"
 foreign import ccall unsafe "strerror" c_strerror :: CInt -> IO CString
 
 -- | Where the listing goes, if @-listing@ was given.
-data Listing = NoListing | ListingTo Handle | ListingStderr
+data Listing
+  = -- | @-listing@ was not given
+    NoListing
+  | -- | a file, open for writing
+    ListingTo Handle
+  | -- | @-listing -@: standard error
+    ListingStderr
 
 -- | What the command line asked for.
 data Options = Options
   { -- | Nothing: the default handler
     exceptionFile :: Maybe String,
+    -- | load an exception handler at all (@-exception@, @-noexception@)
     loadHandler :: Bool,
+    -- | @-dump@: write the user segments to files instead of running
     dumpUser :: Bool,
+    -- | @-full_dump@: the kernel segments too
     dumpAll :: Bool,
+    -- | @-assemble@: write the assembled words to FILE.out instead of running
     assembleOnly :: Bool
   }
 
+-- | The program: make a machine, act on the command line, and exit with the
+-- status the C engine would give.  A run-time error that unwinds to here
+-- exits with status 1; the listing file is closed on every way out.
 main :: IO ()
 main = do
   setupHandles
@@ -101,6 +141,14 @@ defaultHandler = do
            in if up == directive then pure Nothing else search up (n - 1)
 
 -- | The handler to load, from the options.
+--
+-- >>> let describe handler = (case handler of { NoHandler -> "none"; DefaultHandler _ name -> name; HandlerFiles names -> names }) :: String
+-- >>> describe <$> handlerFor options
+-- "none"
+-- >>> describe <$> handlerFor options {loadHandler = True, exceptionFile = Just "one.s;two.s"}
+-- "one.s;two.s"
+-- >>> describe <$> handlerFor options {loadHandler = True, exceptionFile = Just ""}
+-- "none"
 handlerFor :: Options -> IO ExceptionFiles
 handlerFor o
   | not (loadHandler o) = pure NoHandler
@@ -110,6 +158,9 @@ handlerFor o
       Just f -> pure (HandlerFiles f)
 
 -- | The usage message for a bad flag.
+--
+-- >>> takeWhile (/= '\n') usage
+-- "Usage: spimulator [option ...] [-file] file [-file file ...] [program arguments]"
 usage :: String
 usage =
   "Usage: spimulator [option ...] [-file] file [-file file ...] [program arguments]\n\
@@ -155,16 +206,30 @@ usage =
 
 -- | Loading state while the arguments are read.
 data Loading = Loading
-  { loaded :: Bool,
+  { -- | a file has been read and assembled
+    loaded :: Bool,
+    -- | a file was named, whether or not it could be read
     attempted :: Bool,
+    -- | the machine has been initialized, which happens before the first file
     worldReady :: Bool,
+    -- | the index in the arguments of the last file loaded, -1 if none
     lastFile :: Int,
+    -- | the program's own arguments: its file, then what follows it
     programArguments :: [String],
+    -- | an argument was wrong, so the usage message is due
     badUsage :: Bool
   }
 
 -- | Read the arguments in order, loading files as they come, then act
 -- (C: @main@).
+--
+-- Every path ends by leaving the process, which an example sees as an
+-- exception.
+--
+-- >>> listing :: IORef Listing <- newIORef NoListing
+-- >>> spimMain machine ["-noexception", "-file", "/nonexistent/example.s"] listing
+-- Cannot open file: `/nonexistent/example.s'
+-- *** Exception: ExitFailure 2
 spimMain :: Spim -> [String] -> IORef Listing -> IO ()
 spimMain s argv listingRef = do
   environmentHandler :: Maybe String <- lookupEnv "SPIM_EXCEPTION_HANDLER"
@@ -346,6 +411,9 @@ spimMain s argv listingRef = do
       pure h
 
 -- | C's @atoi@.
+--
+-- >>> map atoi ["42", "  -7 apples", "+3", "none", ""]
+-- [42,-7,3,0,0]
 atoi :: String -> Int
 atoi string =
   let t :: String
@@ -359,6 +427,12 @@ atoi string =
    in fromIntegral (fromIntegral (sign * foldl (\acc c -> acc * 10 + (ord c - 48)) 0 (takeWhile (`elem` ['0' .. '9']) digits)) :: Int32)
 
 -- | Write each assembler event to the listing (C: @listing_observer@).
+--
+-- >>> listingObserver machine ListingStderr (EventDataWord 0x10010000 7) 3
+-- line    3  data   0x10010000  word    0x00000007
+-- >>> listingObserver machine ListingStderr (EventLabelDefinition 0x00400000 "main" True) 1
+-- line    1  label  main                     defined at 0x00400000  (global)
+-- >>> listingObserver machine NoListing (EventDataWord 0x10010000 7) 3
 listingObserver :: Spim -> Listing -> AssemblerEvent -> Int -> IO ()
 listingObserver s listing ev line = do
   text :: String <- case ev of
@@ -409,6 +483,12 @@ dumpTextSegment s kernelAlso = do
 
 -- | @-assemble@: the user text and data as @.word@ lists in FILE.out
 -- (C: @write_assembled_code@).  True means it failed.
+--
+-- Nothing is written after a parse error:
+--
+-- >>> set (parseErrorOccurred machine) True
+-- >>> writeAssembledCode machine "example"
+-- True
 writeAssembledCode :: Spim -> String -> IO Bool
 writeAssembledCode s name = do
   errorOccurred :: Bool <- get (parseErrorOccurred s)
@@ -445,37 +525,66 @@ writeAssembledCode s name = do
 -- | The REPL's memory between commands (C: the statics of
 -- @parse_spim_command@).
 data Repl = Repl
-  { previousCommand :: IORef Command,
+  { -- | the last command, which an empty line repeats
+    previousCommand :: IORef Command,
+    -- | the kind of operand the last command took
     previousToken :: IORef Token,
+    -- | where the last @run@ started
     runAddress :: IORef Word32,
+    -- | how many instructions the last @step@ ran
     stepCount :: IORef Int,
+    -- | the register number or address last printed; a repeated @print@ moves on from it
     printLocation :: IORef Int32,
+    -- | the address of the breakpoint last set or deleted
     breakpointAddress :: IORef Word32,
+    -- | the program's arguments, as @args@ last set them
     argvRef :: IORef [String]
   }
 
+-- | The REPL's commands (C: the @*_CMD@ constants of src/spim.c).
 data Command
-  = UnknownCommand
-  | ExitCommand
-  | ReadCommand
-  | RunCommand
-  | StepCommand
-  | PrintCommand
-  | PrintSymbolCommand
-  | PrintAllRegistersCommand
-  | ReinitializeCommand
-  | AssembleCommand
-  | RedoCommand
-  | NopCommand
-  | HelpCommand
-  | ContinueCommand
-  | SetBreakpointCommand
-  | DeleteBreakpointCommand
-  | ListBreakpointCommand
-  | DumpNativeCommand
-  | DumpCommand
-  | DisassemblyCommand
-  | ArgumentsCommand
+  = -- | a word that is no command
+    UnknownCommand
+  | -- | @exit@, @quit@
+    ExitCommand
+  | -- | @read "FILE"@, @load "FILE"@
+    ReadCommand
+  | -- | @run [ADDRESS]@
+    RunCommand
+  | -- | @step [N]@
+    StepCommand
+  | -- | @print $N@, @print $fN@, @print ADDRESS@, @print LABEL@
+    PrintCommand
+  | -- | @print_symbols@
+    PrintSymbolCommand
+  | -- | @print_all_regs [hex]@
+    PrintAllRegistersCommand
+  | -- | @reinitialize@
+    ReinitializeCommand
+  | -- | @. STATEMENT@: assemble the rest of the line
+    AssembleCommand
+  | -- | an empty line: the previous command again
+    RedoCommand
+  | -- | nothing to repeat
+    NopCommand
+  | -- | @help@, @?@
+    HelpCommand
+  | -- | @continue@
+    ContinueCommand
+  | -- | @breakpoint ADDRESS@
+    SetBreakpointCommand
+  | -- | @delete ADDRESS@
+    DeleteBreakpointCommand
+  | -- | @list@
+    ListBreakpointCommand
+  | -- | @dumpnative ["FILE"]@: the text segment's words in the host's byte order
+    DumpNativeCommand
+  | -- | @dump ["FILE"]@: the text segment's words, big-endian
+    DumpCommand
+  | -- | @disasm@
+    DisassemblyCommand
+  | -- | @args WORD ...@
+    ArgumentsCommand
   deriving (Eq)
 
 -- | The read-eval-print loop (C: @top_level@).  On a terminal, lines are
@@ -539,27 +648,60 @@ topLevel s o argv = do
       go []
 
 -- | Take a token; the end of the input ends spim (C: @read_token@).
+--
+-- >>> typed "run 5\n"
+-- >>> sequence [readToken machine, readToken machine, readToken machine]
+-- [TokenIdentifier,TokenInteger,TokenNewline]
+-- >>> readToken machine
+-- *** Exception: ExitSuccess
 readToken :: Spim -> IO Token
 readToken s = do
   t :: Token <- scannerAdvance s
   if t == TokenEOF then exitSpim 0 else pure t
 
+-- | Take tokens through the end of the line.
+--
+-- >>> typed "one two\nstep\n"
+-- >>> flushToNewline machine
+-- >>> readToken machine >> valueString machine
+-- "step"
 flushToNewline :: Spim -> IO ()
 flushToNewline s = do
   t :: Token <- readToken s
   unless (t == TokenNewline) $ flushToNewline s
 
+-- | The value of the last integer or register token taken, 0 for any other.
+--
+-- >>> typed "12 $t0"
+-- >>> readToken machine >> valueInteger machine
+-- 12
+-- >>> readToken machine >> valueInteger machine
+-- 8
 valueInteger :: Spim -> IO Int32
 valueInteger s = do
   v :: TokenValue <- get (scanValue s)
   pure (case v of ValueInteger i -> i; _ -> 0)
 
+-- | The text of the last identifier or string token taken, empty for any
+-- other.
+--
+-- >>> typed "main \"file.s\" 5"
+-- >>> readToken machine >> valueString machine
+-- "main"
+-- >>> readToken machine >> valueString machine
+-- "file.s"
+-- >>> readToken machine >> valueString machine
+-- ""
 valueString :: Spim -> IO String
 valueString s = do
   v :: TokenValue <- get (scanValue s)
   pure (case v of ValueString t -> t; _ -> "")
 
 -- | An optional integer argument, 0 if none (C: @get_opt_int@).
+--
+-- >>> typed "5\n\nword\n"
+-- >>> sequence [getOptionalInteger machine, getOptionalInteger machine, getOptionalInteger machine]
+-- [5,0,0]
 getOptionalInteger :: Spim -> IO Int32
 getOptionalInteger s = do
   t :: Token <- readToken s
@@ -569,10 +711,23 @@ getOptionalInteger s = do
     _ -> flushToNewline s >> pure 0
 
 -- | Is the typed word a prefix of the command, at least n characters long?
+--
+-- >>> (stringPrefix "ru" "run" 2, stringPrefix "r" "run" 2, stringPrefix "rum" "run" 2)
+-- (True,False,False)
 stringPrefix :: String -> String -> Int -> Bool
 stringPrefix typed command n = typed `isPrefixOf` command && length typed >= n
 
 -- | Which command a line starts with (C: @read_assembly_command@).
+--
+-- >>> typed "st 3\n"
+-- >>> (== StepCommand) <$> readAssemblyCommand machine
+-- True
+-- >>> typed "\n"
+-- >>> (== RedoCommand) <$> readAssemblyCommand machine
+-- True
+-- >>> typed "frobnicate\n"
+-- >>> (== UnknownCommand) <$> readAssemblyCommand machine
+-- True
 readAssemblyCommand :: Spim -> IO Command
 readAssemblyCommand s = do
   t :: Token <- readToken s
@@ -608,6 +763,23 @@ readAssemblyCommand s = do
 
 -- | Run one command; True means "do the previous command again"
 -- (C: @parse_spim_command@).
+--
+-- >>> repl :: Repl <- newRepl
+-- >>> setGeneralPurposeRegister machine 8 26
+-- >>> typed "print $t0\n"
+-- >>> parseSpimCommand machine options repl False
+-- Reg 8 = 0x0000001a (26)
+-- False
+-- >>> parseSpimCommand machine options repl True
+-- Reg 9 = 0x00000000 (0)
+-- False
+-- >>> typed "\n"
+-- >>> parseSpimCommand machine options repl False
+-- True
+-- >>> typed "frobnicate\n"
+-- >>> parseSpimCommand machine options repl False
+-- Unknown spim command
+-- False
 parseSpimCommand :: Spim -> Options -> Repl -> Bool -> IO Bool
 parseSpimCommand s o repl redo = do
   command :: Command <- if redo then get (previousCommand repl) else readAssemblyCommand s
@@ -826,6 +998,13 @@ parseSpimCommand s o repl redo = do
 
 -- | @print $pc@ and the other special registers by name
 -- (C: @print_reg_from_string@).  False if the name is none of them.
+--
+-- >>> set (registerProgramCounter machine) 0x00400000
+-- >>> printRegisterFromString machine "$PC"
+-- PC = 0x00400000 (4194304)
+-- True
+-- >>> printRegisterFromString machine "t0"
+-- False
 printRegisterFromString :: Spim -> String -> IO Bool
 printRegisterFromString s name0 = do
   let name :: String
@@ -844,6 +1023,10 @@ printRegisterFromString s name0 = do
     "badvaddr" -> getCoprocessor0 s coprocessor0BadVirtualAddress >>= show' "BadVAddr"
     _ -> pure False
 
+-- | What @help@ prints.
+--
+-- >>> take 3 (lines helpText)
+-- ["","SPIM is a MIPS32 simulator.","Its top-level commands are:"]
 helpText :: String
 helpText =
   "\nSPIM is a MIPS32 simulator.\n\

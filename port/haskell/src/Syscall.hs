@@ -29,6 +29,10 @@ import Registers
 import State
 import Text.Printf (printf)
 
+-- $setup
+-- >>> machine :: Spim <- newSpim
+-- >>> makeMemory machine
+
 -- | C's @read_input@: read up to n-1 bytes, through the first newline;
 -- returns the bytes read.
 readInput :: Int -> IO String
@@ -70,6 +74,17 @@ readIntegerInput = do
 
 -- | Do the system call in @$v0@.  False means the program exited
 -- (C: @do_syscall@).
+--
+-- >>> setGeneralPurposeRegister machine 2 1
+-- >>> setGeneralPurposeRegister machine 4 42
+-- >>> doSyscall machine
+-- 42True
+-- >>> setGeneralPurposeRegister machine 2 17
+-- >>> setGeneralPurposeRegister machine 4 3
+-- >>> doSyscall machine
+-- False
+-- >>> get (spimReturnValue machine)
+-- 3
 doSyscall :: Spim -> IO Bool
 doSyscall s = do
   v0 :: Int32 <- getGeneralPurposeRegister s 2
@@ -173,6 +188,14 @@ doSyscall s = do
 
 -- | Report an exception and go to the handler at 0x80000180
 -- (C: @handle_exception@).
+--
+-- >>> set (registerProgramCounter machine) 0x00400024
+-- >>> raiseException machine exceptionArithmeticOverflow
+-- >>> handleException machine
+-- Exception occurred at PC=0x00400024
+--   Arithmetic overflow
+-- >>> (== exceptionAddress) <$> get (registerProgramCounter machine)
+-- True
 handleException :: Spim -> IO ()
 handleException s = do
   quiet :: Bool <- get (optionQuiet s)
