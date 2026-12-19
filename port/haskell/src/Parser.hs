@@ -43,7 +43,33 @@ import SymbolTable
 import Text.Printf (printf)
 import Types
 
+-- $setup
+-- >>> import Memory (makeMemory, memoryReadWord)
+-- >>> import Numeric (showHex)
+-- >>> machine :: Spim <- newSpim
+-- >>> makeMemory machine
+-- >>> :{
+-- let source :: String -> IO ()
+--     source text = parserInitialize machine text "example.s"
+-- :}
+--
+-- >>> :{
+-- let dump :: IO ()
+--     dump = get (astScope machine) >>= putStr . concatMap printAst . reverse
+-- :}
+--
+-- >>> :{
+-- let statement :: NodeKind -> Node
+--     statement kind = Node {nodeLine = 1, nodeColumnBegin = 1, nodeColumnEnd = 9, nodeSource = Nothing, nodeKind = kind}
+-- :}
+
 -- | Start a file (C: @parser_init@).
+--
+-- >>> parserInitialize machine "nop\n" "example.s"
+-- >>> get (inputFileName machine)
+-- Just "example.s"
+-- >>> peek machine
+-- TokenOpcode TOKEN_NOP_PSEUDO_OP
 parserInitialize :: Spim -> String -> String -> IO ()
 parserInitialize s input fileName = do
   scannerInitialize s input
@@ -55,12 +81,24 @@ parserInitialize s input fileName = do
   set (astScope s) []
 
 -- | A parse error, as the parser reports it (C: @parse_error_at@).
+--
+-- >>> source "nop\n"
+-- >>> parseErrorAt machine "Expected register"
+-- spim: (parser) Expected register on line 1 of file example.s
+-- >>> get (parseErrorsSeen machine)
+-- 1
 parseErrorAt :: Spim -> String -> IO ()
 parseErrorAt s message = do
   n :: Int <- lineNo s
   parseErrorOnLine s n message
 
 -- | A parse error reported on a given line (C: @parse_error_on_line@).
+--
+-- >>> source "nop\n"
+-- >>> parseErrorOnLine machine 7 "Syntax error"
+-- spim: (parser) Syntax error on line 7 of file example.s
+-- >>> get (parseErrorOccurred machine)
+-- True
 parseErrorOnLine :: Spim -> Int -> String -> IO ()
 parseErrorOnLine s n message = do
   set (parseErrorOccurred s) True
@@ -68,12 +106,26 @@ parseErrorOnLine s n message = do
   file :: Maybe String <- get (inputFileName s)
   cError (printf "spim: (parser) %s on line %d of file %s\n" message n (maybe "(stdin)" id file))
 
+-- | The scanner's 'scannerPeek', 'scannerPeek2' and 'scannerAdvance' under
+-- the names the grammar functions use.
+--
+-- >>> source "( )"
+-- >>> (,) <$> peek machine <*> peek2 machine
+-- (TokenChar '(',TokenChar ')')
+-- >>> advance machine
+-- TokenChar '('
 peek, peek2, advance :: Spim -> IO Token
 peek = scannerPeek
 peek2 = scannerPeek2
 advance = scannerAdvance
 
 -- | The value of the last integer-like token taken.
+--
+-- >>> source "42"
+-- >>> advance machine
+-- TokenInteger
+-- >>> valueInteger machine
+-- 42
 valueInteger :: Spim -> IO Int32
 valueInteger s = do
   v :: TokenValue <- get (scanValue s)
@@ -82,6 +134,12 @@ valueInteger s = do
     _ -> 0
 
 -- | The text of the last identifier or string token taken.
+--
+-- >>> source "main"
+-- >>> advance machine
+-- TokenIdentifier
+-- >>> valueString machine
+-- "main"
 valueString :: Spim -> IO String
 valueString s = do
   v :: TokenValue <- get (scanValue s)
@@ -89,6 +147,13 @@ valueString s = do
     ValueString t -> t
     _ -> ""
 
+-- | The value of the last floating-point token taken.
+--
+-- >>> source "2.5"
+-- >>> advance machine
+-- TokenFloatingPoint
+-- >>> valueFloatingPoint machine
+-- 2.5
 valueFloatingPoint :: Spim -> IO Double
 valueFloatingPoint s = do
   v :: TokenValue <- get (scanValue s)
@@ -96,16 +161,32 @@ valueFloatingPoint s = do
     ValueFloatingPoint d -> d
     _ -> 0
 
+-- | An 'Int32' as an 'Int'.
+--
+-- >>> int (-3)
+-- -3
 int :: Int32 -> Int
 int = fromIntegral
 
 -- | Skip to (but not past) the end of the line (C: @sync_to_nl@).
+--
+-- >>> source "one two\nnop\n"
+-- >>> syncToNewline machine
+-- >>> peek machine
+-- TokenNewline
 syncToNewline :: Spim -> IO ()
 syncToNewline s = do
   t :: Token <- peek s
   unless (t == TokenNewline || t == TokenEOF) $ advance s >> syncToNewline s
 
 -- | Take a token that must be there, or report an error and leave it.
+--
+-- >>> source ") x"
+-- >>> expect machine (TokenChar ')') "Expected ')'"
+-- >>> expect machine (TokenChar ')') "Expected ')'"
+-- spim: (parser) Expected ')' on line 1 of file example.s
+-- >>> peek machine
+-- TokenIdentifier
 expect :: Spim -> Token -> String -> IO ()
 expect s t what = do
   p :: Token <- peek s
@@ -114,9 +195,22 @@ expect s t what = do
 -- Building the tree.
 
 -- | Add a statement to the list being built, stamped with its statement's line.
+--
+-- >>> source ""
+-- >>> appendNode machine (DirectiveAlign 2)
+-- >>> dump
+-- [...] DIR_ALIGN n=2
 appendNode :: Spim -> NodeKind -> IO ()
 appendNode s kind = makeNode s kind >>= appendBuilt s
 
+-- | A node for the statement being parsed: its line, its first column and
+-- its source text.  The end column is filled in by 'appendBuilt'.
+--
+-- >>> source "syscall\n"
+-- >>> first :: Token <- advance machine
+-- >>> node :: Node <- makeNode machine (DirectiveAlign 2)
+-- >>> (nodeLine node, nodeColumnBegin node, nodeColumnEnd node, nodeSource node)
+-- (1,1,0,Just "1: syscall")
 makeNode :: Spim -> NodeKind -> IO Node
 makeNode s kind = do
   n :: Int <- statementLineNo s
@@ -126,25 +220,66 @@ makeNode s kind = do
 
 -- | Every operand has been consumed when a node is appended, so the last
 -- token's end is the statement's end (C: @ast_append@).
+--
+-- >>> source "syscall\n"
+-- >>> first :: Token <- advance machine
+-- >>> makeNode machine (DirectiveAlign 2) >>= appendBuilt machine
+-- >>> map nodeColumnEnd <$> get (astScope machine)
+-- [8]
 appendBuilt :: Spim -> Node -> IO ()
 appendBuilt s node = do
   columnEnd :: Int <- lastTokenColumnEnd s
   modify (astScope s) (node {nodeColumnEnd = columnEnd} :)
 
+-- | Append an instruction node of the R, shift, floating-point or
+-- floating-point-compare shape.  The operands are register numbers in the
+-- order of the node's fields.
+--
+-- >>> source ""
+-- >>> emitR machine TOKEN_ADD_OPCODE 10 9 8
+-- >>> emitRShift machine TOKEN_SLL_OPCODE 8 9 4
+-- >>> emitFloatingPointR machine TOKEN_ADD_S_OPCODE 2 4 6
+-- >>> emitFloatingPointCompare machine TOKEN_C_EQ_S_OPCODE 4 6 0
+-- >>> dump
+-- [...] INST_R op=add rd=10 rs=9 rt=8
+-- [...] INST_R_SHIFT op=sll rd=8 rt=9 shamt=4
+-- [...] INST_FP_R op=add.s fd=2 fs=4 ft=6
+-- [...] INST_FP_COMPARE op=c.eq.s fs=4 ft=6 cc=0
 emitR, emitRShift, emitFloatingPointR, emitFloatingPointCompare :: Spim -> Opcode -> Int -> Int -> Int -> IO ()
 emitR s op destinationRegister sourceRegister targetRegister = appendNode s (InstructionR (token op) destinationRegister sourceRegister targetRegister)
 emitRShift s op destinationRegister targetRegister sh = appendNode s (InstructionRShift (token op) destinationRegister targetRegister sh)
 emitFloatingPointR s op floatingPointDestination floatingPointSource floatingPointTarget = appendNode s (InstructionFloatingPointR (token op) floatingPointDestination floatingPointSource floatingPointTarget)
 emitFloatingPointCompare s op floatingPointSource floatingPointTarget conditionCode = appendNode s (InstructionFloatingPointCompare (token op) floatingPointSource floatingPointTarget conditionCode)
 
+-- | Append an immediate instruction node: @op rt, rs, immediate@.
+--
+-- >>> source ""
+-- >>> emitI machine TOKEN_ADDI_OPCODE 8 9 (constantImmediateExpression 5)
+-- >>> dump
+-- [...] INST_I op=addi rt=8 rs=9 imm=5
 emitI :: Spim -> Opcode -> Int -> Int -> ImmediateExpression -> IO ()
 emitI s op targetRegister sourceRegister immediate = appendNode s (InstructionI (token op) targetRegister sourceRegister immediate)
 
+-- | Append a jump node.
+--
+-- >>> source ""
+-- >>> emitJ machine TOKEN_J_OPCODE (constantImmediateExpression 0x00400000)
+-- >>> dump
+-- [...] INST_J op=j target=4194304
 emitJ :: Spim -> Opcode -> ImmediateExpression -> IO ()
 emitJ s op target = appendNode s (InstructionJ (token op) target)
 
 -- Operands.
 
+-- | A general register's number (C: @parse_reg@).  Anything else is an
+-- error, reported, and counts as register 0.
+--
+-- >>> source "$t0 5"
+-- >>> parseRegister machine
+-- 8
+-- >>> parseRegister machine
+-- spim: (parser) Expected register on line 1 of file example.s
+-- 0
 parseRegister :: Spim -> IO Int
 parseRegister s = do
   t :: Token <- peek s
@@ -152,6 +287,15 @@ parseRegister s = do
     then advance s >> int <$> valueInteger s
     else parseErrorAt s "Expected register" >> pure 0
 
+-- | A floating-point register's number (C: @parse_freg@).  Anything else is
+-- an error, reported, and counts as register 0.
+--
+-- >>> source "$f12 $t0"
+-- >>> parseFloatingPointRegister machine
+-- 12
+-- >>> parseFloatingPointRegister machine
+-- spim: (parser) Expected FP register on line 1 of file example.s
+-- 0
 parseFloatingPointRegister :: Spim -> IO Int
 parseFloatingPointRegister s = do
   t :: Token <- peek s
@@ -160,6 +304,13 @@ parseFloatingPointRegister s = do
     else parseErrorAt s "Expected FP register" >> pure 0
 
 -- | An integer, or @int + int@, or @int -int@ (C: @parse_abs_addr@).
+--
+-- >>> source "8 + 4"
+-- >>> parseAbsoluteAddress machine
+-- 12
+-- >>> source "8 -4"
+-- >>> parseAbsoluteAddress machine
+-- 4
 parseAbsoluteAddress :: Spim -> IO Int32
 parseAbsoluteAddress s = do
   t :: Token <- peek s
@@ -186,6 +337,15 @@ parseAbsoluteAddress s = do
 -- | FACTOR: a number, a parenthesized expression, or a label's address
 -- (C: @parse_factor@).  A label not yet defined counts as 0, and the first
 -- such label is remembered so the datum can be patched later.
+--
+-- >>> source "(2 + 3)"
+-- >>> parseFactor machine
+-- 5
+-- >>> source "later"
+-- >>> parseFactor machine
+-- 0
+-- >>> fmap labelName <$> get (expressionUnresolvedLabel machine)
+-- Just "later"
 parseFactor :: Spim -> IO Int32
 parseFactor s = do
   t :: Token <- peek s
@@ -214,6 +374,13 @@ parseFactor s = do
 
 -- | TERM: factors joined by @*@ and @/@ (division truncates, as in C;
 -- dividing by zero gives 0).
+--
+-- >>> source "6 * 7 / 4"
+-- >>> parseTerm machine
+-- 10
+-- >>> source "5 / 0"
+-- >>> parseTerm machine
+-- 0
 parseTerm :: Spim -> IO Int32
 parseTerm s = do
   labelBefore :: Bool <- not . null <$> get (expressionUnresolvedLabel s)
@@ -244,6 +411,10 @@ parseTerm s = do
       | otherwise = v `quot` r
 
 -- | EXPR: terms joined by @+@ and @-@.
+--
+-- >>> source "1 + 2 * 3 - 4"
+-- >>> parseSumOfTerms machine
+-- 3
 parseSumOfTerms :: Spim -> IO Int32
 parseSumOfTerms s = parseTerm s >>= loop
   where
@@ -266,6 +437,10 @@ parseSumOfTerms s = parseTerm s >>= loop
 
 -- | An expression whose first word is read as an identifier
 -- (C: @parse_expression@).
+--
+-- >>> source "2 * (3 + 4)"
+-- >>> parseExpression machine
+-- 14
 parseExpression :: Spim -> IO Int32
 parseExpression s = do
   scannerForceIdentifier s
@@ -274,6 +449,14 @@ parseExpression s = do
 
 -- | IMM32 (C: @parse_imm32@): @label@, @label+n@, @label-n@, a number, or
 -- @(n) >> k@.
+--
+-- >>> source "main+8"
+-- >>> expression :: ImmediateExpression <- parseImmediate32 machine
+-- >>> (fmap labelName (immediateExpressionSymbol expression), immediateExpressionOffset expression)
+-- (Just "main",8)
+-- >>> source "(256) >> 4"
+-- >>> immediateExpressionOffset <$> parseImmediate32 machine
+-- 16
 parseImmediate32 :: Spim -> IO ImmediateExpression
 parseImmediate32 s = do
   scannerForceIdentifier s
@@ -305,6 +488,10 @@ parseImmediate32 s = do
 -- | Warn when a known immediate is outside a range (C: @check_imm_range@), on
 -- the instruction's line: the scanner's line can already be the next one, as
 -- reading past the immediate scans the newline.
+--
+-- >>> checkImmediateRange machine (constantImmediateExpression 70000) (-0x8000) 0x7fff 3
+-- spim: (parser) immediate value (70000) out of range (-32768 .. 32767) on line 3
+-- >>> checkImmediateRange machine (constantImmediateExpression 7) (-0x8000) 0x7fff 3
 checkImmediateRange :: Spim -> ImmediateExpression -> Int32 -> Int32 -> Int -> IO ()
 checkImmediateRange s e lo hi line = do
   known :: Bool <- maybe (pure True) symbolIsDefined (immediateExpressionSymbol e)
@@ -312,6 +499,12 @@ checkImmediateRange s e lo hi line = do
     v :: Int32 <- evaluateImmediateExpression s e
     when (v < lo || hi < v) $ rangeError v lo hi line
 
+-- | 'checkImmediateRange' for a value compared as an unsigned word
+-- (C: @check_uimm_range@).
+--
+-- >>> checkUnsignedImmediateRange machine (constantImmediateExpression (-1)) 0 0xffff 3
+-- spim: (parser) immediate value (-1) out of range (0 .. 65535) on line 3
+-- >>> checkUnsignedImmediateRange machine (constantImmediateExpression 0xffff) 0 0xffff 3
 checkUnsignedImmediateRange :: Spim -> ImmediateExpression -> Word32 -> Word32 -> Int -> IO ()
 checkUnsignedImmediateRange s e lo hi line = do
   known :: Bool <- maybe (pure True) symbolIsDefined (immediateExpressionSymbol e)
@@ -319,10 +512,28 @@ checkUnsignedImmediateRange s e lo hi line = do
     v :: Word32 <- fromIntegral <$> evaluateImmediateExpression s e
     when (v < lo || hi < v) $ rangeError (fromIntegral v) (fromIntegral lo) (fromIntegral hi) line
 
+-- | The warning for an immediate outside its range.
+--
+-- >>> rangeError 40 0 31 9
+-- spim: (parser) immediate value (40) out of range (0 .. 31) on line 9
 rangeError :: Int32 -> Int32 -> Int32 -> Int -> IO ()
 rangeError v lo hi line =
   cError (printf "spim: (parser) immediate value (%d) out of range (%d .. %d) on line %d\n" v lo hi line)
 
+-- | An immediate that should fit in 16 bits, signed ('parseImmediate16') or
+-- unsigned ('parseUnsignedImmediate16'); a known value outside the range is
+-- warned about and kept (C: @parse_imm16@, @parse_uimm16@).
+--
+-- >>> source "100"
+-- >>> immediateExpressionOffset <$> parseImmediate16 machine
+-- 100
+-- >>> source "70000"
+-- >>> immediateExpressionOffset <$> parseImmediate16 machine
+-- spim: (parser) immediate value (70000) out of range (-32768 .. 32767) on line 1
+-- 70000
+-- >>> source "0xffff"
+-- >>> immediateExpressionOffset <$> parseUnsignedImmediate16 machine
+-- 65535
 parseImmediate16, parseUnsignedImmediate16 :: Spim -> IO ImmediateExpression
 parseImmediate16 s = do
   line :: Int <- lineNo s
@@ -337,6 +548,12 @@ parseUnsignedImmediate16 s = do
 
 -- | A branch target (C: @parse_label@): pc-relative, so its offset is
 -- minus the current text address until the branch is assembled.
+--
+-- >>> set (nextTextLocation machine) 0x00400000
+-- >>> source "loop"
+-- >>> target :: ImmediateExpression <- parseLabel machine
+-- >>> (fmap labelName (immediateExpressionSymbol target), immediateExpressionOffset target, immediateExpressionProgramCounterRelative target)
+-- (Just "loop",-4194304,True)
 parseLabel :: Spim -> IO ImmediateExpression
 parseLabel s = do
   t :: Token <- peek s
@@ -358,6 +575,16 @@ parseLabel s = do
 
 -- | ADDRESS (C: @parse_address@): @(reg)@, @n@, @n(reg)@, @n+label@,
 -- @label@, @label+n@, @label-n@, each with an optional @(reg)@.
+--
+-- The result is the base register and the offset expression.
+--
+-- >>> let shown (register, expression) = (register, fmap labelName (immediateExpressionSymbol expression), immediateExpressionOffset expression) :: (Int, Maybe String, Int32)
+-- >>> source "8($sp)"
+-- >>> shown <$> parseAddress machine
+-- (29,Nothing,8)
+-- >>> source "table+4($t0)"
+-- >>> shown <$> parseAddress machine
+-- (8,Just "table",4)
 parseAddress :: Spim -> IO (Int, ImmediateExpression)
 parseAddress s = do
   scannerForceIdentifier s
@@ -410,10 +637,22 @@ parseAddress s = do
 -- Instructions.
 
 -- | Opcodes with both a register and an immediate form.
+--
+-- >>> map hasImmediateForm [TOKEN_ADD_OPCODE, TOKEN_NOR_OPCODE]
+-- [True,False]
 hasImmediateForm :: Opcode -> Bool
 hasImmediateForm op = op `elem` [TOKEN_ADD_OPCODE, TOKEN_ADDU_OPCODE, TOKEN_AND_OPCODE, TOKEN_OR_OPCODE, TOKEN_XOR_OPCODE, TOKEN_SLT_OPCODE, TOKEN_SLTU_OPCODE]
 
 -- | @op rd, rs, rt@ and its immediate forms (C: @parse_r3@).
+--
+-- >>> source "$t2, $t1, $t0"
+-- >>> parseR3 machine TOKEN_ADD_OPCODE
+-- >>> dump
+-- [...] INST_R op=add rd=10 rs=9 rt=8
+-- >>> source "$t2, $t1, 5"
+-- >>> parseR3 machine TOKEN_ADD_OPCODE
+-- >>> dump
+-- [...] INST_I op=addi rt=10 rs=9 imm=5
 parseR3 :: Spim -> Opcode -> IO ()
 parseR3 s op = do
   destinationRegister :: Int <- parseRegister s
@@ -466,6 +705,11 @@ parseR3 s op = do
           emitR s op destinationRegister sourceRegister targetRegister
 
 -- | @op rd, rt, shamt@ (C: @parse_r2sh@); @ssnop@ is @sll $0, $0, 1@.
+--
+-- >>> source "$t0, $t1, 4"
+-- >>> parseTwoRegistersShiftAmount machine TOKEN_SLL_OPCODE
+-- >>> dump
+-- [...] INST_R_SHIFT op=sll rd=8 rt=9 shamt=4
 parseTwoRegistersShiftAmount :: Spim -> Opcode -> IO ()
 parseTwoRegistersShiftAmount s op
   | op == TOKEN_SSNOP_OPCODE = emitRShift s TOKEN_SLL_OPCODE 0 0 1
@@ -481,6 +725,11 @@ parseTwoRegistersShiftAmount s op
           emitRShift s op destinationRegister targetRegister (int sh)
 
 -- | @op rt, rs, imm16@, or @op rt, imm16@ (C: @parse_i2@).
+--
+-- >>> source "$t0, $t1, 5"
+-- >>> parseI2 machine TOKEN_ADDI_OPCODE
+-- >>> dump
+-- [...] INST_I op=addi rt=8 rs=9 imm=5
 parseI2 :: Spim -> Opcode -> IO ()
 parseI2 s op = do
   targetRegister :: Int <- parseRegister s
@@ -490,6 +739,11 @@ parseI2 s op = do
   emitI s op targetRegister sourceRegister immediate
 
 -- | Loads and stores: @op rt, address@.
+--
+-- >>> source "$t0, 8($sp)"
+-- >>> parseI2a machine TOKEN_LW_OPCODE
+-- >>> dump
+-- [...] INST_I op=lw rt=8 rs=29 imm=8
 parseI2a :: Spim -> Opcode -> IO ()
 parseI2a s op = do
   targetRegister :: Int <- parseRegister s
@@ -497,6 +751,11 @@ parseI2a s op = do
   emitI s op targetRegister r immediate
 
 -- | @beq rs, rt, label@, or with an immediate in place of rt (C: @parse_b2@).
+--
+-- >>> source "$t0, $t1, done"
+-- >>> parseB2 machine TOKEN_BEQ_OPCODE
+-- >>> dump
+-- [...] INST_I op=beq rt=9 rs=8 imm=done (pc-rel)
 parseB2 :: Spim -> Opcode -> IO ()
 parseB2 s op = do
   source1 :: Int <- parseRegister s
@@ -518,6 +777,15 @@ parseB2 s op = do
 -- | @j label@ / @jal label@, or the register forms (C: @parse_j@). @jalr.hb@ keeps its own
 -- opcode (@jalr@ with the hazard-barrier bit) and takes registers only; @cop2@ shares
 -- @J_TYPE_INSTRUCTION@, but spim has no coprocessor 2, so it is an error.
+--
+-- >>> source "$ra"
+-- >>> parseJ machine TOKEN_JR_OPCODE
+-- >>> dump
+-- [...] INST_R op=jr rd=0 rs=31 rt=0
+-- >>> source "main"
+-- >>> parseJ machine TOKEN_JAL_OPCODE
+-- >>> dump
+-- [...] INST_J op=jal target=main (pc-rel)
 parseJ :: Spim -> Opcode -> IO ()
 parseJ s op
   | op == TOKEN_COP2_OPCODE = parseErrorAt s "cop2 is not supported: spim has no coprocessor 2"
@@ -566,6 +834,14 @@ parseJ s op
       fatalError ("internal error: parse_j: unexpected opcode " ++ show (opcodeToken op) ++ "\n")
 
 -- | @syscall@, or @break n@ (C: @parse_noarg@).
+--
+-- >>> source ""
+-- >>> parseNoArgument machine TOKEN_SYSCALL_OPCODE
+-- >>> dump
+-- [...] INST_R op=syscall rd=0 rs=0 rt=0
+-- >>> source "1"
+-- >>> parseNoArgument machine TOKEN_BREAK_OPCODE
+-- spim: (parser) Breakpoint 1 is reserved for debugger on line 1 of file example.s
 parseNoArgument :: Spim -> Opcode -> IO ()
 parseNoArgument s op = do
   t :: Token <- peek s
@@ -580,15 +856,39 @@ parseNoArgument s op = do
 -- Pseudo-instruction expansions (C: src/pseudo-op.c).
 
 -- | A branch over n instructions (C: @branch_offset@).
+--
+-- >>> immediateExpressionOffset (branchOffsetExpression 3)
+-- 12
 branchOffsetExpression :: Int32 -> ImmediateExpression
 branchOffsetExpression n = constantImmediateExpression (n `shiftL` 2)
 
+-- | Append a @nop@ (@sll $0, $0, 0@) or a trap (@break 0@), the filler and
+-- the failure of the checked pseudo-instructions.
+--
+-- >>> source ""
+-- >>> nopInstruction machine
+-- >>> trapInstruction machine
+-- >>> dump
+-- [...] INST_R op=sll rd=0 rs=0 rt=0
+-- [...] INST_R op=break rd=0 rs=0 rt=0
 nopInstruction, trapInstruction :: Spim -> IO ()
 nopInstruction s = emitR s TOKEN_SLL_OPCODE 0 0 0
 trapInstruction s = emitR s TOKEN_BREAK_OPCODE 0 0 0
 
 -- | @div@/@rem@ with three operands: check for zero, divide, move the
 -- quotient or the remainder (C: @div_inst@).
+--
+-- The last argument says the divisor is a constant already known not to be
+-- zero, so the check is left out.
+--
+-- >>> source ""
+-- >>> divideInstruction machine TOKEN_DIV_OPCODE 8 9 10 False
+-- >>> dump
+-- [...] INST_I op=bne rt=0 rs=10 imm=12
+-- [...] INST_R op=sll rd=0 rs=0 rt=0
+-- [...] INST_R op=break rd=0 rs=0 rt=0
+-- [...] INST_R op=div rd=0 rs=9 rt=10
+-- [...] INST_R op=mflo rd=8 rs=0 rt=0
 divideInstruction :: Spim -> Opcode -> Int -> Int -> Int -> Bool -> IO ()
 divideInstruction s op destinationRegister sourceRegister targetRegister constantDivisor = do
   when (destinationRegister /= 0 && not constantDivisor) $ do
@@ -604,6 +904,16 @@ divideInstruction s op destinationRegister sourceRegister targetRegister constan
       else emitR s TOKEN_MFHI_OPCODE destinationRegister 0 0
 
 -- | @mulo@/@mulou@: multiply and trap on overflow (C: @mult_inst@).
+--
+-- >>> source ""
+-- >>> multiplyInstruction machine TOKEN_MULOU_PSEUDO_OP 8 9 10
+-- >>> dump
+-- [...] INST_R op=multu rd=0 rs=9 rt=10
+-- [...] INST_R op=mfhi rd=1 rs=0 rt=0
+-- [...] INST_I op=beq rt=0 rs=1 imm=12
+-- [...] INST_R op=sll rd=0 rs=0 rt=0
+-- [...] INST_R op=break rd=0 rs=0 rt=0
+-- [...] INST_R op=mflo rd=8 rs=0 rt=0
 multiplyInstruction :: Spim -> Opcode -> Int -> Int -> Int -> IO ()
 multiplyInstruction s op destinationRegister sourceRegister targetRegister = do
   emitR s (if op == TOKEN_MULOU_PSEUDO_OP then TOKEN_MULTU_OPCODE else TOKEN_MULT_OPCODE) 0 sourceRegister targetRegister
@@ -624,6 +934,15 @@ multiplyInstruction s op destinationRegister sourceRegister targetRegister = do
 
 -- | @sle@/@sge@ family: a branch-around sequence (C: @set_le_inst@,
 -- @set_ge_inst@).
+--
+-- >>> source ""
+-- >>> setCompareInstruction machine TOKEN_SLT_OPCODE 8 9 10 9
+-- >>> dump
+-- [...] INST_I op=bne rt=9 rs=10 imm=12
+-- [...] INST_I op=ori rt=8 rs=0 imm=1
+-- [...] INST_I op=beq rt=0 rs=0 imm=12
+-- [...] INST_R op=sll rd=0 rs=0 rt=0
+-- [...] INST_R op=slt rd=8 rs=9 rt=10
 setCompareInstruction :: Spim -> Opcode -> Int -> Int -> Int -> Int -> IO ()
 setCompareInstruction s slt destinationRegister sourceRegister targetRegister finalSourceRegister = do
   emitI s TOKEN_BNE_OPCODE sourceRegister targetRegister (branchOffsetExpression 3)
@@ -633,6 +952,15 @@ setCompareInstruction s slt destinationRegister sourceRegister targetRegister fi
   emitR s slt destinationRegister finalSourceRegister (if finalSourceRegister == sourceRegister then targetRegister else sourceRegister)
 
 -- | @seq@/@sne@ (C: @set_eq_inst@).
+--
+-- >>> source ""
+-- >>> setEqualInstruction machine TOKEN_SEQ_PSEUDO_OP 8 9 10
+-- >>> dump
+-- [...] INST_I op=beq rt=9 rs=10 imm=12
+-- [...] INST_I op=ori rt=8 rs=0 imm=0
+-- [...] INST_I op=beq rt=0 rs=0 imm=12
+-- [...] INST_R op=sll rd=0 rs=0 rt=0
+-- [...] INST_I op=ori rt=8 rs=0 imm=1
 setEqualInstruction :: Spim -> Opcode -> Int -> Int -> Int -> IO ()
 setEqualInstruction s op destinationRegister sourceRegister targetRegister = do
   let ifEqual :: Int32
@@ -646,6 +974,12 @@ setEqualInstruction s op destinationRegister sourceRegister targetRegister = do
 
 -- | A pseudo-instruction: parse it into a 'Pseudo' node that holds its
 -- expansion (C: @parse_pseudo@).
+--
+-- >>> source "$t0, $t1"
+-- >>> parsePseudo machine TOKEN_MOVE_PSEUDO_OP
+-- >>> dump
+-- [...] PSEUDO mnemonic=move
+--   [...] INST_R op=addu rd=8 rs=0 rt=9
 parsePseudo :: Spim -> Opcode -> IO ()
 parsePseudo s op = do
   start :: Node <- makeNode s (Pseudo "" [])
@@ -663,6 +997,11 @@ parsePseudo s op = do
   appendBuilt s start {nodeKind = Pseudo (opcodeTokenName (token op)) (reverse (map atLine kids))}
 
 -- | The expansion of each pseudo-instruction (C: @do_parse_pseudo@).
+--
+-- >>> source "$v0, 10"
+-- >>> doParsePseudo machine TOKEN_LI_PSEUDO_OP
+-- >>> dump
+-- [...] INST_I op=ori rt=2 rs=0 imm=10
 doParsePseudo :: Spim -> Opcode -> IO ()
 doParsePseudo s op = case op of
   TOKEN_LI_PSEUDO_OP -> do
@@ -914,12 +1253,26 @@ doParsePseudo s op = case op of
           emitI s br 0 1 target
 
 -- | A coprocessor register, written as @$n@ or @$fn@.
+--
+-- >>> source "$f4 $12"
+-- >>> coprocessorRegister machine
+-- 4
+-- >>> coprocessorRegister machine
+-- 12
 coprocessorRegister :: Spim -> IO Int
 coprocessorRegister s = do
   t :: Token <- peek s
   if t == TokenFloatingPointRegister then parseFloatingPointRegister s else parseRegister s
 
 -- | One instruction (C: @parse_asm_code@), dispatched on its operand shape.
+--
+-- >>> source "sub $t0, $t1, $t2\n"
+-- >>> parseAssemblyCode machine
+-- >>> dump
+-- [...] INST_R op=sub rd=8 rs=9 rt=10
+-- >>> source "main\n"
+-- >>> parseAssemblyCode machine
+-- spim: (parser) Instruction not yet supported on line 1 of file example.s
 parseAssemblyCode :: Spim -> IO ()
 parseAssemblyCode s = do
   t :: Token <- advance s
@@ -1047,6 +1400,13 @@ parseAssemblyCode s = do
 
 -- | @.data@/@.kdata@/@.text@/@.ktext@ with an optional address
 -- (C: @parse_dir_data@, @parse_dir_text@, @emit_dir_seg@).
+--
+-- >>> source "0x10010000\n"
+-- >>> parseDirectiveSegment machine DirectiveData False
+-- >>> dump
+-- [...] DIR_DATA start=0x10010000
+-- >>> (,) <$> get (dataDirective machine) <*> get (textDirective machine)
+-- (True,False)
 parseDirectiveSegment :: Spim -> (Maybe Word32 -> NodeKind) -> Bool -> IO ()
 parseDirectiveSegment s kind isText = do
   t :: Token <- peek s
@@ -1057,6 +1417,13 @@ parseDirectiveSegment s kind isText = do
   appendNode s (kind address)
 
 -- | An identifier after a directive, or an error.
+--
+-- >>> source "main 5"
+-- >>> directiveName machine "Expected identifier after .globl"
+-- Just "main"
+-- >>> directiveName machine "Expected identifier after .globl"
+-- spim: (parser) Expected identifier after .globl on line 1 of file example.s
+-- Nothing
 directiveName :: Spim -> String -> IO (Maybe String)
 directiveName s message = do
   scannerForceIdentifier s
@@ -1067,6 +1434,16 @@ directiveName s message = do
 
 -- | Labels on this line move to where the datum will start
 -- (C: @align_labels_to@).
+--
+-- >>> set (dataDirective machine) True
+-- >>> set (nextDataLocation machine) 0x10010001
+-- >>> label :: Label <- recordLabel machine "x" 0x10010001 False
+-- >>> set (thisLineLabels machine) [label]
+-- >>> alignLabelsTo machine 2
+-- >>> (`showHex` "") <$> get (labelAddress label)
+-- "10010004"
+-- >>> (`showHex` "") <$> get (nextDataLocation machine)
+-- "10010001"
 alignLabelsTo :: Spim -> Int -> IO ()
 alignLabelsTo s n = do
   inData :: Bool <- get (dataDirective s)
@@ -1077,6 +1454,12 @@ alignLabelsTo s n = do
     fixCurrentLabelAddress s ((current + (1 `shiftL` n) - 1) .&. (0xffffffff `shiftL` n))
 
 -- | Align for a datum if in the data segment.
+--
+-- >>> set (dataDirective machine) True
+-- >>> set (nextDataLocation machine) 0x10010001
+-- >>> alignForData machine 2
+-- >>> (`showHex` "") <$> get (nextDataLocation machine)
+-- "10010004"
 alignForData :: Spim -> Int -> IO ()
 alignForData s n = do
   alignLabelsTo s n
@@ -1085,6 +1468,11 @@ alignForData s n = do
 
 -- | A list of integer expressions (C: @parse_expr_list@); stops at an
 -- error after skipping the rest of the line.
+--
+-- >>> source "1, 2 + 3, later"
+-- >>> parseExpressionList machine DataWord
+-- >>> dump
+-- [...] DATA_WORD count=3 values=[1, 5, later]
 parseExpressionList :: Spim -> ([ImmediateExpression] -> NodeKind) -> IO ()
 parseExpressionList s kind = do
   line :: Int <- lineNo s
@@ -1108,6 +1496,11 @@ parseExpressionList s kind = do
           if t == TokenNewline || t == TokenEOF then pure (e : acc) else loop (e : acc)
 
 -- | A list of floating-point literals (C: @parse_fp_expr_list@).
+--
+-- >>> source "1.5, 2.25"
+-- >>> parseFloatingPointExpressionList machine DataDouble
+-- >>> dump
+-- [...] DATA_DOUBLE count=2 values=[1.5, 2.25]
 parseFloatingPointExpressionList :: Spim -> ([Double] -> NodeKind) -> IO ()
 parseFloatingPointExpressionList s kind = do
   line :: Int <- lineNo s
@@ -1131,6 +1524,17 @@ parseFloatingPointExpressionList s kind = do
 
 -- | Strings for @.ascii@/@.asciiz@ (C: @parse_string_list@).  The string
 -- ends at its first NUL, as C's @strlen@ does.
+--
+-- >>> source "\"hi\" \"there\""
+-- >>> set (textDirective machine) False
+-- >>> set (nullTerm machine) True
+-- >>> parseStringList machine
+-- >>> dump
+-- [...] DATA_STRING len=2 null_term=yes value="hi"
+-- [...] DATA_STRING len=5 null_term=yes value="there"
+-- >>> source "\"hi\""
+-- >>> parseStringList machine
+-- spim: (parser) Can't put data in text segment on line 1 of file example.s
 parseStringList :: Spim -> IO ()
 parseStringList s = do
   t :: Token <- peek s
@@ -1148,6 +1552,14 @@ parseStringList s = do
       unless (t2 == TokenNewline || t2 == TokenEOF) $ parseStringList s
 
 -- | One directive (C: @parse_directive@).
+--
+-- >>> source "main\n"
+-- >>> parseDirective machine TOKEN_GLOBAL_DIRECTIVE
+-- >>> dump
+-- [...] DIR_GLOBL name=main
+-- >>> source "\n"
+-- >>> parseDirective machine TOKEN_ERR_DIRECTIVE
+-- spim: (parser) .err directive on line 1 of file example.s
 parseDirective :: Spim -> Opcode -> IO ()
 parseDirective s d = case d of
   TOKEN_DATA_DIRECTIVE -> parseDirectiveSegment s DirectiveData False
@@ -1210,6 +1622,13 @@ parseDirective s d = case d of
       ]
 
 -- | @name:@ or @name = expression@ (C: @parse_opt_label@).
+--
+-- >>> source "loop: size = 4"
+-- >>> parseOptionalLabel machine
+-- >>> parseOptionalLabel machine
+-- >>> dump
+-- [...] LABEL_DEF name=loop (placement)
+-- [...] LABEL_DEF name=size = 4 (constant)
 parseOptionalLabel :: Spim -> IO ()
 parseOptionalLabel s = do
   _ <- advance s
@@ -1221,11 +1640,25 @@ parseOptionalLabel s = do
       v :: Int32 <- parseExpression s
       appendNode s (LabelDefinition name (LabelConstant v))
 
+-- | Is the token a directive keyword?
+--
+-- >>> map isDirective [TokenOpcode TOKEN_DATA_DIRECTIVE, TokenOpcode TOKEN_ADD_OPCODE, TokenNewline]
+-- [True,False,False]
 isDirective :: Token -> Bool
 isDirective (TokenOpcode op) = findOpcodeType op == ASSEMBLER_DIRECTIVE
 isDirective _ = False
 
 -- | One line (C: @parse_line@).
+--
+-- >>> source "main: li $v0, 10\n"
+-- >>> parseLine machine
+-- >>> dump
+-- [line 1, col 1-6] LABEL_DEF name=main (placement)
+-- [line 1, col 7-17] PSEUDO mnemonic=li
+--   [line 1, col 7-17] INST_I op=ori rt=2 rs=0 imm=10
+-- >>> source "syscall extra\n"
+-- >>> parseLine machine
+-- spim: (parser) Extra tokens after instruction on line 1 of file example.s
 parseLine :: Spim -> IO ()
 parseLine s = do
   t0 :: Token <- peek s
@@ -1259,6 +1692,12 @@ parseLine s = do
 
 -- | Patch the uses of the labels defined on this line, and forget them
 -- (C: @clear_labels@).
+--
+-- >>> label :: Label <- lookupLabel machine "here"
+-- >>> set (thisLineLabels machine) [label]
+-- >>> clearLabels machine
+-- >>> length <$> get (thisLineLabels machine)
+-- 0
 clearLabels :: Spim -> IO ()
 clearLabels s = do
   ls :: [Label] <- get (thisLineLabels s)
@@ -1271,6 +1710,20 @@ clearLabels s = do
 
 -- | Parse the whole file, print the tree if asked, then emit it; returns
 -- the number of parse errors (C: @parse_file@).
+--
+-- >>> set (nextTextLocation machine) 0x00400000
+-- >>> source "main: addi $t0, $t1, 5\n      syscall\n"
+-- >>> parseFile machine
+-- 0
+-- >>> (`showHex` "") <$> findSymbolAddress machine "main"
+-- "400000"
+-- >>> mapM (fmap (`showHex` "") . memoryReadWord machine) [0x00400000, 0x00400004]
+-- ["21280005","c"]
+-- >>> source "addi $t0\n"
+-- >>> set (printAstOnly machine) True
+-- >>> parseFile machine
+-- spim: (parser) Expected integer on line 2 of file example.s
+-- 1
 parseFile :: Spim -> IO Int
 parseFile s = do
   -- Emit only what this call parses, starting in the segment that was
@@ -1310,6 +1763,15 @@ parseFile s = do
   get (parseErrorsSeen s)
 
 -- | Commit the statements to memory, in order (C: @emit_ast@).
+--
+-- >>> set (nextTextLocation machine) 0x00400000
+-- >>> emitAst machine [statement (LabelDefinition "start" LabelNormal), statement (InstructionR (token TOKEN_ADD_OPCODE) 10 9 8)]
+-- >>> (`showHex` "") <$> findSymbolAddress machine "start"
+-- "400000"
+-- >>> (`showHex` "") <$> memoryReadWord machine 0x00400000
+-- "1285020"
+-- >>> length <$> get (thisLineLabels machine)
+-- 0
 emitAst :: Spim -> [Node] -> IO ()
 emitAst s kids = do
   emitList s kids
@@ -1318,6 +1780,11 @@ emitAst s kids = do
 
 -- | Emit nodes, clearing the line's labels after each statement that is not
 -- itself a label or @.globl@.
+--
+-- >>> set (nextTextLocation machine) 0x00400000
+-- >>> emitList machine [statement (InstructionR (token TOKEN_SYSCALL_OPCODE) 0 0 0), statement (InstructionRShift (token TOKEN_SLL_OPCODE) 8 9 4)]
+-- >>> mapM (fmap (`showHex` "") . memoryReadWord machine) [0x00400000, 0x00400004]
+-- ["c","94100"]
 emitList :: Spim -> [Node] -> IO ()
 emitList s = mapM_ $ \n -> do
   emitOne s n
@@ -1327,6 +1794,15 @@ emitList s = mapM_ $ \n -> do
     _ -> clearLabels s
 
 -- | Commit one statement (C: @emit_one@).
+--
+-- >>> set (nextTextLocation machine) 0x00400000
+-- >>> emitOne machine (statement (InstructionI (token TOKEN_ADDI_OPCODE) 8 9 (constantImmediateExpression 5)))
+-- >>> (`showHex` "") <$> memoryReadWord machine 0x00400000
+-- "21280005"
+-- >>> emitOne machine (statement (DirectiveData (Just 0x10010000)))
+-- >>> emitOne machine (statement (DataWord [constantImmediateExpression 7]))
+-- >>> memoryReadWord machine 0x10010000
+-- 7
 emitOne :: Spim -> Node -> IO ()
 emitOne s node = do
   setLineNo s (nodeLine node)
