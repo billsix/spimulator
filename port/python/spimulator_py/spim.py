@@ -8,6 +8,15 @@ the REPL, which reads one command per line from stdin.
 
 The teaching mode (``-explain``, src/explain.c) is not part of this port:
 given it, the port says so and exits with status 2.
+
+Example:
+    The REPL's command words are matched by prefix:
+
+    >>> scanner.initialize(io.BytesIO(b"st 3 ; pr $t0"))
+    >>> _read_assembly_command().name, _get_optional_integer()
+    ('STEP', 3)
+    >>> _read_assembly_command().name
+    'PRINT'
 """
 
 import enum
@@ -103,7 +112,19 @@ _listing: BinaryIO | None = None
 
 
 def _exception_files() -> str | None:
-    """The handler files initialize_world loads, or None (``-noexception``)."""
+    """The handler files initialize_world loads, or None (``-noexception``).
+
+    Example:
+        >>> from spimulator_py import spim
+        >>> saved: bool = spim.load_exception_handler
+        >>> spim.load_exception_handler = False
+        >>> _exception_files() is None
+        True
+        >>> spim.load_exception_handler = True
+        >>> _exception_files() == spim.exception_file_name
+        True
+        >>> spim.load_exception_handler = saved
+    """
     return exception_file_name if load_exception_handler else None
 
 
@@ -111,7 +132,22 @@ def _exception_files() -> str | None:
 
 
 def _listing_observer(event: Event) -> None:
-    """Write one assemble-time event to the listing file."""
+    """Write one assemble-time event to the listing file.
+
+    Nothing is written when there is no listing file.  ``-listing -`` writes
+    the lines to stderr.
+
+    Example:
+        >>> from spimulator_py import spim
+        >>> spim._listing = io.BytesIO()
+        >>> _listing_observer(Event(Kind.DATA_WORD, 3, 0x10010000, value=-1))
+        >>> label: Event = Event(Kind.LABEL_DEFINITION, 4, 0x00400000, "main", True)
+        >>> _listing_observer(label)
+        >>> print(spim._listing.getvalue().decode(), end="")
+        line    3  data   0x10010000  word    0xffffffff
+        line    4  label  main                     defined at 0x00400000  (global)
+        >>> spim._listing = None
+    """
     if _listing is None:
         return
     line: str = f"line {event.source_line:4d}  "
@@ -165,7 +201,12 @@ def _listing_observer(event: Event) -> None:
 
 
 def _c_atoi(text: str | None) -> int:
-    """C's ``atoi`` (0 for a missing argument, where C would crash)."""
+    """C's ``atoi`` (0 for a missing argument, where C would crash).
+
+    Example:
+        >>> _c_atoi("42 bytes"), _c_atoi("x"), _c_atoi(None)
+        (42, 0, 0)
+    """
     return scanner._c_atoi(text) if text is not None else 0
 
 
@@ -177,6 +218,9 @@ def main(arguments: list[str]) -> int:
 
     Returns:
         int: the exit status.
+
+    The flags are the C engine's (``USAGE`` lists them).  A flag of the
+    teaching mode prints ``EXPLAIN_UNSUPPORTED`` and gives 2.
     """
     # Python ignores SIGPIPE; C does not, so `spimulator ... | head` ends the
     # simulator when head exits.  Restore the default.
@@ -200,7 +244,19 @@ def main(arguments: list[str]) -> int:
 
 
 def _main(argv: list[str]) -> int:
-    """The body of :func:`main`."""
+    """The body of :func:`main`.
+
+    Reads the flags in order: an option sets its ``options`` value, ``-f`` and a
+    bare argument load a file into one world (created before the first file),
+    and the arguments after the last file are the program's.  Then
+    :func:`_after_arguments` runs, dumps, or starts the REPL.
+
+    Args:
+        argv: the arguments after the program name.
+
+    Returns:
+        int: the exit status.
+    """
     global exception_file_name, load_exception_handler, program_argv, _listing
     assembly_file_loaded: bool = False
     assembly_file_attempted: bool = False
@@ -379,7 +435,20 @@ def _after_arguments(
     dump_user: bool,
     dump_all: bool,
 ) -> int:
-    """Run, dump, or start the REPL, once the flags are read."""
+    """Run, dump, or start the REPL, once the flags are read.
+
+    Args:
+        loaded: a program file was loaded.
+        attempted: a program file was named, loaded or not.
+        assemble: ``-assemble`` was given.
+        dump_user: ``-dump`` was given.
+        dump_all: ``-full_dump`` was given.
+
+    Returns:
+        int: the exit status: the program's, or 128 + the first fault's
+        ExceptionCode, 1 for undefined symbols or a run-time error, 2 for a
+        parse error or a file that could not be opened.
+    """
     if not loaded:
         if attempted:
             # The file could not be opened: no REPL, which would wait on stdin.
@@ -435,6 +504,12 @@ def write_assembled_code(program_name: str) -> bool:
 
     Returns:
         bool: True on failure.
+
+    The text runs from the end of the exception handler to the next free text
+    address; the data, if there is any, from the bottom of the data segment.
+
+    Args:
+        program_name: the program's file name; ``.out`` is appended.
     """
     if pseudo_op.parse_error_occurred:
         return True
@@ -467,13 +542,22 @@ def write_assembled_code(program_name: str) -> bool:
 
 
 def _write_file(name: str, text: str) -> None:
-    """Write text to the file name in the current directory."""
+    """Write text to the file name in the current directory.
+
+    Args:
+        name: the file's name.
+        text: its contents, one char per byte.
+    """
     with open(name, "wb") as out:
         out.write(console.to_bytes(text))
 
 
 def _dump_data_segment(kernel_also: bool) -> None:
-    """``-dump``/``-full_dump``: the data segment(s) to data.asm."""
+    """``-dump``/``-full_dump``: the data segment(s) to data.asm.
+
+    Args:
+        kernel_also: write the kernel data segment and the stack too.
+    """
     if kernel_also:
         _write_file("data.asm", display.format_data_segments())
     else:
@@ -484,7 +568,11 @@ def _dump_data_segment(kernel_also: bool) -> None:
 
 
 def _dump_text_segment(kernel_also: bool) -> None:
-    """``-dump``/``-full_dump``: the text segment(s) to text.asm."""
+    """``-dump``/``-full_dump``: the text segment(s) to text.asm.
+
+    Args:
+        kernel_also: write the kernel text segment too.
+    """
     if kernel_also:
         text: str = (
             display.format_instructions(layout.TEXT_BOTTOM, memory.text_top)
@@ -506,11 +594,20 @@ def _dump_text_segment(kernel_also: bool) -> None:
 
 
 class _InterruptedError(Exception):
-    """Ctrl-C: abandon the command (the C engine longjmps to the top level)."""
+    """Ctrl-C: abandon the command (the C engine longjmps to the top level).
+
+    Example:
+        >>> issubclass(_InterruptedError, Exception)
+        True
+    """
 
 
 def _control_c_seen(signum: int, frame: object) -> None:
-    """The SIGINT handler."""
+    """The SIGINT handler.
+
+    Raises:
+        _InterruptedError: always.
+    """
     console.console_to_spim()
     console.message("\nExecution interrupted\n")
     raise _InterruptedError
@@ -543,6 +640,10 @@ def top_level() -> None:
 
     Raises:
         SystemExit: always, at the end.
+
+    A line is pushed on the scanner as its own source, so that a program the
+    command runs can read the lines after it from stdin.  A run-time error or
+    Ctrl-C abandons the command and reads the next one.
     """
     signal.signal(signal.SIGINT, _control_c_seen)
     scanner.initialize(None)
@@ -572,6 +673,10 @@ class Command(enum.IntEnum):
 
     The values mirror the C enum so the two sources can be read side by side;
     nothing outside the program sees them.
+
+    Example:
+        >>> Command.RUN.value, Command(4).name
+        (3, 'STEP')
     """
 
     UNKNOWN = 0
@@ -610,6 +715,13 @@ def _read_token() -> int:
 
     Raises:
         SystemExit: at end of input.
+
+    Example:
+        >>> scanner.initialize(io.BytesIO(b"run 7"))
+        >>> _read_token() == opcodes.TOKEN_IDENTIFIER, _value_string()
+        (True, 'run')
+        >>> _read_token() == opcodes.TOKEN_INTEGER, _value_integer()
+        (True, 7)
     """
     token: int = scanner.advance()
     if token == opcodes.TOKEN_EOF:
@@ -619,13 +731,26 @@ def _read_token() -> int:
 
 
 def _flush_to_newline() -> None:
-    """Skip the rest of the command line, including its newline."""
+    """Skip the rest of the command line, including its newline.
+
+    Example:
+        >>> scanner.initialize(io.BytesIO(b"ignored words ; next"))
+        >>> _flush_to_newline()
+        >>> _read_token() == opcodes.TOKEN_IDENTIFIER, _value_string()
+        (True, 'next')
+    """
     while _read_token() != opcodes.TOKEN_NEWLINE:
         pass
 
 
 def _get_optional_integer() -> int:
-    """An optional integer argument (0 if there is none); flushes the line."""
+    """An optional integer argument (0 if there is none); flushes the line.
+
+    Example:
+        >>> scanner.initialize(io.BytesIO(b"25 ; ; word ;"))
+        >>> _get_optional_integer(), _get_optional_integer(), _get_optional_integer()
+        (25, 0, 0)
+    """
     token: int = _read_token()
     if token == opcodes.TOKEN_INTEGER:
         _flush_to_newline()
@@ -636,19 +761,42 @@ def _get_optional_integer() -> int:
 
 
 def _value_integer() -> int:
-    """The scanner's last value, as an int."""
+    """The scanner's last value, as an int.
+
+    Example:
+        >>> scanner.initialize(io.BytesIO(b"0x10 name"))
+        >>> _read_token() == opcodes.TOKEN_INTEGER, _value_integer()
+        (True, 16)
+        >>> _read_token() == opcodes.TOKEN_IDENTIFIER, _value_integer()
+        (True, 0)
+    """
     value: int | float | str = scanner.scan_value
     return value if isinstance(value, int) else 0
 
 
 def _value_string() -> str:
-    """The scanner's last value, as a string."""
+    """The scanner's last value, as a string.
+
+    Example:
+        >>> scanner.initialize(io.BytesIO(b"name 16"))
+        >>> _read_token() == opcodes.TOKEN_IDENTIFIER, _value_string()
+        (True, 'name')
+        >>> _read_token() == opcodes.TOKEN_INTEGER, _value_string()
+        (True, '')
+    """
     value: int | float | str = scanner.scan_value
     return value if isinstance(value, str) else ""
 
 
 def _string_prefix(text: str, command: str, min_match: int) -> bool:
-    """True if text is a prefix of command at least min_match long."""
+    """True if text is a prefix of command at least min_match long.
+
+    Example:
+        >>> _string_prefix("ru", "run", 2), _string_prefix("r", "run", 2)
+        (True, False)
+        >>> _string_prefix("runs", "run", 2)
+        False
+    """
     return command.startswith(text) and len(text) >= min_match
 
 
@@ -676,7 +824,20 @@ _COMMANDS: list[tuple[str, int, Command]] = [
 
 
 def _read_assembly_command() -> Command:
-    """Read a command word; the first matching (prefix, min) entry wins."""
+    """Read a command word; the first matching (prefix, min) entry wins.
+
+    An empty line is REDO, a word starting with ``?`` is HELP, one starting
+    with ``.`` is ASM, and anything else is UNKNOWN.
+
+    Example:
+        >>> scanner.initialize(io.BytesIO(b"p ; print_sym ; ex ; ? ; nonsense ; ; 5 ;"))
+        >>> names: list[str] = []
+        >>> for _ in range(7):
+        ...     names.append(_read_assembly_command().name)
+        ...     _flush_to_newline() if names[-1] != "REDO" else None
+        >>> names
+        ['PRINT', 'PRINT_SYMBOL', 'EXIT', 'HELP', 'UNKNOWN', 'REDO', 'UNKNOWN']
+    """
     token: int = _read_token()
     if token == opcodes.TOKEN_NEWLINE:
         return Command.REDO
@@ -730,7 +891,11 @@ HELP_TEXT: str = (
 
 
 def _report_breakpoint(stopped: bool) -> None:
-    """Say so if the run stopped at a breakpoint."""
+    """Say so if the run stopped at a breakpoint.
+
+    Args:
+        stopped: the run ended at a breakpoint.
+    """
     if stopped:
         console.message(f"Breakpoint encountered at 0x{cpu.program_counter:08x}\n")
 
@@ -743,6 +908,14 @@ def parse_spim_command(redo: bool) -> bool:
 
     Raises:
         SystemExit: ``exit``/``quit``, or end of input.
+
+    The command word is read from the scanner's current line, and each command
+    reads its own arguments.  ``step``, ``continue``, ``print`` of an address
+    and the breakpoint commands remember their argument, so that an empty line
+    repeats them from where they stopped.
+
+    Args:
+        redo: run the previous command instead of reading one.
     """
     global \
         _previous_command, \
@@ -950,6 +1123,11 @@ def _print_address(address: int) -> bool:
 
     Returns:
         bool: True if the command line's newline was already read.
+
+    The address is remembered as the place ``print`` continues from.
+
+    Args:
+        address: the address, or the offset N of ``N($reg)``.
     """
     global _print_location
     following: int = _read_token()
@@ -973,7 +1151,16 @@ def _print_address(address: int) -> bool:
 
 
 def _dump_command(command: Command, token: int) -> None:
-    """``dump``/``dumpnative ["FILE"]``: the user code as raw words."""
+    """``dump``/``dumpnative ["FILE"]``: the user code as raw words.
+
+    The words run from the end of the exception handler to the next free text
+    address: big-endian for ``dump``, little-endian for ``dumpnative``.
+
+    Args:
+        command: Command.DUMP or Command.DUMP_NATIVE.
+        token: the token after the command word: a string (the file's name) or
+            the newline (``spim.dump``).
+    """
     global _previous_command
     filename: str
     if token == opcodes.TOKEN_STRING:
@@ -1011,7 +1198,11 @@ def _dump_command(command: Command, token: int) -> None:
 
 
 def _print_register(number: int) -> None:
-    """``print $N``."""
+    """``print $N``.
+
+    Args:
+        number: the register's number; outside 0..31 it prints 0.
+    """
     value: int = (
         cpu.general_purpose_registers[number] if 0 <= number < 32 else 0
     )  # C reads past gpr[]
@@ -1019,7 +1210,11 @@ def _print_register(number: int) -> None:
 
 
 def _print_floating_point_register(number: int) -> None:
-    """``print $fN``: as a double too when N is even."""
+    """``print $fN``: as a double too when N is even.
+
+    Args:
+        number: the register's number, taken modulo 32.
+    """
     number &= 31  # C would read past the register file
     if number & 1 == 0:
         console.message(
@@ -1031,7 +1226,15 @@ def _print_floating_point_register(number: int) -> None:
 
 
 def _print_register_from_string(name: str) -> bool:
-    """``print pc`` and the other named special registers; False if none."""
+    """``print pc`` and the other named special registers; False if none.
+
+    The names are pc, hi, lo, fpcond, cause, epc, status and badvaddr, in any
+    case, with or without a leading ``$``.
+
+    Example:
+        >>> _print_register_from_string("$t0"), _print_register_from_string("")
+        (False, False)
+    """
     # C's tolower in the "C" locale changes only ASCII letters.
     lowered: str = console.from_bytes(
         console.to_bytes(name[:100]).lower()
