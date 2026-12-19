@@ -43,6 +43,13 @@ class OpcodeRow:
             pseudo-instructions.
         encoding: the instruction's fixed bits as a signed 32-bit value, or
             -1 for a directive or pseudo-instruction.
+
+    Example:
+        >>> row: OpcodeRow = ROW_BY_TOKEN[TOKEN["SYSCALL_OPCODE"]]
+        >>> row.name, row.symbol, row.encoding
+        ('syscall', 'TOK_SYSCALL_OPCODE', 12)
+        >>> ROW_BY_TOKEN[TOKEN["LI_PSEUDO_OP"]].kind == PSEUDO_OP
+        True
     """
 
     name: str
