@@ -289,13 +289,13 @@ def to_s32(x: float) -> int:
 
 
 def c_atof(text: bytes) -> float:
-    """C's ``atof``: the longest prefix of text that is a number, else 0.0.
+    r"""C's ``atof``: the longest prefix of text that is a number, else 0.0.
 
     Leading white space is skipped; ``inf``/``nan`` spellings and hex floats
     are accepted as by ``strtod``.
 
     Example:
-        >>> c_atof(b"  3.5abc"), c_atof(b"x"), c_atof(b"-2e3\\n")
+        >>> c_atof(b"  3.5abc"), c_atof(b"x"), c_atof(b"-2e3\n")
         (3.5, 0.0, -2000.0)
     """
     s: str = text.decode("latin-1").lstrip(" \t\n\v\f\r")
@@ -320,6 +320,10 @@ def _special_float(text: str) -> float:
 
     Raises:
         ValueError: text is not one of them.
+
+    Example:
+        >>> _special_float("-Infinity"), math.isnan(_special_float("nan(7)"))
+        (-inf, True)
     """
     body: str = text.lower().lstrip("+-")
     sign: float = -1.0 if text.startswith("-") else 1.0
