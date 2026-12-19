@@ -65,7 +65,27 @@ github.com/billsix/runCrushInContainer name the tool and the style.
 
 ## Open questions
 
-1. Which tool runs the examples?
-2. If Fedora does not package the chosen tool, may the image fetch it another way?
-3. Must a binding inside an example carry its type, as the standard asks of code?
-4. Should the examples test be a gate or advisory, as `hlint` is here?
+Answered by the agent on 2026-12-19, under the maintainer's instruction for this batch
+to use discretion and log the decisions here (William Emerison Six <billsix@gmail.com>
+was away).
+
+1. Which tool runs the examples? **Decision: `doctest` (github.com/sol/doctest, on
+   Hackage as `doctest`), provisionally, to be confirmed by the research in step 1.** A
+   first search on 2026-12-19 found that it is the one tool that takes plain source
+   files (`doctest src/Fib.hs`), which is how this port is built; `doctest-parallel`
+   needs a Cabal or Stack project; and Fedora has a `ghc-doctest` source package
+   (https://packages.fedoraproject.org/pkgs/ghc-doctest/), so the image can install it
+   with dnf like `ghc`, `hlint` and `ormolu`.
+2. If Fedora does not package the chosen tool, or packages only its library, may the
+   image fetch it another way? **Decision: a library-only package is used through a
+   small driver compiled by `ghc` (`Test.DocTest.doctest`), which needs no network. A
+   tool Fedora does not package at all is not installed in this task**: the image builds
+   offline from dnf, and a Hackage fetch at image build is a permanent change to what
+   the image ships, which is the maintainer's to approve. In that case the comments and
+   examples are still written, and the test is left as the open item.
+3. Must a binding inside an example carry its type? **Decision: yes where an example
+   binds a name** (`>>> let x = 5 :: Word32`), since an example is code a reader copies.
+   Most examples are one expression and bind nothing.
+4. Should the examples test be a gate or advisory? **Decision: a gate.** An example that
+   no longer matches the code is a false statement in the documentation, unlike an
+   `hlint` hint, which is advice.

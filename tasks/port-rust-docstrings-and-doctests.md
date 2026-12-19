@@ -61,7 +61,20 @@ trivial accessor. Its doc comment still says what it does.
 
 ## Open questions
 
-1. Should private items be documented too (`clippy::missing_docs_in_private_items`), or
-   only what `missing_docs` covers?
-2. Should an item be made `pub` only so that a doc test can reach it?
-3. Should doc tests replace the `#[test]` functions they duplicate?
+Answered by the agent on 2026-12-19, under the maintainer's instruction for this batch
+to use discretion and log the decisions here (William Emerison Six <billsix@gmail.com>
+was away).
+
+1. Should private items be documented too? **Decision: yes.** The request is docstrings
+   "everywhere feasible", and the Python port documents its private helpers. The crate
+   turns on `missing_docs` and `clippy::missing_docs_in_private_items`; `lint.sh`
+   already makes warnings errors.
+2. Should an item be made `pub` only so that a doc test can reach it? **Decision: no.**
+   Visibility says what other modules may call, and widening it for a test changes the
+   interface. A private function whose example is worth having gets a `#[test]` in a
+   `#[cfg(test)]` module beside it, and its doc comment shows the example as text
+   (fenced `text`, not compiled).
+3. Should doc tests replace the `#[test]` functions they duplicate? **Decision: only an
+   exact duplicate**, the same input and the same assertion; then the `#[test]` goes, as
+   the shared doctests-by-default convention says. Table-driven and comparison tests
+   stay.

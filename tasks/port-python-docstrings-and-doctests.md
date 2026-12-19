@@ -80,8 +80,22 @@ what it does:
 
 ## Open questions
 
-1. Should a missing docstring fail the gate from now on (ruff's `D` rules, Google
-   convention, in `port/python/pyproject.toml`)?
+Answered by the agent on 2026-12-19, under the maintainer's instruction for this batch
+to use discretion and log the decisions here (William Emerison Six <billsix@gmail.com>
+was away).
+
+1. Should a missing docstring fail the gate from now on? **Decision: yes.** Ruff's `D`
+   rules with the Google convention go on in `port/python/pyproject.toml`, so
+   `port/python/lint.sh` fails on a module, class or function with no docstring. A sweep
+   with no gate behind it decays with the next function added. The generated
+   `opcode_table.py` is held to the same rules through its generator.
 2. Should doctest lines be held to "annotate every binding" by a checker, or by review
-   only?
-3. May a plain test under `port/` that a new doctest duplicates be deleted?
+   only? **Decision: by the checker if `tools/check_local_annotations.py` already reads
+   doctest lines, otherwise by review in this task.** That tool is a vendored copy of a
+   shared one, so teaching it doctests is a change to make in
+   github.com/billsix/runClaudeInContainer, not here; if it is needed, the done-record
+   says so.
+3. May a plain test under `port/` that a new doctest duplicates be deleted? **Decision:
+   no.** The port's tests are comparisons with the C engine, not unit tests of one
+   function, and the float-format checks run against glibc. A doctest documents; those
+   stay.
