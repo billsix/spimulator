@@ -2268,10 +2268,8 @@ impl Machine {
 
     /// Put the breakpoint instruction at `address` and return the instruction
     /// it replaced (`set_breakpoint`).  The answer is `None`, and nothing
-    /// changes, if a breakpoint is already there or if the address is outside
-    /// the text segments.  It is also `None` for a slot of the text segment
-    /// that holds no instruction, where the breakpoint instruction is stored
-    /// all the same.
+    /// changes, if a breakpoint is already there, if the address is outside
+    /// the text segments, or if the slot holds no instruction.
     ///
     /// This does not add to the machine's list of breakpoints;
     /// [`Machine::add_breakpoint`] does both.
@@ -2293,14 +2291,14 @@ impl Machine {
     /// assert!(machine.instruction_is_breakpoint(TEXT_BOTTOM));
     /// // A second breakpoint at the same address is refused.
     /// assert!(machine.set_breakpoint(TEXT_BOTTOM).is_none());
+    /// // A slot that holds no instruction gets no breakpoint.
+    /// assert!(machine.set_breakpoint(TEXT_BOTTOM + 0x100).is_none());
+    /// assert!(!machine.instruction_is_breakpoint(TEXT_BOTTOM + 0x100));
     /// ```
     pub fn set_breakpoint(&mut self, address: u32) -> Option<InstRef> {
         self.exception_occurred = false;
-        let old: Option<InstRef> = self.memory_read_instruction(address);
-        if old
-            .as_ref()
-            .is_some_and(|instruction: &InstRef| Rc::ptr_eq(instruction, &self.break_instruction))
-        {
+        let old: InstRef = self.memory_read_instruction(address)?;
+        if Rc::ptr_eq(&old, &self.break_instruction) {
             return None;
         }
         let breakpoint: InstRef = self.break_instruction.clone();
@@ -2308,7 +2306,7 @@ impl Machine {
         if self.exception_occurred {
             None
         } else {
-            old
+            Some(old)
         }
     }
 }

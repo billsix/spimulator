@@ -1139,7 +1139,9 @@ bool instruction_is_breakpoint(memory_address address) {
 }
 
 /* Set a breakpoint at ADDR and return the old instruction.  If the
-   breakpoint cannot be set, return nullptr. */
+   breakpoint cannot be set, return nullptr and leave memory as it was: a
+   breakpoint is already there, ADDR is outside the text segments, or the
+   word at ADDR holds no instruction. */
 
 mips_instruction* set_breakpoint(memory_address address) {
   if (break_instruction == nullptr)
@@ -1147,7 +1149,8 @@ mips_instruction* set_breakpoint(memory_address address) {
 
   exception_occurred = false;
   mips_instruction* const old_instruction = memory_read_instruction(address);
-  if (old_instruction == break_instruction) return (nullptr);
+  if (old_instruction == break_instruction || old_instruction == nullptr)
+    return (nullptr);
 
   memory_write_instruction(address, break_instruction);
   if (exception_occurred)

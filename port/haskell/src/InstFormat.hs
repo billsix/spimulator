@@ -23,6 +23,7 @@ where
 import Control.Monad (forM_, when)
 import Data.IORef (newIORef)
 import Data.Int (Int32)
+import Data.Maybe (isNothing)
 import Data.Word (Word32)
 import Instruction (opcodeIsLoadStore, token)
 import Memory
@@ -79,7 +80,9 @@ instructionIsBreakpoint s address = do
   pure (instruction == Just b)
 
 -- | Put the breakpoint instruction at an address; give back what was there
--- (C: @set_breakpoint@), or Nothing if it cannot be done.
+-- (C: @set_breakpoint@).  Nothing means memory is as it was: a breakpoint is
+-- already there, the address is outside the text segments, or the word holds
+-- no instruction.
 --
 -- >>> place textBottom 0x0000000c
 -- >>> replaced :: Maybe InstructionRef <- setBreakpoint machine textBottom
@@ -87,12 +90,19 @@ instructionIsBreakpoint s address = do
 -- Just 12
 -- >>> fmap (const ()) <$> setBreakpoint machine textBottom
 -- Nothing
+--
+-- A word that holds no instruction gets no breakpoint:
+--
+-- >>> fmap (const ()) <$> setBreakpoint machine (textBottom + 0x100)
+-- Nothing
+-- >>> instructionIsBreakpoint machine (textBottom + 0x100)
+-- False
 setBreakpoint :: Spim -> Word32 -> IO (Maybe InstructionRef)
 setBreakpoint s address = do
   b :: InstructionRef <- breakInstruction s
   set (exceptionOccurred s) False
   old :: Maybe InstructionRef <- memoryReadInstruction s address
-  if old == Just b
+  if old == Just b || isNothing old
     then pure Nothing
     else do
       memoryWriteInstruction s address (Just b)

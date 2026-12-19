@@ -20,8 +20,8 @@ and four places where a port's behavior looked odd and was not compared with the
 engine. None changes what a correct program prints. Done means each item is fixed,
 recorded as mirroring C on purpose, or dropped with a reason. The findings with their
 own tasks are not repeated here:
-`tasks/breakpoint-on-empty-text-slot-and-missing-list-entry.md`,
-`tasks/port-rust-label-offset-forms-and-repl-directive.md` and
+`tasks/archive/2026/12/19/breakpoint-on-empty-text-slot-and-missing-list-entry.md`
+(done), `tasks/port-rust-label-offset-forms-and-repl-directive.md` and
 `tasks/run-stack-pointer-alignment-after-argv.md`.
 
 ## Context

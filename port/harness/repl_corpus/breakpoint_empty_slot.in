@@ -1,0 +1,8 @@
+load "tt.le.s"
+breakpoint 0x00400ff0
+print 0x00400ff0
+list
+breakpoint main
+print 0x00400ff0
+list
+exit
