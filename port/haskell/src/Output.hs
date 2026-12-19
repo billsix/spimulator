@@ -40,34 +40,66 @@ import System.Exit (ExitCode (..), exitWith)
 import System.IO (BufferMode (..), Handle, hFlush, hSetBinaryMode, hSetBuffering, stderr, stdin, stdout)
 import System.Posix.Signals (Handler (Default), installHandler, sigPIPE)
 
+-- | The C library's @read@.
 foreign import ccall safe "read" c_read :: CInt -> Ptr Word8 -> CSize -> IO CInt
 
+-- | The C library's @write@.
 foreign import ccall safe "write" c_write :: CInt -> Ptr Word8 -> CSize -> IO CInt
 
+-- | The C library's @open@.
 foreign import ccall safe "open" c_open :: CString -> CInt -> CInt -> IO CInt
 
+-- | The C library's @close@.
 foreign import ccall safe "close" c_close :: CInt -> IO CInt
 
 -- | The C library's @read@, @write@, @open@ and @close@, for the
--- program's file system calls.
+-- program's file system calls.  Each returns -1 when the call fails.
+--
+-- >>> import Foreign.Ptr (nullPtr)
+-- >>> cRead (-1) nullPtr 0
+-- -1
 cRead :: CInt -> Ptr Word8 -> CSize -> IO CInt
 cRead = c_read
 
+-- | 'cRead' for @write@.
+--
+-- >>> import Foreign.Marshal.Array (withArrayLen)
+-- >>> withArrayLen [104, 105, 10] (\count bytes -> cWrite 1 bytes (fromIntegral count))
+-- hi
+-- 3
 cWrite :: CInt -> Ptr Word8 -> CSize -> IO CInt
 cWrite = c_write
 
+-- | 'cRead' for @open@.
+--
+-- >>> import Foreign.C.String (withCString)
+-- >>> withCString "/nonexistent/file" (\path -> cOpen path 0 0)
+-- -1
 cOpen :: CString -> CInt -> CInt -> IO CInt
 cOpen = c_open
 
+-- | 'cRead' for @close@.
+--
+-- >>> cClose (-1)
+-- -1
 cClose :: CInt -> IO CInt
 cClose = c_close
 
 -- | The C engine leaves the top level with @longjmp@ after a run-time
 -- error; this port throws 'RunErrorJump' and catches it where C calls
 -- @setjmp@.
-data SpimJump = RunErrorJump
+--
+-- >>> import Control.Exception (try)
+-- >>> result :: Either SpimJump () <- try (runError "spim: bad address\n")
+-- spim: bad address
+-- >>> result
+-- Left RunErrorJump
+data SpimJump
+  = -- | a run-time error was reported; go back to the top level
+    RunErrorJump
   deriving (Show)
 
+-- | 'SpimJump' is thrown with 'throwIO' and caught with 'Control.Exception.try'.
 instance Exception SpimJump
 
 -- | Make the standard handles carry bytes, not Unicode, and give SIGPIPE its
@@ -86,6 +118,11 @@ setupHandles = do
 -- call was flushed anyway: a write to a descriptor the program closed
 -- (syscall 16) then fails and is dropped, as C's stdio drops it, instead of
 -- raising.  Other handles (the listing file) go through the handle.
+--
+-- >>> put stdout "to the console\n"
+-- to the console
+-- >>> put stderr "to the messages\n"
+-- to the messages
 put :: Handle -> String -> IO ()
 put h text
   | h == stdout = writeFd 1 (B.pack text)
@@ -93,6 +130,10 @@ put h text
   | otherwise = B.hPut h (B.pack text) >> hFlush h
 
 -- | Write all of the bytes to a file descriptor; stop at the first failed write.
+--
+-- >>> writeFd 1 (B.pack "bytes\n")
+-- bytes
+-- >>> writeFd (-1) (B.pack "dropped\n")
 writeFd :: CInt -> B.ByteString -> IO ()
 writeFd fd bytes
   | B.null bytes = pure ()
@@ -103,27 +144,51 @@ writeFd fd bytes
         else writeFd fd (B.drop (fromIntegral n) bytes)
 
 -- | Write to the program's console (C: @write_output(console_out, ...)@).
+--
+-- >>> writeOut "Hello World\n"
+-- Hello World
 writeOut :: String -> IO ()
 writeOut = put stdout
 
 -- | Write a message to stderr (C: @write_output(message_out, ...)@).
+--
+-- >>> writeError "spim: a message\n"
+-- spim: a message
 writeError :: String -> IO ()
 writeError = put stderr
 
 -- | C's @error@: a message on stderr.
+--
+-- >>> cError "spim: (parser) syntax error\n"
+-- spim: (parser) syntax error
 cError :: String -> IO ()
 cError = writeError
 
 -- | C's @run_error@: print the message, then return to the top level.
+--
+-- >>> runError "Attempt to execute non-instruction at 0x00400000\n" :: IO ()
+-- Attempt to execute non-instruction at 0x00400000
+-- *** Exception: RunErrorJump
 runError :: String -> IO a
 runError message = writeError message >> throwIO RunErrorJump
 
 -- | C's @fatal_error@: print the message and exit with status 255
 -- (C's @exit(-1)@).
+--
+-- >>> fatalError "Cannot open file\n" :: IO ()
+-- Cannot open file
+-- *** Exception: ExitFailure 255
 fatalError :: String -> IO a
 fatalError message = writeError message >> exitSpim 255
 
 -- | Exit the process with a C-style status (only the low 8 bits count).
+--
+-- >>> exitSpim 3 :: IO ()
+-- *** Exception: ExitFailure 3
+-- >>> exitSpim 256 :: IO ()
+-- *** Exception: ExitSuccess
+-- >>> exitSpim (-1) :: IO ()
+-- *** Exception: ExitFailure 255
 exitSpim :: Int -> IO a
 exitSpim code = do
   hFlush stdout

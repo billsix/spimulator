@@ -47,6 +47,19 @@ pub struct ImmediateExpression {
 
 impl ImmediateExpression {
     /// A constant (`const_imm_expr`).
+    ///
+    /// The expression wants all 32 bits and is not relative to a branch.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::ImmediateExpression;
+    /// let five: ImmediateExpression = ImmediateExpression::constant(5);
+    /// assert_eq!(five.offset, 5);
+    /// assert_eq!(five.symbol, None);
+    /// assert_eq!(five.bits, 0);
+    /// assert!(!five.program_counter_relative);
+    /// ```
     pub fn constant(value: i32) -> ImmediateExpression {
         ImmediateExpression {
             offset: value,
@@ -55,16 +68,51 @@ impl ImmediateExpression {
     }
 
     /// A copy that wants only the upper 16 bits (`upper_bits_of_expr`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::ImmediateExpression;
+    /// use spimulator::machine::Machine;
+    /// let machine: Machine = Machine::new();
+    /// let whole: ImmediateExpression = ImmediateExpression::constant(0x1234_5678);
+    /// let upper: ImmediateExpression = whole.upper_bits();
+    /// assert_eq!(upper.bits, 1);
+    /// assert_eq!(machine.evaluate_immediate_expression(&upper), 0x1234);
+    /// ```
     pub fn upper_bits(self) -> ImmediateExpression {
         ImmediateExpression { bits: 1, ..self }
     }
 
     /// A copy that wants only the lower 16 bits (`lower_bits_of_expr`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::ImmediateExpression;
+    /// use spimulator::machine::Machine;
+    /// let machine: Machine = Machine::new();
+    /// let whole: ImmediateExpression = ImmediateExpression::constant(0x1234_5678);
+    /// let lower: ImmediateExpression = whole.lower_bits();
+    /// assert_eq!(lower.bits, -1);
+    /// assert_eq!(machine.evaluate_immediate_expression(&lower), 0x5678);
+    /// ```
     pub fn lower_bits(self) -> ImmediateExpression {
         ImmediateExpression { bits: -1, ..self }
     }
 
     /// A copy with `value` added to the constant (`incr_expr_offset`).
+    ///
+    /// The sum wraps around, as the C engine's `int` addition does on this host.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::ImmediateExpression;
+    /// let base: ImmediateExpression = ImmediateExpression::constant(4);
+    /// assert_eq!(base.plus(8).offset, 12);
+    /// assert_eq!(ImmediateExpression::constant(i32::MAX).plus(1).offset, i32::MIN);
+    /// ```
     pub fn plus(self, value: i32) -> ImmediateExpression {
         ImmediateExpression {
             offset: self.offset.wrapping_add(value),
@@ -73,6 +121,25 @@ impl ImmediateExpression {
     }
 
     /// True for the constant 0 (`is_zero_imm`).
+    ///
+    /// An expression with a label is never zero, whatever its constant part.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::ImmediateExpression;
+    /// use spimulator::machine::Machine;
+    /// use spimulator::symbol_table::LabelId;
+    /// assert!(ImmediateExpression::constant(0).is_zero());
+    /// assert!(!ImmediateExpression::constant(1).is_zero());
+    /// let mut machine: Machine = Machine::new();
+    /// let label: LabelId = machine.symbols.lookup("buffer");
+    /// let at_label: ImmediateExpression = ImmediateExpression {
+    ///     symbol: Some(label),
+    ///     ..ImmediateExpression::default()
+    /// };
+    /// assert!(!at_label.is_zero());
+    /// ```
     pub fn is_zero(&self) -> bool {
         self.offset == 0 && self.symbol.is_none()
     }
@@ -105,6 +172,20 @@ pub struct Instruction {
 
 impl Instruction {
     /// An instruction with just an opcode, every field 0.
+    ///
+    /// The encoding is 0 too, meaning "not computed yet".
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// use spimulator::opcodes::TOKEN_SYSCALL_OPCODE;
+    /// let instruction: Instruction = Instruction::new(TOKEN_SYSCALL_OPCODE);
+    /// assert_eq!(instruction.opcode, TOKEN_SYSCALL_OPCODE);
+    /// assert_eq!(instruction.target(), 0);
+    /// assert_eq!(instruction.encoding, 0);
+    /// assert!(instruction.expr.is_none());
+    /// ```
     pub fn new(opcode: i32) -> Instruction {
         Instruction {
             opcode,
@@ -113,85 +194,304 @@ impl Instruction {
     }
 
     /// Wrap the instruction to share it.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::rc::Rc;
+    /// use spimulator::instruction::{InstRef, Instruction};
+    /// use spimulator::opcodes::TOKEN_ADDIU_OPCODE;
+    /// let shared: InstRef = Instruction::new(TOKEN_ADDIU_OPCODE).into_ref();
+    /// let other: InstRef = Rc::clone(&shared);
+    /// other.borrow_mut().set_immediate(7);
+    /// assert_eq!(shared.borrow().immediate(), 7);
+    /// ```
     pub fn into_ref(self) -> InstRef {
         Rc::new(RefCell::new(self))
     }
 
     /// The `rs` field (also `base` and the compare `cond`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // addu $t2, $t0, $t1: rs is $t0, register 8.
+    /// let addu: Instruction = Instruction::decode(0x0109_5021);
+    /// assert_eq!(addu.source_register(), 8);
+    /// ```
     pub fn source_register(&self) -> usize {
         usize::from(self.fields[0])
     }
     /// The `rt` field (also `ft`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // addu $t2, $t0, $t1: rt is $t1, register 9.
+    /// let addu: Instruction = Instruction::decode(0x0109_5021);
+    /// assert_eq!(addu.target_register(), 9);
+    /// ```
     pub fn target_register(&self) -> usize {
         usize::from(self.fields[1])
     }
     /// The `rd` field (also `fs`).
+    ///
+    /// In an instruction with an immediate, this is the immediate's low byte.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // addu $t2, $t0, $t1: rd is $t2, register 10.
+    /// let addu: Instruction = Instruction::decode(0x0109_5021);
+    /// assert_eq!(addu.destination_register(), 10);
+    /// ```
     pub fn destination_register(&self) -> usize {
         usize::from(self.fields[2])
     }
     /// The `shamt` field (also `fd`).
+    ///
+    /// In an instruction with an immediate, this is the immediate's high byte.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // sll $t0, $t1, 4
+    /// let sll: Instruction = Instruction::decode(0x0009_4100);
+    /// assert_eq!(sll.shift_amount(), 4);
+    /// ```
     pub fn shift_amount(&self) -> usize {
         usize::from(self.fields[3])
     }
     /// The 16-bit immediate, signed.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // addiu $t0, $zero, -7
+    /// let addiu: Instruction = Instruction::decode(0x2408_fff9);
+    /// assert_eq!(addiu.immediate(), -7);
+    /// ```
     pub fn immediate(&self) -> i16 {
         i16::from_le_bytes([self.fields[2], self.fields[3]])
     }
     /// The 26-bit jump target (all four bytes).
+    ///
+    /// The field holds the target's word number: the address is this value
+    /// times 4, with the top four bits of the program counter.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // j 0x00400000
+    /// let jump: Instruction = Instruction::decode(0x0810_0000);
+    /// assert_eq!(jump.target(), 0x0010_0000);
+    /// assert_eq!(jump.target() << 2, 0x0040_0000);
+    /// ```
     pub fn target(&self) -> u32 {
         u32::from_le_bytes(self.fields)
     }
     /// `fs`, the first floating-point source.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // add.s $f2, $f4, $f6
+    /// let add_s: Instruction = Instruction::decode(0x4606_2080);
+    /// assert_eq!(add_s.fs(), 4);
+    /// assert_eq!(add_s.fs(), add_s.destination_register());
+    /// ```
     pub fn fs(&self) -> usize {
         self.destination_register()
     }
     /// `ft`, the second floating-point source.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // add.s $f2, $f4, $f6
+    /// let add_s: Instruction = Instruction::decode(0x4606_2080);
+    /// assert_eq!(add_s.floating_point_target(), 6);
+    /// ```
     pub fn floating_point_target(&self) -> usize {
         self.target_register()
     }
     /// `fd`, the floating-point destination.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// // add.s $f2, $f4, $f6
+    /// let add_s: Instruction = Instruction::decode(0x4606_2080);
+    /// assert_eq!(add_s.floating_point_destination(), 2);
+    /// ```
     pub fn floating_point_destination(&self) -> usize {
         self.shift_amount()
     }
     /// The condition-code number of a `bc1t` (`rt >> 2`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// use spimulator::opcodes::TOKEN_BC1T_OPCODE;
+    /// // bc1t on condition code 1: rt holds the code above the true/false bit.
+    /// let branch: Instruction = Instruction::decode(0x4505_0003);
+    /// assert_eq!(branch.opcode, TOKEN_BC1T_OPCODE);
+    /// assert_eq!(branch.target_register(), 5);
+    /// assert_eq!(branch.condition_code(), 1);
+    /// ```
     pub fn condition_code(&self) -> i32 {
         (self.target_register() >> 2) as i32
     }
 
     /// Set `rs`; like C's `(uint8_t)` store, only the low 8 bits are kept.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// let mut instruction: Instruction = Instruction::default();
+    /// instruction.set_source_register(8);
+    /// assert_eq!(instruction.source_register(), 8);
+    /// instruction.set_source_register(0x109);
+    /// assert_eq!(instruction.source_register(), 9);
+    /// ```
     pub fn set_source_register(&mut self, value: i32) {
         self.fields[0] = value as u8;
     }
     /// Set `rt`.
+    ///
+    /// Only the low 8 bits of `value` are kept.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// let mut instruction: Instruction = Instruction::default();
+    /// instruction.set_target_register(9);
+    /// assert_eq!(instruction.target_register(), 9);
+    /// assert_eq!(instruction.floating_point_target(), 9);
+    /// ```
     pub fn set_target_register(&mut self, value: i32) {
         self.fields[1] = value as u8;
     }
     /// Set `rd`.
+    ///
+    /// Only the low 8 bits of `value` are kept.  This is also the low byte of
+    /// the immediate, so it overwrites that.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// let mut instruction: Instruction = Instruction::default();
+    /// instruction.set_destination_register(10);
+    /// assert_eq!(instruction.destination_register(), 10);
+    /// assert_eq!(instruction.immediate(), 10);
+    /// ```
     pub fn set_destination_register(&mut self, value: i32) {
         self.fields[2] = value as u8;
     }
     /// Set `shamt`.
+    ///
+    /// Only the low 8 bits of `value` are kept.  This is also the high byte of
+    /// the immediate, so it overwrites that.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// let mut instruction: Instruction = Instruction::default();
+    /// instruction.set_shift_amount(4);
+    /// assert_eq!(instruction.shift_amount(), 4);
+    /// assert_eq!(instruction.immediate(), 0x0400);
+    /// ```
     pub fn set_shift_amount(&mut self, value: i32) {
         self.fields[3] = value as u8;
     }
     /// Set the immediate (its low 16 bits).
+    ///
+    /// The immediate shares its two bytes with `rd` and `shamt`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// let mut instruction: Instruction = Instruction::default();
+    /// instruction.set_immediate(0x1_fff9);
+    /// assert_eq!(instruction.immediate(), -7);
+    /// assert_eq!(instruction.destination_register(), 0xf9);
+    /// assert_eq!(instruction.shift_amount(), 0xff);
+    /// ```
     pub fn set_immediate(&mut self, value: i32) {
         let bytes: [u8; 2] = (value as i16).to_le_bytes();
         self.fields[2] = bytes[0];
         self.fields[3] = bytes[1];
     }
     /// Set the jump target.
+    ///
+    /// The target takes all four bytes, so it overwrites every other field.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// let mut instruction: Instruction = Instruction::default();
+    /// instruction.set_source_register(8);
+    /// instruction.set_target(0x0010_0000);
+    /// assert_eq!(instruction.target(), 0x0010_0000);
+    /// assert_eq!(instruction.source_register(), 0);
+    /// assert_eq!(instruction.destination_register(), 0x10);
+    /// ```
     pub fn set_target(&mut self, value: u32) {
         self.fields = value.to_le_bytes();
     }
 
     /// The branch displacement in bytes: the 16-bit word offset,
     /// sign-extended, times 4 (`BRANCH_OFFSET`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// let mut branch: Instruction = Instruction::default();
+    /// branch.set_immediate(3);
+    /// assert_eq!(branch.branch_offset(), 12);
+    /// branch.set_immediate(-2);
+    /// assert_eq!(branch.branch_offset(), -8);
+    /// ```
     pub fn branch_offset(&self) -> i32 {
         (sign_extend_16(i32::from(self.immediate())) as u32).wrapping_shl(2) as i32
     }
 
     /// The binary encoding of the instruction (`inst_encode`).
+    ///
+    /// The opcode's bits come from the opcode table and the fields are placed
+    /// by the opcode's type.  An opcode that is no token of the table (0, the
+    /// opcode of an undecodable word) encodes to 0.
+    ///
+    /// The token of an assembler directive or of a pseudo-instruction has no
+    /// encoding: it is reported with `fatal_error`, which ends the process.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// use spimulator::opcodes::TOKEN_ADDU_OPCODE;
+    /// // addu $t2, $t0, $t1
+    /// let addu: Instruction = Instruction::r_type(TOKEN_ADDU_OPCODE, 10, 8, 9);
+    /// assert_eq!(addu.encode(), 0x0109_5021);
+    /// assert_eq!(Instruction::new(0).encode(), 0);
+    /// ```
     pub fn encode(&self) -> i32 {
         let Some(row) = token_row(self.opcode) else {
             return 0;
@@ -287,6 +587,25 @@ impl Instruction {
 
     /// Decode a 32-bit word into an instruction (`inst_decode`).  A word
     /// that is no instruction decodes to opcode 0.
+    ///
+    /// The result keeps `value` as its encoding.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// use spimulator::opcodes::TOKEN_ADDIU_OPCODE;
+    /// // addiu $t0, $zero, 7
+    /// let addiu: Instruction = Instruction::decode(0x2408_0007);
+    /// assert_eq!(addiu.opcode, TOKEN_ADDIU_OPCODE);
+    /// assert_eq!(addiu.target_register(), 8);
+    /// assert_eq!(addiu.source_register(), 0);
+    /// assert_eq!(addiu.immediate(), 7);
+    /// assert_eq!(addiu.encoding, 0x2408_0007);
+    /// assert_eq!(addiu.encode(), 0x2408_0007);
+    /// // No instruction has every bit set.
+    /// assert_eq!(Instruction::decode(-1).opcode, 0);
+    /// ```
     pub fn decode(value: i32) -> Instruction {
         let word: u32 = value as u32;
         let mut table_opcode: u32 = word & 0xfc00_0000;
@@ -409,6 +728,8 @@ impl Instruction {
     }
 
     /// A decoded R-type instruction (`mk_r_inst`).
+    ///
+    /// The encoding is `value`, the word being decoded.
     fn make_r(
         value: i32,
         opcode: i32,
@@ -427,6 +748,9 @@ impl Instruction {
     }
 
     /// A decoded coprocessor R-type instruction (`mk_co_r_inst`).
+    ///
+    /// The encoding is `value`; `fs` goes in the `rd` slot, `ft` in `rt` and
+    /// `fd` in `shamt`.
     fn make_coprocessor_r(
         value: i32,
         opcode: i32,
@@ -443,6 +767,8 @@ impl Instruction {
     }
 
     /// A decoded I-type instruction (`mk_i_inst`).
+    ///
+    /// The encoding is `value`; `offset` is the 16-bit immediate.
     fn make_i(
         value: i32,
         opcode: i32,
@@ -458,7 +784,22 @@ impl Instruction {
         instruction
     }
 
-    /// An R-type instruction built by the assembler (`make_r_type`).
+    /// An R-type instruction built by the assembler (`make_r_type`).  The
+    /// shift amount is 0 and the encoding is not computed.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::Instruction;
+    /// use spimulator::opcodes::TOKEN_ADDU_OPCODE;
+    /// // addu $t2, $t0, $t1: the destination comes first, as in the source.
+    /// let addu: Instruction = Instruction::r_type(TOKEN_ADDU_OPCODE, 10, 8, 9);
+    /// assert_eq!(addu.destination_register(), 10);
+    /// assert_eq!(addu.source_register(), 8);
+    /// assert_eq!(addu.target_register(), 9);
+    /// assert_eq!(addu.shift_amount(), 0);
+    /// assert_eq!(addu.encoding, 0);
+    /// ```
     pub fn r_type(
         opcode: i32,
         destination_register: i32,
@@ -475,6 +816,16 @@ impl Instruction {
 
 /// True for the conditional branches, including the branch
 /// pseudo-instructions (`opcode_is_branch`).
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::instruction::opcode_is_branch;
+/// use spimulator::opcodes::{TOKEN_BEQ_OPCODE, TOKEN_BGE_PSEUDO_OP, TOKEN_J_OPCODE};
+/// assert!(opcode_is_branch(TOKEN_BEQ_OPCODE));
+/// assert!(opcode_is_branch(TOKEN_BGE_PSEUDO_OP));
+/// assert!(!opcode_is_branch(TOKEN_J_OPCODE));
+/// ```
 pub fn opcode_is_branch(opcode: i32) -> bool {
     matches!(
         opcode,
@@ -517,6 +868,15 @@ pub fn opcode_is_branch(opcode: i32) -> bool {
 
 /// True for the branch-likely forms, which skip their delay slot when not
 /// taken (`opcode_is_nullified_branch`).
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::instruction::opcode_is_nullified_branch;
+/// use spimulator::opcodes::{TOKEN_BEQL_OPCODE, TOKEN_BEQ_OPCODE};
+/// assert!(opcode_is_nullified_branch(TOKEN_BEQL_OPCODE));
+/// assert!(!opcode_is_nullified_branch(TOKEN_BEQ_OPCODE));
+/// ```
 pub fn opcode_is_nullified_branch(opcode: i32) -> bool {
     matches!(
         opcode,
@@ -536,6 +896,16 @@ pub fn opcode_is_nullified_branch(opcode: i32) -> bool {
 }
 
 /// True for the coprocessor branches taken on a true condition.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::instruction::opcode_is_true_branch;
+/// use spimulator::opcodes::{TOKEN_BC1F_OPCODE, TOKEN_BC1T_OPCODE, TOKEN_BEQ_OPCODE};
+/// assert!(opcode_is_true_branch(TOKEN_BC1T_OPCODE));
+/// assert!(!opcode_is_true_branch(TOKEN_BC1F_OPCODE));
+/// assert!(!opcode_is_true_branch(TOKEN_BEQ_OPCODE));
+/// ```
 pub fn opcode_is_true_branch(opcode: i32) -> bool {
     matches!(
         opcode,
@@ -544,11 +914,33 @@ pub fn opcode_is_true_branch(opcode: i32) -> bool {
 }
 
 /// True for `j` and `jal`.
+///
+/// `jr` and `jalr` jump through a register and are not counted.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::instruction::opcode_is_jump;
+/// use spimulator::opcodes::{TOKEN_JAL_OPCODE, TOKEN_JR_OPCODE, TOKEN_J_OPCODE};
+/// assert!(opcode_is_jump(TOKEN_J_OPCODE));
+/// assert!(opcode_is_jump(TOKEN_JAL_OPCODE));
+/// assert!(!opcode_is_jump(TOKEN_JR_OPCODE));
+/// ```
 pub fn opcode_is_jump(opcode: i32) -> bool {
     matches!(opcode, TOKEN_J_OPCODE | TOKEN_JAL_OPCODE)
 }
 
 /// True for the loads and stores.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::instruction::opcode_is_load_store;
+/// use spimulator::opcodes::{TOKEN_ADDIU_OPCODE, TOKEN_LW_OPCODE, TOKEN_SWC1_OPCODE};
+/// assert!(opcode_is_load_store(TOKEN_LW_OPCODE));
+/// assert!(opcode_is_load_store(TOKEN_SWC1_OPCODE));
+/// assert!(!opcode_is_load_store(TOKEN_ADDIU_OPCODE));
+/// ```
 pub fn opcode_is_load_store(opcode: i32) -> bool {
     matches!(
         opcode,
@@ -577,8 +969,17 @@ pub fn opcode_is_load_store(opcode: i32) -> bool {
     )
 }
 
-/// The immediates that the hardware sign-extends; a value for them fits
-/// in the field if its top 17 bits are all 0 or all 1.
+/// True for the immediates that the hardware sign-extends; a value for
+/// them fits in the field if its top 17 bits are all 0 or all 1.  They are
+/// the arithmetic, comparison and trap immediates, and the offset of a
+/// load or store that wants all the bits of its expression.
+///
+/// ```text
+/// addiu, any expression             true
+/// ori, any expression               false   (zero-extended)
+/// lw, an expression with bits == 0  true
+/// lw, the lower half of a label     false
+/// ```
 fn is_sign_extended_immediate(opcode: i32, expr: &ImmediateExpression) -> bool {
     matches!(
         opcode,
@@ -596,9 +997,31 @@ fn is_sign_extended_immediate(opcode: i32, expr: &ImmediateExpression) -> bool {
 }
 
 impl Machine {
-    /// The value of an immediate expression (`evaluate_immediate_expression`): the label's
-    /// address plus the constant, then the upper or lower 16 bits if the
-    /// expression asks for them.
+    /// The value of an immediate expression
+    /// (`evaluate_immediate_expression`): the label's address plus the
+    /// constant, then the upper or lower 16 bits if the expression asks for
+    /// them.
+    ///
+    /// An undefined label is reported on stderr and counts as 0.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::ImmediateExpression;
+    /// use spimulator::machine::Machine;
+    /// use spimulator::symbol_table::LabelId;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// let buffer: LabelId = machine.record_label("buffer", 0x1001_0004, false);
+    /// let expr: ImmediateExpression = ImmediateExpression {
+    ///     offset: 8,
+    ///     symbol: Some(buffer),
+    ///     ..ImmediateExpression::default()
+    /// };
+    /// assert_eq!(machine.evaluate_immediate_expression(&expr), 0x1001_000c);
+    /// assert_eq!(machine.evaluate_immediate_expression(&expr.upper_bits()), 0x1001);
+    /// assert_eq!(machine.evaluate_immediate_expression(&expr.lower_bits()), 0x000c);
+    /// ```
     pub fn evaluate_immediate_expression(&self, expr: &ImmediateExpression) -> i32 {
         let value: i32 = match expr.symbol {
             None => expr.offset,
@@ -623,6 +1046,25 @@ impl Machine {
     }
 
     /// True if the expression has no label, or its label is defined.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::ImmediateExpression;
+    /// use spimulator::machine::Machine;
+    /// use spimulator::symbol_table::LabelId;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// assert!(machine.expression_is_known(&ImmediateExpression::constant(4)));
+    /// let later: LabelId = machine.symbols.lookup("later");
+    /// let expr: ImmediateExpression = ImmediateExpression {
+    ///     symbol: Some(later),
+    ///     ..ImmediateExpression::default()
+    /// };
+    /// assert!(!machine.expression_is_known(&expr));
+    /// machine.record_label("later", 0x0040_0010, false);
+    /// assert!(machine.expression_is_known(&expr));
+    /// ```
     pub fn expression_is_known(&self, expr: &ImmediateExpression) -> bool {
         expr.symbol
             .is_none_or(|id: LabelId| self.symbols.label(id).is_defined())
@@ -630,13 +1072,36 @@ impl Machine {
 
     // ----- Where the next instruction goes -----
 
-    /// Start the user text segment at `addr` (`text_begins_at_point`).
+    /// Start the user text segment at `address` (`text_begins_at_point`), and
+    /// send the next instructions there.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.text_begins_at_point(0x0040_0000);
+    /// assert_eq!(machine.asm.next_text_location, 0x0040_0000);
+    /// assert_eq!(machine.current_text_location(), 0x0040_0000);
+    /// ```
     pub fn text_begins_at_point(&mut self, address: u32) {
         self.asm.next_text_location = address;
         self.asm.text_in_kernel = false;
     }
 
-    /// Start the kernel text segment at `addr`.
+    /// Start the kernel text segment at `address`.  The next instructions
+    /// still go to the user text segment, until
+    /// [`Machine::user_kernel_text_segment`] says otherwise.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.kernel_text_begins_at_point(0x8000_0180);
+    /// assert_eq!(machine.asm.next_kernel_text_location, 0x8000_0180);
+    /// assert!(!machine.asm.text_in_kernel);
+    /// ```
     pub fn kernel_text_begins_at_point(&mut self, address: u32) {
         self.asm.next_kernel_text_location = address;
         self.asm.text_in_kernel = false;
@@ -644,6 +1109,21 @@ impl Machine {
 
     /// Advance the text PC to a multiple of `2^alignment` (`.align` in
     /// the text segment), moving this line's labels along.
+    ///
+    /// An `alignment` of 0 changes nothing.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.text_begins_at_point(0x0040_0004);
+    /// machine.align_text(3);
+    /// assert_eq!(machine.current_text_location(), 0x0040_0008);
+    /// // Already a multiple of 8.
+    /// machine.align_text(3);
+    /// assert_eq!(machine.current_text_location(), 0x0040_0008);
+    /// ```
     pub fn align_text(&mut self, alignment: i32) {
         if alignment == 0 {
             return;
@@ -663,7 +1143,20 @@ impl Machine {
         }
     }
 
-    /// Set the text PC (`.text ADDR`).
+    /// Set the text PC of the segment in use, user or kernel (`.text ADDR`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.set_text_location(0x0040_0100);
+    /// assert_eq!(machine.asm.next_text_location, 0x0040_0100);
+    /// machine.user_kernel_text_segment(true);
+    /// machine.set_text_location(0x8000_0200);
+    /// assert_eq!(machine.asm.next_kernel_text_location, 0x8000_0200);
+    /// assert_eq!(machine.asm.next_text_location, 0x0040_0100);
+    /// ```
     pub fn set_text_location(&mut self, address: u32) {
         if self.asm.text_in_kernel {
             self.asm.next_kernel_text_location = address;
@@ -673,6 +1166,18 @@ impl Machine {
     }
 
     /// The address the next instruction goes to (`current_text_location`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::{KERNEL_TEXT_BOTTOM, TEXT_BOTTOM};
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// assert_eq!(machine.current_text_location(), TEXT_BOTTOM);
+    /// machine.user_kernel_text_segment(true);
+    /// assert_eq!(machine.current_text_location(), KERNEL_TEXT_BOTTOM);
+    /// ```
     pub fn current_text_location(&self) -> u32 {
         if self.asm.text_in_kernel {
             self.asm.next_kernel_text_location
@@ -681,7 +1186,12 @@ impl Machine {
         }
     }
 
-    /// Step the text PC past an instruction.
+    /// Step the text PC of the segment in use by `delta` bytes, past an
+    /// instruction just stored.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the PC reaches the top of its segment.
     fn increment_text_location(&mut self, delta: u32) {
         if self.asm.text_in_kernel {
             self.asm.next_kernel_text_location =
@@ -698,6 +1208,17 @@ impl Machine {
     }
 
     /// Send the next instructions to the kernel or the user text segment.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.user_kernel_text_segment(true);
+    /// assert!(machine.asm.text_in_kernel);
+    /// machine.user_kernel_text_segment(false);
+    /// assert!(!machine.asm.text_in_kernel);
+    /// ```
     pub fn user_kernel_text_segment(&mut self, to_kernel: bool) {
         self.asm.text_in_kernel = to_kernel;
     }
@@ -706,6 +1227,13 @@ impl Machine {
 
     /// Store an instruction at the next text address (`store_instruction`).
     /// In the data segment, an instruction is stored as its encoding.
+    ///
+    /// In the text segment the instruction also gets its source line and, if
+    /// it has none yet, its encoding, and the `-listing` trace records it.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the text segment is full.
     fn store_instruction(&mut self, instruction: InstRef) {
         if self.asm.data_dir {
             self.store_word(instruction.borrow().encode());
@@ -738,9 +1266,40 @@ impl Machine {
         }
     }
 
-    /// Build and store an I-type instruction (`i_type`).  The
-    /// immediate may not fit in 16 bits; then this produces a sequence of
-    /// instructions that builds the value in `$at` first.
+    /// Build and store an I-type instruction (`i_type`).
+    ///
+    /// On the extended machine, an immediate that does not fit in 16 bits (or
+    /// a label not defined yet, of which all 32 bits are wanted) produces a
+    /// sequence of instructions that builds the value in `$at` first.  On the
+    /// bare machine the instruction is stored as it is, and a label not
+    /// defined yet is recorded as a forward reference.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the text segment is full.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::{ImmediateExpression, InstRef};
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::opcodes::TOKEN_ADDIU_OPCODE;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// // addiu $t0, $zero, 7 fits in one instruction.
+    /// machine.i_type(TOKEN_ADDIU_OPCODE, 8, 0, &ImmediateExpression::constant(7));
+    /// let small: InstRef = machine.memory_read_instruction(TEXT_BOTTOM).unwrap();
+    /// assert_eq!(small.borrow().encoding, 0x2408_0007);
+    /// assert_eq!(machine.current_text_location(), TEXT_BOTTOM + 4);
+    /// // addiu $t0, $zero, 0x12345678 becomes lui $at, 0x1234 and
+    /// // ori $t0, $at, 0x5678.
+    /// machine.i_type(TOKEN_ADDIU_OPCODE, 8, 0, &ImmediateExpression::constant(0x1234_5678));
+    /// let lui: InstRef = machine.memory_read_instruction(TEXT_BOTTOM + 4).unwrap();
+    /// let ori: InstRef = machine.memory_read_instruction(TEXT_BOTTOM + 8).unwrap();
+    /// assert_eq!(lui.borrow().encoding, 0x3c01_1234);
+    /// assert_eq!(ori.borrow().encoding, 0x3428_5678);
+    /// ```
     pub fn i_type(
         &mut self,
         opcode: i32,
@@ -780,6 +1339,14 @@ impl Machine {
 
     /// Build an I-type instruction whose immediate does not fit in 16
     /// bits, using `$at` (`i_type_full_word`).
+    ///
+    /// A load or store goes through `$gp` for a small-data label, and
+    /// otherwise through `lui $at` (plus `addu $at, $at, base` when there is a
+    /// base register).  A branch keeps the low 16 bits.  Any other instruction
+    /// loads the value with [`Machine::produce_immediate`], straight into the
+    /// target register when the instruction only loads a value (`ori`, `addi`,
+    /// `addiu` or `lui` on `$zero`), else into `$at` followed by the
+    /// register form of the instruction.
     fn i_type_full_word(
         &mut self,
         opcode: i32,
@@ -868,6 +1435,13 @@ impl Machine {
 
     /// The offset from `$gp` of an expression on a small-data label, if it
     /// fits in 16 bits and no base register is used.
+    ///
+    /// ```text
+    /// label at offset 0x20 of the small-data area, expression label+4,
+    /// no base register                                   Some(0x24)
+    /// the same with a base register                      None
+    /// a label that is not in the small-data area         None
+    /// ```
     fn global_pointer_relative_offset(
         &self,
         expr: &ImmediateExpression,
@@ -881,8 +1455,18 @@ impl Machine {
         (-0x8000..=0x7fff).contains(&offset).then_some(offset)
     }
 
-    /// Load a 32-bit value into register `rt` with `lui` and/or `ori`
-    /// (`produce_immediate`).
+    /// Load a 32-bit value into register `target_register` with `lui` and/or
+    /// `ori` (`produce_immediate`).  A value known to have a zero lower half
+    /// takes the `lui` alone, one known to have a zero upper half takes the
+    /// `ori` alone, and any other (or an unknown one) takes both, through
+    /// `$at`.
+    ///
+    /// ```text
+    /// 0x12340000   lui  $t0, 0x1234
+    /// 0x00005678   ori  $t0, $zero, 0x5678
+    /// 0x12345678   lui  $at, 0x1234
+    ///              ori  $t0, $at, 0x5678
+    /// ```
     fn produce_immediate(
         &mut self,
         expr: &ImmediateExpression,
@@ -900,7 +1484,35 @@ impl Machine {
         }
     }
 
-    /// Build and store a jump (`j_type`).
+    /// Build and store a jump (`j_type`).  Only the label of `target` is
+    /// used; its constant part is dropped.  A label not defined yet is
+    /// recorded as a forward reference.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the text segment is full.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::{ImmediateExpression, InstRef};
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::opcodes::TOKEN_J_OPCODE;
+    /// use spimulator::symbol_table::LabelId;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// let main: LabelId = machine.record_label("main", TEXT_BOTTOM, false);
+    /// let target: ImmediateExpression = ImmediateExpression {
+    ///     symbol: Some(main),
+    ///     ..ImmediateExpression::default()
+    /// };
+    /// machine.j_type(TOKEN_J_OPCODE, &target);
+    /// let jump: InstRef = machine.memory_read_instruction(TEXT_BOTTOM).unwrap();
+    /// // The target field is the address divided by 4.
+    /// assert_eq!(jump.borrow().target(), TEXT_BOTTOM >> 2);
+    /// assert_eq!(jump.borrow().encoding, 0x0810_0000);
+    /// ```
     pub fn j_type(&mut self, opcode: i32, target: &ImmediateExpression) {
         let target: ImmediateExpression = ImmediateExpression {
             offset: 0,
@@ -920,6 +1532,26 @@ impl Machine {
     }
 
     /// Build and store an R-type instruction (`r_type`).
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the text segment is full.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::InstRef;
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::opcodes::TOKEN_ADDU_OPCODE;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// // addu $t2, $t0, $t1
+    /// machine.r_type(TOKEN_ADDU_OPCODE, 10, 8, 9);
+    /// let addu: InstRef = machine.memory_read_instruction(TEXT_BOTTOM).unwrap();
+    /// assert_eq!(addu.borrow().encoding, 0x0109_5021);
+    /// assert_eq!(machine.current_text_location(), TEXT_BOTTOM + 4);
+    /// ```
     pub fn r_type(
         &mut self,
         opcode: i32,
@@ -939,6 +1571,25 @@ impl Machine {
     }
 
     /// Build and store a coprocessor R-type instruction (`r_coprocessor_type`).
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the text segment is full.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::InstRef;
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::opcodes::TOKEN_ADD_S_OPCODE;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// // add.s $f2, $f4, $f6
+    /// machine.r_coprocessor_type(TOKEN_ADD_S_OPCODE, 2, 4, 6);
+    /// let add_s: InstRef = machine.memory_read_instruction(TEXT_BOTTOM).unwrap();
+    /// assert_eq!(add_s.borrow().encoding, 0x4606_2080);
+    /// ```
     pub fn r_coprocessor_type(
         &mut self,
         opcode: i32,
@@ -952,7 +1603,30 @@ impl Machine {
         self.store_instruction(instruction.into_ref());
     }
 
-    /// Build and store a shift by a constant (`r_shift_amount_type`).
+    /// Build and store a shift by a constant (`r_shift_amount_type`).  Only
+    /// the low 5 bits of `shift_amount` are used.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the text segment is full.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::InstRef;
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::opcodes::TOKEN_SLL_OPCODE;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// // sll $t0, $t1, 4, and again with a shift amount of 32 + 4.
+    /// machine.r_shift_amount_type(TOKEN_SLL_OPCODE, 8, 9, 4);
+    /// machine.r_shift_amount_type(TOKEN_SLL_OPCODE, 8, 9, 36);
+    /// let first: InstRef = machine.memory_read_instruction(TEXT_BOTTOM).unwrap();
+    /// let second: InstRef = machine.memory_read_instruction(TEXT_BOTTOM + 4).unwrap();
+    /// assert_eq!(first.borrow().encoding, 0x0009_4100);
+    /// assert_eq!(second.borrow().encoding, 0x0009_4100);
+    /// ```
     pub fn r_shift_amount_type(
         &mut self,
         opcode: i32,
@@ -969,6 +1643,33 @@ impl Machine {
     /// Build and store a floating-point compare (`r_condition_type`).  The
     /// compare's condition bits say which outcomes (unordered, equal,
     /// less) make it true, and whether NaN operands trap.
+    ///
+    /// `condition_code` is the number of the condition flag the compare sets
+    /// (0 to 7).
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the text segment is full.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::InstRef;
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::opcodes::TOKEN_C_EQ_D_OPCODE;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// // c.eq.d $f2, $f4, then the same compare setting condition flag 1.
+    /// machine.r_condition_type(TOKEN_C_EQ_D_OPCODE, 2, 4, 0);
+    /// machine.r_condition_type(TOKEN_C_EQ_D_OPCODE, 2, 4, 1);
+    /// let flag_0: InstRef = machine.memory_read_instruction(TEXT_BOTTOM).unwrap();
+    /// let flag_1: InstRef = machine.memory_read_instruction(TEXT_BOTTOM + 4).unwrap();
+    /// // The low four bits are the condition: 2 is "equal".
+    /// assert_eq!(flag_0.borrow().encoding, 0x4624_1032);
+    /// assert_eq!(flag_0.borrow().source_register(), 2);
+    /// assert_eq!(flag_1.borrow().encoding, 0x4624_1132);
+    /// ```
     pub fn r_condition_type(
         &mut self,
         opcode: i32,
@@ -1014,6 +1715,8 @@ impl Machine {
 
     /// Fill in the label of an instruction about to be stored at the
     /// current text (or data) address (`resolve_a_label`).
+    ///
+    /// See [`Machine::resolve_a_label_subtract`].
     fn resolve_a_label(&mut self, instruction: &InstRef) {
         let program_counter: u32 = if self.asm.data_dir {
             self.current_data_location()
@@ -1023,8 +1726,40 @@ impl Machine {
         self.resolve_a_label_subtract(instruction, program_counter);
     }
 
-    /// Fill in the immediate or target field of the instruction at `pc`
-    /// now that its label is known (`resolve_a_label_subtract`).
+    /// Fill in the immediate or target field of the instruction at
+    /// `program_counter` now that its label is known
+    /// (`resolve_a_label_subtract`), and compute its encoding.
+    ///
+    /// A branch gets the distance to its label in words (one less with
+    /// `-delayed_branches`), a jump the label's address divided by 4, any
+    /// other instruction the value of its expression.  A label still
+    /// undefined, a branch or jump out of range and a value too large for the
+    /// field are reported on stderr.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::{ImmediateExpression, InstRef, Instruction};
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::opcodes::TOKEN_BEQ_OPCODE;
+    /// use spimulator::symbol_table::LabelId;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// let done: LabelId = machine.record_label("done", TEXT_BOTTOM + 16, false);
+    /// // beq $zero, $zero, done
+    /// let mut branch: Instruction = Instruction::new(TOKEN_BEQ_OPCODE);
+    /// branch.expr = Some(ImmediateExpression {
+    ///     symbol: Some(done),
+    ///     program_counter_relative: true,
+    ///     ..ImmediateExpression::default()
+    /// });
+    /// let branch: InstRef = branch.into_ref();
+    /// machine.resolve_a_label_subtract(&branch, TEXT_BOTTOM);
+    /// // Sixteen bytes ahead is four words.
+    /// assert_eq!(branch.borrow().immediate(), 4);
+    /// assert_eq!(branch.borrow().encoding, 0x1000_0004);
+    /// ```
     pub fn resolve_a_label_subtract(&mut self, instruction: &InstRef, program_counter: u32) {
         let (opcode, mut expr): (i32, ImmediateExpression) = {
             let instruction: Ref<'_, Instruction> = instruction.borrow();
@@ -1126,13 +1861,36 @@ impl Machine {
 
     // ----- Printing instructions -----
 
-    /// Print the instruction at `addr` on stderr (`print_instruction`).
+    /// Print the listing line of the instruction at `address` on stderr
+    /// (`print_instruction`); see [`Machine::instruction_to_string`].
     pub fn print_instruction(&mut self, address: u32) {
         let text: Vec<u8> = self.instruction_to_string(address);
         crate::machine::error_bytes(&text);
     }
 
-    /// The listing line of the instruction at `addr` (`instruction_to_string`).
+    /// The listing line of the instruction at `address`
+    /// (`instruction_to_string`), in the form
+    /// [`Machine::format_an_instruction`] gives.
+    ///
+    /// An address outside the text segments is reported on stderr, and the
+    /// line is then empty.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// machine.parser_initialize(b"main: addiu $t0, $zero, 7\n".to_vec(), b"example.s");
+    /// let errors: i32 = machine.parse_file();
+    /// assert_eq!(errors, 0);
+    /// let line: Vec<u8> = machine.instruction_to_string(TEXT_BOTTOM);
+    /// // The source line starts at byte column 57.
+    /// let expected: &str = "[0x00400000]\t0x24080007  addiu $t0, $r0, 7               \
+    ///                       ; 1: main: addiu $t0, $zero, 7\n";
+    /// assert_eq!(String::from_utf8(line).unwrap(), expected);
+    /// ```
     pub fn instruction_to_string(&mut self, address: u32) -> Vec<u8> {
         // A side-effect-free read: showing an instruction must not raise,
         // or clear, the exception the program's own step raised.
@@ -1147,13 +1905,40 @@ impl Machine {
         text
     }
 
-    /// Append the listing line of `instruction`, stored at `addr`
+    /// Append the listing line of `instruction`, stored at `address`
     /// (`format_an_instruction`):
     ///
     /// `[0x00400000]` TAB `0x8fa40000  lw $a0, 0($sp)` ... `; 183: lw $a0 0($sp)`
     ///
     /// The source line starts at byte column 57 (the TAB counts as one)
-    /// when the disassembly is shorter.
+    /// when the disassembly is shorter.  An instruction whose immediate came
+    /// from a label shows the expression in brackets, and `sll $0, $0, 0` is
+    /// shown as `nop`.  Where a breakpoint is set, the line starts with `*`
+    /// and shows the instruction the breakpoint replaced.
+    ///
+    /// The token of an assembler directive or of a pseudo-instruction cannot
+    /// be shown: it is reported with `fatal_error`, which ends the process.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::{InstRef, Instruction};
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// let mut out: Vec<u8> = Vec::new();
+    /// // addu $t2, $t0, $t1, then the canonical nop, then an empty slot.
+    /// let addu: InstRef = Instruction::decode(0x0109_5021).into_ref();
+    /// machine.format_an_instruction(&mut out, Some(&addu), TEXT_BOTTOM);
+    /// let nop: InstRef = Instruction::decode(0).into_ref();
+    /// machine.format_an_instruction(&mut out, Some(&nop), TEXT_BOTTOM + 4);
+    /// machine.format_an_instruction(&mut out, None, TEXT_BOTTOM + 8);
+    /// let expected: &str = "[0x00400000]\t0x01095021  addu $t2, $t0, $t1\n\
+    ///                       [0x00400004]\t0x00000000  nop\n\
+    ///                       [0x00400008]\t<none>\n";
+    /// assert_eq!(String::from_utf8(out).unwrap(), expected);
+    /// ```
     pub fn format_an_instruction(
         &mut self,
         out: &mut Vec<u8>,
@@ -1415,6 +2200,18 @@ impl Machine {
     }
 
     /// Append `label+offset` for a listing (`format_immediate_expression`).
+    ///
+    /// An offset from -10 to 10 is not shown.  A larger one is shown in
+    /// decimal and in hexadecimal, and then the base register of a load or
+    /// store (`base_register`) follows in parentheses.  A branch's expression
+    /// shows the address it is relative to.
+    ///
+    /// ```text
+    /// main                           main
+    /// buffer + 16                    buffer+16 (0x00000010)
+    /// buffer - 16, base $t0          buffer-16 (-0x00000010)($t0)
+    /// done, relative to 0x00400000   done-0x00400000
+    /// ```
     fn format_immediate_expression(
         &self,
         out: &mut Vec<u8>,
@@ -1446,14 +2243,57 @@ impl Machine {
 
     // ----- Breakpoints -----
 
-    /// True if a breakpoint is set at `addr` (`instruction_is_breakpoint`).
+    /// True if a breakpoint is set at `address`
+    /// (`instruction_is_breakpoint`): the text segment holds the machine's
+    /// one breakpoint instruction there.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// machine.parser_initialize(b"main: addiu $t0, $zero, 7\n".to_vec(), b"example.s");
+    /// let errors: i32 = machine.parse_file();
+    /// assert_eq!(errors, 0);
+    /// assert!(!machine.instruction_is_breakpoint(TEXT_BOTTOM));
+    /// machine.add_breakpoint(TEXT_BOTTOM);
+    /// assert!(machine.instruction_is_breakpoint(TEXT_BOTTOM));
+    /// ```
     pub fn instruction_is_breakpoint(&mut self, address: u32) -> bool {
         let slot: Option<InstRef> = self.memory_read_instruction(address);
         slot.is_some_and(|instruction: InstRef| Rc::ptr_eq(&instruction, &self.break_instruction))
     }
 
-    /// Put the breakpoint instruction at `addr` and return the instruction
-    /// it replaced, or `None` if it cannot (`set_breakpoint`).
+    /// Put the breakpoint instruction at `address` and return the instruction
+    /// it replaced (`set_breakpoint`).  The answer is `None`, and nothing
+    /// changes, if a breakpoint is already there or if the address is outside
+    /// the text segments.  It is also `None` for a slot of the text segment
+    /// that holds no instruction, where the breakpoint instruction is stored
+    /// all the same.
+    ///
+    /// This does not add to the machine's list of breakpoints;
+    /// [`Machine::add_breakpoint`] does both.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::instruction::InstRef;
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::opcodes::TOKEN_ADDIU_OPCODE;
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// machine.parser_initialize(b"main: addiu $t0, $zero, 7\n".to_vec(), b"example.s");
+    /// let errors: i32 = machine.parse_file();
+    /// assert_eq!(errors, 0);
+    /// let replaced: Option<InstRef> = machine.set_breakpoint(TEXT_BOTTOM);
+    /// assert_eq!(replaced.unwrap().borrow().opcode, TOKEN_ADDIU_OPCODE);
+    /// assert!(machine.instruction_is_breakpoint(TEXT_BOTTOM));
+    /// // A second breakpoint at the same address is refused.
+    /// assert!(machine.set_breakpoint(TEXT_BOTTOM).is_none());
+    /// ```
     pub fn set_breakpoint(&mut self, address: u32) -> Option<InstRef> {
         self.exception_occurred = false;
         let old: Option<InstRef> = self.memory_read_instruction(address);
@@ -1470,5 +2310,145 @@ impl Machine {
         } else {
             old
         }
+    }
+}
+
+/// Unit tests for the private helpers.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::memory::TEXT_BOTTOM;
+
+    /// A machine with its memory set up and no exception handler loaded.
+    fn machine() -> Machine {
+        let mut machine: Machine = Machine::new();
+        machine.initialize_world(None, false);
+        machine
+    }
+
+    /// The encoding of the instruction stored at `address`.
+    fn encoding_at(machine: &mut Machine, address: u32) -> u32 {
+        let instruction: InstRef = machine
+            .memory_read_instruction(address)
+            .expect("an instruction was stored there");
+        let encoding: i32 = instruction.borrow().encoding;
+        encoding as u32
+    }
+
+    /// The decoder's three builders put each field in its slot.
+    #[test]
+    fn decoded_instruction_builders_fill_their_fields() {
+        let r: Instruction = Instruction::make_r(0x0109_5021, TOKEN_ADDU_OPCODE, 8, 9, 10, 0);
+        assert_eq!(
+            (
+                r.source_register(),
+                r.target_register(),
+                r.destination_register()
+            ),
+            (8, 9, 10)
+        );
+        assert_eq!(r.encoding, 0x0109_5021);
+        let i: Instruction = Instruction::make_i(0x2408_fff9, TOKEN_ADDIU_OPCODE, 0, 8, 0xfff9);
+        assert_eq!(
+            (i.source_register(), i.target_register(), i.immediate()),
+            (0, 8, -7)
+        );
+        assert_eq!(i.encoding, 0x2408_fff9);
+        let c: Instruction =
+            Instruction::make_coprocessor_r(0x4606_2080, TOKEN_ADD_S_OPCODE, 4, 6, 2);
+        assert_eq!(
+            (
+                c.fs(),
+                c.floating_point_target(),
+                c.floating_point_destination()
+            ),
+            (4, 6, 2)
+        );
+        assert_eq!(c.source_register(), 0);
+    }
+
+    /// Arithmetic immediates are sign-extended, logical ones are not, and
+    /// a load's offset is unless it is one half of a label's address.
+    #[test]
+    fn is_sign_extended_immediate_by_opcode_and_bits() {
+        let whole: ImmediateExpression = ImmediateExpression::constant(4);
+        assert!(is_sign_extended_immediate(TOKEN_ADDIU_OPCODE, &whole));
+        assert!(!is_sign_extended_immediate(TOKEN_ORI_OPCODE, &whole));
+        assert!(is_sign_extended_immediate(TOKEN_LW_OPCODE, &whole));
+        assert!(!is_sign_extended_immediate(
+            TOKEN_LW_OPCODE,
+            &whole.lower_bits()
+        ));
+    }
+
+    /// Only a small-data label with no base register has a `$gp` offset.
+    #[test]
+    fn global_pointer_relative_offset_needs_a_small_data_label_and_no_base() {
+        let mut machine: Machine = machine();
+        let id: LabelId = machine.symbols.lookup("counter");
+        machine.symbols.label_mut(id).address = 0x20;
+        let expr: ImmediateExpression = ImmediateExpression {
+            offset: 4,
+            symbol: Some(id),
+            ..ImmediateExpression::default()
+        };
+        assert_eq!(machine.global_pointer_relative_offset(&expr, 0), None);
+        machine.symbols.label_mut(id).gp = true;
+        assert_eq!(machine.global_pointer_relative_offset(&expr, 0), Some(0x24));
+        assert_eq!(machine.global_pointer_relative_offset(&expr, 8), None);
+        let constant: ImmediateExpression = ImmediateExpression::constant(4);
+        assert_eq!(machine.global_pointer_relative_offset(&constant, 0), None);
+    }
+
+    /// A zero half of a known value costs no instruction.
+    #[test]
+    fn produce_immediate_uses_lui_ori_or_both() {
+        let mut machine: Machine = machine();
+        let upper_only: ImmediateExpression = ImmediateExpression::constant(0x1234_0000);
+        machine.produce_immediate(&upper_only, 8, true, 0x1234_0000);
+        let lower_only: ImmediateExpression = ImmediateExpression::constant(0x5678);
+        machine.produce_immediate(&lower_only, 8, true, 0x5678);
+        let both: ImmediateExpression = ImmediateExpression::constant(0x1234_5678);
+        machine.produce_immediate(&both, 8, true, 0x1234_5678);
+        // lui $t0, 0x1234
+        assert_eq!(encoding_at(&mut machine, TEXT_BOTTOM), 0x3c08_1234);
+        // ori $t0, $zero, 0x5678
+        assert_eq!(encoding_at(&mut machine, TEXT_BOTTOM + 4), 0x3408_5678);
+        // lui $at, 0x1234 and ori $t0, $at, 0x5678
+        assert_eq!(encoding_at(&mut machine, TEXT_BOTTOM + 8), 0x3c01_1234);
+        assert_eq!(encoding_at(&mut machine, TEXT_BOTTOM + 12), 0x3428_5678);
+        assert_eq!(machine.current_text_location(), TEXT_BOTTOM + 16);
+    }
+
+    /// Small offsets are not shown; large ones are, with the base register.
+    #[test]
+    fn format_immediate_expression_shows_large_offsets() {
+        let mut machine: Machine = machine();
+        let id: LabelId = machine.symbols.lookup("buffer");
+        let show = |machine: &Machine, expr: ImmediateExpression, base: Option<usize>| -> String {
+            let mut out: Vec<u8> = Vec::new();
+            machine.format_immediate_expression(&mut out, &expr, base);
+            String::from_utf8(out).expect("the label and the numbers are ASCII")
+        };
+        let at_label: ImmediateExpression = ImmediateExpression {
+            symbol: Some(id),
+            ..ImmediateExpression::default()
+        };
+        assert_eq!(show(&machine, at_label, None), "buffer");
+        assert_eq!(show(&machine, at_label.plus(10), Some(8)), "buffer");
+        assert_eq!(
+            show(&machine, at_label.plus(16), None),
+            "buffer+16 (0x00000010)"
+        );
+        assert_eq!(
+            show(&machine, at_label.plus(-16), Some(8)),
+            "buffer-16 (-0x00000010)($t0)"
+        );
+        let relative: ImmediateExpression = ImmediateExpression {
+            offset: 0i32.wrapping_sub(TEXT_BOTTOM as i32),
+            program_counter_relative: true,
+            ..at_label
+        };
+        assert_eq!(show(&machine, relative, None), "buffer-0x00400000");
     }
 }

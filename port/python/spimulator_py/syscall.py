@@ -9,6 +9,15 @@ $v0 and executing ``syscall``:
     10 exit                 11 print_char ($a0)     12 read_char -> $v0
     13 open  14 read  15 write  16 close (the host's own calls)
     17 exit2 ($a0 is the exit status)
+
+Example:
+    The exit2 syscall stops the run and sets the exit status:
+
+    >>> cpu.general_purpose_registers[regs.VALUE_REGISTER_0] = 17
+    >>> cpu.general_purpose_registers[regs.ARGUMENT_REGISTER_0] = 3
+    >>> do_syscall(), options.spim_return_value
+    (False, 3)
+    >>> options.spim_return_value = 0
 """
 
 import os
@@ -22,10 +31,22 @@ from .traps import ExceptionCode
 
 
 def _c_string(address: int) -> bytes:
-    """The NUL-terminated string at addr (C's ``(char*)mem_reference(addr)``).
+    """The NUL-terminated string at address (C's ``(char*)mem_reference(address)``).
+
+    A string with no NUL runs to the end of its segment; a text address gives
+    ``b""``.
 
     Raises:
-        RunError: addr is in no segment.
+        RunError: address is in no segment.
+
+    Example:
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> _store_bytes(layout.DATA_BOTTOM, b"hello" + bytes(1) + b"rest")
+        >>> _c_string(layout.DATA_BOTTOM), _c_string(layout.DATA_BOTTOM + 3)
+        (b'hello', b'lo')
+        >>> _c_string(layout.TEXT_BOTTOM)
+        b''
     """
     segment: bytearray | None
     offset: int
@@ -37,7 +58,22 @@ def _c_string(address: int) -> bytes:
 
 
 def _store_bytes(address: int, data: bytes) -> None:
-    """Copy data into memory at addr, as C does through a raw pointer."""
+    """Copy data into memory at address, as C does through a raw pointer.
+
+    Bytes that would run past the end of the segment are dropped, and a text
+    address stores nothing.
+
+    Raises:
+        RunError: address is in no segment.
+
+    Example:
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> start: int = layout.DATA_BOTTOM + 4
+        >>> _store_bytes(start, b"AB")
+        >>> memory.read_byte(start), memory.read_byte(start + 1)
+        (65, 66)
+    """
     segment: bytearray | None
     offset: int
     segment, offset = memory.reference(address)
@@ -54,6 +90,27 @@ def do_syscall() -> bool:
 
     Raises:
         RunError: an unknown syscall number, or a bad buffer address.
+
+    The arguments are in $a0..$a2 (or $f12) and a result goes to $v0 (or $f0),
+    as the module's table says.
+
+    Example:
+        sbrk grows the data segment by $a0 bytes and returns its old top:
+
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> old_top: int = memory.data_top
+        >>> cpu.general_purpose_registers[regs.VALUE_REGISTER_0] = 9
+        >>> cpu.general_purpose_registers[regs.ARGUMENT_REGISTER_0] = 4096
+        >>> do_syscall()
+        True
+        >>> machine.u32(cpu.general_purpose_registers[regs.VALUE_REGISTER_0]) == old_top
+        True
+        >>> memory.data_top - old_top
+        4096
+        >>> cpu.general_purpose_registers[regs.VALUE_REGISTER_0] = 10
+        >>> do_syscall()
+        False
     """
     general_purpose_registers: list[int] = cpu.general_purpose_registers
     number: int = general_purpose_registers[regs.VALUE_REGISTER_0]
@@ -193,7 +250,24 @@ _EXCEPTION_MESSAGES: dict[int, str] = {
 
 
 def handle_exception() -> None:
-    """Report the exception (unless quiet) and jump to the handler at 0x80000180."""
+    """Report the exception (unless quiet) and jump to the handler at 0x80000180.
+
+    The exception's code is read from the Cause register.  With ``-quiet``, or
+    for an interrupt or a breakpoint, nothing more than the "Exception
+    occurred" line is printed (and with ``-quiet`` or an interrupt not even
+    that).
+
+    Example:
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> saved_quiet: bool = options.quiet
+        >>> options.quiet = True
+        >>> traps.raise_exception(ExceptionCode.ARITHMETIC_OVERFLOW)
+        >>> handle_exception()
+        >>> hex(cpu.program_counter), traps.exception_occurred
+        ('0x80000180', False)
+        >>> options.quiet = saved_quiet
+    """
     code: int = regs.exception_code()
     coprocessor_0: list[int] = cpu.coprocessor_registers[0]
     if not options.quiet and code != ExceptionCode.INTERRUPT:

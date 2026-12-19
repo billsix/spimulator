@@ -444,6 +444,18 @@ def haskell_opcodes(table: Table) -> str:
             else f"(fromIntegral ({row.encoding_text} :: Integer))"
         )
 
+    def signed_encoding(row: Opcode) -> int:
+        """A row's encoding as the ``Int32`` that GHCi shows.
+
+        Args:
+            row: the row.
+
+        Returns:
+            int: the encoding, wrapped to a signed 32-bit value.
+        """
+        unsigned: int = int(row.encoding_text, 0) & 0xFFFFFFFF
+        return unsigned - (1 << 32) if unsigned >= 1 << 31 else unsigned
+
     rows: tuple[Opcode, ...] = table.opcodes
     decode: list[Opcode] = table.decode_rows()
 
@@ -480,28 +492,50 @@ def haskell_opcodes(table: Table) -> str:
         "import OpcodeTypes (OpType (..))",
         "",
         "-- | One constructor per row of opcodes.tsv, named like the C token.",
+        "--",
+        "-- >>> [minBound, maxBound] :: [Opcode]",
+        f"-- [{rows[0].symbol},{rows[-1].symbol}]",
+        "-- >>> length [minBound .. maxBound :: Opcode]",
+        f"-- {len(rows)}",
         "data Opcode",
-        *[("  = " if i == 0 else "  | ") + row.symbol for i, row in enumerate(rows)],
+        *[
+            ("  = " if i == 0 else "  | ") + f"{row.symbol} -- ^ @{row.name}@"
+            for i, row in enumerate(rows)
+        ],
         "  deriving (Eq, Ord, Show, Enum, Bounded)",
         "",
         "-- | A row of the table: the mnemonic, its token, its operand shape,",
         "-- and its binary encoding (-1 for directives and pseudo-ops).",
+        "--",
+        "-- >>> [(rowName row, rowOpcode row, rowType row, rowEncoding row) | row <- take 1 opcodeRows]",
+        f"-- [({quoted(rows[0].name)},{rows[0].symbol},{rows[0].type_name},{signed_encoding(rows[0])})]",
         "data OpRow = OpRow",
-        "  { rowName :: String",
-        "  , rowOpcode :: Opcode",
-        "  , rowType :: OpType",
-        "  , rowEncoding :: Int32",
+        "  { rowName :: String -- ^ the mnemonic as written in assembly",
+        "  , rowOpcode :: Opcode -- ^ its token",
+        "  , rowType :: OpType -- ^ the shape of its operands",
+        "  , rowEncoding :: Int32 -- ^ its fixed bits, -1 if it has none",
         "  }",
         "",
         "-- | The token number of the first row (tokens.h: 256 + 8 structural tokens).",
+        "--",
+        "-- >>> firstOpcodeToken",
+        f"-- {FIRST_KEYWORD_TOKEN}",
         "firstOpcodeToken :: Int",
         f"firstOpcodeToken = {FIRST_KEYWORD_TOKEN}",
         "",
         "-- | The C engine's integer token for an opcode.",
+        "--",
+        "-- >>> map opcodeToken [minBound, maxBound]",
+        f"-- [{rows[0].token},{rows[-1].token}]",
         "opcodeToken :: Opcode -> Int",
         "opcodeToken op = firstOpcodeToken + fromEnum op",
         "",
         "-- | All rows, in the order of opcodes.tsv (which is alphabetical).",
+        "--",
+        "-- >>> length opcodeRows",
+        f"-- {len(rows)}",
+        "-- >>> map rowOpcode opcodeRows == [minBound .. maxBound]",
+        "-- True",
         "opcodeRows :: [OpRow]",
         "opcodeRows =",
         *[("  [ " if i == 0 else "  , ") + row_text(row) for i, row in enumerate(rows)],
@@ -510,6 +544,12 @@ def haskell_opcodes(table: Table) -> str:
         "-- | The decode table: one row per binary encoding, sorted by encoding as",
         "-- a signed 32-bit value.  Where several rows share an encoding, it holds",
         "-- the one opcodes.tsv's decode column marks.",
+        "--",
+        "-- >>> length opcodeDecodeRows",
+        f"-- {len(decode)}",
+        "-- >>> let encodings = map rowEncoding opcodeDecodeRows :: [Int32]",
+        "-- >>> and (zipWith (<) encodings (drop 1 encodings))",
+        "-- True",
         "opcodeDecodeRows :: [OpRow]",
         "opcodeDecodeRows =",
         *[
@@ -541,6 +581,11 @@ def haskell_opcode_types(table: Table) -> str:
         "module OpcodeTypes (OpType (..)) where",
         "",
         "-- | The operand shape of one keyword.",
+        "--",
+        f"-- >>> [{table.types[0].name}, {table.types[1].name}]",
+        f"-- [{table.types[0].name},{table.types[1].name}]",
+        f"-- >>> {table.types[0].name} == {table.types[1].name}",
+        "-- False",
         "data OpType",
         *[
             ("  = " if i == 0 else "  | ")
@@ -591,6 +636,16 @@ def rust_opcodes_table(table: Table) -> str:
         "/// Every row of `include/opcodes.tsv`: mnemonic, token, operand shape and",
         "/// binary encoding (`-1` for directives and pseudo-instructions).  The",
         "/// token of row `i` is `FIRST_KEYWORD_TOKEN + i`, as in `tokens.h`.",
+        "///",
+        "/// # Examples",
+        "///",
+        "/// ```",
+        "/// use spimulator::opcodes::{FIRST_KEYWORD_TOKEN, OPCODE_ROWS};",
+        f"/// assert_eq!(OPCODE_ROWS.len(), {len(rows)});",
+        f"/// assert_eq!(OPCODE_ROWS[0].name, {quoted(rows[0].name)});",
+        "/// assert_eq!(OPCODE_ROWS[0].token, FIRST_KEYWORD_TOKEN);",
+        f"/// assert_eq!(OPCODE_ROWS[{len(rows) - 1}].name, {quoted(rows[-1].name)});",
+        "/// ```",
         "#[rustfmt::skip]",
         f"pub const OPCODE_ROWS: [OpcodeRow; {len(rows)}] = [",
         *[
@@ -600,11 +655,27 @@ def rust_opcodes_table(table: Table) -> str:
         ],
         "];",
         "",
-        *[f"pub const {row.symbol}: i32 = {row.token};" for row in rows],
+        *[
+            line
+            for row in rows
+            for line in (
+                f"/// The token of `{row.name}`.",
+                f"pub const {row.symbol}: i32 = {row.token};",
+            )
+        ],
         "",
         "/// Binary encoding -> token, one entry per encoding, sorted by encoding.",
         "/// Where several rows share an encoding, the entry is the row",
         "/// `include/opcodes.tsv`'s decode column marks.",
+        "///",
+        "/// # Examples",
+        "///",
+        "/// ```",
+        f"/// use spimulator::opcodes::{{DECODE_TABLE, {decode[0].symbol}}};",
+        f"/// assert_eq!(DECODE_TABLE.len(), {len(decode)});",
+        f"/// assert_eq!(DECODE_TABLE[0], ({decode[0].encoding}, {decode[0].symbol})); // {decode[0].name}",
+        "/// assert!(DECODE_TABLE.windows(2).all(|pair: &[(i32, i32)]| pair[0].0 < pair[1].0));",
+        "/// ```",
         "#[rustfmt::skip]",
         f"pub const DECODE_TABLE: [(i32, i32); {len(decode)}] = [",
         *[f"    ({row.encoding}, {row.token}), // {row.name}" for row in decode],
@@ -622,6 +693,8 @@ def rust_opcode_types(table: Table) -> str:
     Returns:
         str: the module's text.
     """
+    # The row the enum's example looks up: the first instruction, not a directive.
+    first_row: Opcode = next(row for row in table.opcodes if row.encoding != -1)
     lines: list[str] = [
         "// GENERATED by tools/gen_opcodes.py from include/opcode-types.tsv.",
         "// Do not edit by hand: change opcode-types.tsv and run `make generate`.",
@@ -632,9 +705,19 @@ def rust_opcode_types(table: Table) -> str:
         "//! uses it to know which operands to read, the encoder and decoder to know",
         "//! where each field lives in the 32-bit word, and the disassembler to know",
         "//! how to print the instruction.  Each name spells the operand list as the",
-        "//! student writes it: `RdRsRtInst` is `add rd, rs, rt`.",
+        "//! student writes it: `DestinationRegisterSourceRegisterTargetRegisterInstruction`",
+        "//! is `add rd, rs, rt`.",
         "",
         "/// The operand shape of an opcode-table row.",
+        "///",
+        "/// # Examples",
+        "///",
+        "/// ```",
+        "/// use spimulator::opcode_types::OpType;",
+        f"/// use spimulator::opcodes::{{token_type, {first_row.symbol}}};",
+        f"/// let shape: Option<OpType> = token_type({first_row.symbol}); // {first_row.name}",
+        f"/// assert_eq!(shape, Some(OpType::{rust_variant(first_row.type_name)}));",
+        "/// ```",
         "#[derive(Clone, Copy, Debug, PartialEq, Eq)]",
         "pub enum OpType {",
         *[
@@ -657,19 +740,32 @@ def python_opcode_table(table: Table) -> str:
     Returns:
         str: the module's text, as ruff formats it.
     """
+    first_type: OpType = table.types[0]
+    second_type: OpType = table.types[1]
+    first_row: Opcode = table.opcodes[0]
+    last_row: Opcode = table.opcodes[-1]
     lines: list[str] = [
         '"""The opcode table: GENERATED by tools/gen_opcodes.py -- do not edit.',
         "",
         "Generated from include/opcodes.tsv and include/opcode-types.tsv; regenerate",
         "from the repo root with ``make generate``. ``Tok`` numbers the keyword tokens",
         "as include/tokens.h does (the eight structural tokens come first, from 256).",
+        "",
+        "Example:",
+        "    >>> len(ROWS), len(DECODE)",
+        f"    ({len(table.opcodes)}, {len(table.decode_rows())})",
         '"""',
         "",
         "import enum",
         "",
         "",
         "class OpType(enum.IntEnum):",
-        '    """The operand-shape tags (C: include/opcode-types.h)."""',
+        '    """The operand-shape tags (C: include/opcode-types.h).',
+        "",
+        "    Example:",
+        f"        >>> OpType.{second_type.name}.value, OpType({first_type.value}).name",
+        f"        ({second_type.value}, '{first_type.name}')",
+        '    """',
         "",
         *[
             f"    {entry.name} = {entry.value}"
@@ -679,7 +775,12 @@ def python_opcode_table(table: Table) -> str:
         "",
         "",
         "class Tok(enum.IntEnum):",
-        '    """The keyword tokens, named like the C tokens without ``TOKEN_``."""',
+        '    """The keyword tokens, named like the C tokens without ``TOKEN_``.',
+        "",
+        "    Example:",
+        f"        >>> Tok.{first_row.symbol.removeprefix('TOKEN_')}.value, Tok({last_row.token}).name",
+        f"        ({first_row.token}, '{last_row.symbol.removeprefix('TOKEN_')}')",
+        '    """',
         "",
         *[
             f"    {row.symbol.removeprefix('TOKEN_')} = {row.token}"

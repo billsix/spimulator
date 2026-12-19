@@ -25,7 +25,23 @@ import OpcodeTables (opcodeTokenName)
 import Text.Printf (PrintfArg, printf)
 import Types (ImmediateExpression (..), Label (..))
 
+-- $setup
+-- >>> import Opcodes (Opcode (..), opcodeToken)
+-- >>> :{
+-- let number :: Int32 -> ImmediateExpression
+--     number value = ImmediateExpression {immediateExpressionOffset = value, immediateExpressionSymbol = Nothing, immediateExpressionBits = 0, immediateExpressionProgramCounterRelative = False}
+-- :}
+--
+-- >>> :{
+-- let statement :: NodeKind -> Node
+--     statement kind = Node {nodeLine = 3, nodeColumnBegin = 5, nodeColumnEnd = 20, nodeSource = Nothing, nodeKind = kind}
+-- :}
+
 -- | One node: where it came from, and what it is.
+--
+-- >>> let node = Node {nodeLine = 3, nodeColumnBegin = 5, nodeColumnEnd = 20, nodeSource = Just "3: syscall", nodeKind = DirectiveAlign 2} :: Node
+-- >>> (nodeLine node, nodeColumnBegin node, nodeColumnEnd node, nodeSource node)
+-- (3,5,20,Just "3: syscall")
 data Node = Node
   { -- | the source line number
     nodeLine :: Int,
@@ -33,17 +49,27 @@ data Node = Node
     -- and just past its last (0 if unknown); a pseudo-instruction's
     -- expansion carries the pseudo-instruction's
     nodeColumnBegin :: Int,
+    -- | the column just past the statement's last character (see
+    -- 'nodeColumnBegin')
     nodeColumnEnd :: Int,
     -- | the source text, as "NNN: text"
     nodeSource :: Maybe String,
+    -- | what the statement is
     nodeKind :: NodeKind
   }
 
 -- | A label definition: @name:@ places it, @name = value@ makes a constant.
-data LabelKind = LabelNormal | LabelConstant Int32
+--
+-- >>> putStr (printAst (statement (LabelDefinition "size" (LabelConstant 4))))
+-- [line 3, col 5-20] LABEL_DEF name=size = 4 (constant)
+data LabelKind
+  = -- | @name:@, a place in a segment
+    LabelNormal
+  | -- | @name = value@
+    LabelConstant Int32
 
 -- | The kinds of node.  Instruction operands are register numbers; an
--- immediate is an 'ImmExpr'.
+-- immediate is an 'ImmediateExpression'.
 data NodeKind
   = -- | op rd rs rt
     InstructionR Int Int Int Int
@@ -59,30 +85,61 @@ data NodeKind
     InstructionFloatingPointCompare Int Int Int Int
   | -- | a pseudo-instruction and what it expanded to
     Pseudo String [Node]
-  | DataByte [ImmediateExpression]
-  | DataHalf [ImmediateExpression]
-  | DataWord [ImmediateExpression]
-  | DataFloat [Double]
-  | DataDouble [Double]
+  | -- | @.byte@ and its values
+    DataByte [ImmediateExpression]
+  | -- | @.half@ and its values
+    DataHalf [ImmediateExpression]
+  | -- | @.word@ and its values
+    DataWord [ImmediateExpression]
+  | -- | @.float@ and its values
+    DataFloat [Double]
+  | -- | @.double@ and its values
+    DataDouble [Double]
   | -- | the bytes, and whether to add a NUL
     DataString String Bool
-  | DirectiveText (Maybe Word32)
-  | DirectiveData (Maybe Word32)
-  | DirectiveKtext (Maybe Word32)
-  | DirectiveKdata (Maybe Word32)
-  | DirectiveAlign Int
-  | DirectiveSpace Int
-  | DirectiveGlobl String
-  | DirectiveExtern String Int
-  | DirectiveComm String Int
-  | LabelDefinition String LabelKind
+  | -- | @.text@ and its address, if one was written
+    DirectiveText (Maybe Word32)
+  | -- | @.data@ and its address, if one was written
+    DirectiveData (Maybe Word32)
+  | -- | @.ktext@ and its address, if one was written
+    DirectiveKtext (Maybe Word32)
+  | -- | @.kdata@ and its address, if one was written
+    DirectiveKdata (Maybe Word32)
+  | -- | @.align n@
+    DirectiveAlign Int
+  | -- | @.space n@
+    DirectiveSpace Int
+  | -- | @.globl name@
+    DirectiveGlobl String
+  | -- | @.extern name size@
+    DirectiveExtern String Int
+  | -- | @.comm name size@
+    DirectiveComm String Int
+  | -- | a label's definition
+    LabelDefinition String LabelKind
   | -- | the root: the file name and its statements
     File (Maybe String) [Node]
 
 -- | The indented text dump (C: @ast_print@).
+--
+-- >>> putStr (printAst (statement (InstructionR (opcodeToken TOKEN_ADD_OPCODE) 8 9 10)))
+-- [line 3, col 5-20] INST_R op=add rd=8 rs=9 rt=10
+-- >>> let root = Node {nodeLine = 0, nodeColumnBegin = 0, nodeColumnEnd = 0, nodeSource = Nothing, nodeKind = File (Just "hello.s") [statement (DataWord [number 1, number 2])]} :: Node
+-- >>> putStr (printAst root)
+-- [line 0, col 0-0] FILE source=hello.s
+--   [line 3, col 5-20] DATA_WORD count=2 values=[1, 2]
 printAst :: Node -> String
 printAst = printNode 0
 
+-- | A node and its children as text, indented two spaces per level of
+-- depth.
+--
+-- >>> putStr (printNode 2 (statement (DataString "hi\n" True)))
+--     [line 3, col 5-20] DATA_STRING len=3 null_term=yes value="hi\n"
+-- >>> putStr (printNode 0 (statement (DirectiveText (Just 0x00400000))))
+-- [line 3, col 5-20] DIR_TEXT start=0x00400000
+-- >>> putStr (printNode 0 (statement (DataDouble [1.5, 0.1])))
+-- [line 3, col 5-20] DATA_DOUBLE count=2 values=[1.5, 0.1]
 printNode :: Int -> Node -> String
 printNode depth node =
   concat (replicate depth "  ") ++ printf "[line %d, col %d-%d] " (nodeLine node) (nodeColumnBegin node) (nodeColumnEnd node) ++ body
@@ -141,6 +198,9 @@ printNode depth node =
       | otherwise = printf "\\x%02x" (ord c)
 
 -- | An immediate as the text dump shows it: @sym+4@, @sym-4@, or a number.
+--
+-- >>> showImmediate (number (-4))
+-- "-4"
 showImmediate :: ImmediateExpression -> String
 showImmediate e = case immediateExpressionSymbol e of
   Just l ->
@@ -150,14 +210,29 @@ showImmediate e = case immediateExpressionSymbol e of
       ++ (if immediateExpressionProgramCounterRelative e then " (pc-rel)" else "")
   Nothing -> show (immediateExpressionOffset e)
 
+-- | The strings with a separator between each pair.
+--
+-- >>> joinWith ", " ["a", "b", "c"]
+-- "a, b, c"
+-- >>> joinWith ", " []
+-- ""
 joinWith :: String -> [String] -> String
 joinWith _ [] = ""
 joinWith separator (x : xs) = x ++ concatMap (separator ++) xs
 
 -- | The JSON dump, one line (C: @ast_print_json@).
+--
+-- >>> putStr (printAstJson (statement (DirectiveAlign 2)))
+-- {"kind":"DIR_ALIGN","source_line":3,"col_begin":5,"col_end":20,"n":2}
 printAstJson :: Node -> String
 printAstJson n = jsonNode n ++ "\n"
 
+-- | A node and its children as one JSON object.
+--
+-- >>> putStrLn (jsonNode (statement (DirectiveGlobl "main")))
+-- {"kind":"DIR_GLOBL","source_line":3,"col_begin":5,"col_end":20,"name":"main"}
+-- >>> putStrLn (jsonNode (statement (InstructionJ (opcodeToken TOKEN_J_OPCODE) (number 4194304))))
+-- {"kind":"INST_J","source_line":3,"col_begin":5,"col_end":20,"op":...,"mnemonic":"j","target":{"offset":4194304,"symbol":null,"pc_relative":false}}
 jsonNode :: Node -> String
 jsonNode node = "{\"kind\":\"" ++ kindName ++ "\",\"source_line\":" ++ show (nodeLine node) ++ ",\"col_begin\":" ++ show (nodeColumnBegin node) ++ ",\"col_end\":" ++ show (nodeColumnEnd node) ++ fields ++ "}"
   where
@@ -209,6 +284,11 @@ jsonNode node = "{\"kind\":\"" ++ kindName ++ "\",\"source_line\":" ++ show (nod
     jsonBool :: Bool -> String
     jsonBool b = if b then "true" else "false" :: String
 
+-- | An immediate as a JSON object: its offset, its label's name or @null@,
+-- and whether it is relative to the program counter.
+--
+-- >>> putStrLn (jsonImmediate (number 8))
+-- {"offset":8,"symbol":null,"pc_relative":false}
 jsonImmediate :: ImmediateExpression -> String
 jsonImmediate e =
   "{\"offset\":"
@@ -220,6 +300,9 @@ jsonImmediate e =
     ++ "}"
 
 -- | A JSON string literal; control bytes become @\\uXXXX@.
+--
+-- >>> putStrLn (jsonString "say \"hi\"\n\SOH")
+-- "say \"hi\"\n\u0001"
 jsonString :: String -> String
 jsonString s = "\"" ++ concatMap esc s ++ "\""
   where

@@ -14,7 +14,12 @@ from . import registers as regs
 
 
 class ExceptionCode(IntEnum):
-    """The values of the MIPS32 Cause register's ExcCode field."""
+    """The values of the MIPS32 Cause register's ExcCode field.
+
+    Example:
+        >>> ExceptionCode.SYSTEM_CALL == 8, ExceptionCode(12).name
+        (True, 'ARITHMETIC_OVERFLOW')
+    """
 
     INTERRUPT = 0  # Int: interrupt
     TRANSLATION_LOOKASIDE_BUFFER_MODIFIED = 1  # Mod
@@ -49,7 +54,30 @@ def raise_exception(code: int) -> None:
 
     An interrupt is ignored while interrupts are disabled (IE clear or EXL
     set).  EPC is only written when EXL is clear, so a nested exception keeps
-    the first EPC; the cause is always overwritten.
+    the first EPC; the cause is always overwritten.  The first fault of the
+    run is remembered in :data:`first_bad_exception`.
+
+    Args:
+        code: an :class:`ExceptionCode`.
+
+    Example:
+        An overflow at 0x00400010 sets the flag, ExcCode, EPC and EXL:
+
+        >>> from spimulator_py import spim_utils, traps
+        >>> spim_utils.initialize_registers()
+        >>> regs.cpu.program_counter = 0x00400010
+        >>> raise_exception(ExceptionCode.ARITHMETIC_OVERFLOW)
+        >>> traps.exception_occurred, regs.exception_code()
+        (True, 12)
+        >>> coprocessor_0: list[int] = regs.cpu.coprocessor_registers[0]
+        >>> hex(coprocessor_0[regs.COPROCESSOR_0_EXCEPTION_PROGRAM_COUNTER])
+        '0x400010'
+        >>> coprocessor_0[regs.COPROCESSOR_0_STATUS] & regs.STATUS_EXCEPTION_LEVEL
+        2
+        >>> traps.first_bad_exception == ExceptionCode.ARITHMETIC_OVERFLOW
+        True
+        >>> traps.exception_occurred, traps.first_bad_exception = False, -1
+        >>> spim_utils.initialize_registers()
     """
     global exception_occurred, first_bad_exception
     coprocessor_0: list[int] = regs.cpu.coprocessor_registers[0]

@@ -42,9 +42,38 @@ import SymbolTable (labelIsDefined)
 import Text.Printf (printf)
 import Types (Label (..))
 
+-- $setup
+-- >>> machine :: Spim <- newSpim
+-- >>> :{
+-- let showValue :: TokenValue -> String
+--     showValue value = case value of
+--       ValueNone -> "no value"
+--       ValueInteger number -> show number
+--       ValueString text -> show text
+--       ValueFloatingPoint number -> show number
+-- :}
+--
+-- >>> :{
+-- let printItem :: ScanItem -> IO ()
+--     printItem (ScanItem scanned value) = putStrLn (show scanned ++ ", " ++ showValue value)
+-- :}
+--
+-- >>> :{
+-- let scanning :: String -> Scan a -> IO a
+--     scanning line action = fst <$> runStateT action (initialScanState "") {scanStateLine = line, scanStateRest = line}
+-- :}
+
+-- | A scanning action: it reads and changes the 'ScanState' and may do IO
+-- (report an error, look a name up in the symbol table).
+--
+-- >>> runStateT (linePosition :: Scan Int) (initialScanState "") >>= print . fst
+-- 0
 type Scan a = StateT ScanState IO a
 
 -- | C's character classes, which in the C locale know only ASCII.
+--
+-- >>> (cDigit '7', cAlpha '\233', cAlnum '_', cXdigit 'f')
+-- (True,False,False,True)
 cDigit, cAlpha, cAlnum, cXdigit :: Char -> Bool
 cDigit c = isAscii c && isDigit c
 cAlpha c = isAscii c && isAlpha c
@@ -52,25 +81,60 @@ cAlnum c = isAscii c && isAlphaNum c
 cXdigit c = isAscii c && isHexDigit c
 
 -- | Start scanning new input (C: @scanner_init@).
+--
+-- >>> scannerInitialize machine "li $v0, 10\n"
+-- >>> scannerAdvance machine
+-- TokenOpcode TOKEN_LI_PSEUDO_OP
 scannerInitialize :: Spim -> String -> IO ()
 scannerInitialize s input = S.set (scanner s) (initialScanState input)
 
 -- | A new statement starts: record its line, and the next token takes a new
 -- snapshot of the line.
+--
+-- >>> scannerInitialize machine "nop\nnop\n"
+-- >>> sequence [scannerAdvance machine, scannerAdvance machine]
+-- [TokenOpcode TOKEN_NOP_PSEUDO_OP,TokenNewline]
+-- >>> scannerStartLine machine
+-- >>> scanStateStatementLineNo <$> S.get (scanner machine)
+-- 2
 scannerStartLine :: Spim -> IO ()
 scannerStartLine s = S.modify (scanner s) (\st -> st {scanStateSnapshotSaved = False, scanStateStatementLineNo = scanStateLineNo st, scanStateAtStatementStart = True})
 
 -- | The next token taken starts a statement: after a label definition, so
 -- the instruction after it on the line gets its own columns
 -- (C: @scanner_start_statement@).
+--
+-- >>> scannerInitialize machine "loop: nop\n"
+-- >>> scannerAdvance machine
+-- TokenIdentifier
+-- >>> scanStateAtStatementStart <$> S.get (scanner machine)
+-- False
+-- >>> scannerStartStatement machine
+-- >>> scanStateAtStatementStart <$> S.get (scanner machine)
+-- True
 scannerStartStatement :: Spim -> IO ()
 scannerStartStatement s = S.modify (scanner s) (\st -> st {scanStateAtStatementStart = True})
 
 -- | The next word scanned is an identifier even if it is a keyword.
+--
+-- >>> scannerInitialize machine "add"
+-- >>> scannerForceIdentifier machine
+-- >>> scannerAdvance machine
+-- TokenIdentifier
+-- >>> showValue <$> S.get (scanValue machine)
+-- "\"add\""
 scannerForceIdentifier :: Spim -> IO ()
 scannerForceIdentifier s = S.modify (scanner s) (\st -> st {scanStateForceIdentifier = True})
 
 -- | Save the scanner and start on new input (C: @scanner_push_source@).
+--
+-- >>> scannerInitialize machine "add\n"
+-- >>> scannerPushSource machine "sub\n"
+-- >>> scannerAdvance machine
+-- TokenOpcode TOKEN_SUB_OPCODE
+-- >>> scannerPopSource machine
+-- >>> scannerAdvance machine
+-- TokenOpcode TOKEN_ADD_OPCODE
 scannerPushSource :: Spim -> String -> IO ()
 scannerPushSource s input = do
   st :: ScanState <- S.get (scanner s)
@@ -78,6 +142,11 @@ scannerPushSource s input = do
   scannerInitialize s input
 
 -- | Go back to the saved scanner, if there is one.
+--
+-- >>> scannerInitialize machine "add\n"
+-- >>> scannerPopSource machine
+-- >>> scannerAdvance machine
+-- TokenOpcode TOKEN_ADD_OPCODE
 scannerPopSource :: Spim -> IO ()
 scannerPopSource s = do
   stack :: [ScanState] <- S.get (scannerStack s)
@@ -86,6 +155,12 @@ scannerPopSource s = do
     [] -> pure ()
 
 -- | Run a scanning action on the machine's scanner.
+--
+-- >>> scannerInitialize machine "ab"
+-- >>> withScanner machine (fillLineBuffer >> nextChar)
+-- 'a'
+-- >>> withScanner machine nextChar
+-- 'b'
 withScanner :: Spim -> Scan a -> IO a
 withScanner s act = do
   st :: ScanState <- S.get (scanner s)
@@ -94,6 +169,11 @@ withScanner s act = do
   pure r
 
 -- | Make sure the look-ahead buffer holds at least n tokens.
+--
+-- >>> scannerInitialize machine "( ) +"
+-- >>> withScanner machine (ensureFilled machine 2)
+-- >>> length . scanStateTokens <$> S.get (scanner machine)
+-- 2
 ensureFilled :: Spim -> Int -> Scan ()
 ensureFilled s n = do
   toks :: [PositionedItem] <- gets scanStateTokens
@@ -102,27 +182,55 @@ ensureFilled s n = do
     modify' (\st -> st {scanStateTokens = scanStateTokens st ++ [item]})
     ensureFilled s n
 
+-- | The token of a look-ahead slot.
+--
+-- >>> tokenOf (PositionedItem (ScanItem TokenNewline ValueNone) 1 2)
+-- TokenNewline
 tokenOf :: PositionedItem -> Token
 tokenOf (PositionedItem (ScanItem t _) _ _) = t
 
 -- | The next token, without taking it.
+--
+-- >>> scannerInitialize machine "( )"
+-- >>> scannerPeek machine
+-- TokenChar '('
+-- >>> scannerAdvance machine
+-- TokenChar '('
 scannerPeek :: Spim -> IO Token
 scannerPeek s = withScanner s $ do
   ensureFilled s 1
   gets (tokenOf . head' . scanStateTokens)
 
 -- | The token after the next.
+--
+-- >>> scannerInitialize machine "( )"
+-- >>> scannerPeek2 machine
+-- TokenChar ')'
+-- >>> scannerPeek machine
+-- TokenChar '('
 scannerPeek2 :: Spim -> IO Token
 scannerPeek2 s = withScanner s $ do
   ensureFilled s 2
   gets (tokenOf . head' . drop 1 . scanStateTokens)
 
+-- | The first look-ahead slot, or an end-of-input slot for an empty buffer.
+--
+-- >>> tokenOf (head' [])
+-- TokenEOF
 head' :: [PositionedItem] -> PositionedItem
 head' (x : _) = x
 head' [] = PositionedItem (ScanItem TokenEOF ValueNone) 0 0
 
 -- | Take the next token; a token with a value leaves it in 'scanValue'
 -- (C: @scanner_advance@).
+--
+-- >>> scannerInitialize machine "42"
+-- >>> scannerAdvance machine
+-- TokenInteger
+-- >>> showValue <$> S.get (scanValue machine)
+-- "42"
+-- >>> scannerAdvance machine
+-- TokenEOF
 scannerAdvance :: Spim -> IO Token
 scannerAdvance s = do
   (PositionedItem (ScanItem t v) columnBegin columnEnd :: PositionedItem) <- withScanner s $ do
@@ -143,6 +251,12 @@ scannerAdvance s = do
 
 -- | Record a taken token's columns: a newline or the end of input starts a
 -- new statement; the first token of a statement sets its start column.
+--
+-- >>> let after = positioned TokenInteger 5 7 (initialScanState "") :: ScanState
+-- >>> (scanStateStatementColumnBegin after, scanStateLastTokenColumnEnd after, scanStateAtStatementStart after)
+-- (5,7,False)
+-- >>> scanStateAtStatementStart (positioned TokenNewline 8 9 after)
+-- True
 positioned :: Token -> Int -> Int -> ScanState -> ScanState
 positioned t columnBegin columnEnd st = case t of
   TokenNewline -> st {scanStateAtStatementStart = True}
@@ -153,17 +267,38 @@ positioned t columnBegin columnEnd st = case t of
     | otherwise -> st {scanStateLastTokenColumnEnd = columnEnd}
 
 -- | Where the scanner is in the current line, 0-based.
+--
+-- >>> scanning "abc" (nextChar >> linePosition)
+-- 1
 linePosition :: Scan Int
 linePosition = gets (\st -> length (scanStateLine st) - length (scanStateRest st))
 
 -- Characters of the current line.
 
+-- | The next character of the line without taking it; NUL at the line's end.
+--
+-- >>> scanning "ab" peekChar
+-- 'a'
+-- >>> scanning "" peekChar
+-- '\NUL'
 peekChar :: Scan Char
 peekChar = gets (\st -> case scanStateRest st of (c : _) -> c; [] -> '\0')
 
+-- | The character after the next; NUL if the line has fewer than two left.
+--
+-- >>> scanning "ab" peekChar2
+-- 'b'
+-- >>> scanning "a" peekChar2
+-- '\NUL'
 peekChar2 :: Scan Char
 peekChar2 = gets (\st -> case scanStateRest st of (_ : c : _) -> c; _ -> '\0')
 
+-- | Take the next character of the line; NUL, taking nothing, at its end.
+--
+-- >>> scanning "ab" (nextChar >> nextChar)
+-- 'b'
+-- >>> scanning "" nextChar
+-- '\NUL'
 nextChar :: Scan Char
 nextChar = do
   st :: ScanState <- get
@@ -171,6 +306,12 @@ nextChar = do
     (c : rest) -> put st {scanStateRest = rest} >> pure c
     [] -> pure '\0'
 
+-- | Is the line used up?
+--
+-- >>> scanning "" atLineEnd
+-- True
+-- >>> scanning "x" atLineEnd
+-- False
 atLineEnd :: Scan Bool
 atLineEnd = gets (null . scanStateRest)
 
@@ -178,6 +319,11 @@ atLineEnd = gets (null . scanStateRest)
 -- @fgets@ with a 4096-byte buffer: at most 4095 characters, up to and
 -- including the newline).  A NUL byte ends the line early, as @strlen@
 -- does in C.
+--
+-- >>> (\state -> (scanStateLine state, scanStateInput state)) . snd <$> runStateT fillLineBuffer (initialScanState "one\ntwo\n")
+-- ("one\n","two\n")
+-- >>> scanStateAtEof . snd <$> runStateT fillLineBuffer (initialScanState "")
+-- True
 fillLineBuffer :: Scan ()
 fillLineBuffer = do
   st :: ScanState <- get
@@ -206,6 +352,9 @@ fillLineBuffer = do
            in (c : a, b)
 
 -- | Remember the current line for error messages, at its first token.
+--
+-- >>> scanStateSnapshot . snd <$> runStateT maybeSnapshotLine (initialScanState "") {scanStateLine = "nop\n"}
+-- "nop"
 maybeSnapshotLine :: Scan ()
 maybeSnapshotLine = do
   st :: ScanState <- get
@@ -219,6 +368,16 @@ maybeSnapshotLine = do
     put st {scanStateSnapshot = trimmed, scanStateSnapshotLineNo = scanStateLineNo st, scanStateSnapshotSaved = True}
 
 -- | Scan one token (C: @scan_one_token@).
+--
+-- The item comes with the 1-based columns of its first character and of
+-- the character after its last.
+--
+-- >>> scannerInitialize machine "  $t0, 4"
+-- >>> PositionedItem item begin end :: PositionedItem <- withScanner machine (scanOneToken machine)
+-- >>> printItem item
+-- TokenRegister, 8
+-- >>> (begin, end)
+-- (3,6)
 scanOneToken :: Spim -> Scan PositionedItem
 scanOneToken s = do
   forceIdentifier :: Bool <- gets scanStateForceIdentifier
@@ -300,6 +459,9 @@ scanOneToken s = do
 
 -- | The length of a floating-point literal at the start of the text
 -- (@[0-9]+[.][0-9]+([eE][+-]?[0-9]*)?@), or 0 (C: @scan_fp_check@).
+--
+-- >>> map floatingPointLiteralLength ["1.5", "1.5e-3x", "12", "1."]
+-- [3,6,0,0]
 floatingPointLiteralLength :: String -> Int
 floatingPointLiteralLength text =
   let whole :: String
@@ -328,6 +490,11 @@ floatingPointLiteralLength text =
                             _ -> base
         _ -> 0
 
+-- | Take a floating-point literal of the given length; the sign was already
+-- taken (C: @scan_fp@).
+--
+-- >>> scanning "2.5 " (scanFloatingPoint (-1) 3) >>= printItem
+-- TokenFloatingPoint, -2.5
 scanFloatingPoint :: Int -> Int -> Scan ScanItem
 scanFloatingPoint sign byteLength = do
   st :: ScanState <- get
@@ -338,6 +505,13 @@ scanFloatingPoint sign byteLength = do
   pure (ScanItem TokenFloatingPoint (ValueFloatingPoint (fromIntegral sign * cStrtod (take 63 lit))))
 
 -- | A decimal or hexadecimal integer, wrapping at 32 bits (C: @scan_int@).
+--
+-- >>> scanning "0x10" (scanInteger 1) >>= printItem
+-- TokenInteger, 16
+-- >>> scanning "7" (scanInteger (-1)) >>= printItem
+-- TokenInteger, -7
+-- >>> scanning "4294967297" (scanInteger 1) >>= printItem
+-- TokenInteger, 1
 scanInteger :: Int -> Scan ScanItem
 scanInteger sign = do
   c :: Char <- peekChar
@@ -358,6 +532,13 @@ scanInteger sign = do
 
 -- | A word: a keyword, a constant's value, or an identifier
 -- (C: @scan_identifier@).
+--
+-- >>> scanning "main:" (scanIdentifier machine False) >>= printItem
+-- TokenIdentifier, "main"
+-- >>> scanning "add" (scanIdentifier machine False) >>= printItem
+-- TokenOpcode TOKEN_ADD_OPCODE, no value
+-- >>> scanning "add" (scanIdentifier machine True) >>= printItem
+-- TokenIdentifier, "add"
 scanIdentifier :: Spim -> Bool -> Scan ScanItem
 scanIdentifier s forceIdentifier = do
   st :: ScanState <- get
@@ -373,6 +554,17 @@ scanIdentifier s forceIdentifier = do
     Nothing -> constantOrIdentifier s ident
 
 -- | Look a word up in the keyword table (C: @check_keyword@).
+--
+-- A pseudo-instruction is a keyword only when pseudo-instructions are
+-- accepted.
+--
+-- >>> checkKeyword machine "li"
+-- Just (TokenOpcode TOKEN_LI_PSEUDO_OP)
+-- >>> checkKeyword machine "main"
+-- Nothing
+-- >>> S.set (optionAcceptPseudo machine) False
+-- >>> checkKeyword machine "li"
+-- Nothing
 checkKeyword :: Spim -> String -> IO (Maybe Token)
 checkKeyword s ident = do
   bare :: Bool <- S.get (optionBare s)
@@ -386,6 +578,15 @@ checkKeyword s ident = do
       | otherwise -> TokenOpcode <$> opcodeOfToken (nvvValue1 e)
 
 -- | A defined constant scans as its number; anything else is an identifier.
+--
+-- >>> import SymbolTable (lookupLabel)
+-- >>> size :: Label <- lookupLabel machine "size"
+-- >>> S.set (labelConstant size) True
+-- >>> S.set (labelAddress size) 12
+-- >>> scanning "" (constantOrIdentifier machine "size") >>= printItem
+-- TokenInteger, 12
+-- >>> scanning "" (constantOrIdentifier machine "other") >>= printItem
+-- TokenIdentifier, "other"
 constantOrIdentifier :: Spim -> String -> Scan ScanItem
 constantOrIdentifier s ident = do
   ml :: Maybe Label <- lift (labelIsDefined s ident)
@@ -397,6 +598,9 @@ constantOrIdentifier s ident = do
     _ -> pure (ScanItem TokenIdentifier (ValueString ident))
 
 -- | Register names (C: @register_tbl@), sorted for the binary search.
+--
+-- >>> lookup "sp" registerTable
+-- Just 29
 registerTable :: [(String, Int)]
 registerTable =
   [ ("a0", 4),
@@ -438,6 +642,9 @@ registerTable =
 
 -- | A register name to its number: @3@, @f12@, @sp@; -1 if it is none
 -- (C: @register_name_to_number@).
+--
+-- >>> map registerNameToNumber ["3", "31", "f12", "sp", "f32", "bogus"]
+-- [3,31,12,29,-1,-1]
 registerNameToNumber :: String -> Int
 registerNameToNumber name = case name of
   [c1] | cDigit c1 -> atoi name
@@ -452,10 +659,22 @@ registerNameToNumber name = case name of
   _ -> maybe (-1) id (lookup name registerTable)
 
 -- | C's @atoi@ for the digits at the start of a string.
+--
+-- >>> atoi "42abc"
+-- 42
+-- >>> atoi "abc"
+-- 0
 atoi :: String -> Int
 atoi string = fromIntegral (foldl (\acc d -> acc * 10 + fromIntegral (digitToInt d)) 0 (takeWhile cDigit string) :: Int32)
 
 -- | A @$@ register (C: @scan_register@).
+--
+-- >>> scanning "$f12" (scanRegister machine) >>= printItem
+-- TokenFloatingPointRegister, 12
+-- >>> scanning "$sp" (scanRegister machine) >>= printItem
+-- TokenRegister, 29
+-- >>> scanning "$fp" (scanRegister machine) >>= printItem
+-- TokenRegister, 30
 scanRegister :: Spim -> Scan ScanItem
 scanRegister s = do
   _ <- nextChar
@@ -476,6 +695,9 @@ scanRegister s = do
       | otherwise -> constantOrIdentifier s name
 
 -- | A string literal, with its escapes decoded (C: @scan_string@).
+--
+-- >>> scanning "\"hi\\n\" rest" scanString >>= printItem
+-- TokenString, "hi\n"
 scanString :: Scan ScanItem
 scanString = do
   _ <- nextChar
@@ -503,6 +725,11 @@ scanString = do
 
 -- | Decode @\\n@, @\\t@, @\\\"@, three-digit octal @\\NNN@ and hexadecimal
 -- @\\XHH@ in a string literal (C: @decode_string@).
+--
+-- >>> decodeString "a\\tb\\101\\X41"
+-- "a\tbAA"
+-- >>> decodeString "\\q"
+-- "\\q"
 decodeString :: String -> IO String
 decodeString string = case string of
   [] -> pure []
@@ -535,6 +762,11 @@ decodeString string = case string of
       | otherwise = cError message >> pure 0
 
 -- | A character literal like @'a'@ or @'\\n'@ (C: @scan_char@).
+--
+-- >>> scanning "'a'" scanChar >>= printItem
+-- TokenInteger, 97
+-- >>> scanning "'\\n'" scanChar >>= printItem
+-- TokenInteger, 10
 scanChar :: Scan ScanItem
 scanChar = do
   _ <- nextChar

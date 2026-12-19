@@ -57,5 +57,16 @@ fail on a slow or loaded machine
 - a check of the port's float formatter against glibc (`python-float-format`,
   `haskell-float-format` and `haskell-strtod`, `rust-cargo-test`);
 - the port's lint gate, `port/<port>/lint.sh` (`port-python-lint`, `port-rust-lint`, and
-  `port-haskell-hlint`, which is advisory);
-- for Haskell, `haskell-annotations`.
+  `port-haskell-hlint`, which is advisory). The Python gate runs ruff (it fails on a
+  module, class or function without a Google-style docstring), ty, the
+  annotate-every-binding check, and the doctests in every module
+  (`port/python/run_doctests.py`). The Rust gate runs rustfmt and clippy with warnings
+  as errors, and `port/rust/Cargo.toml` turns on `missing_docs` and
+  `clippy::missing_docs_in_private_items`, so it fails on any item, private ones
+  included, without a doc comment. `rust-cargo-test` runs the examples in the doc
+  comments (the doc tests) and the unit tests of the private helpers;
+- for Haskell, `haskell-annotations` (every do-bind and `let`/`where` binding has a
+  written type) and `haskell-examples`: `port/haskell/tests/check-examples.sh` runs
+  doctest over every module, so each example (`>>>`) in a Haddock comment gives the
+  result written under it. Every top-level item, constructor and field of
+  `port/haskell/src/` has a Haddock comment; no tool enforces that part.

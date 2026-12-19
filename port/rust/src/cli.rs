@@ -4,6 +4,21 @@
 //! handler) and runs it from `__start`.  With no file, it reads commands
 //! from its input: `load "prog.s"`, `run`, `step 3`, `print $t0`, ...
 //! (`help` lists them).  The flags and messages are the C engine's.
+//!
+//! Only [`main`] is public, and it reads the process's arguments, input
+//! and environment and ends the process, so this module has no runnable
+//! example; its helpers have unit tests.  A session looks like this:
+//!
+//! ```text
+//! $ spimulator-rust
+//! Loaded: <embedded exceptions.s>
+//! breakpoint 0x00400000
+//! list
+//! Breakpoint at 0x00400000
+//! print $t0
+//! Reg 8 = 0x00000000 (0)
+//! exit
+//! ```
 
 use std::io::Write;
 
@@ -67,31 +82,53 @@ const DEFAULT_RUN_STEPS: i32 = i32::MAX;
 /// The REPL's commands (`UNKNOWN_CMD`, ...).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Command {
+    /// A word that is no command.
     Unknown,
+    /// `exit`, `quit`: leave the simulator.
     Exit,
+    /// `read "FILE"`, `load "FILE"`: assemble a file into memory.
     Read,
+    /// `run [ADDR]`: start the program.
     Run,
+    /// `step [N]`: run N instructions, printing each.
     Step,
+    /// `print ...`: show a register, a memory word or a label.
     Print,
+    /// `print_symbols`: list the labels.
     PrintSymbols,
+    /// `print_all_regs [hex]`: the register dump.
     PrintAllRegisters,
+    /// `reinitialize`: clear the memory and registers.
     Reinitialize,
+    /// A line that starts with `.`: assemble the rest of it.
     Asm,
+    /// A blank line: repeat the previous command.
     Redo,
+    /// Nothing to repeat (the state before the first command).
     Nop,
+    /// `help`, `?`: list the commands.
     Help,
+    /// `continue`: go on after a breakpoint.
     Continue,
+    /// `breakpoint ADDR`: set a breakpoint.
     SetBreakpoint,
+    /// `delete ADDR`: remove a breakpoint.
     DeleteBreakpoint,
+    /// `list`: list the breakpoints.
     ListBreakpoints,
+    /// `dumpnative ["FILE"]`: write the code in host byte order.
     DumpNative,
+    /// `dump ["FILE"]`: write the code in network byte order.
     Dump,
+    /// `disasm`: list the user text segment.
     Disassembly,
+    /// `args ...`: set the next run's arguments.
     Arguments,
 }
 
 /// The engine: the machine plus the settings and REPL state of `spim.c`.
 struct Engine {
+    /// The simulated machine.
     machine: Machine,
     /// Load an exception handler (`-exception`/`-noexception`).
     load_exception_handler: bool,
@@ -114,6 +151,8 @@ struct Engine {
 }
 
 /// The process environment as `NAME=value` strings, in order.
+///
+/// It reads the environment of the process, so it has no test.
 fn environment() -> Vec<Vec<u8>> {
     use std::os::unix::ffi::OsStrExt;
     let mut variables: Vec<Vec<u8>> = Vec::new();
@@ -128,11 +167,22 @@ fn environment() -> Vec<Vec<u8>> {
 
 /// True if `s1` is a prefix of `s2` at least `min_match` long
 /// (`string_prefix`): `pr` is `print`, `p` is not `print_symbols`.
+///
+/// ```text
+/// string_prefix(b"pr", "print", 1)                    true
+/// string_prefix(b"p", "print_symbols", 7)             false (too short)
+/// string_prefix(b"print_sym", "print_symbols", 7)     true
+/// string_prefix(b"prx", "print", 1)                   false (not a prefix)
+/// ```
 fn string_prefix(s1: &[u8], s2: &str, min_match: usize) -> bool {
     s1.len() >= min_match && s2.as_bytes().starts_with(s1)
 }
 
 /// The C library's message for an error number (`strerror`).
+///
+/// ```text
+/// error number 2 (ENOENT)    "No such file or directory"
+/// ```
 fn os_error_text(error: &std::io::Error) -> String {
     let text: String = error.to_string();
     // Rust appends " (os error N)" to the C library's message.
@@ -143,6 +193,9 @@ fn os_error_text(error: &std::io::Error) -> String {
 }
 
 impl Engine {
+    /// An engine as `spim.c` starts: a new machine, the built-in
+    /// exception handler chosen, no program arguments, and no previous
+    /// command.
     fn new() -> Engine {
         Engine {
             machine: Machine::new(),
@@ -158,7 +211,8 @@ impl Engine {
         }
     }
 
-    /// The exception handler to load, if any.
+    /// The exception handler to load, if any: none after
+    /// `-noexception`, else the built-in one or the `-exception_file`.
     fn handler(&self) -> Option<ExceptionHandler> {
         if self.load_exception_handler {
             self.exception_file.clone()
@@ -167,20 +221,22 @@ impl Engine {
         }
     }
 
-    /// Set the machine up (`initialize_world`).
+    /// Set the machine up (`initialize_world`) with the chosen exception
+    /// handler, saying which was loaded unless `-quiet`.
     fn initialize_world(&mut self) {
         let handler: Option<ExceptionHandler> = self.handler();
         let quiet: bool = self.machine.options.quiet;
         self.machine.initialize_world(handler.as_ref(), !quiet);
     }
 
-    /// Build the program's stack from its arguments and the environment.
+    /// Build the program's stack from its arguments and the process's
+    /// environment.
     fn initialize_run_stack(&mut self) {
         let argv: Vec<Vec<u8>> = self.program_argv.clone();
         self.machine.initialize_run_stack(&argv, &environment());
     }
 
-    /// Flush the listing trace, then exit.
+    /// Flush the listing trace, then exit the process with `status`.
     fn exit(&mut self, status: i32) -> ! {
         if let Some(listing) = self.machine.listing.as_mut() {
             let _ = listing.flush();
@@ -198,7 +254,8 @@ impl Engine {
         }
     }
 
-    /// Take the next token; at the end of input, exit (`read_token`).
+    /// Take the next token; at the end of input, exit the process with
+    /// status 0 (`read_token`).
     fn read_token(&mut self) -> i32 {
         let token: i32 = self.machine.advance();
         if token == TOKEN_EOF {
@@ -207,12 +264,20 @@ impl Engine {
         token
     }
 
-    /// Skip the rest of the command line (`flush_to_newline`).
+    /// Skip the rest of the command line, its newline included
+    /// (`flush_to_newline`).
     fn flush_to_newline(&mut self) {
         while self.read_token() != TOKEN_NEWLINE {}
     }
 
     /// An optional integer operand, 0 if none (`get_optional_integer`).
+    /// The rest of the line is consumed.
+    ///
+    /// ```text
+    /// "5\n"      5
+    /// "\n"       0
+    /// "main\n"   0
+    /// ```
     fn get_optional_integer(&mut self) -> i32 {
         let token: i32 = self.read_token();
         if token == TOKEN_INTEGER {
@@ -227,7 +292,20 @@ impl Engine {
         }
     }
 
-    /// Read a command word (`read_assembly_command`).
+    /// Read a command word (`read_assembly_command`).  A command may be
+    /// shortened to a prefix that is long enough to tell it from the
+    /// others.
+    ///
+    /// ```text
+    /// "s"         Command::Step
+    /// "pr"        Command::Print
+    /// "print_s"   Command::PrintSymbols
+    /// "re"        Command::Read
+    /// "?"         Command::Help
+    /// ". nop"     Command::Asm
+    /// "\n"        Command::Redo
+    /// "frob"      Command::Unknown
+    /// ```
     fn read_assembly_command(&mut self) -> Command {
         let token: i32 = self.read_token();
         if token == TOKEN_NEWLINE {
@@ -270,7 +348,8 @@ impl Engine {
         }
     }
 
-    /// Run the program at `addr`; report a breakpoint.
+    /// Run the program at `address` for `steps` instructions; report a
+    /// breakpoint on stderr.
     fn run_and_report(
         &mut self,
         address: u32,
@@ -292,6 +371,15 @@ impl Engine {
     /// Execute one REPL command; with `redo`, repeat the previous one.
     /// Returns true if the command was a blank line, asking for a repeat
     /// (`parse_spim_command`).
+    ///
+    /// A command's output goes to stderr, and `exit` or the end of input
+    /// ends the process.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with `run_error` when the command's work does (a run that
+    /// reaches a non-instruction, for example); [`Engine::top_level`]
+    /// catches it.
     fn parse_spim_command(&mut self, redo: bool) -> bool {
         let command: Command = if redo {
             self.previous_command
@@ -464,6 +552,9 @@ impl Engine {
 
     /// `print $N`, `print $fN`, `print ADDR`, `print N($reg)`,
     /// `print LABEL`, `print $pc`...
+    ///
+    /// The value goes to stderr.  With `redo`, the previous operand is
+    /// printed again (for a memory address, the word after it).
     fn print_command(&mut self, redo: bool) {
         let token: i32 = if redo {
             self.previous_token
@@ -551,7 +642,8 @@ impl Engine {
         self.previous_token = token;
     }
 
-    /// `Reg N = 0x... (...)` (`print_register`).
+    /// `Reg N = 0x... (...)` (`print_register`), on stderr; a number
+    /// that is no register prints as 0.
     fn print_register(&self, n: i32) {
         let value: i32 = usize::try_from(n)
             .ok()
@@ -566,7 +658,9 @@ impl Engine {
         error(&format!("Reg {n} = 0x{:08x} ({value})\n", value as u32));
     }
 
-    /// `FP reg N = ... (double)` and `(single)` (`print_floating_point_register`).
+    /// `FP reg N = ... (double)` and `(single)`
+    /// (`print_floating_point_register`), on stderr.  Only an even
+    /// register has a double.
     fn print_floating_point_register(&self, n: i32) {
         let index: usize = usize::try_from(n).unwrap_or(usize::MAX);
         if n & 1 == 0 {
@@ -585,6 +679,10 @@ impl Engine {
 
     /// `print $pc`, `print hi`, ... (`print_register_from_string`).  Returns
     /// false if the name is not one of these registers.
+    ///
+    /// The names are `pc`, `hi`, `lo`, `fpcond`, `cause`, `epc`, `status`
+    /// and `badvaddr`, in either case, with or without a `$`.  The value
+    /// goes to stderr.
     fn print_register_from_string(&self, name: &[u8]) -> bool {
         let lower: Vec<u8> = name.iter().take(100).map(u8::to_ascii_lowercase).collect();
         let name: &[u8] = lower.strip_prefix(b"$").unwrap_or(&lower);
@@ -617,6 +715,14 @@ impl Engine {
     }
 
     /// `args A B C`: the arguments of the next run (`ARGS_CMD`).
+    ///
+    /// The program's name stays as it was (`<repl>` if no file gave
+    /// one); strings, words and integers become arguments.
+    ///
+    /// ```text
+    /// args one "two words" 3     program_argv == ["<repl>", "one", "two words", "3"]
+    /// args                       program_argv == ["<repl>"]
+    /// ```
     fn arguments_command(&mut self) {
         let argv0: Vec<u8> = self
             .program_argv
@@ -647,7 +753,8 @@ impl Engine {
     }
 
     /// `dump ["FILE"]` / `dumpnative ["FILE"]`: write the user program's
-    /// instruction words to a file.
+    /// instruction words to a file (`spim.dump` if none is named), in
+    /// network or host byte order, and say on stderr how many.
     fn dump_command(&mut self, command: Command, redo: bool) {
         let token: i32 = if redo {
             self.previous_token
@@ -706,6 +813,9 @@ impl Engine {
 
     /// The REPL (`top_level`): read a line, execute it, repeat.  A blank
     /// line repeats the previous command.
+    ///
+    /// A run-time error ends the command, not the REPL.  It never
+    /// returns: `exit` or the end of input ends the process.
     fn top_level(&mut self) -> ! {
         self.machine.scanner.initialize(Vec::new());
         self.machine.asm.input_file_name = Some(b"<standard input>".to_vec());
@@ -734,7 +844,8 @@ impl Engine {
     }
 
     /// `-assemble`: write the assembled words to `NAME.out`
-    /// (`write_assembled_code`).  Returns true on failure.
+    /// (`write_assembled_code`).  Returns true on failure: the program
+    /// had a parse error, or the file cannot be created.
     fn write_assembled_code(&mut self, program_name: &[u8]) -> bool {
         if self.machine.asm.parse_error_occurred {
             return true;
@@ -788,7 +899,9 @@ impl Engine {
         false
     }
 
-    /// `-dump`/`-full_dump`: write `data.asm` and `text.asm`.
+    /// `-dump`/`-full_dump`: write `data.asm` and `text.asm` in the
+    /// current directory, with the stack and the kernel segments too if
+    /// `kernel_also`.
     fn dump_segments(&mut self, kernel_also: bool) {
         let mut data: Vec<u8> = Vec::new();
         if kernel_also {
@@ -856,17 +969,31 @@ e.g., ex(it), re(ad), l(oad), ru(n), s(tep), p(rint)
 /// The flags that set a segment size or limit.
 #[derive(Clone, Copy, Debug)]
 enum SizeFlag {
+    /// `-stext`: the text segment's initial size.
     TextSize,
+    /// `-sdata`: the data segment's initial size.
     DataSize,
+    /// `-ldata`: the data segment's limit.
     DataLimit,
+    /// `-sstack`: the stack's initial size.
     StackSize,
+    /// `-lstack`: the stack's limit.
     StackLimit,
+    /// `-sktext`: the kernel text segment's initial size.
     KernelTextSize,
+    /// `-skdata`: the kernel data segment's initial size.
     KernelDataSize,
+    /// `-lkdata`: the kernel data segment's limit.
     KernelDataLimit,
 }
 
-/// Which size flag `arg` is (`-stext`/`-st`, ...), if any.
+/// Which size flag `argument` is (`-stext`/`-st`, ...), if any.
+///
+/// ```text
+/// size_flag(b"-stext")    Some(SizeFlag::TextSize)
+/// size_flag(b"-lkd")      Some(SizeFlag::KernelDataLimit)
+/// size_flag(b"-quiet")    None
+/// ```
 fn size_flag(argument: &[u8]) -> Option<SizeFlag> {
     let flags: [(&str, &str, SizeFlag); 8] = [
         ("-stext", "-st", SizeFlag::TextSize),
@@ -884,8 +1011,8 @@ fn size_flag(argument: &[u8]) -> Option<SizeFlag> {
         .map(|(_, _, flag)| *flag)
 }
 
-/// True, after saying so, if the flag `args[i]`, which takes a value, is
-/// the last argument (`flag_value_missing`).
+/// True, after saying so on stderr, if the flag `arguments[i]`, which
+/// takes a value, is the last argument (`flag_value_missing`).
 fn flag_value_missing(arguments: &[Vec<u8>], i: usize) -> bool {
     if i + 1 < arguments.len() {
         return false;
@@ -897,14 +1024,24 @@ fn flag_value_missing(arguments: &[Vec<u8>], i: usize) -> bool {
     true
 }
 
-/// Refuse the teaching mode, which this port does not have.
+/// Refuse the teaching mode, which this port does not have: a message
+/// on stderr, then exit with status 2.
 fn explain_not_supported() -> ! {
     error("spimulator-rust: the teaching mode (-explain) is not supported by this port\n");
     std::process::exit(2)
 }
 
 /// The engine's `main`: parse the flags, load the files, then run the
-/// program (or the REPL).  Returns the exit status.
+/// program (or the REPL).
+///
+/// Every path ends the process itself, with the engine's exit status
+/// (after flushing the listing trace), so the `i32` is never returned:
+/// 0, the status the program gave `exit2`, 128 plus the code of the
+/// first fault, 1 for a run-time error or undefined labels, 2 for a
+/// file that cannot be read or has parse errors.
+///
+/// It reads the process's arguments, environment and input, so it has
+/// no example.
 pub fn main() -> i32 {
     use std::os::unix::ffi::OsStrExt;
     install_panic_hook();
@@ -1156,4 +1293,146 @@ pub fn main() -> i32 {
     }
     let status: i32 = engine.machine.return_value;
     engine.exit(status)
+}
+
+/// Unit tests of the command line's private helpers; nothing here is
+/// reachable from a doc test.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An engine whose scanner will read `line` as a REPL command line.
+    fn engine_reading(line: &[u8]) -> Engine {
+        let mut engine: Engine = Engine::new();
+        engine.machine.scanner.initialize(Vec::new());
+        engine.machine.scanner.push_source(line.to_vec());
+        engine
+    }
+
+    /// A prefix must be long enough and must match.
+    #[test]
+    fn string_prefix_needs_length_and_match() {
+        assert!(string_prefix(b"pr", "print", 1));
+        assert!(!string_prefix(b"p", "print_symbols", 7));
+        assert!(string_prefix(b"print_sym", "print_symbols", 7));
+        assert!(!string_prefix(b"prx", "print", 1));
+    }
+
+    /// Rust's " (os error N)" suffix is dropped.
+    #[test]
+    fn os_error_text_is_the_c_library_message() {
+        let missing: std::io::Error = std::io::Error::from_raw_os_error(2);
+        assert_eq!(os_error_text(&missing), "No such file or directory");
+        let other: std::io::Error = std::io::Error::other("plain message");
+        assert_eq!(os_error_text(&other), "plain message");
+    }
+
+    /// The long and the short spelling name the same flag.
+    #[test]
+    fn size_flag_knows_long_and_short_names() {
+        assert!(matches!(size_flag(b"-stext"), Some(SizeFlag::TextSize)));
+        assert!(matches!(size_flag(b"-st"), Some(SizeFlag::TextSize)));
+        assert!(matches!(
+            size_flag(b"-lkd"),
+            Some(SizeFlag::KernelDataLimit)
+        ));
+        assert!(size_flag(b"-quiet").is_none());
+    }
+
+    /// A flag followed by another argument has its value.
+    #[test]
+    fn flag_value_missing_is_false_when_a_value_follows() {
+        let arguments: Vec<Vec<u8>> = vec![b"spim".to_vec(), b"-f".to_vec(), b"a.s".to_vec()];
+        assert!(!flag_value_missing(&arguments, 1));
+    }
+
+    /// A new engine loads the built-in handler; `-noexception` loads
+    /// none.
+    #[test]
+    fn new_engine_and_its_handler() {
+        let mut engine: Engine = Engine::new();
+        assert_eq!(engine.previous_command, Command::Nop);
+        assert!(engine.program_argv.is_empty());
+        assert_eq!(engine.handler(), Some(ExceptionHandler::Embedded));
+        engine.load_exception_handler = false;
+        assert_eq!(engine.handler(), None);
+    }
+
+    /// The engine's `initialize_world` loads the handler into the
+    /// machine.
+    #[test]
+    fn initialize_world_loads_the_handler() {
+        let mut engine: Engine = Engine::new();
+        engine.machine.options.quiet = true; // no "Loaded:" message
+        engine.initialize_world();
+        assert_eq!(engine.machine.starting_address(), TEXT_BOTTOM);
+    }
+
+    /// Command words, their abbreviations, and the special first
+    /// characters.
+    #[test]
+    fn read_assembly_command_recognizes_words() {
+        let cases: [(&[u8], Command); 10] = [
+            (b"s\n", Command::Step),
+            (b"pr\n", Command::Print),
+            (b"print_s\n", Command::PrintSymbols),
+            (b"re\n", Command::Read),
+            (b"dump\n", Command::Dump),
+            (b"dumpn\n", Command::DumpNative),
+            (b"?\n", Command::Help),
+            (b". nop\n", Command::Asm),
+            (b"\n", Command::Redo),
+            (b"frobnicate\n", Command::Unknown),
+        ];
+        for (line, command) in cases {
+            let mut engine: Engine = engine_reading(line);
+            assert_eq!(engine.read_assembly_command(), command, "{line:?}");
+        }
+    }
+
+    /// An integer operand is returned; anything else is 0.
+    #[test]
+    fn get_optional_integer_defaults_to_zero() {
+        assert_eq!(engine_reading(b"5\n").get_optional_integer(), 5);
+        assert_eq!(engine_reading(b"\n").get_optional_integer(), 0);
+        assert_eq!(engine_reading(b"main\n").get_optional_integer(), 0);
+    }
+
+    /// `flush_to_newline` leaves the scanner at the next line.
+    #[test]
+    fn flush_to_newline_skips_the_line() {
+        let mut engine: Engine = engine_reading(b"one two\n7\n");
+        engine.flush_to_newline();
+        assert_eq!(engine.read_token(), TOKEN_INTEGER);
+    }
+
+    /// Words, strings and integers become the program's arguments.
+    #[test]
+    fn arguments_command_collects_operands() {
+        let mut engine: Engine = engine_reading(b"one \"two words\" 3\n");
+        engine.arguments_command();
+        let expected: Vec<Vec<u8>> = vec![
+            b"<repl>".to_vec(),
+            b"one".to_vec(),
+            b"two words".to_vec(),
+            b"3".to_vec(),
+        ];
+        assert_eq!(engine.program_argv, expected);
+        assert_eq!(engine.previous_command, Command::Arguments);
+    }
+
+    /// A name that is no special register is refused without printing.
+    #[test]
+    fn print_register_from_string_refuses_other_names() {
+        let engine: Engine = Engine::new();
+        assert!(!engine.print_register_from_string(b"$t0"));
+    }
+
+    /// `before_top_level` hands back what its body returns.
+    #[test]
+    fn before_top_level_returns_the_body_value() {
+        let mut engine: Engine = Engine::new();
+        let count: usize = engine.before_top_level(|engine: &mut Engine| engine.program_argv.len());
+        assert_eq!(count, 0);
+    }
 }

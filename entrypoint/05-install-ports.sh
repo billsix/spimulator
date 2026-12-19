@@ -14,4 +14,7 @@ set -uo pipefail
 # Each port's lint tools, for the port suites' lint tests (port/<port>/lint.sh):
 # ruff and ty (Python), hlint (Haskell), clippy and rustfmt (Rust); ormolu (Haskell)
 # and the ruff/rustfmt formatters are also what `make format` runs on the ports.
-dnf install -y python3 ruff ty ghc hlint ormolu rust cargo clippy rustfmt
+# ghc-doctest-devel holds the doctest executable, which runs the examples in the
+# Haskell port's comments (port/haskell/tests/check-examples.sh); ghc-doctest
+# alone is only its library.
+dnf install -y python3 ruff ty ghc ghc-doctest-devel hlint ormolu rust cargo clippy rustfmt

@@ -44,11 +44,27 @@ import State
 import Text.Printf (printf)
 import Types
 
+-- $setup
+-- >>> import Numeric (showHex)
+-- >>> machine :: Spim <- newSpim
+-- >>> makeMemory machine
+-- >>> :{
+-- let immediate :: Int32 -> Maybe Label -> ImmediateExpression
+--     immediate offset symbol = ImmediateExpression {immediateExpressionOffset = offset, immediateExpressionSymbol = symbol, immediateExpressionBits = 0, immediateExpressionProgramCounterRelative = False}
+-- :}
+
+-- | The number of hash buckets (C: @LABEL_HASH_TABLE_SIZE@).
+--
+-- >>> tableSize
+-- 8191
 tableSize :: Int
 tableSize = 8191
 
 -- | The bucket for a name (C: @get_hash@).  Characters are C's signed
 -- @char@, so a byte of 128 or more counts as negative.
+--
+-- >>> map hashOf ["", "a"]
+-- [0,710]
 hashOf :: String -> Int
 hashOf name = fromIntegral ((h .&. (2 ^ (30 :: Int) - 1)) `rem` fromIntegral tableSize)
   where
@@ -63,6 +79,11 @@ hashOf name = fromIntegral ((h .&. (2 ^ (30 :: Int) - 1)) `rem` fromIntegral tab
        in if b >= 128 then fromIntegral (b - 256 :: Int) else fromIntegral b
 
 -- | Empty the table (C: @initialize_symbol_table@).
+--
+-- >>> label :: Label <- lookupLabel machine "loop"
+-- >>> initializeSymbolTable machine
+-- >>> fmap labelName <$> labelIsDefined machine "loop"
+-- Nothing
 initializeSymbolTable :: Spim -> IO ()
 initializeSymbolTable s = do
   forM_ [0 .. tableSize - 1] $ \i -> writeArray (labelTable s) i []
@@ -70,6 +91,12 @@ initializeSymbolTable s = do
 
 -- | The label with this name, if it is in the table (C: @label_is_defined@,
 -- which despite its name does not check that the label has an address).
+--
+-- >>> fmap labelName <$> labelIsDefined machine "loop"
+-- Nothing
+-- >>> label :: Label <- lookupLabel machine "loop"
+-- >>> fmap labelName <$> labelIsDefined machine "loop"
+-- Just "loop"
 labelIsDefined :: Spim -> String -> IO (Maybe Label)
 labelIsDefined s name = do
   bucket :: [Label] <- readArray (labelTable s) (hashOf name)
@@ -81,6 +108,15 @@ labelIsDefined s name = do
 
 -- | The label with this name, created (undefined) if it is new
 -- (C: @lookup_label@).
+--
+-- >>> label :: Label <- lookupLabel machine "loop"
+-- >>> (labelName label, labelIdentifier label)
+-- ("loop",0)
+-- >>> get (labelAddress label)
+-- 0
+-- >>> again :: Label <- lookupLabel machine "loop"
+-- >>> again == label
+-- True
 lookupLabel :: Spim -> String -> IO Label
 lookupLabel s name = do
   found :: Maybe Label <- labelIsDefined s name
@@ -102,10 +138,29 @@ lookupLabel s name = do
       writeArray (labelTable s) h (l : bucket)
       pure l
 
+-- | Does the label have an address?  Address 0 means "not yet".
+--
+-- >>> label :: Label <- lookupLabel machine "loop"
+-- >>> symbolIsDefined label
+-- False
+-- >>> set (labelAddress label) 0x00400000
+-- >>> symbolIsDefined label
+-- True
 symbolIsDefined :: Label -> IO Bool
 symbolIsDefined l = (/= 0) <$> get (labelAddress l)
 
 -- | Define a label at an address (C: @record_label@).
+--
+-- The last argument says whether to patch the uses recorded so far.
+--
+-- >>> label :: Label <- recordLabel machine "main" 0x00400000 True
+-- >>> (`showHex` "") <$> get (labelAddress label)
+-- "400000"
+-- >>> again :: Label <- recordLabel machine "main" 0x00400004 True
+-- spim: (parser) Label is defined for the second time on line 1 of file (input)
+-- <BLANKLINE>
+-- >>> (`showHex` "") <$> get (labelAddress again)
+-- "400000"
 recordLabel :: Spim -> String -> Word32 -> Bool -> IO Label
 recordLabel s name effectiveAddress resolve = do
   l :: Label <- lookupLabel s name
@@ -122,6 +177,10 @@ recordLabel s name effectiveAddress resolve = do
       pure l
 
 -- | C: @make_label_global@.
+--
+-- >>> label :: Label <- makeLabelGlobal machine "main"
+-- >>> get (labelGlobal label)
+-- True
 makeLabelGlobal :: Spim -> String -> IO Label
 makeLabelGlobal s name = do
   l :: Label <- lookupLabel s name
@@ -131,6 +190,12 @@ makeLabelGlobal s name = do
 -- | Remember that an instruction uses a label not yet defined
 -- (C: @record_inst_uses_symbol@).  An instruction assembled into the data
 -- segment is copied, since the original is stored as a word and dropped.
+--
+-- >>> label :: Label <- lookupLabel machine "later"
+-- >>> instruction :: InstructionRef <- newIORef (emptyInstruction 0)
+-- >>> recordInstructionUsesSymbol machine instruction label
+-- >>> length <$> get (labelUses label)
+-- 1
 recordInstructionUsesSymbol :: Spim -> InstructionRef -> Label -> IO ()
 recordInstructionUsesSymbol s instruction l = do
   inData :: Bool <- get (dataDirective s)
@@ -145,6 +210,15 @@ recordInstructionUsesSymbol s instruction l = do
 
 -- | Remember that a datum uses a label not yet defined
 -- (C: @record_data_uses_symbol@).
+--
+-- The arguments after the label are the constant added to its address and
+-- the datum's width in bytes.
+--
+-- >>> label :: Label <- lookupLabel machine "later"
+-- >>> recordDataUsesSymbol machine dataBottom label 4 4
+-- >>> defined :: Label <- recordLabel machine "later" 0x10000020 True
+-- >>> (`showHex` "") <$> memoryReadWord machine dataBottom
+-- "10000024"
 recordDataUsesSymbol :: Spim -> Word32 -> Label -> Int32 -> Int -> IO ()
 recordDataUsesSymbol s at l offset width = do
   modify (labelUses l) (UseData at offset width :)
@@ -152,6 +226,15 @@ recordDataUsesSymbol s at l offset width = do
 
 -- | Patch every use of a label that has just been defined
 -- (C: @resolve_label_uses@).
+--
+-- >>> label :: Label <- lookupLabel machine "later"
+-- >>> recordDataUsesSymbol machine dataBottom label 0 2
+-- >>> set (labelAddress label) 0x10001234
+-- >>> resolveLabelUses machine label
+-- >>> (`showHex` "") <$> memoryReadWord machine dataBottom
+-- "1234"
+-- >>> length <$> get (labelUses label)
+-- 0
 resolveLabelUses :: Spim -> Label -> IO ()
 resolveLabelUses s l = do
   uses :: [LabelUse] <- get (labelUses l)
@@ -176,18 +259,39 @@ resolveLabelUses s l = do
 
 -- | Fill in a label in an instruction assembled at the current location
 -- (C: @resolve_a_label@).
+--
+-- >>> set (nextTextLocation machine) 0x00400000
+-- >>> instruction :: InstructionRef <- newIORef (emptyInstruction (opcodeToken TOKEN_ADDI_OPCODE)) {instructionExpression = Just (immediate 5 Nothing)}
+-- >>> resolveALabel machine Nothing instruction
+-- >>> instructionImmediate <$> get instruction
+-- 5
 resolveALabel :: Spim -> Maybe Label -> InstructionRef -> IO ()
 resolveALabel s l instruction = do
   inData :: Bool <- get (dataDirective s)
   programCounter :: Word32 <- if inData then currentDataLocation s else currentTextLocation s
   resolveSubtractMaybe s l instruction programCounter
 
+-- | 'resolveSubtractMaybe' for an instruction whose label is known.
+--
+-- >>> label :: Label <- recordLabel machine "target" 0x00400010 False
+-- >>> instruction :: InstructionRef <- newIORef (emptyInstruction (opcodeToken TOKEN_J_OPCODE)) {instructionExpression = Just (immediate 0 (Just label))}
+-- >>> resolveSubtract machine label instruction 0x00400000
+-- >>> (`showHex` "") . instructionTarget <$> get instruction
+-- "100004"
 resolveSubtract :: Spim -> Label -> InstructionRef -> Word32 -> IO ()
 resolveSubtract s l = resolveSubtractMaybe s (Just l)
 
 -- | Compute an instruction's immediate field from its now-known expression
 -- (C: @resolve_a_label_sub@): a branch gets a word offset, a jump a 26-bit
 -- target, anything else the low 16 bits.
+--
+-- The label argument is not read: the instruction's own expression names
+-- it.  An instruction without an expression is left alone.
+--
+-- >>> instruction :: InstructionRef <- newIORef (emptyInstruction (opcodeToken TOKEN_ADDI_OPCODE)) {instructionExpression = Just (immediate (-3) Nothing)}
+-- >>> resolveSubtractMaybe machine Nothing instruction 0x00400000
+-- >>> instructionImmediate <$> get instruction
+-- -3
 resolveSubtractMaybe :: Spim -> Maybe Label -> InstructionRef -> Word32 -> IO ()
 resolveSubtractMaybe s _ instruction programCounter = do
   i0 :: Instruction <- get instruction
@@ -195,6 +299,17 @@ resolveSubtractMaybe s _ instruction programCounter = do
     Nothing -> pure ()
     Just e0 -> resolveExpression s instruction i0 e0 programCounter
 
+-- | Compute the immediate field of an instruction from one expression, the
+-- work of 'resolveSubtractMaybe'.  An expression relative to the program
+-- counter first gets the instruction's address subtracted.
+--
+-- >>> label :: Label <- recordLabel machine "target" 0x00400010 False
+-- >>> let expression = (immediate 0 (Just label)) {immediateExpressionProgramCounterRelative = True} :: ImmediateExpression
+-- >>> let branch = (emptyInstruction (opcodeToken TOKEN_BEQ_OPCODE)) {instructionExpression = Just expression} :: Instruction
+-- >>> instruction :: InstructionRef <- newIORef branch
+-- >>> resolveExpression machine instruction branch expression 0x00400000
+-- >>> instructionImmediate <$> get instruction
+-- 4
 resolveExpression :: Spim -> InstructionRef -> Instruction -> ImmediateExpression -> Word32 -> IO ()
 resolveExpression s instruction i0 e0 programCounter = do
   let e :: ImmediateExpression
@@ -241,6 +356,14 @@ resolveExpression s instruction i0 e0 programCounter = do
 -- | A load or store sign-extends its 16-bit offset, so when the low half
 -- of the address is "negative", the @lui@ that loaded the high half (one
 -- or two instructions back) must load one more.
+--
+-- >>> label :: Label <- recordLabel machine "big" 0x10018000 False
+-- >>> let high = (immediate 0 (Just label)) {immediateExpressionBits = 1} :: ImmediateExpression
+-- >>> lui :: InstructionRef <- newIORef (emptyInstruction (opcodeToken TOKEN_LUI_OPCODE)) {instructionExpression = Just high}
+-- >>> memoryWriteInstruction machine textBottom (Just lui)
+-- >>> compensateLui machine high {immediateExpressionBits = -1} (textBottom + 4)
+-- >>> fmap immediateExpressionOffset . instructionExpression <$> get lui
+-- Just 65536
 compensateLui :: Spim -> ImmediateExpression -> Word32 -> IO ()
 compensateLui s e programCounter = do
   previous :: Maybe InstructionRef <- memoryReadInstruction s (programCounter - 4)
@@ -264,6 +387,19 @@ compensateLui s e programCounter = do
     bump (Just ref) = modify ref (\i -> i {instructionExpression = fmap (\pe -> pe {immediateExpressionOffset = immediateExpressionOffset pe + 0x10000}) (instructionExpression i)})
 
 -- | The value of an immediate expression (C: @eval_imm_expr@).
+--
+-- 'immediateExpressionBits' picks the high or the low half of the value.
+--
+-- >>> evaluateImmediateExpression machine (immediate 7 Nothing)
+-- 7
+-- >>> (`showHex` "") <$> evaluateImmediateExpression machine (immediate 0x12345678 Nothing) {immediateExpressionBits = 1}
+-- "1234"
+-- >>> (`showHex` "") <$> evaluateImmediateExpression machine (immediate 0x12345678 Nothing) {immediateExpressionBits = -1}
+-- "5678"
+-- >>> label :: Label <- lookupLabel machine "nowhere"
+-- >>> evaluateImmediateExpression machine (immediate 4 (Just label))
+-- Evaluated undefined symbol: nowhere
+-- 0
 evaluateImmediateExpression :: Spim -> ImmediateExpression -> IO Int32
 evaluateImmediateExpression _ e = do
   value :: Int32 <- case immediateExpressionSymbol e of
@@ -282,6 +418,12 @@ evaluateImmediateExpression _ e = do
 
 -- | At the end of a file, drop its non-global labels from the table so
 -- the next file cannot see them (C: @flush_local_labels@).
+--
+-- >>> global :: Label <- makeLabelGlobal machine "main"
+-- >>> mapM_ (\name -> recordLabel machine name 0x00400000 False) ["main", "loop"]
+-- >>> flushLocalLabels machine True
+-- >>> map labelName <$> allLabels machine
+-- ["main"]
 flushLocalLabels :: Spim -> Bool -> IO ()
 flushLocalLabels s warn = do
   locals :: [Label] <- get (localLabels s)
@@ -301,14 +443,29 @@ flushLocalLabels s warn = do
 
 -- | A label's address, or 0 (C: @find_symbol_address@; it creates the
 -- label if it is new).
+--
+-- >>> findSymbolAddress machine "nowhere"
+-- 0
+-- >>> label :: Label <- recordLabel machine "main" 0x00400000 False
+-- >>> (`showHex` "") <$> findSymbolAddress machine "main"
+-- "400000"
 findSymbolAddress :: Spim -> String -> IO Word32
 findSymbolAddress s name = lookupLabel s name >>= get . labelAddress
 
 -- | Every label, in bucket order.
+--
+-- >>> label :: Label <- lookupLabel machine "a"
+-- >>> map labelName <$> allLabels machine
+-- ["a"]
 allLabels :: Spim -> IO [Label]
 allLabels s = concat <$> forM [0 .. tableSize - 1] (readArray (labelTable s))
 
 -- | C: @print_symbols@.
+--
+-- >>> global :: Label <- makeLabelGlobal machine "main"
+-- >>> defined :: Label <- recordLabel machine "main" 0x00400000 False
+-- >>> printSymbols machine
+-- g	main at 0x00400000
 printSymbols :: Spim -> IO ()
 printSymbols s = do
   ls :: [Label] <- allLabels s
@@ -319,6 +476,12 @@ printSymbols s = do
 
 -- | The names of the undefined labels, one per line, or Nothing
 -- (C: @undefined_symbol_string@).
+--
+-- >>> undefinedSymbolString machine
+-- Nothing
+-- >>> label :: Label <- lookupLabel machine "missing"
+-- >>> undefinedSymbolString machine
+-- Just "missing\n"
 undefinedSymbolString :: Spim -> IO (Maybe String)
 undefinedSymbolString s = do
   ls :: [Label] <- allLabels s

@@ -19,370 +19,389 @@ import Data.Int (Int32)
 import OpcodeTypes (OpType (..))
 
 -- | One constructor per row of opcodes.tsv, named like the C token.
+--
+-- >>> [minBound, maxBound] :: [Opcode]
+-- [TOKEN_ALIAS_DIRECTIVE,TOKEN_XORI_OPCODE]
+-- >>> length [minBound .. maxBound :: Opcode]
+-- 343
 data Opcode
-  = TOKEN_ALIAS_DIRECTIVE
-  | TOKEN_ALIGN_DIRECTIVE
-  | TOKEN_ASCII_DIRECTIVE
-  | TOKEN_ASCIIZ_DIRECTIVE
-  | TOKEN_ASM0_DIRECTIVE
-  | TOKEN_BGNB_DIRECTIVE
-  | TOKEN_BYTE_DIRECTIVE
-  | TOKEN_COMM_DIRECTIVE
-  | TOKEN_DATA_DIRECTIVE
-  | TOKEN_DOUBLE_DIRECTIVE
-  | TOKEN_END_DIRECTIVE
-  | TOKEN_ENDB_DIRECTIVE
-  | TOKEN_ENDR_DIRECTIVE
-  | TOKEN_ENT_DIRECTIVE
-  | TOKEN_ERR_DIRECTIVE
-  | TOKEN_EXTERN_DIRECTIVE
-  | TOKEN_FILE_DIRECTIVE
-  | TOKEN_FLOAT_DIRECTIVE
-  | TOKEN_FMASK_DIRECTIVE
-  | TOKEN_FRAME_DIRECTIVE
-  | TOKEN_GLOBAL_DIRECTIVE
-  | TOKEN_HALF_DIRECTIVE
-  | TOKEN_K_DATA_DIRECTIVE
-  | TOKEN_K_TEXT_DIRECTIVE
-  | TOKEN_LABEL_DIRECTIVE
-  | TOKEN_LCOMM_DIRECTIVE
-  | TOKEN_LIVEREG_DIRECTIVE
-  | TOKEN_LOC_DIRECTIVE
-  | TOKEN_MASK_DIRECTIVE
-  | TOKEN_NOALIAS_DIRECTIVE
-  | TOKEN_OPTIONS_DIRECTIVE
-  | TOKEN_RDATA_DIRECTIVE
-  | TOKEN_REPEAT_DIRECTIVE
-  | TOKEN_SDATA_DIRECTIVE
-  | TOKEN_SET_DIRECTIVE
-  | TOKEN_SPACE_DIRECTIVE
-  | TOKEN_STRUCT_DIRECTIVE
-  | TOKEN_TEXT_DIRECTIVE
-  | TOKEN_VERSTAMP_DIRECTIVE
-  | TOKEN_VREG_DIRECTIVE
-  | TOKEN_WORD_DIRECTIVE
-  | TOKEN_ABS_PSEUDO_OP
-  | TOKEN_ABS_D_OPCODE
-  | TOKEN_ABS_S_OPCODE
-  | TOKEN_ADD_OPCODE
-  | TOKEN_ADD_D_OPCODE
-  | TOKEN_ADD_S_OPCODE
-  | TOKEN_ADDI_OPCODE
-  | TOKEN_ADDIU_OPCODE
-  | TOKEN_ADDU_OPCODE
-  | TOKEN_AND_OPCODE
-  | TOKEN_ANDI_OPCODE
-  | TOKEN_B_PSEUDO_OP
-  | TOKEN_BAL_PSEUDO_OP
-  | TOKEN_BC1F_OPCODE
-  | TOKEN_BC1FL_OPCODE
-  | TOKEN_BC1T_OPCODE
-  | TOKEN_BC1TL_OPCODE
-  | TOKEN_BC2F_OPCODE
-  | TOKEN_BC2FL_OPCODE
-  | TOKEN_BC2T_OPCODE
-  | TOKEN_BC2TL_OPCODE
-  | TOKEN_BEQ_OPCODE
-  | TOKEN_BEQL_OPCODE
-  | TOKEN_BEQZ_PSEUDO_OP
-  | TOKEN_BGE_PSEUDO_OP
-  | TOKEN_BGEU_PSEUDO_OP
-  | TOKEN_BGEZ_OPCODE
-  | TOKEN_BGEZAL_OPCODE
-  | TOKEN_BGEZALL_OPCODE
-  | TOKEN_BGEZL_OPCODE
-  | TOKEN_BGT_PSEUDO_OP
-  | TOKEN_BGTU_PSEUDO_OP
-  | TOKEN_BGTZ_OPCODE
-  | TOKEN_BGTZL_OPCODE
-  | TOKEN_BLE_PSEUDO_OP
-  | TOKEN_BLEU_PSEUDO_OP
-  | TOKEN_BLEZ_OPCODE
-  | TOKEN_BLEZL_OPCODE
-  | TOKEN_BLT_PSEUDO_OP
-  | TOKEN_BLTU_PSEUDO_OP
-  | TOKEN_BLTZ_OPCODE
-  | TOKEN_BLTZAL_OPCODE
-  | TOKEN_BLTZALL_OPCODE
-  | TOKEN_BLTZL_OPCODE
-  | TOKEN_BNE_OPCODE
-  | TOKEN_BNEL_OPCODE
-  | TOKEN_BNEZ_PSEUDO_OP
-  | TOKEN_BREAK_OPCODE
-  | TOKEN_C_EQ_D_OPCODE
-  | TOKEN_C_EQ_S_OPCODE
-  | TOKEN_C_F_D_OPCODE
-  | TOKEN_C_F_S_OPCODE
-  | TOKEN_C_LE_D_OPCODE
-  | TOKEN_C_LE_S_OPCODE
-  | TOKEN_C_LT_D_OPCODE
-  | TOKEN_C_LT_S_OPCODE
-  | TOKEN_C_NGE_D_OPCODE
-  | TOKEN_C_NGE_S_OPCODE
-  | TOKEN_C_NGL_D_OPCODE
-  | TOKEN_C_NGL_S_OPCODE
-  | TOKEN_C_NGLE_D_OPCODE
-  | TOKEN_C_NGLE_S_OPCODE
-  | TOKEN_C_NGT_D_OPCODE
-  | TOKEN_C_NGT_S_OPCODE
-  | TOKEN_C_OLE_D_OPCODE
-  | TOKEN_C_OLE_S_OPCODE
-  | TOKEN_C_OLT_D_OPCODE
-  | TOKEN_C_OLT_S_OPCODE
-  | TOKEN_C_SEQ_D_OPCODE
-  | TOKEN_C_SEQ_S_OPCODE
-  | TOKEN_C_SF_D_OPCODE
-  | TOKEN_C_SF_S_OPCODE
-  | TOKEN_C_UEQ_D_OPCODE
-  | TOKEN_C_UEQ_S_OPCODE
-  | TOKEN_C_ULE_D_OPCODE
-  | TOKEN_C_ULE_S_OPCODE
-  | TOKEN_C_ULT_D_OPCODE
-  | TOKEN_C_ULT_S_OPCODE
-  | TOKEN_C_UN_D_OPCODE
-  | TOKEN_C_UN_S_OPCODE
-  | TOKEN_CACHE_OPCODE
-  | TOKEN_CEIL_L_D_OPCODE
-  | TOKEN_CEIL_L_S_OPCODE
-  | TOKEN_CEIL_W_D_OPCODE
-  | TOKEN_CEIL_W_S_OPCODE
-  | TOKEN_CFC0_OPCODE
-  | TOKEN_CFC1_OPCODE
-  | TOKEN_CFC2_OPCODE
-  | TOKEN_CLO_OPCODE
-  | TOKEN_CLZ_OPCODE
-  | TOKEN_COP2_OPCODE
-  | TOKEN_CTC0_OPCODE
-  | TOKEN_CTC1_OPCODE
-  | TOKEN_CTC2_OPCODE
-  | TOKEN_CVT_D_L_OPCODE
-  | TOKEN_CVT_D_S_OPCODE
-  | TOKEN_CVT_D_W_OPCODE
-  | TOKEN_CVT_L_D_OPCODE
-  | TOKEN_CVT_L_S_OPCODE
-  | TOKEN_CVT_S_D_OPCODE
-  | TOKEN_CVT_S_L_OPCODE
-  | TOKEN_CVT_S_W_OPCODE
-  | TOKEN_CVT_W_D_OPCODE
-  | TOKEN_CVT_W_S_OPCODE
-  | TOKEN_DERET_OPCODE
-  | TOKEN_DI_OPCODE
-  | TOKEN_DIV_OPCODE
-  | TOKEN_DIV_D_OPCODE
-  | TOKEN_DIV_S_OPCODE
-  | TOKEN_DIVU_OPCODE
-  | TOKEN_EHB_OPCODE
-  | TOKEN_EI_OPCODE
-  | TOKEN_ERET_OPCODE
-  | TOKEN_EXT_OPCODE
-  | TOKEN_FLOOR_L_D_OPCODE
-  | TOKEN_FLOOR_L_S_OPCODE
-  | TOKEN_FLOOR_W_D_OPCODE
-  | TOKEN_FLOOR_W_S_OPCODE
-  | TOKEN_INS_OPCODE
-  | TOKEN_J_OPCODE
-  | TOKEN_JAL_OPCODE
-  | TOKEN_JALR_OPCODE
-  | TOKEN_JALR_HB_OPCODE
-  | TOKEN_JR_OPCODE
-  | TOKEN_JR_HB_OPCODE
-  | TOKEN_L_D_PSEUDO_OP
-  | TOKEN_L_S_PSEUDO_OP
-  | TOKEN_LA_PSEUDO_OP
-  | TOKEN_LB_OPCODE
-  | TOKEN_LBU_OPCODE
-  | TOKEN_LD_PSEUDO_OP
-  | TOKEN_LDC1_OPCODE
-  | TOKEN_LDC2_OPCODE
-  | TOKEN_LDXC1_OPCODE
-  | TOKEN_LH_OPCODE
-  | TOKEN_LHU_OPCODE
-  | TOKEN_LI_PSEUDO_OP
-  | TOKEN_LI_D_PSEUDO_OP
-  | TOKEN_LI_S_PSEUDO_OP
-  | TOKEN_LL_OPCODE
-  | TOKEN_LUI_OPCODE
-  | TOKEN_LUXC1_OPCODE
-  | TOKEN_LW_OPCODE
-  | TOKEN_LWC1_OPCODE
-  | TOKEN_LWC2_OPCODE
-  | TOKEN_LWL_OPCODE
-  | TOKEN_LWR_OPCODE
-  | TOKEN_LWXC1_OPCODE
-  | TOKEN_MADD_OPCODE
-  | TOKEN_MADD_D_OPCODE
-  | TOKEN_MADD_S_OPCODE
-  | TOKEN_MADDU_OPCODE
-  | TOKEN_MFC0_OPCODE
-  | TOKEN_MFC1_OPCODE
-  | TOKEN_MFC1_D_PSEUDO_OP
-  | TOKEN_MFC2_OPCODE
-  | TOKEN_MFHC1_OPCODE
-  | TOKEN_MFHC2_OPCODE
-  | TOKEN_MFHI_OPCODE
-  | TOKEN_MFLO_OPCODE
-  | TOKEN_MOV_D_OPCODE
-  | TOKEN_MOV_S_OPCODE
-  | TOKEN_MOVE_PSEUDO_OP
-  | TOKEN_MOVF_OPCODE
-  | TOKEN_MOVF_D_OPCODE
-  | TOKEN_MOVF_S_OPCODE
-  | TOKEN_MOVN_OPCODE
-  | TOKEN_MOVN_D_OPCODE
-  | TOKEN_MOVN_S_OPCODE
-  | TOKEN_MOVT_OPCODE
-  | TOKEN_MOVT_D_OPCODE
-  | TOKEN_MOVT_S_OPCODE
-  | TOKEN_MOVZ_OPCODE
-  | TOKEN_MOVZ_D_OPCODE
-  | TOKEN_MOVZ_S_OPCODE
-  | TOKEN_MSUB_OPCODE
-  | TOKEN_MSUB_D_OPCODE
-  | TOKEN_MSUB_S_OPCODE
-  | TOKEN_MSUBU_OPCODE
-  | TOKEN_MTC0_OPCODE
-  | TOKEN_MTC1_OPCODE
-  | TOKEN_MTC1_D_PSEUDO_OP
-  | TOKEN_MTC2_OPCODE
-  | TOKEN_MTHC1_OPCODE
-  | TOKEN_MTHC2_OPCODE
-  | TOKEN_MTHI_OPCODE
-  | TOKEN_MTLO_OPCODE
-  | TOKEN_MUL_OPCODE
-  | TOKEN_MUL_D_OPCODE
-  | TOKEN_MUL_S_OPCODE
-  | TOKEN_MULO_PSEUDO_OP
-  | TOKEN_MULOU_PSEUDO_OP
-  | TOKEN_MULT_OPCODE
-  | TOKEN_MULTU_OPCODE
-  | TOKEN_NEG_PSEUDO_OP
-  | TOKEN_NEG_D_OPCODE
-  | TOKEN_NEG_S_OPCODE
-  | TOKEN_NEGU_PSEUDO_OP
-  | TOKEN_NMADD_D_OPCODE
-  | TOKEN_NMADD_S_OPCODE
-  | TOKEN_NMSUB_D_OPCODE
-  | TOKEN_NMSUB_S_OPCODE
-  | TOKEN_NOP_PSEUDO_OP
-  | TOKEN_NOR_OPCODE
-  | TOKEN_NOT_PSEUDO_OP
-  | TOKEN_OR_OPCODE
-  | TOKEN_ORI_OPCODE
-  | TOKEN_PREF_OPCODE
-  | TOKEN_PREFX_OPCODE
-  | TOKEN_RDHWR_OPCODE
-  | TOKEN_RDPGPR_OPCODE
-  | TOKEN_RECIP_D_OPCODE
-  | TOKEN_RECIP_S_OPCODE
-  | TOKEN_REM_PSEUDO_OP
-  | TOKEN_REMU_PSEUDO_OP
-  | TOKEN_RFE_OPCODE
-  | TOKEN_ROL_PSEUDO_OP
-  | TOKEN_ROR_PSEUDO_OP
-  | TOKEN_ROTR_OPCODE
-  | TOKEN_ROTRV_OPCODE
-  | TOKEN_ROUND_L_D_OPCODE
-  | TOKEN_ROUND_L_S_OPCODE
-  | TOKEN_ROUND_W_D_OPCODE
-  | TOKEN_ROUND_W_S_OPCODE
-  | TOKEN_RSQRT_D_OPCODE
-  | TOKEN_RSQRT_S_OPCODE
-  | TOKEN_S_D_PSEUDO_OP
-  | TOKEN_S_S_PSEUDO_OP
-  | TOKEN_SB_OPCODE
-  | TOKEN_SC_OPCODE
-  | TOKEN_SD_PSEUDO_OP
-  | TOKEN_SDBBP_OPCODE
-  | TOKEN_SDC1_OPCODE
-  | TOKEN_SDC2_OPCODE
-  | TOKEN_SDXC1_OPCODE
-  | TOKEN_SEB_OPCODE
-  | TOKEN_SEH_OPCODE
-  | TOKEN_SEQ_PSEUDO_OP
-  | TOKEN_SGE_PSEUDO_OP
-  | TOKEN_SGEU_PSEUDO_OP
-  | TOKEN_SGT_PSEUDO_OP
-  | TOKEN_SGTU_PSEUDO_OP
-  | TOKEN_SH_OPCODE
-  | TOKEN_SLE_PSEUDO_OP
-  | TOKEN_SLEU_PSEUDO_OP
-  | TOKEN_SLL_OPCODE
-  | TOKEN_SLLV_OPCODE
-  | TOKEN_SLT_OPCODE
-  | TOKEN_SLTI_OPCODE
-  | TOKEN_SLTIU_OPCODE
-  | TOKEN_SLTU_OPCODE
-  | TOKEN_SNE_PSEUDO_OP
-  | TOKEN_SQRT_D_OPCODE
-  | TOKEN_SQRT_S_OPCODE
-  | TOKEN_SRA_OPCODE
-  | TOKEN_SRAV_OPCODE
-  | TOKEN_SRL_OPCODE
-  | TOKEN_SRLV_OPCODE
-  | TOKEN_SSNOP_OPCODE
-  | TOKEN_SUB_OPCODE
-  | TOKEN_SUB_D_OPCODE
-  | TOKEN_SUB_S_OPCODE
-  | TOKEN_SUBU_OPCODE
-  | TOKEN_SUXC1_OPCODE
-  | TOKEN_SW_OPCODE
-  | TOKEN_SWC1_OPCODE
-  | TOKEN_SWC2_OPCODE
-  | TOKEN_SWL_OPCODE
-  | TOKEN_SWR_OPCODE
-  | TOKEN_SWXC1_OPCODE
-  | TOKEN_SYNC_OPCODE
-  | TOKEN_SYNCI_OPCODE
-  | TOKEN_SYSCALL_OPCODE
-  | TOKEN_TEQ_OPCODE
-  | TOKEN_TEQI_OPCODE
-  | TOKEN_TGE_OPCODE
-  | TOKEN_TGEI_OPCODE
-  | TOKEN_TGEIU_OPCODE
-  | TOKEN_TGEU_OPCODE
-  | TOKEN_TLBP_OPCODE
-  | TOKEN_TLBR_OPCODE
-  | TOKEN_TLBWI_OPCODE
-  | TOKEN_TLBWR_OPCODE
-  | TOKEN_TLT_OPCODE
-  | TOKEN_TLTI_OPCODE
-  | TOKEN_TLTIU_OPCODE
-  | TOKEN_TLTU_OPCODE
-  | TOKEN_TNE_OPCODE
-  | TOKEN_TNEI_OPCODE
-  | TOKEN_TRUNC_L_D_OPCODE
-  | TOKEN_TRUNC_L_S_OPCODE
-  | TOKEN_TRUNC_W_D_OPCODE
-  | TOKEN_TRUNC_W_S_OPCODE
-  | TOKEN_ULH_PSEUDO_OP
-  | TOKEN_ULHU_PSEUDO_OP
-  | TOKEN_ULW_PSEUDO_OP
-  | TOKEN_USH_PSEUDO_OP
-  | TOKEN_USW_PSEUDO_OP
-  | TOKEN_WRPGPR_OPCODE
-  | TOKEN_WSBH_OPCODE
-  | TOKEN_XOR_OPCODE
-  | TOKEN_XORI_OPCODE
+  = TOKEN_ALIAS_DIRECTIVE -- ^ @.alias@
+  | TOKEN_ALIGN_DIRECTIVE -- ^ @.align@
+  | TOKEN_ASCII_DIRECTIVE -- ^ @.ascii@
+  | TOKEN_ASCIIZ_DIRECTIVE -- ^ @.asciiz@
+  | TOKEN_ASM0_DIRECTIVE -- ^ @.asm0@
+  | TOKEN_BGNB_DIRECTIVE -- ^ @.bgnb@
+  | TOKEN_BYTE_DIRECTIVE -- ^ @.byte@
+  | TOKEN_COMM_DIRECTIVE -- ^ @.comm@
+  | TOKEN_DATA_DIRECTIVE -- ^ @.data@
+  | TOKEN_DOUBLE_DIRECTIVE -- ^ @.double@
+  | TOKEN_END_DIRECTIVE -- ^ @.end@
+  | TOKEN_ENDB_DIRECTIVE -- ^ @.endb@
+  | TOKEN_ENDR_DIRECTIVE -- ^ @.endr@
+  | TOKEN_ENT_DIRECTIVE -- ^ @.ent@
+  | TOKEN_ERR_DIRECTIVE -- ^ @.err@
+  | TOKEN_EXTERN_DIRECTIVE -- ^ @.extern@
+  | TOKEN_FILE_DIRECTIVE -- ^ @.file@
+  | TOKEN_FLOAT_DIRECTIVE -- ^ @.float@
+  | TOKEN_FMASK_DIRECTIVE -- ^ @.fmask@
+  | TOKEN_FRAME_DIRECTIVE -- ^ @.frame@
+  | TOKEN_GLOBAL_DIRECTIVE -- ^ @.globl@
+  | TOKEN_HALF_DIRECTIVE -- ^ @.half@
+  | TOKEN_K_DATA_DIRECTIVE -- ^ @.kdata@
+  | TOKEN_K_TEXT_DIRECTIVE -- ^ @.ktext@
+  | TOKEN_LABEL_DIRECTIVE -- ^ @.lab@
+  | TOKEN_LCOMM_DIRECTIVE -- ^ @.lcomm@
+  | TOKEN_LIVEREG_DIRECTIVE -- ^ @.livereg@
+  | TOKEN_LOC_DIRECTIVE -- ^ @.loc@
+  | TOKEN_MASK_DIRECTIVE -- ^ @.mask@
+  | TOKEN_NOALIAS_DIRECTIVE -- ^ @.noalias@
+  | TOKEN_OPTIONS_DIRECTIVE -- ^ @.option@
+  | TOKEN_RDATA_DIRECTIVE -- ^ @.rdata@
+  | TOKEN_REPEAT_DIRECTIVE -- ^ @.repeat@
+  | TOKEN_SDATA_DIRECTIVE -- ^ @.sdata@
+  | TOKEN_SET_DIRECTIVE -- ^ @.set@
+  | TOKEN_SPACE_DIRECTIVE -- ^ @.space@
+  | TOKEN_STRUCT_DIRECTIVE -- ^ @.struct@
+  | TOKEN_TEXT_DIRECTIVE -- ^ @.text@
+  | TOKEN_VERSTAMP_DIRECTIVE -- ^ @.verstamp@
+  | TOKEN_VREG_DIRECTIVE -- ^ @.vreg@
+  | TOKEN_WORD_DIRECTIVE -- ^ @.word@
+  | TOKEN_ABS_PSEUDO_OP -- ^ @abs@
+  | TOKEN_ABS_D_OPCODE -- ^ @abs.d@
+  | TOKEN_ABS_S_OPCODE -- ^ @abs.s@
+  | TOKEN_ADD_OPCODE -- ^ @add@
+  | TOKEN_ADD_D_OPCODE -- ^ @add.d@
+  | TOKEN_ADD_S_OPCODE -- ^ @add.s@
+  | TOKEN_ADDI_OPCODE -- ^ @addi@
+  | TOKEN_ADDIU_OPCODE -- ^ @addiu@
+  | TOKEN_ADDU_OPCODE -- ^ @addu@
+  | TOKEN_AND_OPCODE -- ^ @and@
+  | TOKEN_ANDI_OPCODE -- ^ @andi@
+  | TOKEN_B_PSEUDO_OP -- ^ @b@
+  | TOKEN_BAL_PSEUDO_OP -- ^ @bal@
+  | TOKEN_BC1F_OPCODE -- ^ @bc1f@
+  | TOKEN_BC1FL_OPCODE -- ^ @bc1fl@
+  | TOKEN_BC1T_OPCODE -- ^ @bc1t@
+  | TOKEN_BC1TL_OPCODE -- ^ @bc1tl@
+  | TOKEN_BC2F_OPCODE -- ^ @bc2f@
+  | TOKEN_BC2FL_OPCODE -- ^ @bc2fl@
+  | TOKEN_BC2T_OPCODE -- ^ @bc2t@
+  | TOKEN_BC2TL_OPCODE -- ^ @bc2tl@
+  | TOKEN_BEQ_OPCODE -- ^ @beq@
+  | TOKEN_BEQL_OPCODE -- ^ @beql@
+  | TOKEN_BEQZ_PSEUDO_OP -- ^ @beqz@
+  | TOKEN_BGE_PSEUDO_OP -- ^ @bge@
+  | TOKEN_BGEU_PSEUDO_OP -- ^ @bgeu@
+  | TOKEN_BGEZ_OPCODE -- ^ @bgez@
+  | TOKEN_BGEZAL_OPCODE -- ^ @bgezal@
+  | TOKEN_BGEZALL_OPCODE -- ^ @bgezall@
+  | TOKEN_BGEZL_OPCODE -- ^ @bgezl@
+  | TOKEN_BGT_PSEUDO_OP -- ^ @bgt@
+  | TOKEN_BGTU_PSEUDO_OP -- ^ @bgtu@
+  | TOKEN_BGTZ_OPCODE -- ^ @bgtz@
+  | TOKEN_BGTZL_OPCODE -- ^ @bgtzl@
+  | TOKEN_BLE_PSEUDO_OP -- ^ @ble@
+  | TOKEN_BLEU_PSEUDO_OP -- ^ @bleu@
+  | TOKEN_BLEZ_OPCODE -- ^ @blez@
+  | TOKEN_BLEZL_OPCODE -- ^ @blezl@
+  | TOKEN_BLT_PSEUDO_OP -- ^ @blt@
+  | TOKEN_BLTU_PSEUDO_OP -- ^ @bltu@
+  | TOKEN_BLTZ_OPCODE -- ^ @bltz@
+  | TOKEN_BLTZAL_OPCODE -- ^ @bltzal@
+  | TOKEN_BLTZALL_OPCODE -- ^ @bltzall@
+  | TOKEN_BLTZL_OPCODE -- ^ @bltzl@
+  | TOKEN_BNE_OPCODE -- ^ @bne@
+  | TOKEN_BNEL_OPCODE -- ^ @bnel@
+  | TOKEN_BNEZ_PSEUDO_OP -- ^ @bnez@
+  | TOKEN_BREAK_OPCODE -- ^ @break@
+  | TOKEN_C_EQ_D_OPCODE -- ^ @c.eq.d@
+  | TOKEN_C_EQ_S_OPCODE -- ^ @c.eq.s@
+  | TOKEN_C_F_D_OPCODE -- ^ @c.f.d@
+  | TOKEN_C_F_S_OPCODE -- ^ @c.f.s@
+  | TOKEN_C_LE_D_OPCODE -- ^ @c.le.d@
+  | TOKEN_C_LE_S_OPCODE -- ^ @c.le.s@
+  | TOKEN_C_LT_D_OPCODE -- ^ @c.lt.d@
+  | TOKEN_C_LT_S_OPCODE -- ^ @c.lt.s@
+  | TOKEN_C_NGE_D_OPCODE -- ^ @c.nge.d@
+  | TOKEN_C_NGE_S_OPCODE -- ^ @c.nge.s@
+  | TOKEN_C_NGL_D_OPCODE -- ^ @c.ngl.d@
+  | TOKEN_C_NGL_S_OPCODE -- ^ @c.ngl.s@
+  | TOKEN_C_NGLE_D_OPCODE -- ^ @c.ngle.d@
+  | TOKEN_C_NGLE_S_OPCODE -- ^ @c.ngle.s@
+  | TOKEN_C_NGT_D_OPCODE -- ^ @c.ngt.d@
+  | TOKEN_C_NGT_S_OPCODE -- ^ @c.ngt.s@
+  | TOKEN_C_OLE_D_OPCODE -- ^ @c.ole.d@
+  | TOKEN_C_OLE_S_OPCODE -- ^ @c.ole.s@
+  | TOKEN_C_OLT_D_OPCODE -- ^ @c.olt.d@
+  | TOKEN_C_OLT_S_OPCODE -- ^ @c.olt.s@
+  | TOKEN_C_SEQ_D_OPCODE -- ^ @c.seq.d@
+  | TOKEN_C_SEQ_S_OPCODE -- ^ @c.seq.s@
+  | TOKEN_C_SF_D_OPCODE -- ^ @c.sf.d@
+  | TOKEN_C_SF_S_OPCODE -- ^ @c.sf.s@
+  | TOKEN_C_UEQ_D_OPCODE -- ^ @c.ueq.d@
+  | TOKEN_C_UEQ_S_OPCODE -- ^ @c.ueq.s@
+  | TOKEN_C_ULE_D_OPCODE -- ^ @c.ule.d@
+  | TOKEN_C_ULE_S_OPCODE -- ^ @c.ule.s@
+  | TOKEN_C_ULT_D_OPCODE -- ^ @c.ult.d@
+  | TOKEN_C_ULT_S_OPCODE -- ^ @c.ult.s@
+  | TOKEN_C_UN_D_OPCODE -- ^ @c.un.d@
+  | TOKEN_C_UN_S_OPCODE -- ^ @c.un.s@
+  | TOKEN_CACHE_OPCODE -- ^ @cache@
+  | TOKEN_CEIL_L_D_OPCODE -- ^ @ceil.l.d@
+  | TOKEN_CEIL_L_S_OPCODE -- ^ @ceil.l.s@
+  | TOKEN_CEIL_W_D_OPCODE -- ^ @ceil.w.d@
+  | TOKEN_CEIL_W_S_OPCODE -- ^ @ceil.w.s@
+  | TOKEN_CFC0_OPCODE -- ^ @cfc0@
+  | TOKEN_CFC1_OPCODE -- ^ @cfc1@
+  | TOKEN_CFC2_OPCODE -- ^ @cfc2@
+  | TOKEN_CLO_OPCODE -- ^ @clo@
+  | TOKEN_CLZ_OPCODE -- ^ @clz@
+  | TOKEN_COP2_OPCODE -- ^ @cop2@
+  | TOKEN_CTC0_OPCODE -- ^ @ctc0@
+  | TOKEN_CTC1_OPCODE -- ^ @ctc1@
+  | TOKEN_CTC2_OPCODE -- ^ @ctc2@
+  | TOKEN_CVT_D_L_OPCODE -- ^ @cvt.d.l@
+  | TOKEN_CVT_D_S_OPCODE -- ^ @cvt.d.s@
+  | TOKEN_CVT_D_W_OPCODE -- ^ @cvt.d.w@
+  | TOKEN_CVT_L_D_OPCODE -- ^ @cvt.l.d@
+  | TOKEN_CVT_L_S_OPCODE -- ^ @cvt.l.s@
+  | TOKEN_CVT_S_D_OPCODE -- ^ @cvt.s.d@
+  | TOKEN_CVT_S_L_OPCODE -- ^ @cvt.s.l@
+  | TOKEN_CVT_S_W_OPCODE -- ^ @cvt.s.w@
+  | TOKEN_CVT_W_D_OPCODE -- ^ @cvt.w.d@
+  | TOKEN_CVT_W_S_OPCODE -- ^ @cvt.w.s@
+  | TOKEN_DERET_OPCODE -- ^ @deret@
+  | TOKEN_DI_OPCODE -- ^ @di@
+  | TOKEN_DIV_OPCODE -- ^ @div@
+  | TOKEN_DIV_D_OPCODE -- ^ @div.d@
+  | TOKEN_DIV_S_OPCODE -- ^ @div.s@
+  | TOKEN_DIVU_OPCODE -- ^ @divu@
+  | TOKEN_EHB_OPCODE -- ^ @ehb@
+  | TOKEN_EI_OPCODE -- ^ @ei@
+  | TOKEN_ERET_OPCODE -- ^ @eret@
+  | TOKEN_EXT_OPCODE -- ^ @ext@
+  | TOKEN_FLOOR_L_D_OPCODE -- ^ @floor.l.d@
+  | TOKEN_FLOOR_L_S_OPCODE -- ^ @floor.l.s@
+  | TOKEN_FLOOR_W_D_OPCODE -- ^ @floor.w.d@
+  | TOKEN_FLOOR_W_S_OPCODE -- ^ @floor.w.s@
+  | TOKEN_INS_OPCODE -- ^ @ins@
+  | TOKEN_J_OPCODE -- ^ @j@
+  | TOKEN_JAL_OPCODE -- ^ @jal@
+  | TOKEN_JALR_OPCODE -- ^ @jalr@
+  | TOKEN_JALR_HB_OPCODE -- ^ @jalr.hb@
+  | TOKEN_JR_OPCODE -- ^ @jr@
+  | TOKEN_JR_HB_OPCODE -- ^ @jr.hb@
+  | TOKEN_L_D_PSEUDO_OP -- ^ @l.d@
+  | TOKEN_L_S_PSEUDO_OP -- ^ @l.s@
+  | TOKEN_LA_PSEUDO_OP -- ^ @la@
+  | TOKEN_LB_OPCODE -- ^ @lb@
+  | TOKEN_LBU_OPCODE -- ^ @lbu@
+  | TOKEN_LD_PSEUDO_OP -- ^ @ld@
+  | TOKEN_LDC1_OPCODE -- ^ @ldc1@
+  | TOKEN_LDC2_OPCODE -- ^ @ldc2@
+  | TOKEN_LDXC1_OPCODE -- ^ @ldxc1@
+  | TOKEN_LH_OPCODE -- ^ @lh@
+  | TOKEN_LHU_OPCODE -- ^ @lhu@
+  | TOKEN_LI_PSEUDO_OP -- ^ @li@
+  | TOKEN_LI_D_PSEUDO_OP -- ^ @li.d@
+  | TOKEN_LI_S_PSEUDO_OP -- ^ @li.s@
+  | TOKEN_LL_OPCODE -- ^ @ll@
+  | TOKEN_LUI_OPCODE -- ^ @lui@
+  | TOKEN_LUXC1_OPCODE -- ^ @luxc1@
+  | TOKEN_LW_OPCODE -- ^ @lw@
+  | TOKEN_LWC1_OPCODE -- ^ @lwc1@
+  | TOKEN_LWC2_OPCODE -- ^ @lwc2@
+  | TOKEN_LWL_OPCODE -- ^ @lwl@
+  | TOKEN_LWR_OPCODE -- ^ @lwr@
+  | TOKEN_LWXC1_OPCODE -- ^ @lwxc1@
+  | TOKEN_MADD_OPCODE -- ^ @madd@
+  | TOKEN_MADD_D_OPCODE -- ^ @madd.d@
+  | TOKEN_MADD_S_OPCODE -- ^ @madd.s@
+  | TOKEN_MADDU_OPCODE -- ^ @maddu@
+  | TOKEN_MFC0_OPCODE -- ^ @mfc0@
+  | TOKEN_MFC1_OPCODE -- ^ @mfc1@
+  | TOKEN_MFC1_D_PSEUDO_OP -- ^ @mfc1.d@
+  | TOKEN_MFC2_OPCODE -- ^ @mfc2@
+  | TOKEN_MFHC1_OPCODE -- ^ @mfhc1@
+  | TOKEN_MFHC2_OPCODE -- ^ @mfhc2@
+  | TOKEN_MFHI_OPCODE -- ^ @mfhi@
+  | TOKEN_MFLO_OPCODE -- ^ @mflo@
+  | TOKEN_MOV_D_OPCODE -- ^ @mov.d@
+  | TOKEN_MOV_S_OPCODE -- ^ @mov.s@
+  | TOKEN_MOVE_PSEUDO_OP -- ^ @move@
+  | TOKEN_MOVF_OPCODE -- ^ @movf@
+  | TOKEN_MOVF_D_OPCODE -- ^ @movf.d@
+  | TOKEN_MOVF_S_OPCODE -- ^ @movf.s@
+  | TOKEN_MOVN_OPCODE -- ^ @movn@
+  | TOKEN_MOVN_D_OPCODE -- ^ @movn.d@
+  | TOKEN_MOVN_S_OPCODE -- ^ @movn.s@
+  | TOKEN_MOVT_OPCODE -- ^ @movt@
+  | TOKEN_MOVT_D_OPCODE -- ^ @movt.d@
+  | TOKEN_MOVT_S_OPCODE -- ^ @movt.s@
+  | TOKEN_MOVZ_OPCODE -- ^ @movz@
+  | TOKEN_MOVZ_D_OPCODE -- ^ @movz.d@
+  | TOKEN_MOVZ_S_OPCODE -- ^ @movz.s@
+  | TOKEN_MSUB_OPCODE -- ^ @msub@
+  | TOKEN_MSUB_D_OPCODE -- ^ @msub.d@
+  | TOKEN_MSUB_S_OPCODE -- ^ @msub.s@
+  | TOKEN_MSUBU_OPCODE -- ^ @msubu@
+  | TOKEN_MTC0_OPCODE -- ^ @mtc0@
+  | TOKEN_MTC1_OPCODE -- ^ @mtc1@
+  | TOKEN_MTC1_D_PSEUDO_OP -- ^ @mtc1.d@
+  | TOKEN_MTC2_OPCODE -- ^ @mtc2@
+  | TOKEN_MTHC1_OPCODE -- ^ @mthc1@
+  | TOKEN_MTHC2_OPCODE -- ^ @mthc2@
+  | TOKEN_MTHI_OPCODE -- ^ @mthi@
+  | TOKEN_MTLO_OPCODE -- ^ @mtlo@
+  | TOKEN_MUL_OPCODE -- ^ @mul@
+  | TOKEN_MUL_D_OPCODE -- ^ @mul.d@
+  | TOKEN_MUL_S_OPCODE -- ^ @mul.s@
+  | TOKEN_MULO_PSEUDO_OP -- ^ @mulo@
+  | TOKEN_MULOU_PSEUDO_OP -- ^ @mulou@
+  | TOKEN_MULT_OPCODE -- ^ @mult@
+  | TOKEN_MULTU_OPCODE -- ^ @multu@
+  | TOKEN_NEG_PSEUDO_OP -- ^ @neg@
+  | TOKEN_NEG_D_OPCODE -- ^ @neg.d@
+  | TOKEN_NEG_S_OPCODE -- ^ @neg.s@
+  | TOKEN_NEGU_PSEUDO_OP -- ^ @negu@
+  | TOKEN_NMADD_D_OPCODE -- ^ @nmadd.d@
+  | TOKEN_NMADD_S_OPCODE -- ^ @nmadd.s@
+  | TOKEN_NMSUB_D_OPCODE -- ^ @nmsub.d@
+  | TOKEN_NMSUB_S_OPCODE -- ^ @nmsub.s@
+  | TOKEN_NOP_PSEUDO_OP -- ^ @nop@
+  | TOKEN_NOR_OPCODE -- ^ @nor@
+  | TOKEN_NOT_PSEUDO_OP -- ^ @not@
+  | TOKEN_OR_OPCODE -- ^ @or@
+  | TOKEN_ORI_OPCODE -- ^ @ori@
+  | TOKEN_PREF_OPCODE -- ^ @pref@
+  | TOKEN_PREFX_OPCODE -- ^ @prefx@
+  | TOKEN_RDHWR_OPCODE -- ^ @rdhwr@
+  | TOKEN_RDPGPR_OPCODE -- ^ @rdpgpr@
+  | TOKEN_RECIP_D_OPCODE -- ^ @recip.d@
+  | TOKEN_RECIP_S_OPCODE -- ^ @recip.s@
+  | TOKEN_REM_PSEUDO_OP -- ^ @rem@
+  | TOKEN_REMU_PSEUDO_OP -- ^ @remu@
+  | TOKEN_RFE_OPCODE -- ^ @rfe@
+  | TOKEN_ROL_PSEUDO_OP -- ^ @rol@
+  | TOKEN_ROR_PSEUDO_OP -- ^ @ror@
+  | TOKEN_ROTR_OPCODE -- ^ @rotr@
+  | TOKEN_ROTRV_OPCODE -- ^ @rotrv@
+  | TOKEN_ROUND_L_D_OPCODE -- ^ @round.l.d@
+  | TOKEN_ROUND_L_S_OPCODE -- ^ @round.l.s@
+  | TOKEN_ROUND_W_D_OPCODE -- ^ @round.w.d@
+  | TOKEN_ROUND_W_S_OPCODE -- ^ @round.w.s@
+  | TOKEN_RSQRT_D_OPCODE -- ^ @rsqrt.d@
+  | TOKEN_RSQRT_S_OPCODE -- ^ @rsqrt.s@
+  | TOKEN_S_D_PSEUDO_OP -- ^ @s.d@
+  | TOKEN_S_S_PSEUDO_OP -- ^ @s.s@
+  | TOKEN_SB_OPCODE -- ^ @sb@
+  | TOKEN_SC_OPCODE -- ^ @sc@
+  | TOKEN_SD_PSEUDO_OP -- ^ @sd@
+  | TOKEN_SDBBP_OPCODE -- ^ @sdbbp@
+  | TOKEN_SDC1_OPCODE -- ^ @sdc1@
+  | TOKEN_SDC2_OPCODE -- ^ @sdc2@
+  | TOKEN_SDXC1_OPCODE -- ^ @sdxc1@
+  | TOKEN_SEB_OPCODE -- ^ @seb@
+  | TOKEN_SEH_OPCODE -- ^ @seh@
+  | TOKEN_SEQ_PSEUDO_OP -- ^ @seq@
+  | TOKEN_SGE_PSEUDO_OP -- ^ @sge@
+  | TOKEN_SGEU_PSEUDO_OP -- ^ @sgeu@
+  | TOKEN_SGT_PSEUDO_OP -- ^ @sgt@
+  | TOKEN_SGTU_PSEUDO_OP -- ^ @sgtu@
+  | TOKEN_SH_OPCODE -- ^ @sh@
+  | TOKEN_SLE_PSEUDO_OP -- ^ @sle@
+  | TOKEN_SLEU_PSEUDO_OP -- ^ @sleu@
+  | TOKEN_SLL_OPCODE -- ^ @sll@
+  | TOKEN_SLLV_OPCODE -- ^ @sllv@
+  | TOKEN_SLT_OPCODE -- ^ @slt@
+  | TOKEN_SLTI_OPCODE -- ^ @slti@
+  | TOKEN_SLTIU_OPCODE -- ^ @sltiu@
+  | TOKEN_SLTU_OPCODE -- ^ @sltu@
+  | TOKEN_SNE_PSEUDO_OP -- ^ @sne@
+  | TOKEN_SQRT_D_OPCODE -- ^ @sqrt.d@
+  | TOKEN_SQRT_S_OPCODE -- ^ @sqrt.s@
+  | TOKEN_SRA_OPCODE -- ^ @sra@
+  | TOKEN_SRAV_OPCODE -- ^ @srav@
+  | TOKEN_SRL_OPCODE -- ^ @srl@
+  | TOKEN_SRLV_OPCODE -- ^ @srlv@
+  | TOKEN_SSNOP_OPCODE -- ^ @ssnop@
+  | TOKEN_SUB_OPCODE -- ^ @sub@
+  | TOKEN_SUB_D_OPCODE -- ^ @sub.d@
+  | TOKEN_SUB_S_OPCODE -- ^ @sub.s@
+  | TOKEN_SUBU_OPCODE -- ^ @subu@
+  | TOKEN_SUXC1_OPCODE -- ^ @suxc1@
+  | TOKEN_SW_OPCODE -- ^ @sw@
+  | TOKEN_SWC1_OPCODE -- ^ @swc1@
+  | TOKEN_SWC2_OPCODE -- ^ @swc2@
+  | TOKEN_SWL_OPCODE -- ^ @swl@
+  | TOKEN_SWR_OPCODE -- ^ @swr@
+  | TOKEN_SWXC1_OPCODE -- ^ @swxc1@
+  | TOKEN_SYNC_OPCODE -- ^ @sync@
+  | TOKEN_SYNCI_OPCODE -- ^ @synci@
+  | TOKEN_SYSCALL_OPCODE -- ^ @syscall@
+  | TOKEN_TEQ_OPCODE -- ^ @teq@
+  | TOKEN_TEQI_OPCODE -- ^ @teqi@
+  | TOKEN_TGE_OPCODE -- ^ @tge@
+  | TOKEN_TGEI_OPCODE -- ^ @tgei@
+  | TOKEN_TGEIU_OPCODE -- ^ @tgeiu@
+  | TOKEN_TGEU_OPCODE -- ^ @tgeu@
+  | TOKEN_TLBP_OPCODE -- ^ @tlbp@
+  | TOKEN_TLBR_OPCODE -- ^ @tlbr@
+  | TOKEN_TLBWI_OPCODE -- ^ @tlbwi@
+  | TOKEN_TLBWR_OPCODE -- ^ @tlbwr@
+  | TOKEN_TLT_OPCODE -- ^ @tlt@
+  | TOKEN_TLTI_OPCODE -- ^ @tlti@
+  | TOKEN_TLTIU_OPCODE -- ^ @tltiu@
+  | TOKEN_TLTU_OPCODE -- ^ @tltu@
+  | TOKEN_TNE_OPCODE -- ^ @tne@
+  | TOKEN_TNEI_OPCODE -- ^ @tnei@
+  | TOKEN_TRUNC_L_D_OPCODE -- ^ @trunc.l.d@
+  | TOKEN_TRUNC_L_S_OPCODE -- ^ @trunc.l.s@
+  | TOKEN_TRUNC_W_D_OPCODE -- ^ @trunc.w.d@
+  | TOKEN_TRUNC_W_S_OPCODE -- ^ @trunc.w.s@
+  | TOKEN_ULH_PSEUDO_OP -- ^ @ulh@
+  | TOKEN_ULHU_PSEUDO_OP -- ^ @ulhu@
+  | TOKEN_ULW_PSEUDO_OP -- ^ @ulw@
+  | TOKEN_USH_PSEUDO_OP -- ^ @ush@
+  | TOKEN_USW_PSEUDO_OP -- ^ @usw@
+  | TOKEN_WRPGPR_OPCODE -- ^ @wrpgpr@
+  | TOKEN_WSBH_OPCODE -- ^ @wsbh@
+  | TOKEN_XOR_OPCODE -- ^ @xor@
+  | TOKEN_XORI_OPCODE -- ^ @xori@
   deriving (Eq, Ord, Show, Enum, Bounded)
 
 -- | A row of the table: the mnemonic, its token, its operand shape,
 -- and its binary encoding (-1 for directives and pseudo-ops).
+--
+-- >>> [(rowName row, rowOpcode row, rowType row, rowEncoding row) | row <- take 1 opcodeRows]
+-- [(".alias",TOKEN_ALIAS_DIRECTIVE,ASSEMBLER_DIRECTIVE,-1)]
 data OpRow = OpRow
-  { rowName :: String
-  , rowOpcode :: Opcode
-  , rowType :: OpType
-  , rowEncoding :: Int32
+  { rowName :: String -- ^ the mnemonic as written in assembly
+  , rowOpcode :: Opcode -- ^ its token
+  , rowType :: OpType -- ^ the shape of its operands
+  , rowEncoding :: Int32 -- ^ its fixed bits, -1 if it has none
   }
 
 -- | The token number of the first row (tokens.h: 256 + 8 structural tokens).
+--
+-- >>> firstOpcodeToken
+-- 264
 firstOpcodeToken :: Int
 firstOpcodeToken = 264
 
 -- | The C engine's integer token for an opcode.
+--
+-- >>> map opcodeToken [minBound, maxBound]
+-- [264,606]
 opcodeToken :: Opcode -> Int
 opcodeToken op = firstOpcodeToken + fromEnum op
 
 -- | All rows, in the order of opcodes.tsv (which is alphabetical).
+--
+-- >>> length opcodeRows
+-- 343
+-- >>> map rowOpcode opcodeRows == [minBound .. maxBound]
+-- True
 opcodeRows :: [OpRow]
 opcodeRows =
   [ OpRow ".alias" TOKEN_ALIAS_DIRECTIVE ASSEMBLER_DIRECTIVE (-1)
@@ -733,6 +752,12 @@ opcodeRows =
 -- | The decode table: one row per binary encoding, sorted by encoding as
 -- a signed 32-bit value.  Where several rows share an encoding, it holds
 -- the one opcodes.tsv's decode column marks.
+--
+-- >>> length opcodeDecodeRows
+-- 253
+-- >>> let encodings = map rowEncoding opcodeDecodeRows :: [Int32]
+-- >>> and (zipWith (<) encodings (drop 1 encodings))
+-- True
 opcodeDecodeRows :: [OpRow]
 opcodeDecodeRows =
   [ OpRow "lb" TOKEN_LB_OPCODE TARGET_REGISTER_ADDRESS_INSTRUCTION (fromIntegral (0x80000000 :: Integer))

@@ -12,6 +12,14 @@ exactly as it went in.  :func:`to_bytes` / :func:`from_bytes` convert.
 Errors: ``run_error`` in C prints a message and ``longjmp``s back to the
 top level; here it raises :class:`RunError`.  ``fatal_error`` prints and
 exits with status 255 (C's ``exit(-1)``).
+
+Example:
+    Any byte survives the trip through ``str``:
+
+    >>> from_bytes(bytes([0x41, 0xe9, 0xff]))
+    'Aéÿ'
+    >>> to_bytes(from_bytes(bytes(range(256)))) == bytes(range(256))
+    True
 """
 
 import errno
@@ -27,25 +35,64 @@ STDERR: int = 2
 
 
 class RunError(Exception):
-    """A run-time error that abandons the current command (C ``run_error``)."""
+    r"""A run-time error that abandons the current command (C ``run_error``).
+
+    Example:
+        >>> try:
+        ...     raise RunError("Odd FP double register number\n")
+        ... except RunError as error:
+        ...     error.args
+        ('Odd FP double register number\n',)
+    """
 
 
 def to_bytes(text: str) -> bytes:
-    """The bytes that a one-character-per-byte string stands for."""
+    r"""The bytes that a one-character-per-byte string stands for.
+
+    Args:
+        text: a string whose characters are all below U+0100.
+
+    Returns:
+        bytes: one byte per character (Latin-1).
+
+    Example:
+        >>> to_bytes("caf\xe9\n")
+        b'caf\xe9\n'
+    """
     return text.encode("latin-1")
 
 
 def from_bytes(data: bytes) -> str:
-    """A string with one character per byte of data."""
+    r"""A string with one character per byte of data.
+
+    Example:
+        >>> from_bytes(b"caf\xe9") == "caf\xe9", len(from_bytes(b"\xff\x00"))
+        (True, 2)
+    """
     return data.decode("latin-1")
 
 
 def write_fd(fd: int, data: bytes) -> None:
-    """Write all of data to the file descriptor fd.
+    r"""Write all of data to the file descriptor fd.
 
     A write to a closed pipe kills the process with SIGPIPE, as in C (spim.main
     restores the signal's default action). A write to a descriptor the program
     closed (syscall 16 on fd 1 or 2) is dropped, as C's stdio fails silently there.
+
+    Args:
+        fd: the file descriptor.
+        data: the bytes; a short write is continued until all are written.
+
+    Example:
+        >>> read_end: int
+        >>> write_end: int
+        >>> read_end, write_end = os.pipe()
+        >>> write_fd(write_end, b"Hello\n")
+        >>> os.read(read_end, 16)
+        b'Hello\n'
+        >>> os.close(read_end)
+        >>> os.close(write_end)
+        >>> write_fd(write_end, b"dropped: the descriptor is closed")
     """
     view: memoryview = memoryview(data)
     while view:
@@ -61,17 +108,29 @@ def write_fd(fd: int, data: bytes) -> None:
 
 
 def output(text: str) -> None:
-    """Write the program's output to stdout (C ``write_output(console_out)``)."""
+    """Write the program's output to stdout (C ``write_output(console_out)``).
+
+    Args:
+        text: one character per byte (see :func:`to_bytes`).
+    """
     write_fd(STDOUT, to_bytes(text))
 
 
 def message(text: str) -> None:
-    """Write a simulator message to stderr (C ``write_output(message_out)``)."""
+    """Write a simulator message to stderr (C ``write_output(message_out)``).
+
+    Args:
+        text: one character per byte (see :func:`to_bytes`).
+    """
     write_fd(STDERR, to_bytes(text))
 
 
 def error(text: str) -> None:
-    """Print an error message on stderr (C ``error``)."""
+    """Print an error message on stderr (C ``error``).
+
+    Args:
+        text: one character per byte (see :func:`to_bytes`).
+    """
     write_fd(STDERR, to_bytes(text))
 
 
@@ -79,7 +138,14 @@ def run_error(text: str) -> RunError:
     """Print text on stderr and return the RunError to raise (C ``run_error``).
 
     Callers write ``raise console.run_error(...)`` so the control flow is
-    visible at the call site.
+    visible at the call site.  The terminal is given back to the simulator
+    first (:func:`console_to_spim`).
+
+    Args:
+        text: the message, newline included.
+
+    Returns:
+        RunError: the exception, carrying text.
     """
     console_to_spim()
     error(text)
@@ -87,7 +153,16 @@ def run_error(text: str) -> RunError:
 
 
 def fatal_error(text: str) -> SystemExit:
-    """Print text on stderr and return the exit to raise (C ``fatal_error``)."""
+    """Print text on stderr and return the exit to raise (C ``fatal_error``).
+
+    Callers write ``raise console.fatal_error(...)``.
+
+    Args:
+        text: the message, newline included.
+
+    Returns:
+        SystemExit: an exit with status 255, C's ``exit(-1)``.
+    """
     error(text)
     return SystemExit(255)
 
@@ -154,7 +229,11 @@ _saved_terminal: list[Any] | None = None
 
 
 def console_to_program() -> None:
-    """Put the terminal in raw-ish mode for a memory-mapped-IO program."""
+    """Put the terminal in raw-ish mode for a memory-mapped-IO program.
+
+    Does nothing unless ``-mapped_io`` is on and stdin is a terminal.  The
+    terminal's settings are saved for :func:`console_to_spim`.
+    """
     global _saved_terminal
     if options.mapped_io and _saved_terminal is None and os.isatty(STDIN):
         import termios
@@ -184,7 +263,10 @@ def console_to_program() -> None:
 
 
 def console_to_spim() -> None:
-    """Give the terminal back to the simulator (undo console_to_program)."""
+    """Give the terminal back to the simulator (undo console_to_program).
+
+    Does nothing when console_to_program did not change the terminal.
+    """
     global _saved_terminal
     if _saved_terminal is not None:
         import termios
@@ -194,7 +276,16 @@ def console_to_spim() -> None:
 
 
 def console_input_available() -> bool:
-    """True if a byte can be read from stdin without waiting (mapped IO)."""
+    """True if a byte can be read from stdin without waiting (mapped IO).
+
+    Always False unless the memory-mapped console is on (``-mapped_io``).
+
+    Example:
+        >>> options.mapped_io
+        False
+        >>> console_input_available()
+        False
+    """
     if not options.mapped_io:
         return False
     try:
@@ -205,5 +296,9 @@ def console_input_available() -> bool:
 
 
 def put_console_char(char: int) -> None:
-    """Write one byte to stdout (the memory-mapped transmitter)."""
+    """Write one byte to stdout (the memory-mapped transmitter).
+
+    Args:
+        char: the character; only its low 8 bits are written.
+    """
     write_fd(STDOUT, bytes([char & 0xFF]))

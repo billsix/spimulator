@@ -8,6 +8,11 @@
 module OpcodeTypes (OpType (..)) where
 
 -- | The operand shape of one keyword.
+--
+-- >>> [ASSEMBLER_DIRECTIVE, PSEUDO_OP]
+-- [ASSEMBLER_DIRECTIVE,PSEUDO_OP]
+-- >>> ASSEMBLER_DIRECTIVE == PSEUDO_OP
+-- False
 data OpType
   = ASSEMBLER_DIRECTIVE -- ^ @.data, .word (directives)@
   | PSEUDO_OP -- ^ @li, la, bge (pseudo-ops)@

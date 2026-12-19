@@ -16,6 +16,8 @@
 /// engine's observed behavior out.  In range, the conversion truncates
 /// toward zero.
 ///
+/// # Examples
+///
 /// ```
 /// use spimulator::arith::f64_to_i32_like_c;
 /// assert_eq!(f64_to_i32_like_c(-2.75), -2);
@@ -36,6 +38,8 @@ pub fn f64_to_i32_like_c(value: f64) -> i32 {
 /// Convert a C `long` (64 bits) to `int`, keeping the low 32 bits, as the
 /// C engine's `(int)` casts do.
 ///
+/// # Examples
+///
 /// ```
 /// use spimulator::arith::low_32_bits;
 /// assert_eq!(low_32_bits(0x1_0000_0005), 5);
@@ -51,6 +55,8 @@ pub fn low_32_bits(value: i64) -> i32 {
 /// math") because C has no portable 64-bit multiply it trusts; Rust's
 /// `i64` gives the same exact product directly.  Returns `(hi, lo)`.
 ///
+/// # Examples
+///
 /// ```
 /// use spimulator::arith::signed_product;
 /// assert_eq!(signed_product(-2, 3), (-1, -6));
@@ -63,6 +69,8 @@ pub fn signed_product(a: i32, b: i32) -> (i32, i32) {
 
 /// The 64-bit product of two unsigned words, as `multu` leaves it in HI:LO.
 ///
+/// # Examples
+///
 /// ```
 /// use spimulator::arith::unsigned_product;
 /// assert_eq!(unsigned_product(-1, -1), (-2, 1)); // 0xffffffff squared
@@ -73,16 +81,37 @@ pub fn unsigned_product(a: i32, b: i32) -> (i32, i32) {
 }
 
 /// HI:LO as one 64-bit value (`madd` and `msub` add to it).
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::arith::join_multiply_divide;
+/// assert_eq!(join_multiply_divide(1, 2), 0x0000_0001_0000_0002);
+/// // Each word is taken as 32 raw bits: LO's sign does not reach HI.
+/// assert_eq!(join_multiply_divide(0, -1), 0x0000_0000_ffff_ffff);
+/// ```
 pub fn join_multiply_divide(hi: i32, lo: i32) -> u64 {
     (u64::from(hi as u32) << 32) | u64::from(lo as u32)
 }
 
 /// Split a 64-bit value into `(hi, lo)` words.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::arith::{join_multiply_divide, split_multiply_divide};
+/// assert_eq!(split_multiply_divide(0x0000_0001_0000_0002), (1, 2));
+/// assert_eq!(split_multiply_divide(0xffff_ffff_8000_0000), (-1, i32::MIN));
+/// let joined: u64 = join_multiply_divide(-7, 9);
+/// assert_eq!(split_multiply_divide(joined), (-7, 9));
+/// ```
 pub fn split_multiply_divide(value: u64) -> (i32, i32) {
     ((value >> 32) as i32, value as i32)
 }
 
 /// Sign-extend the low 16 bits of `x` (the C engine's `sign_ex`).
+///
+/// # Examples
 ///
 /// ```
 /// use spimulator::arith::sign_extend_16;
@@ -97,6 +126,8 @@ pub fn sign_extend_16(x: i32) -> i32 {
 /// stop at the first other character, 0 if there are no digits.  Like
 /// glibc's (which calls `strtol`), a value too large for `long` clamps to
 /// the `long` range before the conversion to `int` keeps its low 32 bits.
+///
+/// # Examples
 ///
 /// ```
 /// use spimulator::arith::c_atoi;
@@ -130,6 +161,8 @@ pub fn c_atoi(text: &[u8]) -> i32 {
 /// Accepts what glibc's `strtod` accepts: white space, a sign, decimal
 /// digits with an optional point and exponent, `inf`/`infinity`, `nan`
 /// (optionally `nan(chars)`), and hexadecimal `0x1.8p3` forms.
+///
+/// # Examples
 ///
 /// ```
 /// use spimulator::arith::c_atof;
@@ -186,6 +219,13 @@ pub fn c_atof(text: &[u8]) -> f64 {
 /// The length of the longest prefix of `text` that is a decimal floating
 /// point number without a sign: digits, an optional point and fraction
 /// (at least one digit overall), and an exponent only if it has digits.
+///
+/// ```text
+/// "12.5e3x"  6    the whole number, up to the x
+/// "1.5e"     3    an exponent with no digits is not part of it
+/// ".5"       2
+/// "."        0    no digit at all
+/// ```
 fn decimal_prefix_length(text: &[u8]) -> usize {
     let mut i: usize = 0;
     let mut digits: usize = 0;
@@ -225,6 +265,12 @@ fn decimal_prefix_length(text: &[u8]) -> usize {
 
 /// Parse the digits of a hexadecimal float after the `0x`: hex digits, an
 /// optional point and hex fraction, an optional binary exponent `p±n`.
+///
+/// ```text
+/// "1.8p1"  3.0     (1 + 8/16) * 2^1
+/// "ff"     255.0
+/// ".8"     0.5
+/// ```
 fn parse_hex_float(text: &[u8]) -> f64 {
     let mut mantissa: f64 = 0.0;
     let mut exponent: i64 = 0;
@@ -261,6 +307,46 @@ fn parse_hex_float(text: &[u8]) -> f64 {
 }
 
 /// The value of a hexadecimal digit.
+///
+/// A character that is not a hexadecimal digit counts as 0.
 fn hex_value(c: u8) -> u32 {
     char::from(c).to_digit(16).unwrap_or(0)
+}
+
+/// Unit tests for the private helpers.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The prefix ends before a character that cannot continue the number.
+    #[test]
+    fn decimal_prefix_length_stops_at_the_first_other_character() {
+        assert_eq!(decimal_prefix_length(b"12.5e3x"), 6);
+        assert_eq!(decimal_prefix_length(b"1.5e"), 3);
+        assert_eq!(decimal_prefix_length(b"1.5e+"), 3);
+        assert_eq!(decimal_prefix_length(b".5"), 2);
+        assert_eq!(decimal_prefix_length(b"5."), 2);
+        assert_eq!(decimal_prefix_length(b"."), 0);
+        assert_eq!(decimal_prefix_length(b"e5"), 0);
+    }
+
+    /// Hex digits, a hex fraction and a binary exponent are all read.
+    #[test]
+    fn parse_hex_float_reads_fraction_and_exponent() {
+        assert_eq!(parse_hex_float(b"1.8p1"), 3.0);
+        assert_eq!(parse_hex_float(b"ff"), 255.0);
+        assert_eq!(parse_hex_float(b".8"), 0.5);
+        assert_eq!(parse_hex_float(b"1p-2"), 0.25);
+        // An exponent with no digits is ignored.
+        assert_eq!(parse_hex_float(b"1p"), 1.0);
+    }
+
+    /// Both cases of a hex digit have the same value; other bytes are 0.
+    #[test]
+    fn hex_value_of_digits_and_of_other_bytes() {
+        assert_eq!(hex_value(b'7'), 7);
+        assert_eq!(hex_value(b'a'), 10);
+        assert_eq!(hex_value(b'F'), 15);
+        assert_eq!(hex_value(b'g'), 0);
+    }
 }

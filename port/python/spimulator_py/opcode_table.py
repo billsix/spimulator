@@ -3,13 +3,22 @@
 Generated from include/opcodes.tsv and include/opcode-types.tsv; regenerate
 from the repo root with ``make generate``. ``Tok`` numbers the keyword tokens
 as include/tokens.h does (the eight structural tokens come first, from 256).
+
+Example:
+    >>> len(ROWS), len(DECODE)
+    (343, 253)
 """
 
 import enum
 
 
 class OpType(enum.IntEnum):
-    """The operand-shape tags (C: include/opcode-types.h)."""
+    """The operand-shape tags (C: include/opcode-types.h).
+
+    Example:
+        >>> OpType.PSEUDO_OP.value, OpType(0).name
+        (1, 'ASSEMBLER_DIRECTIVE')
+    """
 
     ASSEMBLER_DIRECTIVE = 0  # .data, .word (directives)
     PSEUDO_OP = 1  # li, la, bge (pseudo-ops)
@@ -51,7 +60,12 @@ class OpType(enum.IntEnum):
 
 
 class Tok(enum.IntEnum):
-    """The keyword tokens, named like the C tokens without ``TOKEN_``."""
+    """The keyword tokens, named like the C tokens without ``TOKEN_``.
+
+    Example:
+        >>> Tok.ALIAS_DIRECTIVE.value, Tok(606).name
+        (264, 'XORI_OPCODE')
+    """
 
     ALIAS_DIRECTIVE = 264
     ALIGN_DIRECTIVE = 265

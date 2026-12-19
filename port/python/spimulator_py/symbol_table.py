@@ -8,6 +8,18 @@ The table is a hash table with the C engine's own hash function and chain
 order, because ``print_symbols`` and the "undefined symbols" message list
 labels in bucket order.  A Python ``dict`` gives the fast lookup; the
 buckets keep the order.
+
+Example:
+    A ``.word later`` stored before ``later`` is defined is patched by the
+    definition:
+
+    >>> from spimulator_py import spim_utils
+    >>> spim_utils.initialize_world(None, False)
+    >>> later: Label = lookup_label("later")
+    >>> record_data_uses_symbol(layout.DATA_BOTTOM, later, 0, 4)
+    >>> defined: Label = record_label("later", 0x10000020, True)
+    >>> hex(memory.read_word(layout.DATA_BOTTOM)), defined is later, later.uses
+    ('0x10000020', True, [])
 """
 
 from dataclasses import dataclass, field
@@ -37,10 +49,17 @@ class LabelUse:
     """An instruction or datum that used a label before it was defined.
 
     Attributes:
-        instruction: the instruction to patch, or None for data.
-        addr: where the instruction or datum is.
+        instruction_module: the instruction to patch, or None for data.
+        address: where the instruction or datum is.
         offset: data only, the constant added to the label (``lab+4``).
         width: data only, the bytes stored (1, 2 or 4).
+
+    Example:
+        A ``.half lab+4`` at 0x10000000:
+
+        >>> use: LabelUse = LabelUse(None, 0x10000000, offset=4, width=2)
+        >>> use.instruction_module is None, use.offset, use.width
+        (True, 4, 2)
     """
 
     instruction_module: Instruction | None
@@ -55,12 +74,21 @@ class Label:
 
     Attributes:
         name: the label's name.
-        addr: its address, 0 while undefined.  For a constant
+        address: its address, 0 while undefined.  For a constant
             (``X = 5``) the constant's value (as an unsigned word).
         global_flag: declared ``.globl``.
         global_pointer_flag: addressed off $gp.
         constant_flag: a constant, not an address.
         uses: forward references waiting for the definition (newest first).
+
+    Example:
+        Two labels are equal only when they are the same object:
+
+        >>> label: Label = Label("loop")
+        >>> label.address, label.global_flag, label.uses
+        (0, False, [])
+        >>> label == Label("loop")
+        False
     """
 
     name: str
@@ -77,7 +105,14 @@ _local_labels: list[Label] = []  # newest first, as C's linked list
 
 
 def initialize_symbol_table() -> None:
-    """Forget every label."""
+    """Forget every label.
+
+    Example:
+        >>> _: Label = lookup_label("loop")
+        >>> initialize_symbol_table()
+        >>> label_is_defined("loop") is None, all_labels()
+        (True, [])
+    """
     for bucket in _buckets:
         bucket.clear()
     _by_name.clear()
@@ -102,12 +137,32 @@ def hash_slot(name: str) -> int:
 
 
 def label_is_defined(name: str) -> Label | None:
-    """The label called name, or None if it has never been mentioned."""
+    """The label called name, or None if it has never been mentioned.
+
+    A label that was used but has no address yet is returned too.
+
+    Example:
+        >>> initialize_symbol_table()
+        >>> label_is_defined("loop") is None
+        True
+        >>> mentioned: Label = lookup_label("loop")
+        >>> label_is_defined("loop") is mentioned
+        True
+    """
     return _by_name.get(name)
 
 
 def lookup_label(name: str) -> Label:
-    """The label called name, created (undefined) if it is new."""
+    """The label called name, created (undefined) if it is new.
+
+    Example:
+        >>> initialize_symbol_table()
+        >>> created: Label = lookup_label("loop")
+        >>> created.name, created.address
+        ('loop', 0)
+        >>> lookup_label("loop") is created
+        True
+    """
     found: Label | None = _by_name.get(name)
     if found is not None:
         return found
@@ -118,7 +173,26 @@ def lookup_label(name: str) -> Label:
 
 
 def record_label(name: str, address: int, resolve_uses: bool) -> Label:
-    """Define name at address; with resolve_uses, patch its forward uses."""
+    """Define name at address; with resolve_uses, patch its forward uses.
+
+    A label that already has an address is reported as a parse error and
+    left alone.  A label that is not global joins the file's local labels.
+
+    Args:
+        name: the label.
+        address: its address (or a constant's value).
+        resolve_uses: patch the instructions and data that used the label
+            before this definition.
+
+    Returns:
+        Label: the label.
+
+    Example:
+        >>> initialize_symbol_table()
+        >>> label: Label = record_label("main", 0x00400000, False)
+        >>> label.name, hex(label.address), hex(find_symbol_address("main"))
+        ('main', '0x400000', '0x400000')
+    """
     label: Label = lookup_label(name)
     if not label.global_pointer_flag:
         if label.address != 0:
@@ -134,14 +208,35 @@ def record_label(name: str, address: int, resolve_uses: bool) -> Label:
 
 
 def make_label_global(name: str) -> Label:
-    """Mark name as global (``.globl``)."""
+    """Mark name as global (``.globl``), creating the label if it is new.
+
+    Example:
+        >>> initialize_symbol_table()
+        >>> make_label_global("main").global_flag
+        True
+        >>> record_label("main", 0x00400000, False).global_flag
+        True
+    """
     label: Label = lookup_label(name)
     label.global_flag = True
     return label
 
 
 def record_instruction_uses_symbol(instruction: Instruction, symbol: Label) -> None:
-    """Remember that inst uses the still-undefined sym."""
+    """Remember that instruction uses the still-undefined symbol.
+
+    The use records the current text address, or, inside a data directive,
+    the current data address and a copy of the instruction.
+
+    Example:
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> jump: Instruction = Instruction()
+        >>> later: Label = lookup_label("later")
+        >>> record_instruction_uses_symbol(jump, later)
+        >>> later.uses[0].instruction_module is jump, hex(later.uses[0].address)
+        (True, '0x400000')
+    """
     use: LabelUse
     if parser.data_directive:
         use = LabelUse(instruction.copy(), data.current_data_location())
@@ -157,19 +252,55 @@ def record_data_uses_symbol(
     offset: int,
     width: int,
 ) -> None:
-    """Remember that the width-byte datum at location holds sym + offset."""
+    """Remember that the width-byte datum at location holds symbol + offset.
+
+    Example:
+        >>> later: Label = Label("later")
+        >>> record_data_uses_symbol(0x10000000, later, 8, 4)
+        >>> use: LabelUse = later.uses[0]
+        >>> use.instruction_module, hex(use.address), use.offset, use.width
+        (None, '0x10000000', 8, 4)
+    """
     symbol.uses.insert(0, LabelUse(None, location, offset, width))
     assembler_event.forward_ref(location, symbol.name)
 
 
 def _write_data_value(at: int, value: int, width: int) -> None:
-    """Store the low width bytes of value at at, little-endian, bytewise."""
+    """Store the low width bytes of value at at, little-endian, bytewise.
+
+    Example:
+        >>> memory.make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> _write_data_value(layout.DATA_BOTTOM + 1, 0x12345678, 2)
+        >>> memory.data_segment[:4].hex()
+        '00785600'
+    """
     for i in range(width):
         memory.write_byte(machine.u32(at + i), (machine.u32(value) >> (8 * i)) & 0xFF)
 
 
 def resolve_label_uses(symbol: Label) -> None:
-    """Patch every recorded use of the now-defined sym."""
+    """Patch every recorded use of the now-defined symbol, then forget them.
+
+    A datum gets the symbol's address plus the use's offset; an instruction
+    gets its immediate or target from its expression.
+
+    Example:
+        A ``.half later+2`` and a ``j later``, both before the definition:
+
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> later: Label = lookup_label("later")
+        >>> record_data_uses_symbol(layout.DATA_BOTTOM, later, 2, 2)
+        >>> jump: Instruction = Instruction(instruction_module.Tok.J_OPCODE)
+        >>> jump.expression = ImmediateExpression(symbol=later)
+        >>> record_instruction_uses_symbol(jump, later)
+        >>> later.address = 0x00400020
+        >>> resolve_label_uses(later)
+        >>> hex(memory.read_half(layout.DATA_BOTTOM)), hex(jump.encoding)
+        ('0x22', '0x8100008')
+        >>> later.uses
+        []
+    """
     for use in symbol.uses:
         if use.instruction_module is None:
             _write_data_value(
@@ -196,7 +327,18 @@ def resolve_label_uses(symbol: Label) -> None:
 
 
 def resolve_a_label(symbol: Label | None, instruction: Instruction) -> None:
-    """Resolve inst's expression now, at the current text or data PC."""
+    """Resolve instruction's expression now, at the current text or data PC.
+
+    Example:
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> target: Label = record_label("target", 0x00400020, False)
+        >>> jump: Instruction = Instruction(instruction_module.Tok.J_OPCODE)
+        >>> jump.expression = ImmediateExpression(symbol=target)
+        >>> resolve_a_label(target, jump)
+        >>> hex(jump.target), hex(jump.encoding)
+        ('0x100008', '0x8100008')
+    """
     program_counter: int = (
         data.current_data_location()
         if parser.data_directive
@@ -210,7 +352,36 @@ def _resolve_a_label_subtract(
     instruction: Instruction,
     program_counter: int,
 ) -> None:
-    """Fill inst's immediate (or target) from its expression, for address pc."""
+    """Fill instruction's immediate or target from its expression.
+
+    A branch gets the word offset from program_counter, a jump the target's
+    word number, anything else the expression's value; the instruction is
+    then encoded.  An undefined symbol, a branch too far away, a jump to
+    another 256 MB region and a value too large for the field are reported
+    on stderr.
+
+    Args:
+        symbol: the label being resolved (the expression holds it too).
+        instruction: the instruction to fill in.
+        program_counter: the instruction's address.
+
+    Raises:
+        AssertionError: the instruction has no expression.
+
+    Example:
+        ``beq $0, $0, later`` at 0x00400010, with ``later`` four words on:
+
+        >>> later: Label = Label("later", 0x00400020)
+        >>> branch: Instruction = Instruction(instruction_module.Tok.BEQ_OPCODE)
+        >>> branch.expression = ImmediateExpression(
+        ...     symbol=later,
+        ...     bits=-1,
+        ...     program_counter_relative=True,
+        ... )
+        >>> _resolve_a_label_subtract(later, branch, 0x00400010)
+        >>> branch.immediate, hex(branch.encoding)
+        (4, '0x10000004')
+    """
     expression: ImmediateExpression | None = instruction.expression
     if expression is None:
         raise AssertionError("_resolve_a_label_sub: expr is None")
@@ -271,7 +442,21 @@ def _resolve_a_label_subtract(
 
 
 def _compensate_lui(instruction: Instruction, program_counter: int) -> None:
-    """Bump the matching ``lui`` before a load/store whose offset is negative."""
+    """Bump the matching ``lui`` before a load/store whose offset is negative.
+
+    ``lw $t0, label`` assembles to a ``lui`` of the label's upper half and a
+    load with its lower half as the offset.  The load sign-extends that
+    offset, so when its bit 15 is set the ``lui`` must load one more.  The
+    ``lui`` is the instruction before the load, or the one before that when
+    an ``addu`` of an index register sits between them.
+
+    Args:
+        instruction: the load or store being resolved.
+        program_counter: its address.
+
+    Raises:
+        AssertionError: the instruction has no expression.
+    """
     if instruction.expression is None:
         raise AssertionError("_compensate_lui: inst.expr is None")
     previous: Instruction | None = memory.read_instruction(
@@ -303,7 +488,21 @@ def _compensate_lui(instruction: Instruction, program_counter: int) -> None:
 
 
 def flush_local_labels(issue_undefined_warnings: bool) -> None:
-    """Drop the file's non-global labels, so the next file cannot see them."""
+    """Drop the file's non-global labels, so the next file cannot see them.
+
+    Args:
+        issue_undefined_warnings: warn on stderr about each dropped label
+            that was never defined.
+
+    Example:
+        >>> initialize_symbol_table()
+        >>> _: Label = make_label_global("main")
+        >>> _ = record_label("main", 0x00400000, False)
+        >>> _ = record_label("loop", 0x00400008, False)
+        >>> flush_local_labels(False)
+        >>> [label.name for label in all_labels()]
+        ['main']
+    """
     for label in _local_labels:
         entry: Label | None = _by_name.get(label.name)
         if entry is None:
@@ -316,17 +515,41 @@ def flush_local_labels(issue_undefined_warnings: bool) -> None:
 
 
 def find_symbol_address(name: str) -> int:
-    """The address of the label name, or 0 if it is undefined."""
+    """The address of the label name, or 0 if it is undefined.
+
+    A name never seen before becomes an undefined label.
+
+    Example:
+        >>> initialize_symbol_table()
+        >>> find_symbol_address("__start")
+        0
+        >>> label_is_defined("__start") is not None
+        True
+    """
     return lookup_label(name).address
 
 
 def all_labels() -> list[Label]:
-    """Every label, in the C engine's bucket order."""
+    """Every label, in the C engine's bucket order.
+
+    Example:
+        ``a`` hashes to bucket 710 and ``main`` to bucket 6536:
+
+        >>> initialize_symbol_table()
+        >>> _: Label = lookup_label("main")
+        >>> _ = lookup_label("a")
+        >>> [label.name for label in all_labels()]
+        ['a', 'main']
+    """
     return [label for bucket in _buckets for label in bucket]
 
 
 def print_symbols() -> None:
-    """List every label on stderr (the REPL's print_symbols)."""
+    """List every label on stderr (the REPL's print_symbols).
+
+    One line per label, in bucket order: ``g`` for a global label, a tab,
+    the name and the address.
+    """
     for label in all_labels():
         console.message(
             f"{'g\t' if label.global_flag else '\t'}{label.name}"
@@ -335,7 +558,17 @@ def print_symbols() -> None:
 
 
 def undefined_symbol_string() -> str | None:
-    """The names of the undefined labels, one per line, or None if none."""
+    r"""The names of the undefined labels, one per line, or None if none.
+
+    Example:
+        >>> initialize_symbol_table()
+        >>> undefined_symbol_string() is None
+        True
+        >>> _: Label = lookup_label("printf")
+        >>> _ = record_label("main", 0x00400000, False)
+        >>> undefined_symbol_string()
+        'printf\n'
+    """
     names: str = "".join(
         f"{label.name}\n" for label in all_labels() if label.address == 0
     )

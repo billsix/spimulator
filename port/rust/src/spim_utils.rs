@@ -1,5 +1,20 @@
 //! Setting the machine up, loading files, the program's stack, running,
 //! and breakpoints (`spim-utils.c`).
+//!
+//! # Examples
+//!
+//! Set the machine up with the built-in exception handler, whose start-up
+//! code (`__start`) is the first thing in the user text segment:
+//!
+//! ```
+//! use spimulator::machine::Machine;
+//! use spimulator::memory::TEXT_BOTTOM;
+//! use spimulator::spim_utils::ExceptionHandler;
+//!
+//! let mut machine: Machine = Machine::new();
+//! machine.initialize_world(Some(&ExceptionHandler::Embedded), false);
+//! assert_eq!(machine.starting_address(), TEXT_BOTTOM);
+//! ```
 
 use crate::instruction::InstRef;
 use crate::machine::{error, fatal_error, Breakpoint, Machine, Options};
@@ -17,6 +32,15 @@ pub const EMBEDDED_EXCEPTIONS: &[u8] = include_bytes!("../../../src/exceptions.s
 pub const EMBEDDED_EXCEPTIONS_NAME: &[u8] = b"<embedded exceptions.s>";
 
 /// Where the exception handler comes from.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::spim_utils::ExceptionHandler;
+///
+/// let handler: ExceptionHandler = ExceptionHandler::Files(b"a.s;b.s".to_vec());
+/// assert_ne!(handler, ExceptionHandler::Embedded);
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ExceptionHandler {
     /// The built-in copy of `exceptions.s`.
@@ -31,6 +55,38 @@ pub const SPIM_VERSION: &str = "Version 9.1.24 of August 1, 2023 (final)";
 impl Machine {
     /// Set up (or reset) the whole machine: memory, registers, symbols,
     /// and the exception handler (`initialize_world`).
+    ///
+    /// With no `handler` the kernel segments stay empty.  With one, it is
+    /// assembled as for the extended machine whatever the options say,
+    /// and (unless `-bare`) `main` is made a global label.  With
+    /// `print_message`, a "Loaded:" line goes to stderr for each handler
+    /// file.
+    ///
+    /// # Panics
+    ///
+    /// Ends the process with [`fatal_error`] if a handler file cannot be
+    /// read.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::{STACK_TOP, TEXT_BOTTOM};
+    /// use spimulator::registers::STACK_POINTER_REGISTER;
+    /// use spimulator::run::EXCEPTION_ADDRESS;
+    /// use spimulator::spim_utils::ExceptionHandler;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// assert_eq!(machine.current_text_location(), TEXT_BOTTOM);
+    /// let sp: u32 = machine.registers.general_purpose_registers[STACK_POINTER_REGISTER] as u32;
+    /// assert_eq!(sp, STACK_TOP - 4 - 4096);
+    /// assert!(machine.memory_read_instruction(EXCEPTION_ADDRESS).is_none());
+    ///
+    /// machine.initialize_world(Some(&ExceptionHandler::Embedded), false);
+    /// assert!(machine.memory_read_instruction(EXCEPTION_ADDRESS).is_some());
+    /// assert!(machine.symbols.find("main").is_some());
+    /// ```
     pub fn initialize_world(&mut self, handler: Option<&ExceptionHandler>, print_message: bool) {
         let options: &Options = &self.options;
         self.mem = Memory::new(
@@ -100,6 +156,8 @@ impl Machine {
     }
 
     /// Print the version banner (`write_startup_message`).
+    ///
+    /// It prints on stderr, so it has no example.
     pub fn write_startup_message(&self) {
         error(&format!("SPIM {SPIM_VERSION}\n"));
         error("Copyright 1990-2023 by James Larus.\n");
@@ -109,6 +167,28 @@ impl Machine {
     }
 
     /// Reset the registers (`initialize_registers`).
+    ///
+    /// Everything is 0 except `$sp`, which starts 4096 bytes and a word
+    /// below the top of the stack, Status (user mode, every interrupt
+    /// level unmasked, coprocessors 0 and 1 usable) and the
+    /// floating-point implementation register.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::registers::{COPROCESSOR_0_STATUS, STACK_POINTER_REGISTER};
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.registers.general_purpose_registers[8] = 99;
+    /// machine.registers.hi = 5;
+    /// machine.initialize_registers();
+    /// assert_eq!(machine.registers.general_purpose_registers[8], 0);
+    /// assert_eq!(machine.registers.hi, 0);
+    /// let sp: i32 = machine.registers.general_purpose_registers[STACK_POINTER_REGISTER];
+    /// assert_eq!(sp, 0x7fff_effc);
+    /// assert_eq!(machine.registers.coprocessor_0(COPROCESSOR_0_STATUS), 0x3000_ff10);
+    /// ```
     pub fn initialize_registers(&mut self) {
         self.registers.floating_point_register = [0; 32];
         self.registers.general_purpose_registers = [0; 32];
@@ -137,6 +217,10 @@ impl Machine {
 
     /// Assemble the file `name` (`read_assembly_file`).  Returns false if
     /// it cannot be opened; parse errors are counted, not returned.
+    ///
+    /// It reads a file (and reports one it cannot open on stderr), so it
+    /// has no example; `parser_initialize` and `parse_file` do the same
+    /// work on bytes already in memory.
     pub fn read_assembly_file(&mut self, name: &[u8]) -> bool {
         let path: std::path::PathBuf = os_path(name);
         let Ok(mut file) = std::fs::File::open(&path) else {
@@ -159,6 +243,23 @@ impl Machine {
     }
 
     /// The address of `__start`, where a run begins (`starting_address`).
+    ///
+    /// It is 0 when no file has defined `__start` (the exception handler
+    /// does).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// assert_eq!(machine.starting_address(), 0);
+    /// machine.parser_initialize(b"nop\n__start: nop\n".to_vec(), b"example.s");
+    /// assert_eq!(machine.parse_file(), 0);
+    /// assert_eq!(machine.starting_address(), TEXT_BOTTOM + 4);
+    /// ```
     pub fn starting_address(&mut self) -> u32 {
         self.find_symbol_address("__start")
     }
@@ -166,6 +267,43 @@ impl Machine {
     /// Build the program's stack: the environment strings and the
     /// arguments, then the `envp` and `argv` vectors and `argc`
     /// (`initialize_run_stack`).  `$a0` is argc, `$a1` argv, `$a2` envp.
+    ///
+    /// From `$sp` upward the stack then holds argc, the argument
+    /// pointers, a null word, the environment pointers, a null word, and
+    /// above them the strings themselves.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::registers::{
+    ///     ARGUMENT_REGISTER_0, ARGUMENT_REGISTER_1, ARGUMENT_REGISTER_2, STACK_POINTER_REGISTER,
+    /// };
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// let argv: Vec<Vec<u8>> = vec![b"prog".to_vec(), b"one".to_vec()];
+    /// let environment: Vec<Vec<u8>> = vec![b"A=1".to_vec()];
+    /// machine.initialize_run_stack(&argv, &environment);
+    ///
+    /// let sp: u32 = machine.registers.general_purpose_registers[STACK_POINTER_REGISTER] as u32;
+    /// let argv_address: u32 =
+    ///     machine.registers.general_purpose_registers[ARGUMENT_REGISTER_1] as u32;
+    /// let envp_address: u32 =
+    ///     machine.registers.general_purpose_registers[ARGUMENT_REGISTER_2] as u32;
+    /// assert_eq!(machine.registers.general_purpose_registers[ARGUMENT_REGISTER_0], 2);
+    /// assert_eq!(machine.memory_read_word(sp), 2);
+    /// assert_eq!(argv_address, sp + 4);
+    /// assert_eq!(machine.memory_read_word(sp + 12), 0); // ends argv
+    /// assert_eq!(envp_address, sp + 16);
+    /// assert_eq!(machine.memory_read_word(sp + 20), 0); // ends envp
+    ///
+    /// // argv[0] points at "prog", envp[0] at "A=1".
+    /// let program_name: u32 = machine.memory_read_word(argv_address) as u32;
+    /// assert_eq!(machine.memory_read_byte(program_name), i32::from(b'p'));
+    /// let variable: u32 = machine.memory_read_word(envp_address) as u32;
+    /// assert_eq!(machine.memory_read_byte(variable), i32::from(b'A'));
+    /// ```
     pub fn initialize_run_stack(&mut self, argv: &[Vec<u8>], environment: &[Vec<u8>]) {
         self.registers.general_purpose_registers[STACK_POINTER_REGISTER] = (STACK_TOP - 1) as i32;
         let mut addresses: Vec<u32> = Vec::new();
@@ -198,6 +336,14 @@ impl Machine {
     }
 
     /// Push a string and its NUL, last byte first; returns its address.
+    ///
+    /// `$sp` is the address of the next free byte and ends one below the
+    /// string:
+    ///
+    /// ```text
+    /// $sp == 0x7fffffff
+    /// copy_string_to_stack(b"hi") == 0x7ffffffd      $sp == 0x7ffffffc
+    /// ```
     fn copy_string_to_stack(&mut self, text: &[u8]) -> u32 {
         let mut bytes: Vec<u8> = text.to_vec();
         bytes.push(0);
@@ -211,6 +357,13 @@ impl Machine {
     }
 
     /// Push a word; returns its address.
+    ///
+    /// `$sp` is the address the word goes to and ends 4 below it:
+    ///
+    /// ```text
+    /// $sp == 0x7ffffff8
+    /// copy_integer_to_stack(7) == 0x7ffffff8         $sp == 0x7ffffff4
+    /// ```
     fn copy_integer_to_stack(&mut self, value: i32) -> u32 {
         let sp: u32 = self.registers.general_purpose_registers[STACK_POINTER_REGISTER] as u32;
         self.memory_write_word(sp, value);
@@ -219,9 +372,41 @@ impl Machine {
         (self.registers.general_purpose_registers[STACK_POINTER_REGISTER] as u32).wrapping_add(4)
     }
 
-    /// Run from `pc` for `steps` instructions (`run_program`).  With
-    /// `continue_breakpoint`, first step over a breakpoint at `pc`.  Returns
-    /// `(stopped at a breakpoint, can continue)`.
+    /// Run from `program_counter` for `steps` instructions
+    /// (`run_program`).  With `continue_breakpoint`, first step over a
+    /// breakpoint at `program_counter`.  Returns `(stopped at a
+    /// breakpoint, can continue)`.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds as [`Machine::run_spim`] does.
+    ///
+    /// # Examples
+    ///
+    /// Stop at a breakpoint on the second instruction, then step over
+    /// it; `$t0` is register 8:
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// let source: &[u8] = b"addiu $t0, $zero, 7\naddiu $t0, $t0, 1\n";
+    /// machine.parser_initialize(source.to_vec(), b"example.s");
+    /// assert_eq!(machine.parse_file(), 0);
+    /// machine.add_breakpoint(TEXT_BOTTOM + 4);
+    ///
+    /// let stopped: (bool, bool) = machine.run_program(TEXT_BOTTOM, 10, false, false);
+    /// assert_eq!(stopped, (true, true));
+    /// assert_eq!(machine.registers.program_counter, TEXT_BOTTOM + 4);
+    /// assert_eq!(machine.registers.general_purpose_registers[8], 7);
+    ///
+    /// let stepped: (bool, bool) = machine.run_program(TEXT_BOTTOM + 4, 1, false, true);
+    /// assert_eq!(stepped, (false, true));
+    /// assert_eq!(machine.registers.general_purpose_registers[8], 8);
+    /// assert!(machine.instruction_is_breakpoint(TEXT_BOTTOM + 4)); // put back
+    /// ```
     pub fn run_program(
         &mut self,
         program_counter: u32,
@@ -261,7 +446,28 @@ impl Machine {
         }
     }
 
-    /// Set a breakpoint at `addr` (`add_breakpoint`).
+    /// Set a breakpoint at `address` (`add_breakpoint`).
+    ///
+    /// The instruction there is replaced by the shared breakpoint
+    /// instruction and kept in `breakpoints`.  If there is no
+    /// instruction, or one is already replaced, a message goes to stderr
+    /// and nothing changes.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// machine.parser_initialize(b"nop\n".to_vec(), b"example.s");
+    /// assert_eq!(machine.parse_file(), 0);
+    /// machine.add_breakpoint(TEXT_BOTTOM);
+    /// assert!(machine.instruction_is_breakpoint(TEXT_BOTTOM));
+    /// assert_eq!(machine.breakpoints.len(), 1);
+    /// assert_eq!(machine.breakpoints[0].address, TEXT_BOTTOM);
+    /// ```
     pub fn add_breakpoint(&mut self, address: u32) {
         let instruction: Option<InstRef> = self.set_breakpoint(address);
         if instruction.is_some() {
@@ -283,8 +489,26 @@ impl Machine {
         }
     }
 
-    /// Remove the breakpoints at `addr`, putting the old instructions back
-    /// (`delete_breakpoint`).
+    /// Remove the breakpoints at `address`, putting the old instructions
+    /// back (`delete_breakpoint`).
+    ///
+    /// If there is none, a message goes to stderr.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// machine.parser_initialize(b"nop\n".to_vec(), b"example.s");
+    /// assert_eq!(machine.parse_file(), 0);
+    /// machine.add_breakpoint(TEXT_BOTTOM);
+    /// machine.delete_breakpoint(TEXT_BOTTOM);
+    /// assert!(!machine.instruction_is_breakpoint(TEXT_BOTTOM));
+    /// assert!(machine.breakpoints.is_empty());
+    /// ```
     pub fn delete_breakpoint(&mut self, address: u32) {
         let mut deleted: bool = false;
         let mut index: usize = 0;
@@ -303,6 +527,8 @@ impl Machine {
     }
 
     /// List the breakpoints (`list_breakpoints`).
+    ///
+    /// It prints on stderr, so it has no example.
     pub fn list_breakpoints(&self) {
         if self.breakpoints.is_empty() {
             error("No breakpoints set\n");
@@ -314,7 +540,60 @@ impl Machine {
 }
 
 /// A file name from the command line (bytes, as Unix has them) as a path.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::spim_utils::os_path;
+/// use std::path::PathBuf;
+///
+/// let path: PathBuf = os_path(b"tests/tt.core.s");
+/// assert_eq!(path, PathBuf::from("tests/tt.core.s"));
+/// assert_eq!(path.file_name().unwrap(), "tt.core.s");
+/// ```
 pub fn os_path(name: &[u8]) -> std::path::PathBuf {
     use std::os::unix::ffi::OsStrExt;
     std::path::PathBuf::from(std::ffi::OsStr::from_bytes(name))
+}
+
+/// Unit tests of the private stack helpers, which a doc test cannot
+/// reach.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A string goes below the stack pointer with its NUL, and the
+    /// pointer ends one byte below the string.
+    #[test]
+    fn copy_string_to_stack_pushes_bytes_and_nul() {
+        let mut machine: Machine = Machine::new();
+        machine.initialize_world(None, false);
+        machine.registers.general_purpose_registers[STACK_POINTER_REGISTER] =
+            (STACK_TOP - 1) as i32;
+        let address: u32 = machine.copy_string_to_stack(b"hi");
+        assert_eq!(address, 0x7fff_fffd);
+        assert_eq!(machine.memory_read_byte(address), i32::from(b'h'));
+        assert_eq!(machine.memory_read_byte(address + 1), i32::from(b'i'));
+        assert_eq!(machine.memory_read_byte(address + 2), 0);
+        assert_eq!(
+            machine.registers.general_purpose_registers[STACK_POINTER_REGISTER] as u32,
+            0x7fff_fffc
+        );
+    }
+
+    /// A word goes at the stack pointer, which then moves down by 4.
+    #[test]
+    fn copy_integer_to_stack_pushes_a_word() {
+        let mut machine: Machine = Machine::new();
+        machine.initialize_world(None, false);
+        machine.registers.general_purpose_registers[STACK_POINTER_REGISTER] =
+            (STACK_TOP - 8) as i32;
+        let address: u32 = machine.copy_integer_to_stack(7);
+        assert_eq!(address, 0x7fff_fff8);
+        assert_eq!(machine.memory_read_word(address), 7);
+        assert_eq!(
+            machine.registers.general_purpose_registers[STACK_POINTER_REGISTER] as u32,
+            0x7fff_fff4
+        );
+    }
 }

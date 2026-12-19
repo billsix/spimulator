@@ -13,6 +13,20 @@ opcode token number.
 
 Like the C ``ast_node`` (a tagged union), one class holds every kind's
 fields; each kind uses only some of them.
+
+Example:
+    ``move $t0, $t1`` as a tree: a PSEUDO node over the ``addu`` it becomes.
+
+    >>> addu: Node = Node(
+    ...     Kind.INSTRUCTION_R,
+    ...     opcode=opcodes.TOKEN["ADDU_OPCODE"],
+    ...     destination_register=8,
+    ...     target_register=9,
+    ... )
+    >>> move: Node = Node(Kind.PSEUDO, source_line=3, mnemonic="move", children=[addu])
+    >>> print(format_tree(move), end="")
+    [line 3, col 0-0] PSEUDO mnemonic=move
+      [line 0, col 0-0] INST_R op=addu rd=8 rs=0 rt=9
 """
 
 from dataclasses import dataclass, field
@@ -25,7 +39,15 @@ from .inst import ImmediateExpression
 
 
 class Kind(Enum):
-    """The kinds of node."""
+    """The kinds of node.
+
+    Six instruction shapes, a pseudo-instruction, the data directives, the
+    other directives, a label definition, and the file.
+
+    Example:
+        >>> Kind.PSEUDO.name, len(Kind)
+        ('PSEUDO', 24)
+    """
 
     INSTRUCTION_R = auto()
     INSTRUCTION_R_SHIFT = auto()
@@ -77,7 +99,12 @@ _PRINTED_NAME: dict[Kind, str] = {
 
 
 def printed_name(kind: Kind) -> str:
-    """The name a kind prints as, as the C engine prints it."""
+    """The name a kind prints as, as the C engine prints it.
+
+    Example:
+        >>> printed_name(Kind.INSTRUCTION_FLOATING_POINT_R), printed_name(Kind.PSEUDO)
+        ('INST_FP_R', 'PSEUDO')
+    """
     return _PRINTED_NAME.get(kind, kind.name)
 
 
@@ -93,12 +120,16 @@ class Node:
             expansion carries the pseudo-op's.
         source_text: the source line ("NNN: text") when the node was built;
             emit_ast gives it to the instructions the node stores.
-        op, rd, rs, rt, shamt, fd, fs, ft, cc: an instruction's opcode token
-            and fields.
-        imm: an I-type immediate or a J-type target.
+        opcode: an instruction's opcode token.
+        destination_register, source_register, target_register,
+            shift_amount: an integer instruction's rd, rs, rt and shamt.
+        floating_point_destination, floating_point_source,
+            floating_point_target, condition_code: an FP instruction's fd,
+            fs, ft and cc.
+        immediate: an I-type immediate or a J-type target.
         children: a FILE's statements or a PSEUDO's expansion.
         mnemonic: a PSEUDO's name.
-        exprs: a .byte/.half/.word list.
+        expressions: a .byte/.half/.word list.
         doubles: a .float/.double list.
         string: a .ascii/.asciiz string's bytes.
         null_terminate: the string is .asciiz.
@@ -107,6 +138,13 @@ class Node:
             constant label's value.
         name: a label, .globl, .extern or .comm name; a FILE's source.
         is_constant: a LABEL_DEFINITION is ``NAME = EXPR``, not ``NAME:``.
+
+    Example:
+        >>> align: Node = Node(Kind.DIRECTIVE_ALIGN, source_line=2, number=3)
+        >>> align.kind.name, align.number, align.children, align.name
+        ('DIRECTIVE_ALIGN', 3, [], None)
+        >>> align == Node(Kind.DIRECTIVE_ALIGN, source_line=2, number=3)
+        False
     """
 
     kind: Kind
@@ -138,7 +176,25 @@ class Node:
 
 
 def make(kind: Kind, **fields: Any) -> Node:
-    """A new node, stamped with its statement's line (C ``new_node``)."""
+    r"""A new node, stamped with its statement's line (C ``new_node``).
+
+    The line, the statement's first column and the source text come from
+    the scanner; the parser sets ``column_end`` when the statement ends.
+
+    Args:
+        kind: the node's kind.
+        **fields: the other fields, by name.
+
+    Example:
+        >>> import io
+        >>> scanner.initialize(io.BytesIO(b"  .align 2\n"))
+        >>> scanner.start_line()
+        >>> scanner.advance() == opcodes.TOKEN["ALIGN_DIRECTIVE"]
+        True
+        >>> node: Node = make(Kind.DIRECTIVE_ALIGN, number=2)
+        >>> node.source_line, node.column_begin, node.source_text, node.number
+        (1, 3, '1:   .align 2', 2)
+    """
     node: Node = Node(kind, **fields)
     node.source_line = scanner.statement_line_no
     node.column_begin = scanner.statement_column_begin()
@@ -150,7 +206,18 @@ def make(kind: Kind, **fields: Any) -> Node:
 
 
 def _immediate_text(expression: ImmediateExpression | None) -> str:
-    """An immediate as ``-print-ast`` shows it."""
+    """An immediate as ``-print-ast`` shows it.
+
+    Example:
+        >>> from spimulator_py.symbol_table import Label
+        >>> _immediate_text(None), _immediate_text(ImmediateExpression(-4))
+        ('(null)', '-4')
+        >>> loop: Label = Label("loop")
+        >>> _immediate_text(ImmediateExpression(8, loop))
+        'loop+8'
+        >>> _immediate_text(ImmediateExpression(0, loop, program_counter_relative=True))
+        'loop (pc-rel)'
+    """
     if expression is None:
         return "(null)"
     elif expression.symbol is None:
@@ -167,7 +234,12 @@ def _immediate_text(expression: ImmediateExpression | None) -> str:
 
 
 def _string_text(data: bytes) -> str:
-    """A string's bytes with C-style escapes, as ``-print-ast`` shows them."""
+    r"""A string's bytes with C-style escapes, as ``-print-ast`` shows them.
+
+    Example:
+        >>> print(_string_text(b'a\tb "c"\n\x00\xff'))
+        a\tb \"c\"\n\x00\xff
+    """
     out: str = ""
     for byte in data:
         if byte == 10:
@@ -192,7 +264,27 @@ _SEGMENT_TAGS: dict[Kind, str] = {
 
 
 def _describe(node: Node) -> str:
-    """The text after ``[line N] `` for one node, without its children."""
+    r"""The text after ``[line N] `` for one node, without its children.
+
+    Example:
+        >>> from spimulator_py.symbol_table import Label
+        >>> branch: Node = Node(
+        ...     Kind.INSTRUCTION_I,
+        ...     opcode=opcodes.TOKEN["BNE_OPCODE"],
+        ...     source_register=8,
+        ...     immediate=ImmediateExpression(0, Label("loop"), 0, True),
+        ... )
+        >>> _describe(branch)
+        'INST_I op=bne rt=0 rs=8 imm=loop (pc-rel)'
+        >>> _describe(Node(Kind.DATA_DOUBLE, doubles=[1.5, 1e100]))
+        'DATA_DOUBLE count=2 values=[1.5, 1e+100]'
+        >>> print(_describe(Node(Kind.DATA_STRING, string=b"hi\n", null_terminate=True)))
+        DATA_STRING len=3 null_term=yes value="hi\n"
+        >>> _describe(Node(Kind.DIRECTIVE_DATA, has_start_address=True, start_address=16))
+        'DIR_DATA start=0x00000010'
+        >>> _describe(Node(Kind.LABEL_DEFINITION, name="SIZE", number=5, is_constant=True))
+        'LABEL_DEF name=SIZE = 5 (constant)'
+    """
     match node.kind:
         case Kind.FILE:
             return f"FILE source={node.name if node.name is not None else '(stdin)'}"
@@ -255,7 +347,26 @@ def _describe(node: Node) -> str:
 
 
 def format_tree(node: Node, depth: int = 0) -> str:
-    """The indented text dump of node and its descendants (C ``ast_print``)."""
+    """The indented text dump of node and its descendants (C ``ast_print``).
+
+    Args:
+        node: the root of the dump.
+        depth: its indentation, two spaces per level.
+
+    Returns:
+        str: one line per node; only a FILE's and a PSEUDO's children are
+        printed.
+
+    Example:
+        >>> label: Node = Node(Kind.LABEL_DEFINITION, 1, 1, 6, name="main")
+        >>> word: Node = Node(Kind.DATA_WORD, 2, 3, 11)
+        >>> word.expressions = [ImmediateExpression(7)]
+        >>> tree: Node = Node(Kind.FILE, name="example.s", children=[label, word])
+        >>> print(format_tree(tree), end="")
+        [line 0, col 0-0] FILE source=example.s
+          [line 1, col 1-6] LABEL_DEF name=main (placement)
+          [line 2, col 3-11] DATA_WORD count=1 values=[7]
+    """
     text: str = "  " * depth + (
         f"[line {node.source_line}, col {node.column_begin}-{node.column_end}] "
         f"{_describe(node)}\n"
@@ -269,7 +380,12 @@ def format_tree(node: Node, depth: int = 0) -> str:
 
 
 def _json_string(text: bytes) -> str:
-    """A JSON string literal of text, escaped as the C printer escapes it."""
+    r"""A JSON string literal of text, escaped as the C printer escapes it.
+
+    Example:
+        >>> print(_json_string(b'say "hi"\n\x01'))
+        "say \"hi\"\n\u0001"
+    """
     out: str = '"'
     escapes: dict[int, str] = {
         34: '\\"',
@@ -291,12 +407,24 @@ def _json_string(text: bytes) -> str:
 
 
 def _json_name(text: str) -> str:
-    """A JSON string literal of a one-char-per-byte name."""
+    """A JSON string literal of a one-char-per-byte name.
+
+    Example:
+        >>> _json_name("main")
+        '"main"'
+    """
     return _json_string(text.encode("latin-1"))
 
 
 def _json_immediate(expression: ImmediateExpression | None) -> str:
-    """An immediate as a JSON object."""
+    """An immediate as a JSON object, or ``null``.
+
+    Example:
+        >>> _json_immediate(None)
+        'null'
+        >>> _json_immediate(ImmediateExpression(-4))
+        '{"offset":-4,"symbol":null,"pc_relative":false}'
+    """
     if expression is None:
         return "null"
     symbol: str = (
@@ -309,7 +437,23 @@ def _json_immediate(expression: ImmediateExpression | None) -> str:
 
 
 def _json_fields(node: Node) -> str:
-    """The JSON members after ``kind`` and ``source_line`` for one node."""
+    """The JSON members after ``kind``, the line and the columns for one node.
+
+    Example:
+        >>> _json_fields(Node(Kind.DIRECTIVE_SPACE, number=16))
+        ',"size":16'
+        >>> _json_fields(Node(Kind.DATA_DOUBLE, doubles=[0.1]))
+        ',"count":1,"values":[0.10000000000000001]'
+        >>> jr: Node = Node(
+        ...     Kind.INSTRUCTION_R,
+        ...     opcode=opcodes.TOKEN["JR_OPCODE"],
+        ...     source_register=31,
+        ... )
+        >>> _json_fields(jr) == (
+        ...     f',"op":{jr.opcode},"mnemonic":"jr","rd":0,"rs":31,"rt":0'
+        ... )
+        True
+    """
     mnemonic: str = _json_name(opcodes.name_of(node.opcode))
     match node.kind:
         case Kind.FILE:
@@ -389,12 +533,30 @@ def _json_fields(node: Node) -> str:
 
 
 def _json_chain(nodes: list[Node]) -> str:
-    """A JSON array of nodes."""
+    """A JSON array of nodes.
+
+    Example:
+        >>> _json_chain([])
+        '[]'
+        >>> _json_chain([Node(Kind.DIRECTIVE_TEXT), Node(Kind.DIRECTIVE_ALIGN)]) == (
+        ...     '[{"kind":"DIR_TEXT","source_line":0,"col_begin":0,"col_end":0},'
+        ...     '{"kind":"DIR_ALIGN","source_line":0,"col_begin":0,"col_end":0,"n":0}]'
+        ... )
+        True
+    """
     return "[" + ",".join(_json_node(n) for n in nodes) + "]"
 
 
 def _json_node(node: Node) -> str:
-    """One node as a JSON object."""
+    """One node as a JSON object.
+
+    Example:
+        >>> _json_node(Node(Kind.DIRECTIVE_GLOBL, 4, 3, 15, name="main")) == (
+        ...     '{"kind":"DIR_GLOBL","source_line":4,"col_begin":3,"col_end":15,'
+        ...     '"name":"main"}'
+        ... )
+        True
+    """
     return (
         f'{{"kind":"{printed_name(node.kind)}","source_line":{node.source_line}'
         f',"col_begin":{node.column_begin},"col_end":{node.column_end}'
@@ -403,5 +565,18 @@ def _json_node(node: Node) -> str:
 
 
 def format_json(node: Node) -> str:
-    """The tree as one line of JSON (C ``ast_print_json``)."""
+    r"""The tree as one line of JSON (C ``ast_print_json``).
+
+    Example:
+        >>> import json
+        >>> label: Node = Node(Kind.LABEL_DEFINITION, 1, 1, 6, name="main")
+        >>> tree: Node = Node(Kind.FILE, name="example.s", children=[label])
+        >>> text: str = format_json(tree)
+        >>> text.endswith("}\n"), text.count("\n")
+        (True, 1)
+        >>> json.loads(text)["children"][0]["label_kind"]
+        'placement'
+        >>> json.loads(text)["source_file"]
+        'example.s'
+    """
     return _json_node(node) + "\n"

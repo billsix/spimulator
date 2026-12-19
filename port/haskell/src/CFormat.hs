@@ -30,6 +30,9 @@ import GHC.Float (castDoubleToWord64, castWord64ToDouble)
 
 -- | Round a non-negative rational to the nearest integer, ties to even
 -- (glibc's default rounding mode, applied to the exact value).
+--
+-- >>> map roundHalfEven [1 / 2, 3 / 2, 5 / 2, 7 / 4]
+-- [0,2,2,2]
 roundHalfEven :: Rational -> Integer
 roundHalfEven r =
   let q :: Integer
@@ -41,6 +44,9 @@ roundHalfEven r =
         EQ -> if even q then q else q + 1
 
 -- | Largest x with 10^x <= r, for r > 0, found by exact comparison.
+--
+-- >>> map decimalExponent [1, 999, 1000, 1 / 8]
+-- [0,2,3,-1]
 decimalExponent :: Rational -> Int
 decimalExponent r = go (length (show (numerator r)) - length (show (denominator r)))
   where
@@ -51,6 +57,9 @@ decimalExponent r = go (length (show (numerator r)) - length (show (denominator 
       | otherwise = x
 
 -- | inf, -inf, nan and -nan (the NaN's sign is its sign bit), or Nothing.
+--
+-- >>> map special [1 / 0, -1 / 0, 0 / 0, 2.5]
+-- [Just "inf",Just "-inf",Just "-nan",Nothing]
 special :: Double -> Maybe String
 special x
   | isNaN x = Just (if testBit (castDoubleToWord64 x) 63 then "-nan" else "nan")
@@ -58,6 +67,9 @@ special x
   | otherwise = Nothing
 
 -- | Drop trailing fraction zeros, and the point if nothing follows it.
+--
+-- >>> map stripZeros ["1.500", "2.000", "100"]
+-- ["1.5","2","100"]
 stripZeros :: String -> String
 stripZeros s
   | '.' `notElem` s = s
@@ -66,10 +78,18 @@ stripZeros s
       rest -> reverse rest
 
 -- | "-" for a negative number or negative zero.
+--
+-- >>> map sign [-2.5, -0.0, 0.0, 3]
+-- ["-","-","",""]
 sign :: Double -> String
 sign x = if x < 0 || isNegativeZero x then "-" else ""
 
 -- | The digits of n, left-padded with zeros to at least w characters.
+--
+-- >>> padded 5 42
+-- "00042"
+-- >>> padded 1 12345
+-- "12345"
 padded :: Int -> Integer -> String
 padded w n =
   let s :: String
@@ -77,6 +97,13 @@ padded w n =
    in replicate (w - length s) '0' ++ s
 
 -- | C's @%.<p>f@.
+--
+-- >>> formatF 8 3.14159
+-- "3.14159000"
+-- >>> formatF 2 0.125
+-- "0.12"
+-- >>> formatF 0 2.5
+-- "2"
 formatF :: Int -> Double -> String
 formatF p x = case special x of
   Just s -> s
@@ -91,11 +118,23 @@ formatF p x = case special x of
      in sign x ++ whole ++ (if p == 0 then "" else '.' : frac)
 
 -- | C's @%.<p>g@.
+--
+-- >>> formatG 18 (0.1 + 0.2)
+-- "0.300000000000000044"
+-- >>> formatG 6 1.0e-5
+-- "1e-05"
+-- >>> formatG 6 123456789
+-- "1.23457e+08"
 formatG :: Int -> Double -> String
 formatG = formatGAlt False
 
 -- | C's @%.<p>g@, or @%#.<p>g@ when the first argument is True (the @#@
 -- flag keeps trailing zeros and the decimal point).
+--
+-- >>> formatGAlt True 6 1.5
+-- "1.50000"
+-- >>> formatGAlt False 6 1.5
+-- "1.5"
 formatGAlt :: Bool -> Int -> Double -> String
 formatGAlt alt p0 x = case special x of
   Just s -> s
@@ -144,6 +183,11 @@ formatGAlt alt p0 x = case special x of
                in strip (withPoint ds (length ds - decimals))
 
 -- | C's @%-<w>s@: left-justify in a field of w characters.
+--
+-- >>> leftIn 6 "abc"
+-- "abc   "
+-- >>> leftIn 2 "abc"
+-- "abc"
 leftIn :: Int -> String -> String
 leftIn w s = s ++ replicate (w - length s) ' '
 
@@ -151,6 +195,9 @@ leftIn w s = s ++ replicate (w - length s) ' '
 -- the text that reads as a number, after leading white space; 0 if none.
 -- Decimal and hexadecimal forms, @inf@/@infinity@ and @nan@, any case.
 -- The conversion is exact, then rounded once (as glibc does).
+--
+-- >>> map cStrtod ["3.25", "  -1e3xyz", "0x1.8p1", "abc", "-inf"]
+-- [3.25,-1000.0,3.0,0.0,-Infinity]
 cStrtod :: String -> Double
 cStrtod text =
   let s :: String
@@ -180,6 +227,11 @@ cStrtod text =
 
 -- | glibc's NaN: the quiet NaN, positive, carrying the number written in
 -- parentheses after it (@nan(123)@), if any, in its low mantissa bits.
+--
+-- >>> castDoubleToWord64 (nanWithPayload "(0x123)") == 0x7ff8000000000123
+-- True
+-- >>> isNaN (nanWithPayload "")
+-- True
 nanWithPayload :: String -> Double
 nanWithPayload rest = castWord64ToDouble (0x7ff8000000000000 .|. (payload .&. 0x7ffffffffffff))
   where
@@ -195,6 +247,11 @@ nanWithPayload rest = castWord64ToDouble (0x7ff8000000000000 .|. (payload .&. 0x
       _ -> 0
 
 -- | The value of a decimal number at the start of the text, if there is one.
+--
+-- >>> decimalValue "12.5e1 and more"
+-- Just 125.0
+-- >>> decimalValue "e5"
+-- Nothing
 decimalValue :: String -> Maybe Double
 decimalValue s =
   let integerDigits :: String
@@ -228,6 +285,11 @@ decimalValue s =
        in if null ds then 0 else (if eneg then negate else id) (read (take 9 ds) :: Int)
 
 -- | m * 10^e, rounded once to the nearest Double (ties to even).
+--
+-- >>> fromDecimal 15 (-1)
+-- 1.5
+-- >>> fromDecimal 1 400
+-- Infinity
 fromDecimal :: Integer -> Int -> Double
 fromDecimal 0 _ = 0
 fromDecimal m e
@@ -238,6 +300,11 @@ fromDecimal m e
 
 -- | The value of a hexadecimal number (after the "0x") at the start of
 -- the text: hex digits, an optional fraction, an optional binary exponent.
+--
+-- >>> hexValue "1.8p1"
+-- 3.0
+-- >>> hexValue "ff"
+-- 255.0
 hexValue :: String -> Double
 hexValue s =
   let integerDigits :: String

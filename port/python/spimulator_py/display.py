@@ -1,7 +1,19 @@
-"""Printing the machine: registers, memory and disassembly (display-utils.c).
+r"""Printing the machine: registers, memory and disassembly (display-utils.c).
 
 These produce the REPL's ``print_all_regs`` and ``disasm`` output and the
 ``-dump`` files (text.asm, data.asm).
+
+Example:
+    The listing of a one-instruction program (the columns are separated by
+    a tab, shown here as a space):
+
+    >>> import io
+    >>> from spimulator_py import spim_utils
+    >>> spim_utils.initialize_world(None, False)
+    >>> spim_utils._assemble(io.BytesIO(b"li $t0, 5\n"), "example.s")
+    >>> listing: str = format_instructions(layout.TEXT_BOTTOM, memory.text_top)
+    >>> print(listing.replace("\t", " "), end="")
+    [0x00400000] 0x34080005  ori $t0, $r0, 5                 ; 1: li $t0, 5
 """
 
 from . import console, machine, memory
@@ -15,7 +27,12 @@ BYTES_PER_LINE: int = 16
 
 
 def _hex(value: int) -> str:
-    """value as eight hex digits (C ``%08x`` of a signed word)."""
+    """value as eight hex digits (C ``%08x`` of a signed word).
+
+    Example:
+        >>> _hex(-1), _hex(0x400000)
+        ('ffffffff', '00400000')
+    """
     return f"{machine.u32(value):08x}"
 
 
@@ -23,7 +40,32 @@ def format_registers(
     general_purpose_registers_hex: bool,
     floating_point_register_hex: bool,
 ) -> str:
-    """Every register, laid out as the C engine's print_all_regs does."""
+    """Every register, laid out as the C engine's print_all_regs does.
+
+    Args:
+        general_purpose_registers_hex: print the general registers in hex
+            instead of decimal.
+        floating_point_register_hex: print the FP registers as raw words
+            instead of as numbers.
+
+    Returns:
+        str: 26 lines: the PC and CP0 registers, HI and LO, the 32 general
+        registers in four columns, FIR and FCSR, the 16 doubles, and the 32
+        singles.
+
+    Example:
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_registers()
+        >>> cpu.general_purpose_registers[8] = 4
+        >>> lines: list[str] = format_registers(False, False).splitlines()
+        >>> len(lines), lines[1]
+        (26, ' Status  = 3000ff10   HI      = 00000000   LO      = 00000000')
+        >>> lines[3][:34]
+        'R0  (r0) = 0          R8  (t0) = 4'
+        >>> format_registers(True, True).splitlines()[13][:45]
+        'FP0 =00000000,00000000 FP8 =00000000,00000000'
+        >>> cpu.general_purpose_registers[8] = 0
+    """
     coprocessor_0: list[int] = cpu.coprocessor_registers[0]
     text: str = (
         f" PC      = {_hex(cpu.program_counter)}   EPC     = {_hex(coprocessor_0[regs.COPROCESSOR_0_EXCEPTION_PROGRAM_COUNTER])}  "
@@ -83,7 +125,26 @@ def format_registers(
 
 
 def format_instructions(start: int, end: int) -> str:
-    """The disassembly of every instruction in start..end."""
+    r"""The disassembly of every instruction in start..end.
+
+    Args:
+        start: the first address.
+        end: the address after the last; empty words are skipped.
+
+    Returns:
+        str: one line per instruction, as
+        ``instruction.format_an_instruction`` prints it.
+
+    Example:
+        >>> import io
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> source: bytes = b"main:\taddiu $t0, $t0, -1\n\tj main\n"
+        >>> spim_utils._assemble(io.BytesIO(source), "example.s")
+        >>> listing: str = format_instructions(layout.TEXT_BOTTOM + 4, memory.text_top)
+        >>> print(listing.replace("\t", " "), end="")
+        [0x00400004] 0x08100000  j 0x00400000 [main]             ; 2:  j main
+    """
     lines: list[str] = []
     for address in range(start, end, 4):
         instruction: instruction_module.Instruction | None = memory.read_instruction(
@@ -95,7 +156,10 @@ def format_instructions(start: int, end: int) -> str:
 
 
 def print_text_listing() -> None:
-    """The REPL's ``disasm``: the user text segment, on stderr."""
+    """Print the user text segment's disassembly on stderr (REPL ``disasm``).
+
+    With no instruction in the segment, prints ``No program loaded.``
+    """
     text: str = format_instructions(layout.TEXT_BOTTOM, memory.text_top)
     if not text:
         console.message("No program loaded.\n")
@@ -105,7 +169,25 @@ def print_text_listing() -> None:
 
 
 def format_data_segments() -> str:
-    """The data, stack and kernel data segments (``-full_dump``)."""
+    r"""The data, stack and kernel data segments (``-full_dump``).
+
+    The stack is printed from $sp, rounded down to a word, to its top.
+
+    Example:
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> cpu.general_purpose_registers[29] = machine.s32(layout.STACK_TOP - 16)
+        >>> memory.write_word(layout.STACK_TOP - 12, 7)
+        >>> dump: list[str] = format_data_segments().replace("\t", " ").splitlines()
+        >>> dump[:2]
+        [' DATA', '[0x10000000]...[0x10040000] 0x00000000']
+        >>> dump[3]
+        ' STACK'
+        >>> dump[4]
+        '[0x7ffffff0]          0x00000000  0x00000007  0x00000000  0x00000000'
+        >>> dump[6:]
+        [' KERNEL DATA', '[0x90000000]...[0x90010000] 0x00000000']
+    """
     return (
         "\tDATA\n"
         + format_memory(layout.DATA_BOTTOM, memory.data_top)
@@ -120,7 +202,20 @@ def format_data_segments() -> str:
 
 
 def _partial_line(address: int) -> tuple[str, int]:
-    """The words from addr up to the next 16-byte boundary, on one line."""
+    r"""The words from address up to the next 16-byte boundary, on one line.
+
+    Returns:
+        tuple[str, int]: the line and the address after it; ``("", address)``
+        when address is already on a boundary.
+
+    Example:
+        >>> memory.make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> memory.write_word(layout.DATA_BOTTOM + 8, 0x11223344)
+        >>> _partial_line(layout.DATA_BOTTOM + 8)
+        ('[0x10000008]\t\t        0x11223344  0x00000000\n', 268435472)
+        >>> _partial_line(layout.DATA_BOTTOM + 16)
+        ('', 268435472)
+    """
     if address % BYTES_PER_LINE == 0:
         return "", address
     text: str = f"[0x{address:08x}]\t\t      "
@@ -131,7 +226,20 @@ def _partial_line(address: int) -> tuple[str, int]:
 
 
 def format_memory(start: int, end: int) -> str:
-    """Words start..end, four per line, a run of 4+ zero words as one line."""
+    r"""Words start..end, four per line, a run of 4+ zero words as one line.
+
+    Args:
+        start: the first address, rounded up to a word.
+        end: the address after the last.
+
+    Example:
+        >>> memory.make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> memory.write_word(layout.DATA_BOTTOM + 4, 0x11223344)
+        >>> dump: str = format_memory(layout.DATA_BOTTOM, layout.DATA_BOTTOM + 48)
+        >>> print(dump.replace("\t", " "), end="")
+        [0x10000000]          0x00000000  0x11223344  0x00000000  0x00000000
+        [0x10000010]...[0x10000030] 0x00000000
+    """
     text: str
     address: int
     text, address = _partial_line((start + 3) & ~3)

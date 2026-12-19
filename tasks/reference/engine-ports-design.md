@@ -44,6 +44,65 @@ the maintainer (William Emerison Six <billsix@gmail.com>) and the agent on 2026-
 - **One harness for all engines**: each engine is a command line, so adding a port is
   one entry. It runs as a meson suite, so `make image` gates every port.
 
+- **The Python port documents itself with docstrings and doctests.** Every module, class
+  and function of `port/python/spimulator_py/` has a Google-style docstring, and
+  `port/python/lint.sh` fails on a missing one (ruff's `D` rules, set in
+  `port/python/pyproject.toml`). A function has a doctest unless it prints to stdout or
+  stderr, reads stdin, the terminal, the clock, a file or the environment, or ends the
+  process. `port/python/run_doctests.py` runs every module's doctests in one process, so
+  the modules' state is shared: an example that needs a machine starts with
+  `spim_utils.initialize_world(None, False)` or its module's own initializer, never
+  prints a token number (they change with `include/opcodes.tsv`), and puts back any
+  option or flag it sets. A doctest reads a module variable that the code rebinds
+  through the module (`memory.data_top` after `from spimulator_py import memory`),
+  because the doctest's globals are a copy of the module's. The doctests document the
+  port; the comparisons with the C engine remain the test of its behaviour. The
+  generated `opcode_table.py` gets its examples from the emitter in
+  `tools/gen_opcodes.py`. Record:
+  `tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md`.
+
+- **The Rust port documents itself with doc comments and doc tests.** Every item of
+  `port/rust/src/` has a `///` (or `//!`) doc comment, fields, variants and private
+  items included: `port/rust/Cargo.toml` turns on `missing_docs` and
+  `clippy::missing_docs_in_private_items`, and `port/rust/lint.sh` makes warnings
+  errors. A public function has a `# Examples` block, which `cargo test` compiles and
+  runs (the meson test `rust-cargo-test`), unless it prints to stdout or stderr on the
+  path an example would take (the port writes straight to the file descriptors, so the
+  test harness does not capture the output), reads stdin, the terminal, the clock, a
+  file or the environment, or ends the process. A doc test can only call `pub` items,
+  and visibility is not widened for one: a private helper whose example is worth having
+  has a `#[test]` in the `#[cfg(test)] mod tests` at the bottom of its file, and
+  otherwise is exercised by its public caller's example. Each doc test is its own
+  process with its own `Machine`, so examples share no state. An example that needs a
+  machine starts with `Machine::new()` and `initialize_world(None, false)`, assembles
+  from a byte string with `parser_initialize` and `parse_file`, annotates every `let`,
+  and names tokens by their `TOKEN_*` constants, never by number (the numbers change
+  with `include/opcodes.tsv`). The generated `opcodes_table.rs` and `opcode_types.rs`
+  get their doc comments and examples from the Rust emitter in `tools/gen_opcodes.py`.
+  Record: `tasks/archive/2026/12/19/port-rust-docstrings-and-doctests.md`.
+
+- **The Haskell port documents itself with Haddock comments and examples.** Every
+  top-level binding, type, instance and foreign import of `port/haskell/src/` has a
+  `-- |` comment, and so has every field and every constructor of a type with more than
+  one (a type's only constructor is described by the type's comment). Nothing enforces
+  the comments: the port is built without Haddock. A binding has an example (`>>>`)
+  unless it reads standard input, changes the process's own handles, locates a file from
+  the running executable's path, writes a file into the working directory, or is the
+  process's entry. doctest runs the examples (`port/haskell/tests/check-examples.sh`,
+  the meson test `haskell-examples`; the tool and what was measured of it are in
+  `tasks/reference/haskell-doctests.md`). It types each example into GHCi with the
+  module loaded, so an example calls private functions, and what a function prints is
+  part of its expected output, standard error and the port's direct writes to the file
+  descriptors included. A module whose examples need a machine has a `-- $setup` chunk
+  that binds `machine :: Spim <- newSpim` and defines its helpers; each comment's
+  examples start from that setup with a fresh machine. Bindings in an example are typed
+  (`label :: Label <- lookupLabel machine "x"`), a token whose number comes from
+  `include/opcodes.tsv` is named by its `TOKEN_*` constructor or matched with `...`,
+  never written as a number, and addresses are shown in hex. The generated `Opcodes.hs`
+  and `OpcodeTypes.hs` get their comments and examples from the Haskell emitters in
+  `tools/gen_opcodes.py`. Record:
+  `tasks/archive/2026/12/19/port-haskell-docstrings-and-doctests.md`.
+
 - **Layout:** `port/python/`, `port/haskell/`, `port/rust/`, the harness under
   `port/harness/` (William Emerison Six <billsix@gmail.com>, 2026-11-10: "port works for
   now").

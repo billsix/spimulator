@@ -24,11 +24,33 @@ import State
 import Text.Printf (printf)
 import Types (InstructionRef)
 
+-- $setup
+-- >>> import Data.IORef (newIORef)
+-- >>> import Instruction (instructionDecode)
+-- >>> machine :: Spim <- newSpim
+-- >>> makeMemory machine
+
+-- | A signed word as the unsigned number @%08x@ prints.
+--
+-- >>> hex (-1)
+-- 4294967295
 hex :: Int32 -> Word32
 hex = fromIntegral
 
 -- | The register display of @print_all_regs@ (C: @format_registers@); hex
 -- shows every register in hexadecimal.
+--
+-- >>> set (registerProgramCounter machine) 0x00400000
+-- >>> text :: String <- formatRegisters machine True
+-- >>> mapM_ putStrLn (take 2 (lines text))
+--  PC      = 00400000   EPC     = 00000000   Cause   = 00000000   BadVAddr= 00000000
+--  Status  = 00000000   HI      = 00000000   LO      = 00000000
+-- >>> length (lines text)
+-- 26
+-- >>> setGeneralPurposeRegister machine 8 (-1)
+-- >>> decimal :: String <- formatRegisters machine False
+-- >>> take 2 (drop 3 (lines decimal))
+-- ["R0  (r0) = 0          R8  (t0) = -1         R16 (s0) = 0          R24 (t8) = 0         ","R1  (at) = 0          R9  (t1) = 0          R17 (s1) = 0          R25 (t9) = 0         "]
 formatRegisters :: Spim -> Bool -> IO String
 formatRegisters s hexFlag = do
   programCounter :: Word32 <- get (registerProgramCounter s)
@@ -86,6 +108,11 @@ formatRegisters s hexFlag = do
       ++ table " " 8 (zipWith3 singleCell [0 ..] words' singles)
 
 -- | Disassemble the instructions in [from, to) (C: @format_insts@).
+--
+-- >>> instruction :: InstructionRef <- newIORef (instructionDecode 0x0000000c)
+-- >>> memoryWriteInstruction machine textBottom (Just instruction)
+-- >>> formatInstructions machine textBottom (textBottom + 8)
+-- "[0x00400000]\t0x0000000c  syscall\n"
 formatInstructions :: Spim -> Word32 -> Word32 -> IO String
 formatInstructions s from to = concat <$> forM (takeWhile (< to) [from, from + 4 ..]) line
   where
@@ -98,6 +125,12 @@ formatInstructions s from to = concat <$> forM (takeWhile (< to) [from, from + 4
 
 -- | Dump the words in [from, to), four to a line, collapsing runs of four
 -- or more zero words (C: @format_mem@).
+--
+-- >>> formatMemory machine dataBottom (dataBottom + 32)
+-- "[0x10000000]...[0x10000020]\t0x00000000\n"
+-- >>> memoryWriteWord machine dataBottom 7
+-- >>> formatMemory machine dataBottom (dataBottom + 32)
+-- "[0x10000000]\t\t        0x00000007  0x00000000  0x00000000  0x00000000\n[0x10000010]...[0x10000020]\t0x00000000\n"
 formatMemory :: Spim -> Word32 -> Word32 -> IO String
 formatMemory s from to = do
   -- Start at `from` rounded up to a word boundary.
@@ -140,6 +173,13 @@ formatMemory s from to = do
 
 -- | The words up to the next 16-byte boundary, if not on one
 -- (C: @format_partial_line@).
+--
+-- The second part of the result is the address the line stops at.
+--
+-- >>> partialLine machine (dataBottom + 8)
+-- ("[0x10000008]\t\t        0x00000000  0x00000000\n",268435472)
+-- >>> partialLine machine dataBottom
+-- ("",268435456)
 partialLine :: Spim -> Word32 -> IO (String, Word32)
 partialLine s address
   | address `rem` 16 == 0 = pure ("", address)
@@ -155,6 +195,9 @@ partialLine s address
       pure (printf "[0x%08x]\t\t      " address ++ concat cells ++ "\n", address + 4 * count)
 
 -- | A list cut into pieces of n elements (the last may be shorter).
+--
+-- >>> chunksOf 2 "abcde"
+-- ["ab","cd","e"]
 chunksOf :: forall x. Int -> [x] -> [[x]]
 chunksOf _ [] = []
 chunksOf n xs = piece : chunksOf n rest
@@ -164,6 +207,12 @@ chunksOf n xs = piece : chunksOf n rest
     (piece, rest) = splitAt n xs
 
 -- | The data, stack and kernel data segments (C: @format_data_segs@).
+--
+-- The stack is shown from the stack pointer up.
+--
+-- >>> setGeneralPurposeRegister machine 29 0x7ffffff0
+-- >>> lines <$> formatDataSegments machine
+-- ["\tDATA","[0x10000000]...[0x10040000]\t0x00000000","","\tSTACK","[0x7ffffff0]...[0x80000000]\t0x00000000","","\tKERNEL DATA","[0x90000000]...[0x90010000]\t0x00000000"]
 formatDataSegments :: Spim -> IO String
 formatDataSegments s = do
   dtop :: Word32 <- get (dataTop s)
@@ -175,6 +224,9 @@ formatDataSegments s = do
   pure ("\tDATA\n" ++ d ++ "\n\tSTACK\n" ++ st ++ "\n\tKERNEL DATA\n" ++ k)
 
 -- | The REPL's @disasm@ (C: @print_text_listing@).
+--
+-- >>> printTextListing machine
+-- No program loaded.
 printTextListing :: Spim -> IO ()
 printTextListing s = do
   ttop :: Word32 <- get (textTop s)

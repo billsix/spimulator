@@ -1,4 +1,4 @@
-"""The lexical scanner: source bytes to tokens (the C engine's scanner.c).
+r"""The lexical scanner: source bytes to tokens (the C engine's scanner.c).
 
 The scanner reads one line at a time (like ``fgets`` with a 4096-byte
 buffer) and hands out tokens through a three-token lookahead buffer:
@@ -17,6 +17,28 @@ Quirks of the C scanner that a program can see, kept on purpose:
 Tokens are numbered as in opcodes.py (structural tokens from 256; a
 punctuation character is its own character code).  Text is a ``str`` with
 one character per byte.
+
+The scanner's state and :data:`line_no`, :data:`statement_line_no` and
+:data:`scan_value` are module globals that are rebound as it runs, so other
+modules read them as ``scanner.line_no``.
+
+Example:
+    The tokens of one line: a keyword, two registers (the comma is white
+    space), a negative integer, the newline and the end of the input.
+
+    >>> import io
+    >>> from spimulator_py import scanner
+    >>> initialize(io.BytesIO(b"addi $t0, $sp, -8  # a comment\n"))
+    >>> advance() == opcodes.TOKEN["ADDI_OPCODE"]
+    True
+    >>> advance() == TOKEN_REGISTER, scanner.scan_value
+    (True, 8)
+    >>> advance() == TOKEN_REGISTER, scanner.scan_value
+    (True, 29)
+    >>> advance() == TOKEN_INTEGER, scanner.scan_value
+    (True, -8)
+    >>> advance() == TOKEN_NEWLINE, advance() == TOKEN_EOF
+    (True, True)
 """
 
 from dataclasses import dataclass, field
@@ -56,7 +78,20 @@ REGISTER_NAMES: dict[str, int] = {
 
 @dataclass
 class Token:
-    """A scanned token: its type and its value (int, float or str)."""
+    """A scanned token: its type and its value (int, float or str).
+
+    Attributes:
+        type: the token number: a structural token, a keyword's token, or a
+            punctuation character's code.
+        value: an integer's value, a register's number, a float, or the text
+            of an identifier or string; a keyword's or punctuation's own type.
+        column_begin: the 1-based column of the token's first character.
+        column_end: the 1-based column just past the token's last character.
+
+    Example:
+        >>> Token(TOKEN_INTEGER, 5)
+        Token(type=258, value=5, column_begin=0, column_end=0)
+    """
 
     type: int
     value: int | float | str = 0
@@ -67,7 +102,12 @@ class Token:
 
 
 def _c_atoi(text: str) -> int:
-    """C's ``atoi``: optional sign, leading digits, else 0."""
+    """C's ``atoi``: optional sign, leading digits, else 0.
+
+    Example:
+        >>> _c_atoi("  -42abc"), _c_atoi("+7"), _c_atoi("x9"), _c_atoi("")
+        (-42, 7, 0, 0)
+    """
     digits: str = ""
     body: str = text.lstrip(" \t\n\v\f\r")
     sign: int = 1
@@ -114,7 +154,31 @@ def register_name_to_number(name: str) -> int:
 
 @dataclass
 class _ScannerState:
-    """Everything the scanner remembers about one input source."""
+    """Everything the scanner remembers about one input source.
+
+    Attributes:
+        source: the input, or None for no input.
+        line_buffer: the line being scanned, cut at a NUL byte.
+        line_position: the index in line_buffer of the next byte to scan.
+        at_eof: the source has no more lines.
+        line_no: the line number, saved here while another source is pushed.
+        current_line: the text of the line the first token was found on.
+        current_line_no: that line's number.
+        current_line_saved: whether current_line holds the current line.
+        force_identifier_next: scan the next name as an identifier.
+        tokens: the three lookahead slots, None where not yet scanned.
+        statement_column_begin: the 1-based column of the first token of the
+            statement being parsed.
+        last_token_column_end: the 1-based column just past the last token
+            consumed.
+        at_statement_start: whether the next token consumed starts a
+            statement.
+
+    Example:
+        >>> state: _ScannerState = _ScannerState()
+        >>> state.source is None, state.line_no, state.tokens, state.at_eof
+        (True, 1, [None, None, None], False)
+    """
 
     source: BinaryIO | None = None
     line_buffer: bytes = b""
@@ -153,14 +217,40 @@ scan_value: int | float | str = 0
 
 
 def initialize(source: BinaryIO | None) -> None:
-    """Start scanning source from its first line (C ``scanner_init``)."""
+    r"""Start scanning source from its first line (C ``scanner_init``).
+
+    Args:
+        source: the input, read a line at a time; None scans as an empty
+            input.
+
+    Example:
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b"5\n"))
+        >>> scanner.line_no, peek() == TOKEN_INTEGER
+        (1, True)
+        >>> initialize(None)
+        >>> peek() == TOKEN_EOF
+        True
+    """
     global _state, line_no
     _state = _ScannerState(source=source)
     line_no = 1
 
 
 def start_line() -> None:
-    """Start a statement: record its line, and snapshot the line's text anew."""
+    r"""Start a statement: record its line, and snapshot the line's text anew.
+
+    Example:
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b"\n\nnop\n"))
+        >>> advance() == TOKEN_NEWLINE, advance() == TOKEN_NEWLINE
+        (True, True)
+        >>> start_line()
+        >>> scanner.statement_line_no
+        3
+    """
     global statement_line_no
     _state.current_line_saved = False
     statement_line_no = line_no
@@ -168,27 +258,93 @@ def start_line() -> None:
 
 
 def start_statement() -> None:
-    """Mark the next token as a statement's first, after a label definition."""
+    r"""Mark the next token as a statement's first, after a label definition.
+
+    Example:
+        The statement after the label ``main:`` starts at column 8:
+
+        >>> import io
+        >>> initialize(io.BytesIO(b"main:  jr $ra\n"))
+        >>> start_line()
+        >>> advance() == TOKEN_IDENTIFIER, advance() == ord(":")
+        (True, True)
+        >>> statement_column_begin()
+        1
+        >>> start_statement()
+        >>> advance() == opcodes.TOKEN["JR_OPCODE"]
+        True
+        >>> statement_column_begin()
+        8
+    """
     _state.at_statement_start = True
 
 
 def statement_column_begin() -> int:
-    """The 1-based column of the first token of the statement being parsed."""
+    r"""The 1-based column of the first token of the statement being parsed.
+
+    Example:
+        >>> import io
+        >>> initialize(io.BytesIO(b"    jr $ra\n"))
+        >>> start_line()
+        >>> advance() == opcodes.TOKEN["JR_OPCODE"], advance() == TOKEN_REGISTER
+        (True, True)
+        >>> statement_column_begin()
+        5
+    """
     return _state.statement_column_begin
 
 
 def last_token_column_end() -> int:
-    """The 1-based column just past the last token consumed."""
+    r"""The 1-based column just past the last token consumed.
+
+    Example:
+        >>> import io
+        >>> initialize(io.BytesIO(b"    jr $ra\n"))
+        >>> advance() == opcodes.TOKEN["JR_OPCODE"]
+        True
+        >>> last_token_column_end()
+        7
+        >>> advance() == TOKEN_REGISTER, last_token_column_end()
+        (True, 11)
+    """
     return _state.last_token_column_end
 
 
 def force_identifier() -> None:
-    """Scan the next name as an identifier even if it is a keyword."""
+    r"""Scan the next name as an identifier even if it is a keyword.
+
+    Example:
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b"add add\n"))
+        >>> force_identifier()
+        >>> advance() == TOKEN_IDENTIFIER, scanner.scan_value
+        (True, 'add')
+        >>> advance() == opcodes.TOKEN["ADD_OPCODE"]
+        True
+    """
     _state.force_identifier_next = True
 
 
 def push_source(source: BinaryIO) -> None:
-    """Save the scanner's state and start on source (REPL command lines)."""
+    r"""Save the scanner's state and start on source (REPL command lines).
+
+    Raises:
+        SystemExit: eight sources are already saved.
+
+    Example:
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b"1 2\n"))
+        >>> advance() == TOKEN_INTEGER, scanner.scan_value
+        (True, 1)
+        >>> push_source(io.BytesIO(b"7\n"))
+        >>> advance() == TOKEN_INTEGER, scanner.scan_value
+        (True, 7)
+        >>> pop_source()
+        >>> advance() == TOKEN_INTEGER, scanner.scan_value
+        (True, 2)
+    """
     global _state, line_no
     if len(_stack) >= 8:
         raise console.fatal_error(
@@ -200,7 +356,26 @@ def push_source(source: BinaryIO) -> None:
 
 
 def pop_source() -> None:
-    """Return to the state saved by :func:`push_source` (none: do nothing)."""
+    r"""Return to the state saved by :func:`push_source` (none: do nothing).
+
+    Example:
+        The line number comes back with the saved state:
+
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b"\n\n"))
+        >>> advance() == TOKEN_NEWLINE, scanner.line_no
+        (True, 2)
+        >>> push_source(io.BytesIO(b"x\n"))
+        >>> scanner.line_no
+        1
+        >>> pop_source()
+        >>> scanner.line_no
+        2
+        >>> pop_source()
+        >>> scanner.line_no
+        2
+    """
     global _state, line_no
     if _stack:
         _state = _stack.pop()
@@ -211,19 +386,45 @@ def pop_source() -> None:
 
 
 def _peek_char() -> int:
-    """The current byte, or 0 at the end of the line buffer."""
+    """The current byte, or 0 at the end of the line buffer.
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = b"a"
+        >>> chr(_peek_char()), _next_char() == ord("a"), _peek_char()
+        ('a', True, 0)
+    """
     position: int = _state.line_position
     return _state.line_buffer[position] if position < len(_state.line_buffer) else 0
 
 
 def _peek_char2() -> int:
-    """The byte after the current one, or 0."""
+    """The byte after the current one, or 0.
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = b"0x"
+        >>> chr(_peek_char2()), _next_char() == ord("0"), _peek_char2()
+        ('x', True, 0)
+    """
     position: int = _state.line_position + 1
     return _state.line_buffer[position] if position < len(_state.line_buffer) else 0
 
 
 def _next_char() -> int:
-    """Consume and return the current byte (0 at the end of the buffer)."""
+    """Consume and return the current byte (0 at the end of the buffer).
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = b"ab"
+        >>> chr(_next_char()), chr(_next_char()), _next_char(), _next_char()
+        ('a', 'b', 0, 0)
+        >>> scanner._state.line_position
+        2
+    """
     char: int = _peek_char()
     if _state.line_position < len(_state.line_buffer):
         _state.line_position += 1
@@ -231,7 +432,25 @@ def _next_char() -> int:
 
 
 def _fill_line_buffer() -> None:
-    """Read the next line, as ``fgets`` into a 4096-byte buffer would."""
+    r"""Read the next line, as ``fgets`` into a 4096-byte buffer would.
+
+    A longer line is read in pieces of 4095 bytes.  At the end of the input
+    the buffer is emptied and ``at_eof`` is set.
+
+    Example:
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b"one\ntwo\0lost\n"))
+        >>> _fill_line_buffer()
+        >>> scanner._state.line_buffer
+        b'one\n'
+        >>> _fill_line_buffer()
+        >>> scanner._state.line_buffer
+        b'two'
+        >>> _fill_line_buffer()
+        >>> scanner._state.line_buffer, scanner._state.at_eof
+        (b'', True)
+    """
     if _state.at_eof:
         return
     line: bytes = _state.source.readline(LINE_BUFFER_MAX - 1) if _state.source else b""
@@ -246,7 +465,16 @@ def _fill_line_buffer() -> None:
 
 
 def _maybe_snapshot_line() -> None:
-    """Remember the current line the first time a token is found on it."""
+    r"""Remember the current line the first time a token is found on it.
+
+    Example:
+        >>> import io
+        >>> initialize(io.BytesIO(b"  nop  # comment\n"))
+        >>> _fill_line_buffer()
+        >>> _maybe_snapshot_line()
+        >>> source_line()
+        '1:   nop  # comment'
+    """
     if not _state.current_line_saved:
         _state.current_line = _state.line_buffer.removesuffix(b"\n")
         _state.current_line_no = line_no
@@ -257,7 +485,25 @@ def _maybe_snapshot_line() -> None:
 
 
 def _floating_point_literal_end() -> int:
-    """Where a float literal ``D+.D+[eE[+-]D*]`` starting here ends (or here)."""
+    """Where a float literal ``D+.D+[eE[+-]D*]`` starting here ends (or here).
+
+    Returns:
+        int: the index in the line buffer just past the literal, or the
+        current position when the text here is not a float literal.
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = b"3.25e-2, 4"
+        >>> _floating_point_literal_end()
+        7
+        >>> scanner._state.line_buffer = b"325"
+        >>> _floating_point_literal_end()
+        0
+        >>> scanner._state.line_buffer = b"3."
+        >>> _floating_point_literal_end()
+        0
+    """
     buffer: bytes = _state.line_buffer
     start: int = _state.line_position
     position: int = start
@@ -283,14 +529,45 @@ def _floating_point_literal_end() -> int:
 
 
 def _scan_floating_point(sign: int, end: int) -> Token:
-    """A float literal ending at end, through C's ``atof`` (63 bytes max)."""
+    """A float literal ending at end, through C's ``atof`` (63 bytes max).
+
+    Args:
+        sign: 1, or -1 when a ``-`` came before the literal.
+        end: the index just past the literal, from
+            :func:`_floating_point_literal_end`.
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = b"3.25e2 "
+        >>> token: Token = _scan_floating_point(-1, 6)
+        >>> token.type == TOKEN_FLOATING_POINT, token.value
+        (True, -325.0)
+        >>> scanner._state.line_position
+        6
+    """
     text: bytes = _state.line_buffer[_state.line_position : end][:63]
     _state.line_position = end
     return Token(TOKEN_FLOATING_POINT, sign * machine.c_atof(text))
 
 
 def _scan_integer(sign: int) -> Token:
-    """A decimal or ``0x`` hex integer, wrapped to 32 bits."""
+    """A decimal or ``0x`` hex integer, wrapped to 32 bits.
+
+    Args:
+        sign: 1, or -1 when a ``-`` came before the digits.
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = b"0x7fffffff 4294967295 5"
+        >>> _scan_integer(1).value
+        2147483647
+        >>> _next_char() == ord(" "), _scan_integer(1).value
+        (True, -1)
+        >>> _next_char() == ord(" "), _scan_integer(-1).value
+        (True, -5)
+    """
     value: int = 0
     if _peek_char() == ord("0") and _peek_char2() in b"xX":
         _next_char()
@@ -304,15 +581,33 @@ def _scan_integer(sign: int) -> Token:
 
 
 def _hex_value(char: int) -> int:
-    """The value of a hex digit byte."""
+    """The value of a hex digit byte.
+
+    Example:
+        >>> _hex_value(ord("f")), _hex_value(ord("A")), _hex_value(ord("7"))
+        (15, 10, 7)
+    """
     return int(chr(char), 16)
 
 
 def _scan_escape_char(text: bytes, position: int) -> tuple[int, int]:
-    """Decode the char-literal escape after a backslash at text[pos].
+    r"""Decode the char-literal escape after a backslash at text[position].
+
+    The escapes are ``\a \b \f \n \r \t \\ \" \'`` and ``\xHH``.  A bad one
+    is reported on stderr and gives 0.
+
+    Args:
+        text: the line.
+        position: the index of the byte after the backslash.
 
     Returns:
         tuple[int, int]: the character's value and the position after it.
+
+    Example:
+        >>> _scan_escape_char(b"'\\n'", 2)
+        (10, 3)
+        >>> _scan_escape_char(b"'\\x41'", 2)
+        (65, 5)
     """
     first: int = text[position] if position < len(text) else 0
     position += 1
@@ -341,10 +636,18 @@ def _scan_escape_char(text: bytes, position: int) -> tuple[int, int]:
 
 
 def _decode_string(source: bytes) -> bytes:
-    """The bytes a string literal's body stands for.
+    r"""The bytes a string literal's body stands for.
 
-    Only ``\\n \\t \\"``, three-digit octal ``\\NNN`` (first digit 0-3) and
-    ``\\XHH`` are escapes; any other backslash is kept as written.
+    Only ``\n \t \"``, three-digit octal ``\NNN`` (first digit 0-3) and
+    ``\XHH`` are escapes; any other backslash is kept as written.
+
+    Example:
+        >>> _decode_string(rb"Hi\n")
+        b'Hi\n'
+        >>> _decode_string(rb"\101\X42")
+        b'AB'
+        >>> _decode_string(rb"\q\x41") == rb"\q\x41"
+        True
     """
     out: bytearray = bytearray()
     i: int = 0
@@ -402,7 +705,28 @@ def _decode_string(source: bytes) -> bytes:
 
 
 def _keyword_or_label(name: str, force_identifier: bool, allow_keyword: bool) -> Token:
-    """A name: a keyword token, a constant's value, or an identifier."""
+    """A name: a keyword token, a constant's value, or an identifier.
+
+    A pseudo-instruction's mnemonic is a keyword only while
+    pseudo-instructions are accepted.
+
+    Args:
+        name: the name scanned.
+        force_identifier: the parser asked for an identifier.
+        allow_keyword: the name may be a keyword (not after a ``$``).
+
+    Example:
+        >>> _keyword_or_label("add", False, True).type == opcodes.TOKEN["ADD_OPCODE"]
+        True
+        >>> _keyword_or_label("add", True, True).type == TOKEN_IDENTIFIER
+        True
+        >>> size: symbol_table.Label = symbol_table.lookup_label("EXAMPLE_SIZE")
+        >>> size.constant_flag, size.address = True, 12
+        >>> constant: Token = _keyword_or_label("EXAMPLE_SIZE", False, True)
+        >>> constant.type == TOKEN_INTEGER, constant.value
+        (True, 12)
+        >>> symbol_table.initialize_symbol_table()
+    """
     if allow_keyword and not force_identifier:
         token: int | None = opcodes.keyword_token(name)
         allow_pseudo: bool = (
@@ -419,7 +743,19 @@ def _keyword_or_label(name: str, force_identifier: bool, allow_keyword: bool) ->
 
 
 def _scan_identifier(force_identifier: bool) -> Token:
-    """An identifier or keyword (``[_.A-Za-z][_.A-Za-z0-9]*``, cut to 255)."""
+    """An identifier or keyword (``[_.A-Za-z][_.A-Za-z0-9]*``, cut to 255).
+
+    Args:
+        force_identifier: scan a keyword as an identifier.
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = b"loop.1: .word"
+        >>> token: Token = _scan_identifier(False)
+        >>> token.type == TOKEN_IDENTIFIER, token.value
+        (True, 'loop.1')
+    """
     start: int = _state.line_position
     while (
         _peek_char() == ord("_") or _peek_char() == ord(".") or _peek_char() in _ALNUM
@@ -432,7 +768,28 @@ def _scan_identifier(force_identifier: bool) -> Token:
 
 
 def _scan_register() -> Token:
-    """A ``$`` register: a GPR, an FP register, or else a name."""
+    """A ``$`` register: a GPR, an FP register, or else a name.
+
+    ``$fp`` is general register 30, not an FP register.  A ``$`` name that
+    is no register is an identifier, or a constant's value.
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = b"$t0 $f12"
+        >>> token: Token = _scan_register()
+        >>> token.type == TOKEN_REGISTER, token.value
+        (True, 8)
+        >>> _next_char() == ord(" ")
+        True
+        >>> token = _scan_register()
+        >>> token.type == TOKEN_FLOATING_POINT_REGISTER, token.value
+        (True, 12)
+        >>> scanner._state = _ScannerState(line_buffer=b"$fp")
+        >>> token = _scan_register()
+        >>> token.type == TOKEN_REGISTER, token.value
+        (True, 30)
+    """
     _next_char()  # the $
     start: int = _state.line_position
     while _peek_char() in b"_.$" or _peek_char() in _ALNUM:
@@ -450,7 +807,18 @@ def _scan_register() -> Token:
 
 
 def _scan_string() -> Token:
-    """A ``"..."`` string literal (a missing closing quote ends at the line)."""
+    r"""A ``"..."`` string literal (a missing closing quote ends at the line).
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = rb'"say \"hi\"\n" 5'
+        >>> token: Token = _scan_string()
+        >>> token.type == TOKEN_STRING, token.value
+        (True, 'say "hi"\n')
+        >>> scanner._state.line_position
+        14
+    """
     _next_char()  # the opening "
     start: int = _state.line_position
     while _peek_char() != 0 and _peek_char() != ord('"'):
@@ -464,7 +832,15 @@ def _scan_string() -> Token:
 
 
 def _scan_char() -> Token:
-    """A ``'c'`` character literal, as an integer token."""
+    r"""A ``'c'`` character literal, as an integer token.
+
+    Example:
+        >>> from spimulator_py import scanner
+        >>> initialize(None)
+        >>> scanner._state.line_buffer = rb"'A''\n'"
+        >>> _scan_char().value, _scan_char().value
+        (65, 10)
+    """
     _next_char()  # the opening '
     value: int
     if _peek_char() == ord("\\"):
@@ -481,7 +857,18 @@ def _scan_char() -> Token:
 
 
 def _scan_one_token() -> Token:
-    """Skip white space and comments, then scan one token, with its columns."""
+    r"""Skip white space and comments, then scan one token, with its columns.
+
+    Example:
+        >>> import io
+        >>> initialize(io.BytesIO(b"  li $v0, 10\n"))
+        >>> token: Token = _scan_one_token()
+        >>> token.column_begin, token.column_end
+        (3, 5)
+        >>> token = _scan_one_token()
+        >>> token.value, token.column_begin, token.column_end
+        (2, 6, 9)
+    """
     token: Token = _scan_token_text()
     token.column_begin = _token_start_position + 1
     token.column_end = _state.line_position + 1
@@ -493,7 +880,28 @@ _token_start_position: int = 0
 
 
 def _scan_token_text() -> Token:
-    """Skip white space and comments, then scan one token."""
+    r"""Skip white space and comments, then scan one token.
+
+    Reads further lines as needed.  A newline and a ``;`` are both
+    TOKEN_NEWLINE; a character that starts no token is reported on stderr
+    and also scans as TOKEN_NEWLINE.
+
+    Example:
+        A comment up to its newline, a ``;``, a name, and the end:
+
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b"# comment\n ; x"))
+        >>> [_scan_token_text().type for _ in range(4)] == [
+        ...     TOKEN_NEWLINE,
+        ...     TOKEN_NEWLINE,
+        ...     TOKEN_IDENTIFIER,
+        ...     TOKEN_EOF,
+        ... ]
+        True
+        >>> scanner.line_no
+        2
+    """
     global line_no, _token_start_position
     _token_start_position = _state.line_position
     force_identifier: bool = _state.force_identifier_next
@@ -569,7 +977,16 @@ def _scan_token_text() -> Token:
 
 
 def _ensure_filled(count: int) -> None:
-    """Scan until the first count lookahead slots hold tokens."""
+    r"""Scan until the first count lookahead slots hold tokens.
+
+    Example:
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b"1 2 3 4\n"))
+        >>> _ensure_filled(2)
+        >>> [token.value if token else None for token in scanner._state.tokens]
+        [1, 2, None]
+    """
     tokens: list[Token | None] = _state.tokens
     for i in range(count):
         if tokens[i] is None:
@@ -577,7 +994,14 @@ def _ensure_filled(count: int) -> None:
 
 
 def peek() -> int:
-    """The type of the next token, without consuming it."""
+    r"""The type of the next token, without consuming it.
+
+    Example:
+        >>> import io
+        >>> initialize(io.BytesIO(b"x: 5\n"))
+        >>> peek() == TOKEN_IDENTIFIER, peek() == TOKEN_IDENTIFIER
+        (True, True)
+    """
     if _state.tokens[0] is None:
         _ensure_filled(1)
     token: Token | None = _state.tokens[0]
@@ -587,7 +1011,14 @@ def peek() -> int:
 
 
 def peek2() -> int:
-    """The type of the token after the next one."""
+    r"""The type of the token after the next one.
+
+    Example:
+        >>> import io
+        >>> initialize(io.BytesIO(b"x: 5\n"))
+        >>> peek2() == ord(":"), peek() == TOKEN_IDENTIFIER
+        (True, True)
+    """
     _ensure_filled(2)
     token: Token | None = _state.tokens[1]
     if token is None:
@@ -608,7 +1039,23 @@ _VALUED: frozenset[int] = frozenset(
 
 
 def advance() -> int:
-    """Consume the next token and return its type; its value is in scan_value."""
+    r"""Consume the next token and return its type; its value is in scan_value.
+
+    Only an integer, identifier, register, string or float sets
+    :data:`scan_value`; after a keyword or punctuation it keeps the value of
+    the token before.
+
+    Example:
+        >>> import io
+        >>> from spimulator_py import scanner
+        >>> initialize(io.BytesIO(b'.asciiz "hi"\n'))
+        >>> advance() == opcodes.TOKEN["ASCIIZ_DIRECTIVE"]
+        True
+        >>> advance() == TOKEN_STRING, scanner.scan_value
+        (True, 'hi')
+        >>> advance() == TOKEN_NEWLINE, scanner.scan_value
+        (True, 'hi')
+    """
     global scan_value
     _ensure_filled(1)
     token: Token | None = _state.tokens[0]
@@ -632,12 +1079,32 @@ def advance() -> int:
 
 
 def erroneous_line() -> str:
-    """The current source line, indented, for a parse-error message."""
+    r"""The current source line, indented, for a parse-error message.
+
+    Example:
+        >>> import io
+        >>> initialize(io.BytesIO(b"add $t0\n"))
+        >>> peek() == opcodes.TOKEN["ADD_OPCODE"]
+        True
+        >>> erroneous_line()
+        '\t  add $t0\n'
+    """
     return f"\t  {console.from_bytes(_state.current_line)}\n"
 
 
 def source_line() -> str | None:
-    """The current source line as ``"NNN: text"``, or None if there is none."""
+    r"""The current source line as ``"NNN: text"``, or None if there is none.
+
+    Example:
+        >>> import io
+        >>> initialize(io.BytesIO(b"\n  jr $ra\n"))
+        >>> source_line() is None
+        True
+        >>> advance() == TOKEN_NEWLINE, advance() == opcodes.TOKEN["JR_OPCODE"]
+        (True, True)
+        >>> source_line()
+        '2:   jr $ra'
+    """
     if not _state.current_line_saved:
         return None
     return f"{_state.current_line_no}: {console.from_bytes(_state.current_line)}"

@@ -6,9 +6,22 @@ a local name.  Every register holds a signed 32-bit value (see machine.py).
 The floating-point registers: MIPS32 revision 1 has 32 single-precision
 registers, and a double occupies an even/odd pair.  The C engine overlays
 three arrays on the same 128 bytes (``float[32]``, ``double[16]``,
-``int32_t[32]``).  Here the 32 words are the real storage (:attr:`CPU.fpr`)
-and :func:`floating_point_register_single` / :func:`floating_point_register_double` read them as a float or a double, so a
+``int32_t[32]``).  Here the 32 words are the real storage
+(:attr:`CPU.floating_point_registers`), and
+:func:`floating_point_register_single` and
+:func:`floating_point_register_double` read them as a float or a double, so a
 value written one way and read another way behaves as it does in C.
+
+Example:
+    A double written to the pair $f2/$f3 puts its low word in $f2 and its
+    high word in $f3, and $f3 read as a single is the float with those bits:
+
+    >>> set_floating_point_register_double(2, 1.0)
+    >>> [hex(word) for word in cpu.floating_point_registers[2:4]]
+    ['0x0', '0x3ff00000']
+    >>> floating_point_register_single(3)
+    1.875
+    >>> set_floating_point_register_double(2, 0.0)
 """
 
 from . import console, machine
@@ -92,7 +105,15 @@ class CPU:
             registers (FIR, FCSR).
         coprocessor_control_registers: the coprocessor control registers
             (``cfc0``/``ctc0``).
-        floating_point_registers: the 32 FPRs, as raw words.
+        floating_point_registers: the 32 FPRs, as raw words, and one spare
+            word so that reading a double at register 31 stays in range.
+
+    Example:
+        >>> fresh: CPU = CPU()
+        >>> len(fresh.general_purpose_registers), fresh.program_counter
+        (32, 0)
+        >>> len(fresh.coprocessor_registers), len(fresh.floating_point_registers)
+        (4, 33)
     """
 
     __slots__ = (
@@ -106,6 +127,7 @@ class CPU:
     )
 
     def __init__(self) -> None:
+        """Create the registers, all zero."""
         self.general_purpose_registers: list[int] = [0] * GENERAL_PURPOSE_REGISTER_COUNT
         self.multiply_divide_high: int = 0
         self.multiply_divide_low: int = 0
@@ -124,20 +146,59 @@ cpu: CPU = CPU()
 
 
 def floating_point_register_single(register_number: int) -> float:
-    """FP register reg read as a single-precision float (C ``FPR_S``)."""
+    """FP register register_number read as a single-precision float (``FPR_S``).
+
+    Args:
+        register_number: 0..31.
+
+    Returns:
+        float: the float whose IEEE single bits are the register's word.
+
+    Example:
+        >>> cpu.floating_point_registers[4] = 0x40490fdb
+        >>> floating_point_register_single(4)
+        3.1415927410125732
+        >>> cpu.floating_point_registers[4] = 0
+    """
     return machine.bits_float(cpu.floating_point_registers[register_number])
 
 
 def set_floating_point_register_single(register_number: int, value: float) -> None:
-    """Store value, rounded to single precision, in FP register reg."""
+    """Store value, rounded to single precision, in FP register register_number.
+
+    Args:
+        register_number: 0..31.
+        value: the value; it is rounded to the nearest single.
+
+    Example:
+        >>> set_floating_point_register_single(4, 0.1)
+        >>> hex(cpu.floating_point_registers[4])
+        '0x3dcccccd'
+        >>> floating_point_register_single(4) == 0.1
+        False
+        >>> set_floating_point_register_single(4, 0.0)
+    """
     cpu.floating_point_registers[register_number] = machine.float_bits(value)
 
 
 def floating_point_register_double(register_number: int) -> float:
-    """The even/odd FP register pair starting at reg as a double (``FPR_D``).
+    """The even/odd FP register pair at register_number as a double (``FPR_D``).
+
+    Args:
+        register_number: the even register of the pair, which holds the
+            double's low word; the next register holds its high word.
+
+    Returns:
+        float: the double made of the two words.
 
     Raises:
-        RunError: reg is odd, which C reports as a run-time error.
+        RunError: register_number is odd, which C reports as a run-time error.
+
+    Example:
+        >>> cpu.floating_point_registers[6:8] = [0, 0x40080000]
+        >>> floating_point_register_double(6)
+        3.0
+        >>> cpu.floating_point_registers[6:8] = [0, 0]
     """
     if register_number & 1:
         raise console.run_error("Odd FP double register number\n")
@@ -148,10 +209,22 @@ def floating_point_register_double(register_number: int) -> float:
 
 
 def set_floating_point_register_double(register_number: int, value: float) -> None:
-    """Store a double in the FP register pair starting at reg (``SET_FPR_D``).
+    """Store a double in the FP register pair at register_number (``SET_FPR_D``).
+
+    Args:
+        register_number: the even register of the pair.
+        value: the double to store, low word first.
 
     Raises:
-        RunError: reg is odd.
+        RunError: register_number is odd.
+
+    Example:
+        >>> set_floating_point_register_double(6, -2.5)
+        >>> floating_point_register_double(6)
+        -2.5
+        >>> hex(cpu.floating_point_registers[7])
+        '-0x3ffc0000'
+        >>> set_floating_point_register_double(6, 0.0)
     """
     if register_number & 1:
         raise console.run_error("Odd FP double register number\n")
@@ -162,7 +235,16 @@ def set_floating_point_register_double(register_number: int, value: float) -> No
 
 
 def condition_code_mask(n: int) -> int:
-    """The FCSR bit of FP condition code n (cc 0 is bit 23, 1..7 bits 25..31)."""
+    """The FCSR bit of FP condition code n (cc 0 is bit 23, 1..7 bits 25..31).
+
+    A number above 7 gives condition code 0's bit.
+
+    Example:
+        >>> hex(condition_code_mask(0)), hex(condition_code_mask(1))
+        ('0x800000', '0x2000000')
+        >>> condition_code_mask(7) == 1 << 31, condition_code_mask(8) == 1 << 23
+        (True, True)
+    """
     return (
         (1 << CONDITION_CODE_0_BIT)
         if n == 0 or n > 7
@@ -171,7 +253,14 @@ def condition_code_mask(n: int) -> int:
 
 
 def floating_point_condition_code(n: int) -> int:
-    """FP condition code n, 0 or 1."""
+    """FP condition code n, 0 or 1, read from the FCSR.
+
+    Example:
+        >>> set_floating_point_condition_code(3, 1)
+        >>> floating_point_condition_code(3), floating_point_condition_code(0)
+        (1, 0)
+        >>> set_floating_point_condition_code(3, 0)
+    """
     return (
         0
         if machine.u32(
@@ -184,7 +273,18 @@ def floating_point_condition_code(n: int) -> int:
 
 
 def set_floating_point_condition_code(n: int, value: int) -> None:
-    """Set FP condition code n to value (0 clears, anything else sets)."""
+    """Set FP condition code n to value (0 clears, anything else sets).
+
+    Example:
+        >>> set_floating_point_condition_code(0, 5)
+        >>> floating_point_condition_code(0)
+        1
+        >>> hex(cpu.coprocessor_registers[1][31])
+        '0x800000'
+        >>> set_floating_point_condition_code(0, 0)
+        >>> cpu.coprocessor_registers[1][31]
+        0
+    """
     floating_point_control_status_register: int = machine.u32(
         cpu.coprocessor_registers[1][FLOATING_POINT_CONTROL_STATUS_REGISTER_NUMBER]
     )
@@ -199,7 +299,14 @@ def set_floating_point_condition_code(n: int, value: int) -> None:
 
 
 def exception_code() -> int:
-    """The ExceptionCode field of the Cause register (C ``CP0_ExCode``)."""
+    """The ExceptionCode field of the Cause register (C ``CP0_ExCode``).
+
+    Example:
+        >>> cpu.coprocessor_registers[0][COPROCESSOR_0_CAUSE] = 12 << 2
+        >>> exception_code()
+        12
+        >>> cpu.coprocessor_registers[0][COPROCESSOR_0_CAUSE] = 0
+    """
     return (
         machine.u32(cpu.coprocessor_registers[0][COPROCESSOR_0_CAUSE])
         & CAUSE_EXCEPTION_CODE

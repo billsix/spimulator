@@ -35,7 +35,24 @@ import State
 import Text.Printf (printf)
 import Types
 
+-- $setup
+-- >>> import Instruction (instructionDecode)
+-- >>> machine :: Spim <- newSpim
+-- >>> makeMemory machine
+-- >>> :{
+-- let place :: Word32 -> Int32 -> IO ()
+--     place address encoding = newIORef (instructionDecode encoding) >>= memoryWriteInstruction machine address . Just
+-- :}
+
 -- | The one shared breakpoint instruction, @break 1@, made on first use.
+--
+-- >>> breakpoint :: InstructionRef <- breakInstruction machine
+-- >>> instruction :: Instruction <- get breakpoint
+-- >>> (opcodeTokenName (instructionOpcode instruction), instructionDestinationRegister instruction)
+-- ("break",1)
+-- >>> again :: InstructionRef <- breakInstruction machine
+-- >>> again == breakpoint
+-- True
 breakInstruction :: Spim -> IO InstructionRef
 breakInstruction s = do
   existing :: Maybe InstructionRef <- get (cachedBreakInstruction s)
@@ -48,6 +65,13 @@ breakInstruction s = do
 
 -- | Is there a breakpoint at this address?  (Reading a bad address here
 -- raises an exception, as in C.)
+--
+-- >>> place textBottom 0x0000000c
+-- >>> instructionIsBreakpoint machine textBottom
+-- False
+-- >>> addBreakpoint machine textBottom
+-- >>> instructionIsBreakpoint machine textBottom
+-- True
 instructionIsBreakpoint :: Spim -> Word32 -> IO Bool
 instructionIsBreakpoint s address = do
   b :: InstructionRef <- breakInstruction s
@@ -56,6 +80,13 @@ instructionIsBreakpoint s address = do
 
 -- | Put the breakpoint instruction at an address; give back what was there
 -- (C: @set_breakpoint@), or Nothing if it cannot be done.
+--
+-- >>> place textBottom 0x0000000c
+-- >>> replaced :: Maybe InstructionRef <- setBreakpoint machine textBottom
+-- >>> fmap instructionEncoding <$> traverse get replaced
+-- Just 12
+-- >>> fmap (const ()) <$> setBreakpoint machine textBottom
+-- Nothing
 setBreakpoint :: Spim -> Word32 -> IO (Maybe InstructionRef)
 setBreakpoint s address = do
   b :: InstructionRef <- breakInstruction s
@@ -69,6 +100,15 @@ setBreakpoint s address = do
       pure (if exception then Nothing else old)
 
 -- | C: @add_breakpoint@.
+--
+-- >>> place textBottom 0x0000000c
+-- >>> addBreakpoint machine textBottom
+-- >>> listBreakpoints machine
+-- Breakpoint at 0x00400000
+-- >>> addBreakpoint machine (textBottom + 4)
+-- No instruction to breakpoint at address 0x00400004
+-- >>> addBreakpoint machine 0
+-- Cannot put a breakpoint at address 0x00000000
 addBreakpoint :: Spim -> Word32 -> IO ()
 addBreakpoint s address = do
   old :: Maybe InstructionRef <- setBreakpoint s address
@@ -82,6 +122,14 @@ addBreakpoint s address = do
 
 -- | Remove every breakpoint at an address, putting the original
 -- instructions back (C: @delete_breakpoint@).
+--
+-- >>> place textBottom 0x0000000c
+-- >>> addBreakpoint machine textBottom
+-- >>> deleteBreakpoint machine textBottom
+-- >>> instructionIsBreakpoint machine textBottom
+-- False
+-- >>> deleteBreakpoint machine textBottom
+-- No breakpoint to delete at 0x00400000
 deleteBreakpoint :: Spim -> Word32 -> IO ()
 deleteBreakpoint s address = do
   bs :: [(Word32, InstructionRef)] <- get (breakpoints s)
@@ -94,10 +142,20 @@ deleteBreakpoint s address = do
   set (breakpoints s) others
   when (null here) $ cError (printf "No breakpoint to delete at 0x%08x\n" address)
 
+-- | Empty the list of breakpoints.  The text segment is not touched.
+--
+-- >>> place textBottom 0x0000000c
+-- >>> addBreakpoint machine textBottom
+-- >>> deleteAllBreakpoints machine
+-- >>> listBreakpoints machine
+-- No breakpoints set
 deleteAllBreakpoints :: Spim -> IO ()
 deleteAllBreakpoints s = set (breakpoints s) []
 
 -- | C: @list_breakpoints@.
+--
+-- >>> listBreakpoints machine
+-- No breakpoints set
 listBreakpoints :: Spim -> IO ()
 listBreakpoints s = do
   bs :: [(Word32, InstructionRef)] <- get (breakpoints s)
@@ -105,6 +163,11 @@ listBreakpoints s = do
     then writeError "No breakpoints set\n"
     else forM_ bs $ \(a, _) -> writeError (printf "Breakpoint at 0x%08x\n" a)
 
+-- | The name of general register @n@, taken modulo 32, as the disassembler
+-- prints it after the @$@.
+--
+-- >>> map registerNumber [0, 8, 29, 33]
+-- ["r0","t0","sp","at"]
 registerNumber :: Int -> String
 registerNumber n = case drop (n `mod` 32) registerNames of
   name : _ -> name
@@ -113,6 +176,16 @@ registerNumber n = case drop (n `mod` 32) registerNames of
 -- | One line of disassembly (C: @format_an_inst@): address, encoding,
 -- mnemonic and operands, the symbolic operand in brackets, and the source
 -- line it came from, starting in column 57.
+--
+-- >>> place textBottom 0x21280005
+-- >>> stored :: Maybe InstructionRef <- memoryReadInstruction machine textBottom
+-- >>> formatAnInstruction machine stored textBottom
+-- "[0x00400000]\t0x21280005  addi $t0, $t1, 5\n"
+-- >>> formatAnInstruction machine Nothing (textBottom + 4)
+-- "[0x00400004]\t<none>\n"
+-- >>> addBreakpoint machine textBottom
+-- >>> formatAnInstruction machine stored textBottom
+-- "*[0x00400000]\t0x21280005  addi $t0, $t1, 5\n"
 formatAnInstruction :: Spim -> Maybe InstructionRef -> Word32 -> IO String
 formatAnInstruction s minst address = do
   bp :: Bool <- if address /= 0 then instructionIsBreakpoint s address else pure False
@@ -155,6 +228,16 @@ formatAnInstruction s minst address = do
             pure (withSource ++ "\n")
 
 -- | The operand text for each operand shape.  Nothing means "no operands".
+--
+-- The first string of the pair is @nop-erase@ for the one instruction whose
+-- mnemonic is replaced, and empty otherwise.
+--
+-- >>> formatOperands (instructionDecode 0x01285020) DESTINATION_REGISTER_SOURCE_REGISTER_TARGET_REGISTER_INSTRUCTION
+-- Just (""," $t2, $t1, $t0")
+-- >>> formatOperands (instructionDecode 0) DESTINATION_REGISTER_TARGET_REGISTER_SHIFT_AMOUNT_INSTRUCTION
+-- Just ("nop-erase","")
+-- >>> formatOperands (instructionDecode 0x0000000c) NO_ARGUMENT_TYPE_INSTRUCTION
+-- Nothing
 formatOperands :: Instruction -> OpType -> IO (Maybe (String, String))
 formatOperands i ty = case ty of
   BRANCH_COPROCESSOR_CONDITION_INSTRUCTION -> ok (printf "%d %d" (instructionTargetRegister i `div` 4) (branchOffset i))
@@ -198,6 +281,16 @@ formatOperands i ty = case ty of
 -- | A symbolic immediate, as the disassembler shows it in brackets
 -- (C: @format_imm_expr@).  base is the base register of a load or store,
 -- or -1.
+--
+-- An offset between -10 and 10 is not shown.
+--
+-- >>> let offsetOnly offset = ImmediateExpression {immediateExpressionOffset = offset, immediateExpressionSymbol = Nothing, immediateExpressionBits = 0, immediateExpressionProgramCounterRelative = False} :: ImmediateExpression
+-- >>> formatImmediateExpression (offsetOnly 100) (-1)
+-- "+100 (0x00000064)"
+-- >>> formatImmediateExpression (offsetOnly (-100)) (-1)
+-- "-100 (-0x00000064)"
+-- >>> formatImmediateExpression (offsetOnly 4) (-1)
+-- ""
 formatImmediateExpression :: ImmediateExpression -> Int -> String
 formatImmediateExpression e base =
   maybe "" labelName (immediateExpressionSymbol e) ++ offsetText ++ baseText
@@ -219,6 +312,13 @@ formatImmediateExpression e base =
       | otherwise = ""
 
 -- | The disassembly of the instruction at an address (C: @inst_to_string@).
+--
+-- >>> place textBottom 0x0000000c
+-- >>> instructionToString machine textBottom
+-- "[0x00400000]\t0x0000000c  syscall\n"
+-- >>> instructionToString machine 2
+-- Can't print instruction not in text segment (0x00000002)
+-- ""
 instructionToString :: Spim -> Word32 -> IO String
 instructionToString s address = do
   -- A side-effect-free read: showing an instruction must not raise, or
@@ -231,10 +331,20 @@ instructionToString s address = do
     Just instruction -> formatAnInstruction s instruction address
 
 -- | Print the instruction at an address on stderr (C: @print_inst@).
+--
+-- >>> place textBottom 0x0000000c
+-- >>> printInstruction machine textBottom
+-- [0x00400000]...0x0000000c  syscall
 printInstruction :: Spim -> Word32 -> IO ()
 printInstruction s address = instructionToString s address >>= writeError
 
 -- | Print the word at an address (C: @print_mem@).
+--
+-- >>> memoryWriteWord machine dataBottom 10
+-- >>> printMemory machine (dataBottom + 2)
+-- Data seg @ 0x10000000 (268435456) = 0x0000000a (10)
+-- >>> printMemory machine 0
+-- Address 0x00000000 (0) to print_mem is out of bounds
 printMemory :: Spim -> Word32 -> IO ()
 printMemory s address0 = do
   let address :: Word32

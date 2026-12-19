@@ -34,6 +34,19 @@ import Syscall
 import Text.Printf (printf)
 import Types
 
+-- $setup
+-- >>> import Data.IORef (newIORef)
+-- >>> import Instruction (instructionDecode)
+-- >>> machine :: Spim <- newSpim
+-- >>> :{
+-- let load :: [Int32] -> IO ()
+--     load encodings = do
+--       makeMemory machine
+--       mapM_ store (zip [textBottom, textBottom + 4 ..] encodings)
+--     store :: (Word32, Int32) -> IO ()
+--     store (address, encoding) = newIORef (instructionDecode encoding) >>= memoryWriteInstruction machine address . Just
+-- :}
+
 -- | What an instruction tells the loop to do next.
 data Next
   = -- | advance the PC and carry on
@@ -44,6 +57,14 @@ data Next
 -- | Run the program from an address for a number of steps; print each
 -- instruction first if display is on.  True means the program can be
 -- continued (C: @run_spim@).
+--
+-- >>> load [0x20080007, 0x21090001, 0x3402000a, 0x0000000c]
+-- >>> runSpim machine textBottom 2 False
+-- True
+-- >>> mapM (getGeneralPurposeRegister machine) [8, 9]
+-- [7,8]
+-- >>> get (registerProgramCounter machine) >>= \address -> runSpim machine address 100 False
+-- False
 runSpim :: Spim -> Word32 -> Int -> Bool -> IO Bool
 runSpim s initialProgramCounter steps display = do
   set (registerProgramCounter s) initialProgramCounter
@@ -87,6 +108,16 @@ runSpim s initialProgramCounter steps display = do
             Continue -> inner (n - 1)
 
 -- | Fetch, check, execute and finish one instruction.
+--
+-- >>> load [0x20080007]
+-- >>> set (registerProgramCounter machine) textBottom
+-- >>> next :: Next <- step machine False
+-- >>> case next of { Continue -> "continue"; Return answer -> "return " ++ show answer }
+-- "continue"
+-- >>> getGeneralPurposeRegister machine 8
+-- 7
+-- >>> (== textBottom + 4) <$> get (registerProgramCounter machine)
+-- True
 step :: Spim -> Bool -> IO Next
 step s display = do
   setGeneralPurposeRegister s 0 0
@@ -124,12 +155,30 @@ step s display = do
 -- The CP0 timer: Count goes up every 10 ms of real time, and an interrupt
 -- is raised when it reaches Compare.
 
+-- | Arm the timer: if its deadline has passed, the next tick is 10 ms from
+-- now.
+--
+-- >>> set (timerDeadline machine) 0
+-- >>> startTimer machine
+-- >>> (> 0) <$> get (timerDeadline machine)
+-- True
 startTimer :: Spim -> IO ()
 startTimer s = do
   now :: Integer <- microseconds
   deadline :: Integer <- get (timerDeadline s)
   when (deadline <= now) $ set (timerDeadline s) (now + 10000)
 
+-- | One tick of the timer if its deadline has passed: Count goes up by one,
+-- the timer interrupt (bit 15 of Cause) is raised when Count reaches
+-- Compare, and the next deadline is 10 ms from now.
+--
+-- >>> setCoprocessor0 machine coprocessor0Count 4
+-- >>> setCoprocessor0 machine coprocessor0Compare 5
+-- >>> setCoprocessor0 machine coprocessor0Cause 0
+-- >>> set (timerDeadline machine) 0
+-- >>> pollTimer machine
+-- >>> mapM (getCoprocessor0 machine) [coprocessor0Count, coprocessor0Cause]
+-- [5,32768]
 pollTimer :: Spim -> IO ()
 pollTimer s = do
   now :: Integer <- microseconds
@@ -143,15 +192,38 @@ pollTimer s = do
       setCoprocessor0 s coprocessor0Cause (c .|. (1 `shiftL` 15))
     set (timerDeadline s) (now + 10000)
 
+-- | The monotonic clock, in microseconds.
+--
+-- >>> (<=) <$> microseconds <*> microseconds
+-- True
 microseconds :: IO Integer
 microseconds = (`quot` 1000) . toInteger <$> getMonotonicTimeNSec
 
 -- Delayed loads: a two-stage pipeline of (destination, value).
 
+-- | Write a loaded value to its general or floating-point register.
+--
+-- >>> writeDest machine (DestinationGeneralPurposeRegister 8) 5
+-- >>> getGeneralPurposeRegister machine 8
+-- 5
 writeDest :: Spim -> LoadDest -> Int32 -> IO ()
 writeDest s (DestinationGeneralPurposeRegister r) v = setGeneralPurposeRegister s r v
 writeDest s (DestinationFloatingPointRegister r) v = setFloatingPointRegisterWord s r (fromIntegral v)
 
+-- | With delayed loads on, move the pipeline one instruction on: the load of
+-- two instructions ago reaches its register, and the last one waits its
+-- turn.
+--
+-- >>> set (optionDelayedLoads machine) True
+-- >>> setGeneralPurposeRegister machine 8 0
+-- >>> loadInto machine (DestinationGeneralPurposeRegister 8) 9
+-- >>> doDelayedUpdate machine
+-- >>> getGeneralPurposeRegister machine 8
+-- 0
+-- >>> doDelayedUpdate machine
+-- >>> getGeneralPurposeRegister machine 8
+-- 9
+-- >>> set (optionDelayedLoads machine) False
 doDelayedUpdate :: Spim -> IO ()
 doDelayedUpdate s = do
   delayed :: Bool <- get (optionDelayedLoads s)
@@ -162,6 +234,11 @@ doDelayedUpdate s = do
     set (delayedLoad1 s) Nothing
 
 -- | Write a loaded value now, or one instruction later (C: @LOAD_INST@).
+--
+-- >>> set (optionDelayedLoads machine) False
+-- >>> loadInto machine (DestinationGeneralPurposeRegister 9) 3
+-- >>> getGeneralPurposeRegister machine 9
+-- 3
 loadInto :: Spim -> LoadDest -> Int32 -> IO ()
 loadInto s dest v = do
   delayed :: Bool <- get (optionDelayedLoads s)
@@ -169,15 +246,27 @@ loadInto s dest v = do
 
 -- | C's conversion of a double to int32_t, as x86 does it: truncation, and
 -- 0x80000000 for NaN or a value out of range.
+--
+-- >>> map toInt32 [2.9, -2.9, 0 / 0, 3.0e9]
+-- [2,-2,-2147483648,-2147483648]
 toInt32 :: Double -> Int32
 toInt32 x
   | isNaN x || x <= -2147483649 || x >= 2147483648 = minBound
   | otherwise = truncate x
 
+-- | C's @fabs@: the sign bit cleared, so a NaN keeps its payload.
+--
+-- >>> map fabsD [-2.5, -0.0, 1.0]
+-- [2.5,0.0,1.0]
 fabsD :: Double -> Double
 fabsD d = castWord64ToDouble (castDoubleToWord64 d .&. complement (1 `shiftL` 63))
 
 -- | Execute one instruction (the big switch of C's @run_spim@).
+--
+-- >>> load [0x20080007]
+-- >>> memoryReadInstruction machine textBottom >>= mapM_ (\reference -> () <$ (get reference >>= execute machine False))
+-- >>> getGeneralPurposeRegister machine 8
+-- 7
 execute :: Spim -> Bool -> Instruction -> IO Next
 execute s display i = case opcodeOfToken (instructionOpcode i) of
   Nothing -> unknown
@@ -640,6 +729,9 @@ execute s display i = case opcodeOfToken (instructionOpcode i) of
     writeCtl n v = writeControlRegister s n v
 
 -- | C's @ceil@ and @floor@ on a double (NaN and infinities stay as they are).
+--
+-- >>> (map cCeil [1.2, -1.2, 3.0], map cFloor [1.2, -1.2, 3.0])
+-- ([2.0,-1.0,3.0],[1.0,-2.0,3.0])
 cCeil, cFloor :: Double -> Double
 cCeil x
   | isNaN x || isInfinite x || abs x >= 4503599627370496 = x
@@ -654,18 +746,35 @@ cFloor x
           t = fromIntegral (truncate x :: Int64)
        in if t > x then t - 1 else t
 
+-- | Read a floating-point control register by number.
+--
+-- >>> writeControlRegister machine 31 5
+-- >>> readControlRegister machine 31
+-- 5
 readControlRegister :: Spim -> Int -> IO Int32
 readControlRegister s n = readArray (coprocessorControl s) n
 
+-- | Write a floating-point control register by number.
+--
+-- >>> writeControlRegister machine 25 1
+-- >>> readControlRegister machine 25
+-- 1
 writeControlRegister :: Spim -> Int -> Int32 -> IO ()
 writeControlRegister s n v = writeArray (coprocessorControl s) n v
 
 -- | The FCSR bits a program may set; ctc1 of any other bit to FCSR raises
 -- a floating-point exception.
+--
+-- >>> import Numeric (showHex)
+-- >>> showHex floatingPointControlStatusMask ""
+-- "fe800000"
 floatingPointControlStatusMask :: Word32
 floatingPointControlStatusMask = 0xfe800000
 
 -- | The single- and double-precision c.cond.fmt compares.
+--
+-- >>> (Set.size singleCompares, Set.member TOKEN_C_EQ_S_OPCODE singleCompares, Set.member TOKEN_C_EQ_S_OPCODE doubleCompares)
+-- (16,True,False)
 singleCompares, doubleCompares :: Set.Set Opcode
 singleCompares =
   Set.fromList

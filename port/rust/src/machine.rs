@@ -12,6 +12,24 @@
 //!   the top level (the C engine `longjmp`s there; the port unwinds, and
 //!   the top level catches it with [`catch_run_error`]);
 //! - [`fatal_error`] prints and exits with status 255.
+//!
+//! # Examples
+//!
+//! A new machine has the default options and no memory; `initialize_world`
+//! gives it its segments, after which it can assemble and run:
+//!
+//! ```
+//! use spimulator::machine::Machine;
+//! use spimulator::memory::TEXT_BOTTOM;
+//!
+//! let mut machine: Machine = Machine::new();
+//! machine.initialize_world(None, false);
+//! machine.parser_initialize(b"addiu $t0, $zero, 7\n".to_vec(), b"example.s");
+//! assert_eq!(machine.parse_file(), 0);
+//! let continuable: bool = machine.run_spim(TEXT_BOTTOM, 1, false);
+//! assert!(continuable);
+//! assert_eq!(machine.registers.general_purpose_registers[8], 7); // $t0
+//! ```
 
 use std::io::Write;
 use std::panic::{self, AssertUnwindSafe};
@@ -27,6 +45,22 @@ use crate::scanner::Scanner;
 use crate::symbol_table::{LabelId, SymbolTable};
 
 /// The engine's settings from the command line (`spim.c`'s flags).
+///
+/// # Examples
+///
+/// The defaults are the extended machine: pseudo-instructions, no
+/// delays, and the C engine's segment sizes.
+///
+/// ```
+/// use spimulator::machine::Options;
+///
+/// let options: Options = Options::default();
+/// assert!(!options.bare_machine);
+/// assert!(options.accept_pseudo_instructions);
+/// assert!(!options.delayed_branches);
+/// assert_eq!(options.initial_text_size, 256 * 1024);
+/// assert_eq!(options.initial_stack_limit, 256 * 1024);
+/// ```
 #[derive(Clone, Debug)]
 pub struct Options {
     /// `-bare`: no pseudo-instructions, no `$gp` area.
@@ -60,6 +94,7 @@ pub struct Options {
 }
 
 impl Default for Options {
+    /// The C engine's settings when no flag is given.
     fn default() -> Self {
         Options {
             bare_machine: false,
@@ -82,6 +117,9 @@ impl Default for Options {
 
 /// Where the assembled code and data go, and the parser's state
 /// (the globals of `instruction.c`, `data.c`, `parser.c`, `pseudo-op.c`).
+///
+/// [`Machine::new`] starts it in a text segment with automatic alignment
+/// of data on; everything else starts at its `Default`.
 #[derive(Debug, Default)]
 pub struct AssemblerState {
     /// Address of the next instruction in the user text segment.
@@ -147,6 +185,15 @@ pub struct AssemblerState {
 }
 
 /// Where a delayed load will write (`-delayed_loads`).
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::machine::LoadDestination;
+///
+/// let destination: LoadDestination = LoadDestination::GeneralPurposeRegister(8);
+/// assert_ne!(destination, LoadDestination::FloatingPointRegister(8));
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoadDestination {
     /// A general register.
@@ -180,6 +227,21 @@ pub struct Breakpoint {
 }
 
 /// The simulated machine.
+///
+/// Its fields are public, as the C engine's globals are: the modules of
+/// the crate each add their methods to it in their own `impl Machine`.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::machine::Machine;
+///
+/// let mut machine: Machine = Machine::new();
+/// machine.initialize_world(None, false);
+/// machine.registers.general_purpose_registers[8] = 5;
+/// assert_eq!(machine.registers.general_purpose_registers[8], 5);
+/// assert!(machine.breakpoints.is_empty());
+/// ```
 pub struct Machine {
     /// Command-line settings.
     pub options: Options,
@@ -213,6 +275,7 @@ pub struct Machine {
 }
 
 impl Default for Machine {
+    /// The same as [`Machine::new`].
     fn default() -> Self {
         Self::new()
     }
@@ -220,6 +283,19 @@ impl Default for Machine {
 
 impl Machine {
     /// A machine with no memory yet; `initialize_world` sets it up.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    ///
+    /// let machine: Machine = Machine::new();
+    /// assert!(machine.asm.text_directive);
+    /// assert!(machine.asm.data_auto_align);
+    /// assert_eq!(machine.first_bad_exception, -1);
+    /// assert_eq!(machine.return_value, 0);
+    /// assert_eq!(machine.mem.text_top, 0); // no text segment yet
+    /// ```
     pub fn new() -> Machine {
         Machine {
             options: Options::default(),
@@ -247,6 +323,11 @@ impl Machine {
 
 /// Write bytes to a stream and flush them at once: the C engine flushes
 /// after every message, so the order of stdout and stderr is kept.
+///
+/// ```text
+/// write_flushed(&mut buffer, b"one")
+/// write_flushed(&mut buffer, b"two")    buffer == b"onetwo"
+/// ```
 fn write_flushed(stream: &mut dyn Write, bytes: &[u8]) {
     // Like the C engine, ignore a failure to write (a closed pipe).
     let _ = stream.write_all(bytes);
@@ -254,31 +335,48 @@ fn write_flushed(stream: &mut dyn Write, bytes: &[u8]) {
 }
 
 /// Print a message on stderr (`error`).
+///
+/// It writes to the process's stderr, so it has no example.
 pub fn error(message: &str) {
     error_bytes(message.as_bytes());
 }
 
-/// Print raw bytes on stderr.
+/// Print raw bytes on stderr, for a message that holds a file name or
+/// source text, which need not be UTF-8.
+///
+/// It writes to the process's stderr, so it has no example.
 pub fn error_bytes(message: &[u8]) {
     write_flushed(&mut std::io::stderr().lock(), message);
 }
 
 /// Print the program's output on stdout.
+///
+/// It writes to the process's stdout, so it has no example.
 pub fn write_stdout(bytes: &[u8]) {
     write_flushed(&mut std::io::stdout().lock(), bytes);
 }
 
 /// The value a run-time error unwinds with.
+///
+/// [`catch_run_error`] recognizes it, and the hook of
+/// [`install_panic_hook`] prints nothing for it.
 #[derive(Debug)]
 pub struct RunErrorUnwind;
 
 /// Print `message` on stderr and abandon the current command (`run_error`).
+///
+/// # Panics
+///
+/// Always: it unwinds with a [`RunErrorUnwind`] payload, which
+/// [`catch_run_error`] turns into `None`.  The example there shows both.
 pub fn run_error(message: &str) -> ! {
     error(message);
     panic::panic_any(RunErrorUnwind)
 }
 
 /// Print `message` on stderr and exit with status 255 (`fatal_error`).
+///
+/// It ends the process, so it has no example.
 pub fn fatal_error(message: &str) -> ! {
     error(message);
     std::process::exit(255)
@@ -287,6 +385,21 @@ pub fn fatal_error(message: &str) -> ! {
 /// Run `body`; if it stops with a [`run_error`], return `None` instead of
 /// unwinding further (the C engine's `setjmp`).  Any other panic is a bug
 /// in the port and keeps unwinding.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::machine::{catch_run_error, install_panic_hook, run_error};
+///
+/// let finished: Option<i32> = catch_run_error(|| 2 + 2);
+/// assert_eq!(finished, Some(4));
+///
+/// // The hook keeps the unwinding quiet; run_error's own message goes
+/// // to stderr.
+/// install_panic_hook();
+/// let abandoned: Option<i32> = catch_run_error(|| run_error("Odd FP register\n"));
+/// assert_eq!(abandoned, None);
+/// ```
 pub fn catch_run_error<T>(body: impl FnOnce() -> T) -> Option<T> {
     match panic::catch_unwind(AssertUnwindSafe(body)) {
         Ok(value) => Some(value),
@@ -297,6 +410,9 @@ pub fn catch_run_error<T>(body: impl FnOnce() -> T) -> Option<T> {
 
 /// Keep the default panic message for real panics, but say nothing for a
 /// [`run_error`], which has printed its own message.
+///
+/// It replaces the process's panic hook; the command installs it once at
+/// start-up.  The example of [`catch_run_error`] uses it.
 pub fn install_panic_hook() {
     let default_hook: Box<dyn Fn(&panic::PanicHookInfo<'_>) + Sync + Send + 'static> =
         panic::take_hook();
@@ -305,4 +421,19 @@ pub fn install_panic_hook() {
             default_hook(info);
         }
     }));
+}
+
+/// Unit tests of the private helper, which a doc test cannot reach.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each message is appended to the stream in order.
+    #[test]
+    fn write_flushed_appends_to_the_stream() {
+        let mut buffer: Vec<u8> = Vec::new();
+        write_flushed(&mut buffer, b"one");
+        write_flushed(&mut buffer, b"two");
+        assert_eq!(buffer, b"onetwo".to_vec());
+    }
 }

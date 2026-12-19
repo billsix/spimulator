@@ -36,14 +36,35 @@ import State
 import SymbolTable
 import System.Directory (doesDirectoryExist)
 
+-- $setup
+-- >>> import Numeric (showHex)
+-- >>> machine :: Spim <- newSpim
+-- >>> initializeWorld machine NoHandler False
+
+-- | The C library's @environ@: the process's environment, a null-terminated
+-- array of @NAME=value@ strings.
 foreign import ccall "&environ" c_environ :: Ptr (Ptr CString)
 
 -- | Which exception handler to load: none, the default one (its text and
 -- the name to show for it), or files named by the user (separated by @;@).
-data ExceptionFiles = NoHandler | DefaultHandler String String | HandlerFiles String
+data ExceptionFiles
+  = -- | load no handler
+    NoHandler
+  | -- | the default handler: its text, and the name to show for it
+    DefaultHandler String String
+  | -- | the files the user named, separated by @;@
+    HandlerFiles String
 
 -- | Make a fresh machine: memory, registers, symbol table, and the
 -- exception handler (C: @initialize_world@).
+--
+-- >>> initializeWorld machine NoHandler False
+-- >>> (`showHex` "") <$> getGeneralPurposeRegister machine 29
+-- "7fffeffc"
+-- >>> initializeWorld machine (DefaultHandler ".ktext 0x80000180\neret\n" "tiny handler") True
+-- Loaded: tiny handler
+-- >>> findSymbolAddress machine "main"
+-- 0
 initializeWorld :: Spim -> ExceptionFiles -> Bool -> IO ()
 initializeWorld s handler printMessage = do
   makeMemory s
@@ -85,6 +106,13 @@ initializeWorld s handler printMessage = do
       (piece, rest) -> piece : splitOn c rest
 
 -- | C: @write_startup_message@.
+--
+-- >>> writeStartupMessage
+-- SPIM Version 9.1.24 of August 1, 2023 (final)
+-- Copyright 1990-2023 by James Larus.
+-- All Rights Reserved.
+-- SPIM is distributed under a BSD license.
+-- See the file README for a full copyright notice.
 writeStartupMessage :: IO ()
 writeStartupMessage =
   writeError
@@ -97,6 +125,11 @@ writeStartupMessage =
 
 -- | Zero the registers and set the few with starting values
 -- (C: @initialize_registers@).
+--
+-- >>> setGeneralPurposeRegister machine 8 99
+-- >>> initializeRegisters machine
+-- >>> mapM (getGeneralPurposeRegister machine) [8, 29]
+-- [0,2147479548]
 initializeRegisters :: Spim -> IO ()
 initializeRegisters s = do
   forM_ [0 .. 31] $ \n -> setFloatingPointRegisterWord s n 0 >> setGeneralPurposeRegister s n 0
@@ -110,6 +143,10 @@ initializeRegisters s = do
   setFloatingPointControlRegister s 31 0
 
 -- | Assemble one file's text (the body of C's @read_assembly_file@).
+--
+-- >>> assembleText machine ".globl main\nmain: li $v0, 10\n      syscall\n" "example.s"
+-- >>> (`showHex` "") <$> findSymbolAddress machine "main"
+-- "400000"
 assembleText :: Spim -> String -> String -> IO ()
 assembleText s text name = do
   parserInitialize s text name
@@ -120,6 +157,10 @@ assembleText s text name = do
 
 -- | Read and assemble a file; False if it cannot be opened
 -- (C: @read_assembly_file@).
+--
+-- >>> readAssemblyFile machine "/nonexistent/example.s"
+-- Cannot open file: `/nonexistent/example.s'
+-- False
 readAssemblyFile :: Spim -> String -> IO Bool
 readAssemblyFile s name = do
   isDirective :: Bool <- doesDirectoryExist name
@@ -137,6 +178,17 @@ readAssemblyFile s name = do
 
 -- | Put the environment and the program's arguments on the stack, as a
 -- Unix @main(argc, argv, envp)@ would receive them (C: @initialize_run_stack@).
+--
+-- The stack's depth depends on the process's environment, so the example
+-- shows only what does not.
+--
+-- >>> initializeRunStack machine ["program", "one"]
+-- >>> getGeneralPurposeRegister machine 4
+-- 2
+-- >>> getGeneralPurposeRegister machine 29 >>= memoryReadWord machine . fromIntegral
+-- 2
+-- >>> getGeneralPurposeRegister machine 5 >>= memoryReadWord machine . fromIntegral >>= readCString machine . fromIntegral
+-- "program"
 initializeRunStack :: Spim -> [String] -> IO ()
 initializeRunStack s argv = do
   environment :: [String] <- readEnvironment
@@ -155,12 +207,22 @@ initializeRunStack s argv = do
   memoryWriteWord s sp' (fromIntegral (length argv))
 
 -- | The process's environment strings, in order, as bytes.
+--
+-- >>> all (elem '=') <$> readEnvironment
+-- True
 readEnvironment :: IO [String]
 readEnvironment = do
   envp :: Ptr CString <- peek c_environ
   if envp == nullPtr then pure [] else peekArray0 nullPtr envp >>= mapM peekCAString
 
 -- | Push a string (with its NUL) byte by byte; returns its address.
+--
+-- >>> setGeneralPurposeRegister machine 29 0x7fffeffc
+-- >>> address :: Word32 <- copyStringToStack machine "hi"
+-- >>> showHex address ""
+-- "7fffeffa"
+-- >>> readCString machine address
+-- "hi"
 copyStringToStack :: Spim -> String -> IO Word32
 copyStringToStack s string = do
   forM_ (reverse (map ord string ++ [0])) $ \b -> do
@@ -170,6 +232,14 @@ copyStringToStack s string = do
   (+ 1) . fromIntegral <$> getGeneralPurposeRegister s 29
 
 -- | Push a word; returns its address.
+--
+-- >>> setGeneralPurposeRegister machine 29 0x7fffeff8
+-- >>> (`showHex` "") <$> copyIntegerToStack machine 7
+-- "7fffeff8"
+-- >>> (`showHex` "") <$> getGeneralPurposeRegister machine 29
+-- "7fffeff4"
+-- >>> memoryReadWord machine 0x7fffeff8
+-- 7
 copyIntegerToStack :: Spim -> Int32 -> IO Word32
 copyIntegerToStack s n = do
   sp :: Int32 <- getGeneralPurposeRegister s 29
@@ -180,6 +250,17 @@ copyIntegerToStack s n = do
 -- | Run from an address for some steps; step over a breakpoint first if
 -- asked.  Returns (stopped at a breakpoint, can continue)
 -- (C: @run_program@).
+--
+-- >>> assembleText machine "main: addi $t0, $zero, 7\n      li $v0, 10\n      syscall\n" "example.s"
+-- >>> runProgram machine textBottom 100 False False
+-- (False,False)
+-- >>> getGeneralPurposeRegister machine 8
+-- 7
+-- >>> addBreakpoint machine (textBottom + 4)
+-- >>> runProgram machine textBottom 100 False False
+-- (True,True)
+-- >>> get (registerProgramCounter machine) >>= \address -> runProgram machine address 100 False True
+-- (False,False)
 runProgram :: Spim -> Word32 -> Int -> Bool -> Bool -> IO (Bool, Bool)
 runProgram s programCounter0 steps0 display continueBreakpoint = do
   atBreak :: Bool <- if continueBreakpoint then instructionIsBreakpoint s programCounter0 else pure False

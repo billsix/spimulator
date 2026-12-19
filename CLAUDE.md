@@ -74,7 +74,9 @@ explains instructions as they execute.
   `tasks/reference/engine-ports-design.md`. **A C behavior change must be followed in
   every port**, or the port suites fail. The Haskell port follows the shared Haskell
   coding standard: every do-bind and `let`/`where` binding typed, checked by
-  `port/haskell/tests/check-annotations.sh` (meson `haskell-annotations`).
+  `port/haskell/tests/check-annotations.sh` (meson `haskell-annotations`); every example
+  in a Haddock comment is run by doctest, `port/haskell/tests/check-examples.sh` (meson
+  `haskell-examples`).
 - `Documentation/spimulator.1` (the man page), `meson.build`, `meson_options.txt`,
   `.clang-format`, `.clang-tidy`.
 

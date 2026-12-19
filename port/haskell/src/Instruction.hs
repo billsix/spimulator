@@ -30,23 +30,55 @@ import Opcodes
 import Output (fatalError)
 import Types
 
+-- $setup
+-- >>> import Numeric (showHex)
+
 -- | The token number of an opcode (a short name for 'opcodeToken').
+--
+-- >>> token TOKEN_ALIAS_DIRECTIVE == firstOpcodeToken
+-- True
 token :: Opcode -> Int
 token = opcodeToken
 
 -- | Is the instruction's opcode token this opcode?
+--
+-- >>> isToken TOKEN_ADD_OPCODE (token TOKEN_ADD_OPCODE)
+-- True
+-- >>> isToken TOKEN_ADD_OPCODE (token TOKEN_ADDI_OPCODE)
+-- False
 isToken :: Opcode -> Int -> Bool
 isToken op t = t == token op
 
 -- | @REGS(R, O)@: a 5-bit register field placed at bit O.
+--
+-- >>> showHex (registers 9 21) ""
+-- "1200000"
+-- >>> registers 32 0
+-- 0
 registers :: Int -> Int -> Int32
 registers r o = fromIntegral ((r .&. 0x1f) `shiftL` o)
 
+-- | The 16-bit immediate as an unsigned field, ready to be or-ed into an
+-- encoding.
+--
+-- >>> low16 (setImmediate (-1) (emptyInstruction 0))
+-- 65535
 low16 :: Instruction -> Int32
 low16 i = fromIntegral (instructionImmediate i) .&. 0xffff
 
 -- | The binary encoding, or Nothing for a row with no encoding rule (the C
 -- engine stops with "Unknown instruction type in inst_encoding").
+--
+-- >>> let add = setDestinationRegister 10 (setTargetRegister 8 (setSourceRegister 9 (emptyInstruction (token TOKEN_ADD_OPCODE)))) :: Instruction
+-- >>> fmap (`showHex` "") (instructionEncode add)
+-- Just "1285020"
+-- >>> let addi = setImmediate 5 (setTargetRegister 8 (setSourceRegister 9 (emptyInstruction (token TOKEN_ADDI_OPCODE)))) :: Instruction
+-- >>> fmap (`showHex` "") (instructionEncode addi)
+-- Just "21280005"
+-- >>> instructionEncode (emptyInstruction 0)
+-- Just 0
+-- >>> instructionEncode (emptyInstruction (token TOKEN_LI_PSEUDO_OP))
+-- Nothing
 instructionEncode :: Instruction -> Maybe Int32
 instructionEncode i = case lookupByValue iOpcodeTable (instructionOpcode i) of
   Nothing -> Just 0
@@ -87,11 +119,20 @@ instructionEncode i = case lookupByValue iOpcodeTable (instructionOpcode i) of
           Just NO_ARGUMENT_TYPE_INSTRUCTION -> Just a
           _ -> Nothing
 
--- | 'instEncode', stopping the engine as C does when there is no rule.
+-- | 'instructionEncode', stopping the engine as C does when there is no rule.
+--
+-- >>> instructionEncodeIO (emptyInstruction (token TOKEN_SYSCALL_OPCODE))
+-- 12
+-- >>> instructionEncodeIO (emptyInstruction (token TOKEN_LI_PSEUDO_OP))
+-- Unknown instruction type in inst_encoding
+-- *** Exception: ExitFailure 255
 instructionEncodeIO :: Instruction -> IO Int32
 instructionEncodeIO i = maybe (fatalError "Unknown instruction type in inst_encoding\n") pure (instructionEncode i)
 
 -- | The fields of a binary instruction (C: @BIN_RS@ and friends).
+--
+-- >>> map ($ 0x012a5a00) [binarySourceRegister, binaryTargetRegister, binaryDestinationRegister, binaryShiftAmount]
+-- [9,10,11,8]
 binarySourceRegister, binaryTargetRegister, binaryDestinationRegister, binaryShiftAmount :: Int32 -> Int
 binarySourceRegister v = fromIntegral ((v `shiftR` 21) .&. 0x1f)
 binaryTargetRegister v = fromIntegral ((v `shiftR` 16) .&. 0x1f)
@@ -101,6 +142,19 @@ binaryShiftAmount v = fromIntegral ((v `shiftR` 6) .&. 0x1f)
 -- | Turn a 32-bit word back into an instruction (C: @inst_decode@).  A word
 -- that is no instruction decodes to opcode 0, which the disassembler shows
 -- as @<unknown instruction 0>@.
+--
+-- >>> let add = instructionDecode 0x01285020 :: Instruction
+-- >>> opcodeTokenName (instructionOpcode add)
+-- "add"
+-- >>> (instructionDestinationRegister add, instructionSourceRegister add, instructionTargetRegister add)
+-- (10,9,8)
+-- >>> let jump = instructionDecode 0x08100004 :: Instruction
+-- >>> (opcodeTokenName (instructionOpcode jump), showHex (instructionTarget jump) "")
+-- ("j","100004")
+-- >>> instructionOpcode (instructionDecode (-1))
+-- 0
+-- >>> fmap (`showHex` "") (instructionEncode (instructionDecode 0x21280005))
+-- Just "21280005"
 instructionDecode :: Int32 -> Instruction
 instructionDecode value =
   case lookupByValue aOpcodeTable (fromIntegral tableOpcode) of
@@ -166,6 +220,11 @@ instructionDecode value =
 
 -- | A conditional branch, including the branch pseudo-instructions
 -- (C: @opcode_is_branch@).
+--
+-- >>> map (opcodeIsBranch . token) [TOKEN_BEQ_OPCODE, TOKEN_BNEZ_PSEUDO_OP, TOKEN_J_OPCODE]
+-- [True,True,False]
+-- >>> opcodeIsBranch 0
+-- False
 opcodeIsBranch :: Int -> Bool
 opcodeIsBranch t = maybe False (`elem` branches) (opcodeOfToken t)
   where
@@ -208,6 +267,9 @@ opcodeIsBranch t = maybe False (`elem` branches) (opcodeOfToken t)
       ]
 
 -- | A branch-likely, which skips its delay slot when not taken.
+--
+-- >>> map opcodeIsNullifiedBranch [TOKEN_BEQL_OPCODE, TOKEN_BEQ_OPCODE]
+-- [True,False]
 opcodeIsNullifiedBranch :: Opcode -> Bool
 opcodeIsNullifiedBranch op =
   op
@@ -226,14 +288,23 @@ opcodeIsNullifiedBranch op =
            ]
 
 -- | A coprocessor branch on a true condition.
+--
+-- >>> map opcodeIsTrueBranch [TOKEN_BC1T_OPCODE, TOKEN_BC1F_OPCODE]
+-- [True,False]
 opcodeIsTrueBranch :: Opcode -> Bool
 opcodeIsTrueBranch op = op `elem` [TOKEN_BC1T_OPCODE, TOKEN_BC1TL_OPCODE, TOKEN_BC2T_OPCODE, TOKEN_BC2TL_OPCODE]
 
 -- | @j@ or @jal@.
+--
+-- >>> map (opcodeIsJump . token) [TOKEN_J_OPCODE, TOKEN_JAL_OPCODE, TOKEN_JR_OPCODE]
+-- [True,True,False]
 opcodeIsJump :: Int -> Bool
 opcodeIsJump t = t == token TOKEN_J_OPCODE || t == token TOKEN_JAL_OPCODE
 
 -- | A load or a store.
+--
+-- >>> map (opcodeIsLoadStore . token) [TOKEN_LW_OPCODE, TOKEN_SB_OPCODE, TOKEN_ADD_OPCODE]
+-- [True,True,False]
 opcodeIsLoadStore :: Int -> Bool
 opcodeIsLoadStore t = maybe False (`elem` loadStores) (opcodeOfToken t)
   where

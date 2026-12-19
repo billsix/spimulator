@@ -18,47 +18,72 @@ use crate::symbol_table::SymbolTable;
 pub enum AstKind {
     /// `op rd, rs, rt`.
     InstructionR {
+        /// The opcode's token (`TOKEN_ADDU_OPCODE`, ...).
         op: i32,
+        /// `rd`, the register written.
         destination_register: i32,
+        /// `rs`, the first operand.
         source_register: i32,
+        /// `rt`, the second operand.
         target_register: i32,
     },
     /// `op rd, rt, shamt`.
     InstructionRShift {
+        /// The opcode's token (`TOKEN_SLL_OPCODE`, ...).
         op: i32,
+        /// `rd`, the register written.
         destination_register: i32,
+        /// `rt`, the register shifted.
         target_register: i32,
+        /// `shamt`, the distance in bits.
         shift_amount: i32,
     },
     /// `op rt, rs, imm`.
     InstructionI {
+        /// The opcode's token (`TOKEN_ADDIU_OPCODE`, ...).
         op: i32,
+        /// `rt`: the register written, or a branch's second operand.
         target_register: i32,
+        /// `rs`: the operand, or a load's or store's base register.
         source_register: i32,
+        /// The immediate, the offset or the branch target.
         immediate: ImmediateExpression,
     },
     /// `op target`.
     InstructionJ {
+        /// The opcode's token (`TOKEN_J_OPCODE` or `TOKEN_JAL_OPCODE`).
         op: i32,
+        /// The label jumped to.
         target: ImmediateExpression,
     },
     /// `op fd, fs, ft`.
     InstructionFloatingPointR {
+        /// The opcode's token (`TOKEN_ADD_D_OPCODE`, ...).
         op: i32,
+        /// `fd`, the register written.
         floating_point_destination: i32,
+        /// `fs`, the first operand.
         fs: i32,
+        /// `ft`, the second operand (for `mfc1` and its like, the general
+        /// register).
         floating_point_target: i32,
     },
     /// `op fs, ft, cc`.
     InstructionFloatingPointCompare {
+        /// The opcode's token (`TOKEN_C_EQ_D_OPCODE`, ...).
         op: i32,
+        /// `fs`, the left operand.
         fs: i32,
+        /// `ft`, the right operand.
         floating_point_target: i32,
+        /// Which of the eight condition flags the result goes to.
         condition_code: i32,
     },
     /// A pseudo-instruction, with the real instructions it became.
     Pseudo {
+        /// The pseudo-instruction's name as written (`li`, `bge`, ...).
         mnemonic: String,
+        /// The real instructions it expands to, in order.
         children: Vec<AstNode>,
     },
     /// `.byte` values.
@@ -73,7 +98,9 @@ pub enum AstKind {
     DataDouble(Vec<f64>),
     /// `.ascii` / `.asciiz`.
     DataString {
+        /// The string's bytes, escapes already decoded.
         bytes: Vec<u8>,
+        /// `.asciiz` (store a NUL after the bytes) or `.ascii`.
         null_terminate: bool,
     },
     /// `.text [ADDR]`.
@@ -91,16 +118,28 @@ pub enum AstKind {
     /// `.globl NAME`.
     DirectiveGlobl(String),
     /// `.extern NAME SIZE`.
-    DirectiveExtern { name: String, size: i32 },
+    DirectiveExtern {
+        /// The label declared.
+        name: String,
+        /// The bytes reserved for it.
+        size: i32,
+    },
     /// `.comm NAME SIZE`.
-    DirectiveComm { name: String, size: i32 },
+    DirectiveComm {
+        /// The label declared.
+        name: String,
+        /// The bytes reserved for it.
+        size: i32,
+    },
     /// `NAME:`.
     LabelNormal(String),
     /// `NAME = VALUE`.
     LabelConstant(String, i32),
     /// The root: one per file.
     File {
+        /// The file's name as given on the command line, if it has one.
         source_file: Option<Vec<u8>>,
+        /// The statements, in source order.
         children: Vec<AstNode>,
     },
 }
@@ -112,10 +151,12 @@ pub struct AstNode {
     pub kind: AstKind,
     /// The line number the scanner was at when the node was built.
     pub source_line: i32,
-    /// The statement's columns on that line, 1-based: its first character,
-    /// and just past its last (0 if unknown).  A pseudo-instruction's
-    /// expansion carries the pseudo-instruction's.
+    /// The 1-based column of the statement's first character on that line
+    /// (0 if unknown).  A pseudo-instruction's expansion carries the
+    /// pseudo-instruction's columns.
     pub column_begin: i32,
+    /// The 1-based column just past the statement's last character (0 if
+    /// unknown).
     pub column_end: i32,
     /// The source line as `"12: text"`, for the listing annotation of the
     /// instructions this node assembles into.
@@ -123,6 +164,13 @@ pub struct AstNode {
 }
 
 /// Append a JSON string literal (RFC 8259 escapes).
+///
+/// The quote, the backslash and the control characters are escaped; every
+/// other byte is copied as it is:
+///
+/// ```text
+/// a"b<newline><0x01>   becomes   "a\"b\n\u0001"
+/// ```
 fn json_string(out: &mut Vec<u8>, bytes: &[u8]) {
     out.push(b'"');
     for &c in bytes {
@@ -142,12 +190,42 @@ fn json_string(out: &mut Vec<u8>, bytes: &[u8]) {
 }
 
 impl AstNode {
-    /// The `-print-ast` dump of this node and its children (`ast_print`).
+    /// Append the `-print-ast` dump of this node and its children to `out`
+    /// (`ast_print`).
+    ///
+    /// Each node is one line: where it came from, its kind, its fields.  A
+    /// child is indented two spaces more than its parent.  `symbols` gives
+    /// the names of the labels the immediates refer to.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::ast::{AstKind, AstNode};
+    /// use spimulator::symbol_table::SymbolTable;
+    ///
+    /// let node: AstNode = AstNode {
+    ///     kind: AstKind::DirectiveAlign(2),
+    ///     source_line: 3,
+    ///     column_begin: 5,
+    ///     column_end: 13,
+    ///     source_text: None,
+    /// };
+    /// let mut out: Vec<u8> = Vec::new();
+    /// node.print(&SymbolTable::default(), &mut out);
+    /// assert_eq!(out, b"[line 3, col 5-13] DIR_ALIGN n=2\n");
+    /// ```
     pub fn print(&self, symbols: &SymbolTable, out: &mut Vec<u8>) {
         self.print_at(symbols, out, 0);
     }
 
     /// Append an immediate the way `-print-ast` shows it (`print_immediate`).
+    ///
+    /// A constant is its value.  A label is its name, then a non-zero
+    /// offset with its sign, then ` (pc-rel)` for a branch target:
+    ///
+    /// ```text
+    /// 7        loop        table+4        table-4        loop (pc-rel)
+    /// ```
     fn print_immediate(expr: &ImmediateExpression, symbols: &SymbolTable, out: &mut Vec<u8>) {
         match expr.symbol {
             Some(id) => {
@@ -166,6 +244,8 @@ impl AstNode {
         }
     }
 
+    /// Append the dump of this node, indented `depth` levels (two spaces
+    /// each), then of its children one level deeper.
     fn print_at(&self, symbols: &SymbolTable, out: &mut Vec<u8>, depth: usize) {
         for _ in 0..depth {
             out.extend_from_slice(b"  ");
@@ -347,8 +427,35 @@ impl AstNode {
         }
     }
 
-    /// The `-print-ast-json` dump of this node (`ast_print_json`), without
-    /// the final newline.
+    /// Append the `-print-ast-json` dump of this node to `out`
+    /// (`ast_print_json`), without the final newline.
+    ///
+    /// The node is one JSON object: `kind`, the source position, then the
+    /// fields of that kind; a file's or a pseudo-instruction's `children`
+    /// are an array of such objects.  An instruction has both `op` (the
+    /// token number) and `mnemonic`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::ast::{AstKind, AstNode};
+    /// use spimulator::symbol_table::SymbolTable;
+    ///
+    /// let node: AstNode = AstNode {
+    ///     kind: AstKind::LabelConstant("SIZE".to_string(), 16),
+    ///     source_line: 1,
+    ///     column_begin: 1,
+    ///     column_end: 10,
+    ///     source_text: None,
+    /// };
+    /// let mut out: Vec<u8> = Vec::new();
+    /// node.print_json(&SymbolTable::default(), &mut out);
+    /// let expected: &str = concat!(
+    ///     r#"{"kind":"LABEL_DEF","source_line":1,"col_begin":1,"col_end":10,"#,
+    ///     r#""name":"SIZE","label_kind":"constant","value":16}"#,
+    /// );
+    /// assert_eq!(String::from_utf8(out).unwrap(), expected);
+    /// ```
     pub fn print_json(&self, symbols: &SymbolTable, out: &mut Vec<u8>) {
         let kind_name: &str = match &self.kind {
             AstKind::InstructionR { .. } => "INST_R",
@@ -527,6 +634,7 @@ impl AstNode {
         out.push(b'}');
     }
 
+    /// Append a JSON array of the dumps of `children`.
     fn json_chain(children: &[AstNode], symbols: &SymbolTable, out: &mut Vec<u8>) {
         out.push(b'[');
         for (i, child) in children.iter().enumerate() {
@@ -538,6 +646,12 @@ impl AstNode {
         out.push(b']');
     }
 
+    /// Append an immediate as a JSON object: its constant part, its label's
+    /// name (or `null`), and whether it is relative to the program counter.
+    ///
+    /// ```text
+    /// {"offset":4,"symbol":"table","pc_relative":false}
+    /// ```
     fn json_immediate(expr: &ImmediateExpression, symbols: &SymbolTable, out: &mut Vec<u8>) {
         bprint!(out, "{{\"offset\":{},\"symbol\":", expr.offset);
         match expr.symbol {
@@ -545,5 +659,152 @@ impl AstNode {
             None => out.extend_from_slice(b"null"),
         }
         bprint!(out, ",\"pc_relative\":{}}}", expr.program_counter_relative);
+    }
+}
+
+/// Unit tests of the private printers.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::opcodes::{TOKEN_ADDU_OPCODE, TOKEN_ORI_OPCODE};
+
+    /// A node of `kind` at line 1, columns 1 to 2.
+    fn node_of(kind: AstKind) -> AstNode {
+        AstNode {
+            kind,
+            source_line: 1,
+            column_begin: 1,
+            column_end: 2,
+            source_text: None,
+        }
+    }
+
+    /// `json_string` escapes the quote, the backslash and control
+    /// characters, and copies the rest.
+    #[test]
+    fn json_string_escapes() {
+        let mut out: Vec<u8> = Vec::new();
+        json_string(&mut out, b"a\"b\\c\n\r\t\x08\x0c\x01z");
+        assert_eq!(out, br#""a\"b\\c\n\r\t\b\f\u0001z""#);
+    }
+
+    /// `print_immediate` shows a constant, a label, a signed offset and
+    /// the branch-target mark.
+    #[test]
+    fn print_immediate_forms() {
+        let mut symbols: SymbolTable = SymbolTable::default();
+        let table: Option<crate::symbol_table::LabelId> = Some(symbols.lookup("table"));
+        let forms: [(ImmediateExpression, &str); 5] = [
+            (ImmediateExpression::constant(7), "7"),
+            (
+                ImmediateExpression {
+                    symbol: table,
+                    ..ImmediateExpression::default()
+                },
+                "table",
+            ),
+            (
+                ImmediateExpression {
+                    offset: 4,
+                    symbol: table,
+                    ..ImmediateExpression::default()
+                },
+                "table+4",
+            ),
+            (
+                ImmediateExpression {
+                    offset: -4,
+                    symbol: table,
+                    ..ImmediateExpression::default()
+                },
+                "table-4",
+            ),
+            (
+                ImmediateExpression {
+                    symbol: table,
+                    program_counter_relative: true,
+                    ..ImmediateExpression::default()
+                },
+                "table (pc-rel)",
+            ),
+        ];
+        for (expression, expected) in forms {
+            let mut out: Vec<u8> = Vec::new();
+            AstNode::print_immediate(&expression, &symbols, &mut out);
+            assert_eq!(String::from_utf8(out).unwrap(), expected);
+        }
+    }
+
+    /// `print_at` indents a pseudo-instruction's children one level
+    /// deeper than the pseudo-instruction.
+    #[test]
+    fn print_at_indents_children() {
+        let child: AstNode = node_of(AstKind::InstructionR {
+            op: TOKEN_ADDU_OPCODE,
+            destination_register: 8,
+            source_register: 0,
+            target_register: 9,
+        });
+        let pseudo: AstNode = node_of(AstKind::Pseudo {
+            mnemonic: "move".to_string(),
+            children: vec![child],
+        });
+        let mut out: Vec<u8> = Vec::new();
+        pseudo.print_at(&SymbolTable::default(), &mut out, 1);
+        assert_eq!(
+            String::from_utf8(out).unwrap(),
+            "  [line 1, col 1-2] PSEUDO mnemonic=move\n    \
+             [line 1, col 1-2] INST_R op=addu rd=8 rs=0 rt=9\n"
+        );
+    }
+
+    /// `json_immediate` writes the offset, the label's name or `null`,
+    /// and the relative flag.
+    #[test]
+    fn json_immediate_forms() {
+        let mut symbols: SymbolTable = SymbolTable::default();
+        let table: Option<crate::symbol_table::LabelId> = Some(symbols.lookup("table"));
+        let mut out: Vec<u8> = Vec::new();
+        AstNode::json_immediate(&ImmediateExpression::constant(7), &symbols, &mut out);
+        assert_eq!(out, br#"{"offset":7,"symbol":null,"pc_relative":false}"#);
+        let on_label: ImmediateExpression = ImmediateExpression {
+            offset: 4,
+            symbol: table,
+            ..ImmediateExpression::default()
+        };
+        let mut out: Vec<u8> = Vec::new();
+        AstNode::json_immediate(&on_label, &symbols, &mut out);
+        assert_eq!(out, br#"{"offset":4,"symbol":"table","pc_relative":false}"#);
+    }
+
+    /// `json_chain` separates the children's objects with commas, and an
+    /// instruction's object names its mnemonic.
+    #[test]
+    fn json_chain_of_two() {
+        let symbols: SymbolTable = SymbolTable::default();
+        let mut out: Vec<u8> = Vec::new();
+        AstNode::json_chain(&[], &symbols, &mut out);
+        assert_eq!(out, b"[]");
+        let children: [AstNode; 2] = [
+            node_of(AstKind::DirectiveAlign(2)),
+            node_of(AstKind::InstructionI {
+                op: TOKEN_ORI_OPCODE,
+                target_register: 8,
+                source_register: 0,
+                immediate: ImmediateExpression::constant(7),
+            }),
+        ];
+        let mut out: Vec<u8> = Vec::new();
+        AstNode::json_chain(&children, &symbols, &mut out);
+        let expected: String = format!(
+            concat!(
+                r#"[{{"kind":"DIR_ALIGN","source_line":1,"col_begin":1,"col_end":2,"n":2}},"#,
+                r#"{{"kind":"INST_I","source_line":1,"col_begin":1,"col_end":2,"#,
+                r#""op":{},"mnemonic":"ori","rt":8,"rs":0,"#,
+                r#""imm":{{"offset":7,"symbol":null,"pc_relative":false}}}}]"#,
+            ),
+            TOKEN_ORI_OPCODE
+        );
+        assert_eq!(String::from_utf8(out).unwrap(), expected);
     }
 }

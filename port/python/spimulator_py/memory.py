@@ -10,6 +10,20 @@ outside every segment, or misaligned, goes to the "bad" path, which raises
 the MIPS exception the hardware would (AdEL/AdES for misalignment, DBE/IBE
 for a bad address), grows the stack when the address is just below it, or
 reaches the memory-mapped console registers.
+
+The segments and their bounds are module globals that :func:`make_memory`
+rebinds, so other modules read them as ``memory.data_top``, never
+``from .memory import data_top``.
+
+Example:
+    A word is stored little-endian, and reads back signed:
+
+    >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+    >>> write_word(layout.DATA_BOTTOM, 0xdeadbeef)
+    >>> read_word(layout.DATA_BOTTOM), read_byte(layout.DATA_BOTTOM)
+    (-559038737, -17)
+    >>> hex(machine.u32(read_half(layout.DATA_BOTTOM + 2)))
+    '0xffffdead'
 """
 
 import struct
@@ -46,7 +60,12 @@ _kernel_data_size_limit: int = 0
 
 
 def _round_up(value: int, boundary: int) -> int:
-    """value rounded up to a multiple of boundary (a power of two)."""
+    """value rounded up to a multiple of boundary (a power of two).
+
+    Example:
+        >>> _round_up(5, 4), _round_up(8, 4), _round_up(4097, 4096)
+        (8, 8, 8192)
+    """
     return (value + boundary - 1) & ~(boundary - 1)
 
 
@@ -60,7 +79,35 @@ def make_memory(
     kernel_data_size: int,
     kernel_data_limit: int,
 ) -> None:
-    """Allocate (or clear) every segment with the given sizes and limits."""
+    """Allocate (or clear) every segment with the given sizes and limits.
+
+    Sizes are in bytes.  The data segment is at least 64 KB, and the data,
+    stack and kernel data sizes are rounded up to a word.
+
+    Args:
+        text_size: the user text segment.
+        data_size: the user data segment.
+        data_limit: how far ``sbrk`` may grow the data segment.
+        stack_size: the stack.
+        stack_limit: how far the stack may grow.
+        kernel_text_size: the kernel text segment.
+        kernel_data_size: the kernel data segment.
+        kernel_data_limit: how far the kernel data segment may grow.
+
+    Raises:
+        SystemExit: the text segment cannot hold one instruction, or the
+            kernel text segment stops short of the exception handler.
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 100, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> len(memory.text_segment), hex(memory.text_top)
+        (1024, '0x401000')
+        >>> len(memory.data_segment), hex(memory.data_top)
+        (65536, '0x10010000')
+        >>> len(memory.stack_segment), hex(memory.stack_bottom)
+        (4096, '0x7ffff000')
+    """
     global text_segment, text_top, data_segment, data_top, stack_segment, stack_bottom
     global kernel_text_segment, kernel_text_top, kernel_data_segment, kernel_data_top
     global _data_size_limit, _stack_size_limit, _kernel_data_size_limit
@@ -103,9 +150,19 @@ def expand_data(additional_bytes: int) -> None:
     The sizes are C ints: a growth that wraps negative passes the limit check, and
     C's ``realloc`` of that size then fails.
 
+    Args:
+        additional_bytes: the growth, rounded up to a word.
+
     Raises:
         RunError: the growth is negative or passes the data limit.
         SystemExit: the new size wrapped negative (C: realloc fails).
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 131072, 4096, 8192, 4096, 4096, 4096)
+        >>> expand_data(10)
+        >>> memory.data_top - layout.DATA_BOTTOM, len(memory.data_segment)
+        (65548, 65548)
     """
     global data_top
     delta: int = machine.s32(_round_up(additional_bytes, 4))
@@ -129,9 +186,24 @@ def expand_stack(additional_bytes: int) -> None:
     The sizes are C ints: a growth that wraps negative passes the limit check, and
     C's ``xmalloc`` of that size (as a ``size_t``) then fails.
 
+    Args:
+        additional_bytes: the least growth, rounded up to a word.
+
     Raises:
         RunError: the growth passes the stack limit.
         SystemExit: the new size wrapped negative (C: xmalloc fails).
+
+    Example:
+        The stack keeps its contents at the same addresses:
+
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 16384, 4096, 4096, 4096)
+        >>> write_word(layout.STACK_TOP - 4, 7)
+        >>> expand_stack(100)
+        >>> len(memory.stack_segment), hex(memory.stack_bottom)
+        (8192, '0x7fffe000')
+        >>> read_word(layout.STACK_TOP - 4)
+        7
     """
     global stack_segment, stack_bottom
     delta: int = machine.s32(_round_up(additional_bytes, 4))
@@ -157,9 +229,19 @@ def expand_kernel_data(additional_bytes: int) -> None:
 
     The sizes are C ints, as in `expand_data`.
 
+    Args:
+        additional_bytes: the growth, rounded up to a word.
+
     Raises:
         RunError: the growth passes the kernel data limit.
         SystemExit: the new size wrapped negative (C: realloc fails).
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 8192)
+        >>> expand_kernel_data(6)
+        >>> memory.kernel_data_top - layout.KERNEL_DATA_BOTTOM
+        4104
     """
     global kernel_data_top
     delta: int = machine.s32(_round_up(additional_bytes, 4))
@@ -178,14 +260,32 @@ def expand_kernel_data(additional_bytes: int) -> None:
 
 
 def reference(address: int) -> tuple[bytearray | None, int]:
-    """The segment holding addr and the offset in it (C ``mem_reference``).
+    """The segment holding address and the offset in it (C ``mem_reference``).
 
     Used by the syscalls that pass a buffer address (print_string, read,
     write).  A text address yields (None, offset): the C engine would hand
     out a pointer into its instruction array.
 
+    Args:
+        address: an unsigned 32-bit address.
+
+    Returns:
+        tuple[bytearray | None, int]: the segment's bytes and the byte offset
+        of address in them.
+
     Raises:
-        RunError: addr is in no segment.
+        RunError: address is in no segment.
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> segment: bytearray | None
+        >>> offset: int
+        >>> segment, offset = reference(layout.DATA_BOTTOM + 8)
+        >>> segment is memory.data_segment, offset
+        (True, 8)
+        >>> reference(layout.TEXT_BOTTOM + 4)
+        (None, 4)
     """
     if layout.TEXT_BOTTOM <= address < text_top:
         return None, address - layout.TEXT_BOTTOM
@@ -205,7 +305,26 @@ def reference(address: int) -> tuple[bytearray | None, int]:
 
 
 def read_instruction(address: int) -> Instruction | None:
-    """The instruction at addr; a bad address raises IBE (C ``mem_read_inst``)."""
+    """The instruction at address (C ``mem_read_inst``).
+
+    Args:
+        address: an unsigned 32-bit address.
+
+    Returns:
+        Instruction | None: the instruction, or None for an empty word of a
+        text segment.  For a misaligned address or one outside both text
+        segments, the MIPS exception IBE is raised, BadVAddr is set, and
+        the result is the decoding of the word 0.
+
+    Example:
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> read_instruction(layout.TEXT_BOTTOM) is None
+        True
+        >>> stored: Instruction = Instruction()
+        >>> write_instruction(layout.KERNEL_TEXT_BOTTOM + 8, stored)
+        >>> read_instruction(layout.KERNEL_TEXT_BOTTOM + 8) is stored
+        True
+    """
     if not address & 3:
         if layout.TEXT_BOTTOM <= address < text_top:
             return text_segment[(address - layout.TEXT_BOTTOM) >> 2]
@@ -219,14 +338,27 @@ def read_instruction(address: int) -> Instruction | None:
 
 
 def peek_instruction(address: int) -> tuple[bool, Instruction | None]:
-    """The instruction at addr, read without side effects (C ``mem_peek_inst``).
+    """The instruction at address, without side effects (C ``mem_peek_inst``).
 
     For code that only shows memory, such as the disassembler: it raises no
     exception and touches no register.
 
+    Args:
+        address: an unsigned 32-bit address.
+
     Returns:
         ``(True, the instruction)`` (which may be ``None`` for an empty slot)
-        when addr is an aligned text-segment location, else ``(False, None)``.
+        when address is an aligned text-segment location, else
+        ``(False, None)``.
+
+    Example:
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> peek_instruction(layout.TEXT_BOTTOM)
+        (True, None)
+        >>> peek_instruction(layout.TEXT_BOTTOM + 2)
+        (False, None)
+        >>> peek_instruction(layout.DATA_BOTTOM)
+        (False, None)
     """
     if address & 3:
         return (False, None)
@@ -239,7 +371,17 @@ def peek_instruction(address: int) -> tuple[bool, Instruction | None]:
 
 
 def read_byte(address: int) -> int:
-    """The signed byte at addr (C ``mem_read_byte``)."""
+    """The signed byte at address (C ``mem_read_byte``).
+
+    An address outside the data, stack and kernel data segments takes the
+    slow path, :func:`_bad_read`.
+
+    Example:
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> write_byte(layout.DATA_BOTTOM, 0x80)
+        >>> read_byte(layout.DATA_BOTTOM), read_byte(layout.DATA_BOTTOM + 1)
+        (-128, 0)
+    """
     if layout.DATA_BOTTOM <= address < data_top:
         return machine.s8(data_segment[address - layout.DATA_BOTTOM])
     elif stack_bottom <= address < layout.STACK_TOP:
@@ -251,7 +393,18 @@ def read_byte(address: int) -> int:
 
 
 def read_half(address: int) -> int:
-    """The signed halfword at addr (C ``mem_read_half``)."""
+    """The signed halfword at address (C ``mem_read_half``).
+
+    An odd address, or one outside the data, stack and kernel data segments,
+    takes the slow path, :func:`_bad_read`.
+
+    Example:
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> write_byte(layout.DATA_BOTTOM, 0x34)
+        >>> write_byte(layout.DATA_BOTTOM + 1, 0x12)
+        >>> hex(read_half(layout.DATA_BOTTOM))
+        '0x1234'
+    """
     if not address & 1:
         if layout.DATA_BOTTOM <= address < data_top:
             return _HALF.unpack_from(data_segment, address - layout.DATA_BOTTOM)[0]
@@ -266,7 +419,17 @@ def read_half(address: int) -> int:
 
 
 def read_word(address: int) -> int:
-    """The signed word at addr (C ``mem_read_word``)."""
+    """The signed word at address (C ``mem_read_word``).
+
+    An address that is not a multiple of 4, or one outside the data, stack
+    and kernel data segments, takes the slow path, :func:`_bad_read`.
+
+    Example:
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> write_word(layout.STACK_TOP - 4, -2)
+        >>> read_word(layout.STACK_TOP - 4), read_word(layout.KERNEL_DATA_BOTTOM)
+        (-2, 0)
+    """
     if not address & 3:
         if layout.DATA_BOTTOM <= address < data_top:
             return _WORD.unpack_from(data_segment, address - layout.DATA_BOTTOM)[0]
@@ -284,7 +447,24 @@ def read_word(address: int) -> int:
 
 
 def write_instruction(address: int, instruction: Instruction | None) -> None:
-    """Store inst at addr; a bad address raises IBE (C ``mem_write_inst``)."""
+    """Store instruction at address (C ``mem_write_inst``).
+
+    A misaligned address, or one outside both text segments, raises the MIPS
+    exception IBE, sets BadVAddr, and stores the encoding as a data word.
+
+    Args:
+        address: an unsigned 32-bit address.
+        instruction: the instruction, or None to empty the word.
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> memory.text_modified = False
+        >>> stored: Instruction = Instruction()
+        >>> write_instruction(layout.TEXT_BOTTOM + 4, stored)
+        >>> memory.text_segment[1] is stored, memory.text_modified
+        (True, True)
+    """
     global text_modified
     text_modified = True
     if not address & 3:
@@ -304,7 +484,18 @@ def write_instruction(address: int, instruction: Instruction | None) -> None:
 
 
 def write_byte(address: int, value: int) -> None:
-    """Store the low byte of value at addr (C ``mem_write_byte``)."""
+    """Store the low byte of value at address (C ``mem_write_byte``).
+
+    An address outside the data, stack and kernel data segments takes the
+    slow path, :func:`_bad_write`.
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> write_byte(layout.DATA_BOTTOM + 3, 0x141)
+        >>> memory.data_segment[:4].hex()
+        '00000041'
+    """
     global data_modified
     data_modified = True
     if layout.DATA_BOTTOM <= address < data_top:
@@ -318,7 +509,18 @@ def write_byte(address: int, value: int) -> None:
 
 
 def write_half(address: int, value: int) -> None:
-    """Store the low halfword of value at addr (C ``mem_write_half``)."""
+    """Store the low halfword of value at address (C ``mem_write_half``).
+
+    An odd address, or one outside the data, stack and kernel data segments,
+    takes the slow path, :func:`_bad_write`.
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> write_half(layout.DATA_BOTTOM, 0x14142)
+        >>> memory.data_segment[:4].hex()
+        '42410000'
+    """
     global data_modified
     data_modified = True
     if not address & 1:
@@ -343,7 +545,18 @@ def write_half(address: int, value: int) -> None:
 
 
 def write_word(address: int, value: int) -> None:
-    """Store the word value at addr (C ``mem_write_word``)."""
+    """Store the word value at address, little-endian (C ``mem_write_word``).
+
+    An address that is not a multiple of 4, or one outside the data, stack
+    and kernel data segments, takes the slow path, :func:`_bad_write`.
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> write_word(layout.DATA_BOTTOM, 0x44434241)
+        >>> bytes(memory.data_segment[:4])
+        b'ABCD'
+    """
     global data_modified
     data_modified = True
     if not address & 3:
@@ -371,7 +584,19 @@ def write_word(address: int, value: int) -> None:
 
 
 def _bad_address(code: ExceptionCode, address: int) -> None:
-    """Raise exception code with BadVAddr = addr."""
+    """Raise the MIPS exception code with BadVAddr = address.
+
+    Example:
+        >>> from spimulator_py import spim_utils
+        >>> spim_utils.initialize_registers()
+        >>> _bad_address(ExceptionCode.DATA_BUS_ERROR, 0x20000000)
+        >>> traps.exception_occurred, regs.exception_code()
+        (True, 7)
+        >>> hex(regs.cpu.coprocessor_registers[0][8])
+        '0x20000000'
+        >>> traps.exception_occurred, traps.first_bad_exception = False, -1
+        >>> spim_utils.initialize_registers()
+    """
     traps.raise_exception(code)
     regs.cpu.coprocessor_registers[0][regs.COPROCESSOR_0_BAD_VIRTUAL_ADDRESS] = (
         machine.s32(address)
@@ -379,14 +604,36 @@ def _bad_address(code: ExceptionCode, address: int) -> None:
 
 
 def _is_just_below_stack(address: int) -> bool:
-    """True for an address the stack should grow to reach (within 16 MB)."""
+    """True for an address the stack should grow to reach (within 16 MB).
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> _is_just_below_stack(memory.stack_bottom - 4)
+        True
+        >>> _is_just_below_stack(memory.stack_bottom)
+        False
+        >>> _is_just_below_stack(memory.stack_bottom - 17 * layout.MEGA)
+        False
+    """
     return (
         data_top < address < stack_bottom and address > stack_bottom - 16 * layout.MEGA
     )
 
 
 def _text_word(address: int) -> int:
-    """The encoding of the instruction in the user text word holding addr."""
+    """The encoding of the instruction in the user text word holding address.
+
+    An empty word reads as 0.
+
+    Example:
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> stored: Instruction = Instruction()
+        >>> stored.set_encoding(0x0000000c)
+        >>> write_instruction(layout.TEXT_BOTTOM + 4, stored)
+        >>> _text_word(layout.TEXT_BOTTOM + 6), _text_word(layout.TEXT_BOTTOM)
+        (12, 0)
+    """
     instruction: Instruction | None = text_segment[(address - layout.TEXT_BOTTOM) >> 2]
     return instruction.encoding if instruction is not None else 0
 
@@ -396,6 +643,31 @@ def _bad_read(address: int, mask: int) -> int:
 
     Reading text as data returns the instruction's encoding; a byte or half
     read from text is zero-extended, unlike from data (the C engine's quirk).
+
+    Args:
+        address: the address read.
+        mask: the alignment mask of the read's width: 0 for a byte, 1 for a
+            halfword, 3 for a word.
+
+    Returns:
+        int: the value read; 0 after a fault or a stack growth.
+
+    Raises:
+        RunError: the stack cannot grow, or the address is an unused
+            memory-mapped register.
+
+    Example:
+        >>> from spimulator_py import memory
+        >>> make_memory(4096, 65536, 65536, 4096, 16384, 4096, 4096, 4096)
+        >>> stored: Instruction = Instruction()
+        >>> stored.set_encoding(0x8fa40000)
+        >>> write_instruction(layout.TEXT_BOTTOM, stored)
+        >>> hex(_bad_read(layout.TEXT_BOTTOM + 3, 0))
+        '0x8f'
+        >>> _bad_read(layout.TEXT_BOTTOM, 3) == machine.s32(0x8fa40000)
+        True
+        >>> _bad_read(memory.stack_bottom - 4, 3), len(memory.stack_segment)
+        (0, 8192)
     """
     if address & mask:
         _bad_address(ExceptionCode.ADDRESS_ERROR_LOAD, address)
@@ -422,6 +694,27 @@ def _bad_write(address: int, value: int, mask: int) -> None:
 
     A write into the text segment rebuilds the instruction there from the
     modified encoding, so a program can patch its own code.
+
+    Args:
+        address: the address written.
+        value: the value to store.
+        mask: the alignment mask of the write's width: 0 for a byte, 1 for a
+            halfword, 3 for a word.
+
+    Raises:
+        RunError: the stack cannot grow, or the address is an unused
+            memory-mapped register.
+
+    Example:
+        A word written into the text segment becomes an instruction (here
+        ``syscall``, whose encoding is 0x0000000c):
+
+        >>> make_memory(4096, 65536, 65536, 4096, 16384, 4096, 4096, 4096)
+        >>> _bad_write(layout.TEXT_BOTTOM, 0x0000000c, 3)
+        >>> patched: Instruction | None = read_instruction(layout.TEXT_BOTTOM)
+        >>> syscall: int = instruction_module.Tok.SYSCALL_OPCODE
+        >>> patched is not None and patched.opcode == syscall
+        True
     """
     global data_modified, text_modified
     if address & mask:
@@ -480,7 +773,14 @@ _transmitter_buffer_full_timer: int = 0
 
 
 def _raise_interrupt(level: int) -> None:
-    """Set the Cause register's pending bit for hardware interrupt level."""
+    """Set the Cause register's pending bit for hardware interrupt level.
+
+    Example:
+        >>> _raise_interrupt(3)
+        >>> hex(regs.cpu.coprocessor_registers[0][regs.COPROCESSOR_0_CAUSE])
+        '0x800'
+        >>> _clear_interrupt(3)
+    """
     coprocessor_0: list[int] = regs.cpu.coprocessor_registers[0]
     coprocessor_0[regs.COPROCESSOR_0_CAUSE] = machine.s32(
         coprocessor_0[regs.COPROCESSOR_0_CAUSE] | (1 << (level + 8))
@@ -488,7 +788,16 @@ def _raise_interrupt(level: int) -> None:
 
 
 def _clear_interrupt(level: int) -> None:
-    """Clear the Cause register's pending bit for interrupt level."""
+    """Clear the Cause register's pending bit for interrupt level.
+
+    Example:
+        >>> _raise_interrupt(2)
+        >>> _raise_interrupt(3)
+        >>> _clear_interrupt(2)
+        >>> hex(regs.cpu.coprocessor_registers[0][regs.COPROCESSOR_0_CAUSE])
+        '0x800'
+        >>> _clear_interrupt(3)
+    """
     coprocessor_0: list[int] = regs.cpu.coprocessor_registers[0]
     coprocessor_0[regs.COPROCESSOR_0_CAUSE] = machine.s32(
         coprocessor_0[regs.COPROCESSOR_0_CAUSE] & ~(1 << (level + 8))
@@ -496,7 +805,15 @@ def _clear_interrupt(level: int) -> None:
 
 
 def check_memory_mapped_io() -> None:
-    """Move a typed byte into the receiver, finish a transmission (each 100 steps)."""
+    """Move a typed byte into the receiver, finish a transmission (each 100 steps).
+
+    The receiver takes a waiting byte from stdin once its timer has run out,
+    and the transmitter becomes ready again once its timer has run out; each
+    raises its interrupt when the program enabled it.
+
+    Raises:
+        RunError: the byte typed is Control-C.
+    """
     global _receiver_buffer, _receiver_control, _receiver_buffer_full_timer
     global _transmitter_control, _transmitter_buffer_full_timer
     if _receiver_buffer_full_timer > 0:
@@ -524,7 +841,23 @@ def check_memory_mapped_io() -> None:
 
 
 def _write_memory_mapped_io(address: int, value: int) -> None:
-    """A store to a console register."""
+    """A store to a console register.
+
+    The control registers take only their interrupt-enable bit.  A byte
+    stored in the transmitter buffer is written to stdout, unless the
+    transmitter is busy.  A store to the receiver buffer is ignored.
+
+    Raises:
+        RunError: address is not one of the four registers.
+
+    Example:
+        >>> _write_memory_mapped_io(layout.RECEIVER_CONTROL_ADDRESS, 0xff)
+        >>> _read_memory_mapped_io(layout.RECEIVER_CONTROL_ADDRESS)
+        2
+        >>> _write_memory_mapped_io(layout.RECEIVER_CONTROL_ADDRESS, 0)
+        >>> _read_memory_mapped_io(layout.RECEIVER_CONTROL_ADDRESS)
+        0
+    """
     global \
         _receiver_control, \
         _transmitter_control, \
@@ -563,7 +896,20 @@ def _write_memory_mapped_io(address: int, value: int) -> None:
 
 
 def _read_memory_mapped_io(address: int) -> int:
-    """A load from a console register."""
+    """A load from a console register.
+
+    Reading the receiver buffer clears the receiver's ready bit and its
+    interrupt.
+
+    Raises:
+        RunError: address is not one of the four registers.
+
+    Example:
+        The transmitter starts out ready:
+
+        >>> _read_memory_mapped_io(layout.TRANSMITTER_CONTROL_ADDRESS)
+        1
+    """
     global _receiver_control, _receiver_buffer_full_timer
     match address:
         case layout.TRANSMITTER_CONTROL_ADDRESS:
@@ -584,7 +930,14 @@ def _read_memory_mapped_io(address: int) -> int:
 
 
 def print_memory(address: int) -> None:
-    """Print the word at addr on stderr (the REPL's ``print ADDR``)."""
+    """Print the word at address on stderr (the REPL's ``print ADDR``).
+
+    A text address prints the instruction there; an address in no segment
+    prints an error.
+
+    Args:
+        address: an unsigned 32-bit address; its low two bits are dropped.
+    """
     address &= ~3
     value: int
     if (

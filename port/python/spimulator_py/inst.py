@@ -14,8 +14,17 @@ C stores the fields in overlapping unions, in this byte order::
 and the engine depends on the overlap (for example, an FP compare stores its
 condition in the rs byte and reads FS from the rd byte).  So this class
 keeps the four bytes and recomputes the overlapping views whenever one is
-set.  Reading ``inst.rs`` or ``inst.imm`` is a plain attribute read, which
-keeps the executor fast; writing goes through the ``set_*`` methods.
+set.  Reading ``inst.source_register`` or ``inst.immediate`` is a plain
+attribute read, which keeps the executor fast; writing goes through the
+``set_*`` methods.
+
+Example:
+    The immediate is the rd and shamt bytes, so setting it changes both:
+
+    >>> inst: Instruction = Instruction()
+    >>> inst.set_immediate(-2)
+    >>> inst.immediate, inst.destination_register, inst.shift_amount
+    (-2, 254, 255)
 """
 
 from collections.abc import Callable
@@ -38,6 +47,10 @@ class ImmediateExpression:
         bits: 0 for the whole value, > 0 for its upper 16 bits (``lui``),
             < 0 for its lower 16 bits.
         program_counter_relative: the value is a branch displacement from the PC.
+
+    Example:
+        >>> ImmediateExpression(offset=8)
+        ImmediateExpression(offset=8, symbol=None, bits=0, program_counter_relative=False)
     """
 
     offset: int = 0
@@ -46,7 +59,17 @@ class ImmediateExpression:
     program_counter_relative: bool = False
 
     def copy(self) -> "ImmediateExpression":
-        """A shallow copy (the label is shared, as in C)."""
+        """A shallow copy (the label is shared, as in C).
+
+        Returns:
+            ImmediateExpression: a new expression with the same four fields.
+
+        Example:
+            >>> original: ImmediateExpression = ImmediateExpression(4, None, 1)
+            >>> duplicate: ImmediateExpression = original.copy()
+            >>> duplicate == original, duplicate is original
+            (True, False)
+        """
         return ImmediateExpression(
             self.offset,
             self.symbol,
@@ -57,7 +80,19 @@ class ImmediateExpression:
 
 @dataclass
 class AddressExpression:
-    """An address written as ``imm(register)`` (C ``addr_expr``)."""
+    """An address written as ``imm(register)`` (C ``addr_expr``).
+
+    Attributes:
+        register_no: the base register's number.
+        immediate: the displacement.
+
+    Example:
+        ``8($sp)``:
+
+        >>> address: AddressExpression = AddressExpression(29, ImmediateExpression(8))
+        >>> address.register_no, address.immediate.offset
+        (29, 8)
+    """
 
     register_no: int
     immediate: ImmediateExpression
@@ -68,13 +103,23 @@ class Instruction:
 
     Attributes:
         opcode: the opcode token (a ``Tok`` member, or its int value).
-        rs, rt, rd, shamt: the register bytes (each 0..255, as C's uint8_t).
-        imm: the signed 16-bit immediate (bytes rd and shamt).
+        source_register: the rs byte (0..255, as C's uint8_t).
+        target_register: the rt byte.
+        destination_register: the rd byte.
+        shift_amount: the shamt byte.
+        immediate: the signed 16-bit immediate (bytes rd and shamt).
         target: the 32-bit J-type target (all four bytes).
         encoding: the 32-bit machine word (0 until it is encoded).
-        expr: the immediate's symbolic expression, if any.
+        expression: the immediate's symbolic expression, if any.
         source: the source line ("NNN: text") it was assembled from, if any.
         exec_cache: the executor's decoded form, built on first execution.
+
+    Example:
+        >>> inst: Instruction = Instruction(7)
+        >>> inst.set_source_register(4)
+        >>> inst.set_target_register(5)
+        >>> inst.opcode, inst.source_register, inst.target_register, inst.target
+        (7, 4, 5, 1284)
     """
 
     __slots__ = (
@@ -92,6 +137,11 @@ class Instruction:
     )
 
     def __init__(self, opcode: int = 0) -> None:
+        """Create an instruction with every field zero.
+
+        Args:
+            opcode: the opcode token.
+        """
         self.opcode: int = opcode
         self.source_register: int = 0
         self.target_register: int = 0
@@ -105,7 +155,18 @@ class Instruction:
         self.exec_cache: Callable[[], bool | None] | None = None
 
     def _bytes_changed(self) -> None:
-        """Recompute the overlapping views (imm, target) from the four bytes."""
+        """Recompute the overlapping views from the four bytes.
+
+        Sets ``immediate`` and ``target``, and drops the executor's decoded
+        form, which was built from the old fields.
+
+        Example:
+            >>> inst: Instruction = Instruction()
+            >>> inst.destination_register, inst.shift_amount = 0x34, 0x12
+            >>> inst._bytes_changed()
+            >>> hex(inst.immediate), hex(inst.target)
+            ('0x1234', '0x12340000')
+        """
         self.immediate = machine.s16(self.destination_register | self.shift_amount << 8)
         self.target = (
             self.source_register
@@ -116,34 +177,98 @@ class Instruction:
         self.exec_cache = None
 
     def set_source_register(self, value: int) -> None:
-        """Set the rs byte (also the FP condition, ``COND``)."""
+        """Set the rs byte (also the FP condition, ``COND``).
+
+        Args:
+            value: the register number; only its low 8 bits are kept.
+
+        Example:
+            >>> inst: Instruction = Instruction()
+            >>> inst.set_source_register(0x11f)
+            >>> inst.source_register, inst.target
+            (31, 31)
+        """
         self.source_register = value & 0xFF
         self._bytes_changed()
 
     def set_target_register(self, value: int) -> None:
-        """Set the rt byte (also FT)."""
+        """Set the rt byte (also FT).
+
+        Args:
+            value: the register number; only its low 8 bits are kept.
+
+        Example:
+            >>> inst: Instruction = Instruction()
+            >>> inst.set_target_register(9)
+            >>> inst.target_register, hex(inst.target)
+            (9, '0x900')
+        """
         self.target_register = value & 0xFF
         self._bytes_changed()
 
     def set_destination_register(self, value: int) -> None:
-        """Set the rd byte (also FS)."""
+        """Set the rd byte (also FS), which is the immediate's low byte.
+
+        Args:
+            value: the register number; only its low 8 bits are kept.
+
+        Example:
+            >>> inst: Instruction = Instruction()
+            >>> inst.set_destination_register(8)
+            >>> inst.destination_register, inst.immediate, hex(inst.target)
+            (8, 8, '0x80000')
+        """
         self.destination_register = value & 0xFF
         self._bytes_changed()
 
     def set_shift_amount(self, value: int) -> None:
-        """Set the shamt byte (also FD)."""
+        """Set the shamt byte (also FD), which is the immediate's high byte.
+
+        Args:
+            value: the shift amount; only its low 8 bits are kept.
+
+        Example:
+            >>> inst: Instruction = Instruction()
+            >>> inst.set_shift_amount(0x80)
+            >>> inst.shift_amount, inst.immediate
+            (128, -32768)
+        """
         self.shift_amount = value & 0xFF
         self._bytes_changed()
 
     def set_immediate(self, value: int) -> None:
-        """Set the 16-bit immediate (bytes rd and shamt)."""
+        """Set the 16-bit immediate (bytes rd and shamt).
+
+        Args:
+            value: the immediate; only its low 16 bits are kept, and they
+                read back signed.
+
+        Example:
+            >>> inst: Instruction = Instruction()
+            >>> inst.set_immediate(0xffff)
+            >>> inst.immediate
+            -1
+            >>> inst.set_immediate(0x12345)
+            >>> hex(inst.immediate)
+            '0x2345'
+        """
         value &= 0xFFFF
         self.destination_register = value & 0xFF
         self.shift_amount = value >> 8
         self._bytes_changed()
 
     def set_target(self, value: int) -> None:
-        """Set the 32-bit J-type target (all four bytes)."""
+        """Set the 32-bit J-type target (all four bytes).
+
+        Args:
+            value: the target; only its low 32 bits are kept.
+
+        Example:
+            >>> inst: Instruction = Instruction()
+            >>> inst.set_target(0x00100004)
+            >>> inst.source_register, inst.destination_register, inst.target
+            (4, 16, 1048580)
+        """
         value &= 0xFFFFFFFF
         self.source_register = value & 0xFF
         self.target_register = (value >> 8) & 0xFF
@@ -152,11 +277,35 @@ class Instruction:
         self._bytes_changed()
 
     def set_encoding(self, value: int) -> None:
-        """Set the machine word (stored signed, as C's int32_t)."""
+        """Set the machine word (stored signed, as C's int32_t).
+
+        Example:
+            >>> inst: Instruction = Instruction()
+            >>> inst.set_encoding(0xffffffff)
+            >>> inst.encoding
+            -1
+        """
         self.encoding = machine.s32(value)
 
     def copy(self) -> "Instruction":
-        """A copy with its own expression (C ``copy_inst``)."""
+        """A copy with its own expression (C ``copy_inst``).
+
+        Returns:
+            Instruction: the same opcode, bytes, encoding and source line; a
+            copy of the expression; no decoded form.
+
+        Example:
+            >>> inst: Instruction = Instruction(7)
+            >>> inst.set_immediate(12)
+            >>> inst.expression = ImmediateExpression(12)
+            >>> duplicate: Instruction = inst.copy()
+            >>> duplicate.opcode, duplicate.immediate
+            (7, 12)
+            >>> duplicate.expression == inst.expression
+            True
+            >>> duplicate.expression is inst.expression
+            False
+        """
         other: Instruction = Instruction(self.opcode)
         (
             other.source_register,
