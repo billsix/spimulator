@@ -324,7 +324,7 @@ def initialize_run_stack(argv: list[str]) -> None:
         >>> cpu.general_purpose_registers[4], memory.read_word(stack_pointer)
         (2, 2)
         >>> argv: int = machine.u32(cpu.general_purpose_registers[5])
-        >>> argv - stack_pointer, stack_pointer % 8
+        >>> argv - stack_pointer, stack_pointer % 4
         (4, 0)
         >>> first: int = machine.u32(memory.read_word(argv))
         >>> bytes(memory.read_byte(first + i) for i in range(4))
