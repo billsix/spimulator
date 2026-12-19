@@ -44,23 +44,62 @@ import SymbolTable
 import Text.Printf (printf)
 import Types
 
+-- $setup
+-- >>> import Control.Monad (join)
+-- >>> import Memory
+-- >>> import Numeric (showHex)
+-- >>> machine :: Spim <- newSpim
+-- >>> makeMemory machine
+-- >>> textBeginsAtPoint machine textBottom
+-- >>> :{
+-- let encodingAt :: Word32 -> IO String
+--     encodingAt address = do
+--       slot :: Maybe (Maybe InstructionRef) <- memoryPeekInstruction machine address
+--       maybe (pure "empty") (fmap ((`showHex` "") . (fromIntegral :: Int32 -> Word32) . instructionEncoding) . get) (join slot)
+-- :}
+
 -- | Start user text at an address (C: @text_begins_at_point@).
+--
+-- >>> (`showHex` "") <$> currentTextLocation machine
+-- "400000"
 textBeginsAtPoint :: Spim -> Word32 -> IO ()
 textBeginsAtPoint s address = set (nextTextLocation s) address >> set (textInKernel s) False
 
+-- | Start kernel text at an address (C: @k_text_begins_at_point@).  Like
+-- 'textBeginsAtPoint', it leaves the user segment selected.
+--
+-- >>> kernelTextBeginsAtPoint machine 0x80000180
+-- >>> userKernelTextSegment machine True
+-- >>> (`showHex` "") <$> currentTextLocation machine
+-- "80000180"
 kernelTextBeginsAtPoint :: Spim -> Word32 -> IO ()
 kernelTextBeginsAtPoint s address = set (nextKernelTextLocation s) address >> set (textInKernel s) False
 
 -- | Send the following instructions to the kernel or user text segment.
+--
+-- >>> userKernelTextSegment machine True
+-- >>> get (textInKernel machine)
+-- True
 userKernelTextSegment :: Spim -> Bool -> IO ()
 userKernelTextSegment s = set (textInKernel s)
 
+-- | The cell holding where the next instruction of the current segment (user
+-- or kernel) goes.
+--
+-- >>> cell :: IORef Word32 <- textLocationReference machine
+-- >>> (`showHex` "") <$> get cell
+-- "400000"
 textLocationReference :: Spim -> IO (IORef Word32)
 textLocationReference s = do
   k :: Bool <- get (textInKernel s)
   pure (if k then nextKernelTextLocation s else nextTextLocation s)
 
 -- | @.align n@ in the text segment (C: @align_text@).
+--
+-- >>> setTextLocation machine 0x00400002
+-- >>> alignText machine 2
+-- >>> (`showHex` "") <$> currentTextLocation machine
+-- "400004"
 alignText :: Spim -> Int -> IO ()
 alignText s n
   | n == 0 = pure ()
@@ -72,9 +111,25 @@ alignText s n
       set ref programCounter'
       fixCurrentLabelAddress s programCounter'
 
+-- | Put the next instruction of the current segment at an address
+-- (C: @set_text_pc@).
+--
+-- >>> setTextLocation machine 0x00400100
+-- >>> (`showHex` "") <$> currentTextLocation machine
+-- "400100"
 setTextLocation :: Spim -> Word32 -> IO ()
 setTextLocation s address = textLocationReference s >>= (`set` address)
 
+-- | Move the text location to the next word (C: @increment_text_pc@).  The
+-- text segments do not grow: running off the end is a run-time error.
+--
+-- >>> incrementTextLocation machine
+-- >>> (`showHex` "") <$> currentTextLocation machine
+-- "400004"
+-- >>> setTextLocation machine 0x0043fffc
+-- >>> incrementTextLocation machine
+-- Can't expand text segment
+-- *** Exception: RunErrorJump
 incrementTextLocation :: Spim -> IO ()
 incrementTextLocation s = do
   k :: Bool <- get (textInKernel s)
@@ -92,6 +147,13 @@ incrementTextLocation s = do
 
 -- | Put an instruction at the next location (C: @store_instruction@).  In
 -- the data segment it is stored as its encoding.
+--
+-- >>> instruction :: InstructionRef <- newIORef (emptyInstruction (token TOKEN_SYSCALL_OPCODE))
+-- >>> storeInstruction machine instruction
+-- >>> encodingAt textBottom
+-- "c"
+-- >>> (`showHex` "") <$> currentTextLocation machine
+-- "400004"
 storeInstruction :: Spim -> InstructionRef -> IO ()
 storeInstruction s ref = do
   inData :: Bool <- get (dataDirective s)
@@ -121,6 +183,12 @@ storeInstruction s ref = do
 
 -- | An immediate expression (C: @make_imm_expr@).  Naming a label puts it
 -- in the symbol table.
+--
+-- >>> expression :: ImmediateExpression <- makeImmediateExpression machine 4 (Just "loop") True
+-- >>> (immediateExpressionOffset expression, fmap labelName (immediateExpressionSymbol expression), immediateExpressionProgramCounterRelative expression)
+-- (4,Just "loop",True)
+-- >>> fmap labelName <$> labelIsDefined machine "loop"
+-- Just "loop"
 makeImmediateExpression :: Spim -> Int32 -> Maybe String -> Bool -> IO ImmediateExpression
 makeImmediateExpression s offset symbol programCounterRelative = do
   l :: Maybe Label <- traverse (lookupLabel s) symbol
@@ -133,6 +201,10 @@ makeImmediateExpression s offset symbol programCounterRelative = do
       }
 
 -- | A constant (C: @const_imm_expr@).
+--
+-- >>> let expression = constantImmediateExpression 7 :: ImmediateExpression
+-- >>> (immediateExpressionOffset expression, immediateExpressionBits expression)
+-- (7,0)
 constantImmediateExpression :: Int32 -> ImmediateExpression
 constantImmediateExpression v =
   ImmediateExpression
@@ -142,20 +214,41 @@ constantImmediateExpression v =
       immediateExpressionProgramCounterRelative = False
     }
 
+-- | The same expression, asking for the high ('upperBits') or the low
+-- ('lowerBits') 16 bits of its value.
+--
+-- >>> map (\half -> immediateExpressionBits (half (constantImmediateExpression 0))) [upperBits, lowerBits]
+-- [1,-1]
 upperBits, lowerBits :: ImmediateExpression -> ImmediateExpression
 upperBits e = e {immediateExpressionBits = 1}
 lowerBits e = e {immediateExpressionBits = -1}
 
 -- | C: @incr_expr_offset@.
+--
+-- >>> immediateExpressionOffset (incrementExpressionOffset (constantImmediateExpression 4) 8)
+-- 12
 incrementExpressionOffset :: ImmediateExpression -> Int32 -> ImmediateExpression
 incrementExpressionOffset e v = e {immediateExpressionOffset = immediateExpressionOffset e + v}
 
 -- | C: @is_zero_imm@.
+--
+-- >>> map (isZeroImmediate . constantImmediateExpression) [0, 1]
+-- [True,False]
 isZeroImmediate :: ImmediateExpression -> Bool
 isZeroImmediate e = immediateExpressionOffset e == 0 && null (immediateExpressionSymbol e)
 
 -- | An address @symbol + offset(register)@ (C: @make_addr_expr@).  A small
 -- global in the $gp area becomes an offset from $gp.
+--
+-- >>> (register, expression) :: (Int, ImmediateExpression) <- makeAddressExpression machine 8 Nothing 29
+-- >>> (register, immediateExpressionOffset expression)
+-- (29,8)
+-- >>> small :: Label <- recordLabel machine "small" 0x10000010 False
+-- >>> set (labelGlobalPointer small) True
+-- >>> set (globalPointerMidpoint machine) 0x10008000
+-- >>> (base, offset) :: (Int, ImmediateExpression) <- makeAddressExpression machine 8 (Just "small") 0
+-- >>> (base, immediateExpressionOffset offset)
+-- (28,-32744)
 makeAddressExpression :: Spim -> Int32 -> Maybe String -> Int -> IO (Int, ImmediateExpression)
 makeAddressExpression s offset symbol registerNo = do
   globalPointerLabel :: Maybe Label <- case symbol of
@@ -174,6 +267,9 @@ makeAddressExpression s offset symbol registerNo = do
       pure (registerNo, e)
 
 -- | Is this a signed-immediate instruction?
+--
+-- >>> map (signedImmediateOpcode . token) [TOKEN_ADDI_OPCODE, TOKEN_ORI_OPCODE]
+-- [True,False]
 signedImmediateOpcode :: Int -> Bool
 signedImmediateOpcode op =
   op
@@ -193,6 +289,13 @@ signedImmediateOpcode op =
 
 -- | An immediate instruction @op rt, rs, expr@ (C: @i_type@).  It may
 -- become several instructions when the value does not fit in 16 bits.
+--
+-- >>> iType machine (token TOKEN_ADDI_OPCODE) 8 9 (constantImmediateExpression 5)
+-- >>> encodingAt textBottom
+-- "21280005"
+-- >>> iType machine (token TOKEN_ADDI_OPCODE) 8 9 (constantImmediateExpression 0x12345)
+-- >>> mapM encodingAt [textBottom + 4, textBottom + 8, textBottom + 12]
+-- ["3c010001","34212345","1214020"]
 iType :: Spim -> Int -> Int -> Int -> ImmediateExpression -> IO ()
 iType s op targetRegister sourceRegister expression = do
   ref :: InstructionRef <- newIORef ((setTargetRegister targetRegister (setSourceRegister sourceRegister (emptyInstruction op))) {instructionExpression = Just expression})
@@ -222,6 +325,12 @@ iType s op targetRegister sourceRegister expression = do
 
 -- | The immediate does not (or may not) fit in 16 bits: build the value in
 -- @$at@ with @lui@ / @ori@ first (C: @i_type_full_word@).
+--
+-- The last two arguments say whether the value is known yet, and the value.
+--
+-- >>> iTypeFullWord machine (token TOKEN_ORI_OPCODE) 8 0 (constantImmediateExpression 0x10000) True 0x10000
+-- >>> mapM encodingAt [textBottom, textBottom + 4]
+-- ["3c080001","empty"]
 iTypeFullWord :: Spim -> Int -> Int -> Int -> ImmediateExpression -> Bool -> Int32 -> IO ()
 iTypeFullWord s op targetRegister sourceRegister expression known value = do
   globalPointerOffset :: Maybe Int32 <- smallGlobalPointerOffset
@@ -273,6 +382,11 @@ iTypeFullWord s op targetRegister sourceRegister expression known value = do
       _ -> pure Nothing
 
 -- | Load a 32-bit value into a register (C: @produce_immediate@).
+--
+-- >>> produceImmediate machine (constantImmediateExpression 0xffff) 9 True 0xffff
+-- >>> produceImmediate machine (constantImmediateExpression 0x12345678) 9 True 0x12345678
+-- >>> mapM encodingAt [textBottom, textBottom + 4, textBottom + 8]
+-- ["3409ffff","3c011234","34295678"]
 produceImmediate :: Spim -> ImmediateExpression -> Int -> Bool -> Int32 -> IO ()
 produceImmediate s expression targetRegister known value
   | known && value .&. 0xffff == 0 = iType s (token TOKEN_LUI_OPCODE) targetRegister 0 (upperBits expression)
@@ -282,6 +396,12 @@ produceImmediate s expression targetRegister known value
       iType s (token TOKEN_ORI_OPCODE) targetRegister 1 (lowerBits expression)
 
 -- | A jump to a label (C: @j_type@).
+--
+-- >>> target :: Label <- recordLabel machine "target" 0x00400010 False
+-- >>> expression :: ImmediateExpression <- makeImmediateExpression machine 0 (Just "target") False
+-- >>> jType machine (token TOKEN_J_OPCODE) expression
+-- >>> encodingAt textBottom
+-- "8100004"
 jType :: Spim -> Int -> ImmediateExpression -> IO ()
 jType s op target0 = do
   let target :: ImmediateExpression
@@ -293,23 +413,46 @@ jType s op target0 = do
     _ -> resolveALabel s (immediateExpressionSymbol target) ref
   storeInstruction s ref
 
+-- | An instruction with its three register fields set.
+--
+-- >>> let instruction = makeR (token TOKEN_ADD_OPCODE) 10 9 8 :: Instruction
+-- >>> (instructionDestinationRegister instruction, instructionSourceRegister instruction, instructionTargetRegister instruction)
+-- (10,9,8)
 makeR :: Int -> Int -> Int -> Int -> Instruction
 makeR op destinationRegister sourceRegister targetRegister = setDestinationRegister destinationRegister (setTargetRegister targetRegister (setSourceRegister sourceRegister (emptyInstruction op)))
 
 -- | C: @r_type@.
+--
+-- Assemble @op rd, rs, rt@ at the next location.
+--
+-- >>> rType machine (token TOKEN_ADD_OPCODE) 10 9 8
+-- >>> encodingAt textBottom
+-- "1285020"
 rType :: Spim -> Int -> Int -> Int -> Int -> IO ()
 rType s op destinationRegister sourceRegister targetRegister = newIORef (makeR op destinationRegister sourceRegister targetRegister) >>= storeInstruction s
 
 -- | An FP instruction; FD goes in the shamt byte (C: @r_co_type@).
+--
+-- >>> rCoprocessorType machine (token TOKEN_ADD_S_OPCODE) 2 4 6
+-- >>> encodingAt textBottom
+-- "46062080"
 rCoprocessorType :: Spim -> Int -> Int -> Int -> Int -> IO ()
 rCoprocessorType s op floatingPointDestination floatingPointSource floatingPointTarget = newIORef (setShiftAmount floatingPointDestination (makeR op floatingPointSource 0 floatingPointTarget)) >>= storeInstruction s
 
 -- | A shift by a constant (C: @r_sh_type@).
+--
+-- >>> rShiftAmountType machine (token TOKEN_SLL_OPCODE) 8 9 4
+-- >>> encodingAt textBottom
+-- "94100"
 rShiftAmountType :: Spim -> Int -> Int -> Int -> Int -> IO ()
 rShiftAmountType s op destinationRegister targetRegister shiftAmount = newIORef (setShiftAmount (shiftAmount .&. 0x1f) (makeR op destinationRegister 0 targetRegister)) >>= storeInstruction s
 
 -- | An FP compare: the condition bits go in the rs byte, the condition
 -- code (times four) in shamt (C: @r_cond_type@).
+--
+-- >>> rConditionType machine (token TOKEN_C_EQ_S_OPCODE) 4 6 0
+-- >>> encodingAt textBottom
+-- "46062032"
 rConditionType :: Spim -> Int -> Int -> Int -> Int -> IO ()
 rConditionType s op floatingPointSource floatingPointTarget conditionCode = do
   let un :: Int
@@ -351,6 +494,12 @@ rConditionType s op floatingPointSource floatingPointTarget conditionCode = do
   newIORef (setSourceRegister condition (setShiftAmount (conditionCode `shiftL` 2) (makeR op floatingPointSource 0 floatingPointTarget))) >>= storeInstruction s
 
 -- | The register form of an immediate instruction (C: @imm_op_to_op@).
+--
+-- >>> (== token TOKEN_ADD_OPCODE) <$> immediateOpcodeToOpcode (token TOKEN_ADDI_OPCODE)
+-- True
+-- >>> immediateOpcodeToOpcode (token TOKEN_SYSCALL_OPCODE)
+-- Can't convert immediate op to op
+-- *** Exception: ExitFailure 255
 immediateOpcodeToOpcode :: Int -> IO Int
 immediateOpcodeToOpcode op = maybe (fatalError "Can't convert immediate op to op\n") (pure . token) (lookup op table)
   where
@@ -371,6 +520,12 @@ immediateOpcodeToOpcode op = maybe (fatalError "Can't convert immediate op to op
       ]
 
 -- | The immediate form of a register instruction (C: @op_to_imm_op@).
+--
+-- >>> opcodeToImmediateOpcode TOKEN_ADD_OPCODE
+-- TOKEN_ADDI_OPCODE
+-- >>> opcodeToImmediateOpcode TOKEN_SYSCALL_OPCODE
+-- Can't convert op to immediate op
+-- *** Exception: ExitFailure 255
 opcodeToImmediateOpcode :: Opcode -> IO Opcode
 opcodeToImmediateOpcode op = maybe (fatalError "Can't convert op to immediate op\n") pure (lookup op table)
   where
