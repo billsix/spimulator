@@ -1,8 +1,9 @@
 # Rust port: doc comments and doctests everywhere feasible
 
-**Status:** proposed, to start when `tasks/port-python-docstrings-and-doctests.md` is
-done (overnight batch, authorized to commit unsigned on the branch
-`port-docstrings-and-doctests`; William Emerison Six <billsix@gmail.com>, 2026-12-19)
+**Status:** proposed, to start when
+`tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md` is done (overnight
+batch, authorized to commit unsigned on the branch `port-docstrings-and-doctests`;
+William Emerison Six <billsix@gmail.com>, 2026-12-19)
 
 **Priority:** 5
 
@@ -10,8 +11,8 @@ done (overnight batch, authorized to commit unsigned on the branch
 
 **Created:** 2026-12-19 (William Emerison Six <billsix@gmail.com>)
 
-**Depends on:** `tasks/port-python-docstrings-and-doctests.md` (same request, done
-first; it holds the maintainer's words). **Next:**
+**Depends on:** `tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md` (same
+request, done first; it holds the maintainer's words). **Next:**
 `tasks/port-haskell-docstrings-and-doctests.md`.
 
 ## BLUF

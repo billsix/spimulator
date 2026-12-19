@@ -11,8 +11,8 @@
 **Created:** 2026-12-19 (William Emerison Six <billsix@gmail.com>)
 
 **Depends on:** `tasks/port-rust-docstrings-and-doctests.md`, and before it
-`tasks/port-python-docstrings-and-doctests.md` (same request; that task holds the
-maintainer's words).
+`tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md` (same request; that
+task holds the maintainer's words).
 
 ## BLUF
 
