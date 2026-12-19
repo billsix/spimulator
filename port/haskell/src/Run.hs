@@ -746,7 +746,7 @@ cFloor x
           t = fromIntegral (truncate x :: Int64)
        in if t > x then t - 1 else t
 
--- | Read or write a floating-point control register by number.
+-- | Read a floating-point control register by number.
 --
 -- >>> writeControlRegister machine 31 5
 -- >>> readControlRegister machine 31
@@ -754,6 +754,11 @@ cFloor x
 readControlRegister :: Spim -> Int -> IO Int32
 readControlRegister s n = readArray (coprocessorControl s) n
 
+-- | Write a floating-point control register by number.
+--
+-- >>> writeControlRegister machine 25 1
+-- >>> readControlRegister machine 25
+-- 1
 writeControlRegister :: Spim -> Int -> Int32 -> IO ()
 writeControlRegister s n v = writeArray (coprocessorControl s) n v
 

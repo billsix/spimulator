@@ -53,26 +53,35 @@ foreign import ccall safe "open" c_open :: CString -> CInt -> CInt -> IO CInt
 foreign import ccall safe "close" c_close :: CInt -> IO CInt
 
 -- | The C library's @read@, @write@, @open@ and @close@, for the
--- program's file system calls.
+-- program's file system calls.  Each returns -1 when the call fails.
 --
--- >>> import Foreign.Marshal.Array (withArrayLen)
--- >>> withArrayLen [104, 105, 10] (\count bytes -> cWrite 1 bytes (fromIntegral count))
--- hi
--- 3
--- >>> cClose (-1)
+-- >>> import Foreign.Ptr (nullPtr)
+-- >>> cRead (-1) nullPtr 0
 -- -1
 cRead :: CInt -> Ptr Word8 -> CSize -> IO CInt
 cRead = c_read
 
 -- | 'cRead' for @write@.
+--
+-- >>> import Foreign.Marshal.Array (withArrayLen)
+-- >>> withArrayLen [104, 105, 10] (\count bytes -> cWrite 1 bytes (fromIntegral count))
+-- hi
+-- 3
 cWrite :: CInt -> Ptr Word8 -> CSize -> IO CInt
 cWrite = c_write
 
 -- | 'cRead' for @open@.
+--
+-- >>> import Foreign.C.String (withCString)
+-- >>> withCString "/nonexistent/file" (\path -> cOpen path 0 0)
+-- -1
 cOpen :: CString -> CInt -> CInt -> IO CInt
 cOpen = c_open
 
 -- | 'cRead' for @close@.
+--
+-- >>> cClose (-1)
+-- -1
 cClose :: CInt -> IO CInt
 cClose = c_close
 

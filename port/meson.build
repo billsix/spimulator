@@ -26,7 +26,9 @@
 #                         the unit tests of the private helpers, and
 #                         port/rust/tests/cformat_vs_c.rs
 # and, for the Haskell port only, haskell-annotations: every do-bind and
-# let/where binding has a written type (port/haskell/tests/check-annotations.sh).
+# let/where binding has a written type (port/haskell/tests/check-annotations.sh),
+# and haskell-examples: every example in a Haddock comment gives the result
+# written under it (port/haskell/tests/check-examples.sh, which runs doctest).
 # harness-doctests checks the harness's own float comparison.
 #
 # A port is listed here when its task's harness milestone is done, so the image
@@ -102,6 +104,9 @@ test('haskell-float-format', find_program('bash'),
      suite: 'port-haskell', timeout: 1800)
 test('haskell-strtod', find_program('bash'),
      args: [meson.current_source_dir() / 'haskell' / 'tests' / 'check-strtod.sh'],
+     suite: 'port-haskell', timeout: 1800)
+test('haskell-examples', find_program('bash'),
+     args: [meson.current_source_dir() / 'haskell' / 'tests' / 'check-examples.sh'],
      suite: 'port-haskell', timeout: 1800)
 cargo = find_program('cargo', required: false)
 if cargo.found()

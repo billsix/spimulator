@@ -219,7 +219,9 @@ data AssemblerEvent
 data Spim = Spim
   { -- spim.c: command-line options
 
-    -- | @-bare@: a bare machine, no pseudo-instructions or delayed branches fixes
+    -- | @-bare@: a bare machine.  Pseudo-instructions are not recognized, an
+    -- immediate too large for its field is not expanded, the data segment
+    -- has no @$gp@ area and memory-mapped IO is not polled
     optionBare :: IORef Bool,
     -- | accept pseudo-instructions (@-pseudo@ / @-nopseudo@)
     optionAcceptPseudo :: IORef Bool,
@@ -233,7 +235,8 @@ data Spim = Spim
     optionMappedIO :: IORef Bool,
     -- | the exit status the program asked for (C: @spim_return_value@)
     spimReturnValue :: IORef Int32,
-    -- | stop the run loop at the next instruction (C: @force_break@)
+    -- | stop the run loop at the next instruction (C: @force_break@);
+    -- nothing in this port sets it
     forceBreak :: IORef Bool,
     -- | text, data, data limit, stack, stack limit, ktext, kdata, kdata limit
     initialSizes :: IORef (Int, Int, Int, Int, Int, Int, Int, Int),
@@ -257,13 +260,16 @@ data Spim = Spim
 
     -- | an exception was raised and not yet handled (C: @exception_occurred@)
     exceptionOccurred :: IORef Bool,
-    -- | the first exception code raised with no handler loaded, or -1
+    -- | the code of the first exception that was not an interrupt, a system
+    -- call or a breakpoint; -1 if there has been none
     firstBadException :: IORef Int,
     -- | the instruction being run is in a branch's delay slot
     runningInDelaySlot :: IORef Bool,
-    -- | a delayed load that lands after the next instruction
+    -- | the load the last instruction made, which the next instruction does
+    -- not see (delayed loads only)
     delayedLoad1 :: IORef (Maybe (LoadDest, Int32)),
-    -- | a delayed load that lands after the current instruction
+    -- | the load made one instruction earlier, written to its register
+    -- before the next instruction runs
     delayedLoad2 :: IORef (Maybe (LoadDest, Int32)),
     -- | the CP0 timer's next tick, in microseconds
     timerDeadline :: IORef Integer,
@@ -303,13 +309,13 @@ data Spim = Spim
     receiverControl :: IORef Word32,
     -- | the character the keyboard last delivered
     receiverBuffer :: IORef Int,
-    -- | instructions left before the keyboard is polled again
+    -- | memory-mapped IO checks left before the keyboard is polled again
     receiverTimer :: IORef Int,
     -- | the display's control register (ready and interrupt-enable bits)
     transmitterControl :: IORef Word32,
     -- | the character the display is writing
     transmitterBuffer :: IORef Int,
-    -- | instructions left before the display is ready again
+    -- | memory-mapped IO checks left before the display is ready again
     transmitterTimer :: IORef Int,
     -- data.c
 
@@ -369,7 +375,8 @@ data Spim = Spim
     parseErrorOccurred :: IORef Bool,
     -- | how many parse errors the file has had
     parseErrorsSeen :: IORef Int,
-    -- | the file being assembled; Nothing for standard input
+    -- | the name of the file being assembled; with none, messages say
+    -- @(input)@ or @(stdin)@
     inputFileName :: IORef (Maybe String),
     -- | the string directive being parsed is @.asciiz@
     nullTerm :: IORef Bool,
@@ -378,11 +385,12 @@ data Spim = Spim
     -- | labels defined on the current line, waiting for the address of the item
     -- that follows
     thisLineLabels :: IORef [Label],
-    -- | the undefined label the last expression named, if any
+    -- | the first undefined label the last expression named, if any
     expressionUnresolvedLabel :: IORef (Maybe Label),
     -- | the statements being built, newest first
     astScope :: IORef [Node],
-    -- | the line of the data directive being parsed
+    -- | the line of the data directive being parsed; nothing in this port
+    -- reads or writes it
     dataDirectiveLine :: IORef Int,
     -- | @-print-ast@: print each file's syntax tree
     printAstFlag :: IORef Bool,

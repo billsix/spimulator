@@ -6,7 +6,8 @@ declaration starts in column 0, and a record field or a constructor starts its
 own line unless the whole type fits on one) and prints, per kind of item, how
 many there are, how many carry a Haddock comment (``-- |`` above, or ``-- ^``
 after), and how many of those comments hold a ``>>>`` example that doctest
-runs.  A signature that names several bindings counts once per name.
+runs.  A signature that names several bindings counts once per name, and the
+only constructor of a type counts as described by the type's comment.
 
 Run from anywhere::
 
@@ -175,6 +176,9 @@ def items_of(path: str, text: str) -> list[Item]:
     >>> source: str = "-- | M.\\nmodule M where\\n\\n-- | F.\\n--\\n-- >>> f\\n-- 1\\nf, g :: Int\\nf = 1\\ng = 2\\n"
     >>> [(item.kind, item.name, item.documented, item.has_example) for item in items_of("M.hs", source)]
     [('module', 'M', True, False), ('binding', 'f', True, True), ('binding', 'g', True, True)]
+    >>> source = "-- | R.\\ndata R = R\\n  { a :: Int\\n  }\\n"
+    >>> [(item.kind, item.name, item.documented) for item in items_of("M.hs", source)]
+    [('data', 'R', True), ('constructor', 'R', True), ('field', 'a', False)]
     """
     lines: list[str] = text.splitlines()
     items: list[Item] = []
@@ -206,7 +210,17 @@ def items_of(path: str, text: str) -> list[Item]:
                 name = declaration["rest"].split("::")[0].split()[-1]
             items.append(Item(path, kind, name, comment != [], has_example(comment)))
             if kind == "data":
-                items.extend(members_of(path, lines, index))
+                members: list[Item] = members_of(path, lines, index)
+                # A type's only constructor is described by the type's comment.
+                alone: bool = (
+                    sum(member.kind == "constructor" for member in members) == 1
+                )
+                items.extend(
+                    dataclasses.replace(member, documented=True)
+                    if alone and member.kind == "constructor" and comment != []
+                    else member
+                    for member in members
+                )
             continue
         signature: re.Match[str] | None = SIGNATURE_PATTERN.match(line)
         is_signature: bool = signature is not None and (

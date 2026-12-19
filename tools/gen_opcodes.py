@@ -444,6 +444,18 @@ def haskell_opcodes(table: Table) -> str:
             else f"(fromIntegral ({row.encoding_text} :: Integer))"
         )
 
+    def signed_encoding(row: Opcode) -> int:
+        """A row's encoding as the ``Int32`` that GHCi shows.
+
+        Args:
+            row: the row.
+
+        Returns:
+            int: the encoding, wrapped to a signed 32-bit value.
+        """
+        unsigned: int = int(row.encoding_text, 0) & 0xFFFFFFFF
+        return unsigned - (1 << 32) if unsigned >= 1 << 31 else unsigned
+
     rows: tuple[Opcode, ...] = table.opcodes
     decode: list[Opcode] = table.decode_rows()
 
@@ -480,28 +492,50 @@ def haskell_opcodes(table: Table) -> str:
         "import OpcodeTypes (OpType (..))",
         "",
         "-- | One constructor per row of opcodes.tsv, named like the C token.",
+        "--",
+        "-- >>> [minBound, maxBound] :: [Opcode]",
+        f"-- [{rows[0].symbol},{rows[-1].symbol}]",
+        "-- >>> length [minBound .. maxBound :: Opcode]",
+        f"-- {len(rows)}",
         "data Opcode",
-        *[("  = " if i == 0 else "  | ") + row.symbol for i, row in enumerate(rows)],
+        *[
+            ("  = " if i == 0 else "  | ") + f"{row.symbol} -- ^ @{row.name}@"
+            for i, row in enumerate(rows)
+        ],
         "  deriving (Eq, Ord, Show, Enum, Bounded)",
         "",
         "-- | A row of the table: the mnemonic, its token, its operand shape,",
         "-- and its binary encoding (-1 for directives and pseudo-ops).",
+        "--",
+        "-- >>> [(rowName row, rowOpcode row, rowType row, rowEncoding row) | row <- take 1 opcodeRows]",
+        f"-- [({quoted(rows[0].name)},{rows[0].symbol},{rows[0].type_name},{signed_encoding(rows[0])})]",
         "data OpRow = OpRow",
-        "  { rowName :: String",
-        "  , rowOpcode :: Opcode",
-        "  , rowType :: OpType",
-        "  , rowEncoding :: Int32",
+        "  { rowName :: String -- ^ the mnemonic as written in assembly",
+        "  , rowOpcode :: Opcode -- ^ its token",
+        "  , rowType :: OpType -- ^ the shape of its operands",
+        "  , rowEncoding :: Int32 -- ^ its fixed bits, -1 if it has none",
         "  }",
         "",
         "-- | The token number of the first row (tokens.h: 256 + 8 structural tokens).",
+        "--",
+        "-- >>> firstOpcodeToken",
+        f"-- {FIRST_KEYWORD_TOKEN}",
         "firstOpcodeToken :: Int",
         f"firstOpcodeToken = {FIRST_KEYWORD_TOKEN}",
         "",
         "-- | The C engine's integer token for an opcode.",
+        "--",
+        "-- >>> map opcodeToken [minBound, maxBound]",
+        f"-- [{rows[0].token},{rows[-1].token}]",
         "opcodeToken :: Opcode -> Int",
         "opcodeToken op = firstOpcodeToken + fromEnum op",
         "",
         "-- | All rows, in the order of opcodes.tsv (which is alphabetical).",
+        "--",
+        "-- >>> length opcodeRows",
+        f"-- {len(rows)}",
+        "-- >>> map rowOpcode opcodeRows == [minBound .. maxBound]",
+        "-- True",
         "opcodeRows :: [OpRow]",
         "opcodeRows =",
         *[("  [ " if i == 0 else "  , ") + row_text(row) for i, row in enumerate(rows)],
@@ -510,6 +544,12 @@ def haskell_opcodes(table: Table) -> str:
         "-- | The decode table: one row per binary encoding, sorted by encoding as",
         "-- a signed 32-bit value.  Where several rows share an encoding, it holds",
         "-- the one opcodes.tsv's decode column marks.",
+        "--",
+        "-- >>> length opcodeDecodeRows",
+        f"-- {len(decode)}",
+        "-- >>> let encodings = map rowEncoding opcodeDecodeRows :: [Int32]",
+        "-- >>> and (zipWith (<) encodings (drop 1 encodings))",
+        "-- True",
         "opcodeDecodeRows :: [OpRow]",
         "opcodeDecodeRows =",
         *[
@@ -541,6 +581,11 @@ def haskell_opcode_types(table: Table) -> str:
         "module OpcodeTypes (OpType (..)) where",
         "",
         "-- | The operand shape of one keyword.",
+        "--",
+        f"-- >>> [{table.types[0].name}, {table.types[1].name}]",
+        f"-- [{table.types[0].name},{table.types[1].name}]",
+        f"-- >>> {table.types[0].name} == {table.types[1].name}",
+        "-- False",
         "data OpType",
         *[
             ("  = " if i == 0 else "  | ")
