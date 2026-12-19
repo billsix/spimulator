@@ -15,6 +15,25 @@
 //! | 7     | read_double  | 16    | close         |
 //! | 8     | read_string  | 17    | exit2 (`$a0`) |
 //! | 9     | sbrk         |       |               |
+//!
+//! # Examples
+//!
+//! `exit2` ends the run with the status in `$a0` (register 4); `$v0` is
+//! register 2:
+//!
+//! ```
+//! use spimulator::machine::Machine;
+//! use spimulator::memory::TEXT_BOTTOM;
+//!
+//! let mut machine: Machine = Machine::new();
+//! machine.initialize_world(None, false);
+//! let source: &[u8] = b"addiu $v0, $zero, 17\naddiu $a0, $zero, 3\nsyscall\n";
+//! machine.parser_initialize(source.to_vec(), b"example.s");
+//! assert_eq!(machine.parse_file(), 0);
+//! let continuable: bool = machine.run_spim(TEXT_BOTTOM, 10, false);
+//! assert!(!continuable);
+//! assert_eq!(machine.return_value, 3);
+//! ```
 
 use crate::arith::c_atof;
 use crate::cformat::{format_f, format_g};
@@ -24,10 +43,14 @@ use crate::registers::*;
 use crate::run::{ExceptionCode, EXCEPTION_ADDRESS};
 
 impl Machine {
-    /// The memory at `addr` to the end of its segment, for the syscalls
-    /// that read or write memory directly (`memory_reference`); a run-time
-    /// error if `addr` is in no segment.  The text segment holds
-    /// instructions, not bytes, so it reads as empty.
+    /// The memory at `address` to the end of its segment, for the
+    /// syscalls that read or write memory directly (`memory_reference`).
+    /// The text segment holds instructions, not bytes, so it reads as
+    /// empty.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] if `address` is in no segment.
     fn memory_reference(&self, address: u32) -> &[u8] {
         if !self.mem.is_mapped(address) {
             run_error("Memory address out of bounds\n");
@@ -35,14 +58,28 @@ impl Machine {
         self.mem.bytes_from(address).unwrap_or(&[])
     }
 
-    /// Check that `addr` is in some segment, as `memory_reference` does.
+    /// Check that `address` is in some segment, as `memory_reference`
+    /// does.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] if it is in none.
     fn check_mapped(&self, address: u32) {
         if !self.mem.is_mapped(address) {
             run_error("Memory address out of bounds\n");
         }
     }
 
-    /// The NUL-terminated string at `addr`.
+    /// The NUL-terminated string at `address`, without its NUL; it ends
+    /// at the end of the segment if no NUL comes first.
+    ///
+    /// ```text
+    /// memory at 0x10000000: 'h' 'i' 0 ...     string_at(0x10000000) == b"hi"
+    /// ```
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] if `address` is in no segment.
     fn string_at(&self, address: u32) -> Vec<u8> {
         let bytes: &[u8] = self.memory_reference(address);
         let end: usize = bytes
@@ -54,6 +91,38 @@ impl Machine {
 
     /// Carry out the syscall in `$v0` (`do_syscall`).  Returns false if the
     /// program exits.
+    ///
+    /// The services are listed in the [module documentation](self).  The
+    /// print services write to stdout and the read services read stdin.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] on a service number that is not in the
+    /// table, and when a service is given an address in no segment.
+    ///
+    /// # Examples
+    ///
+    /// `sbrk` (9) grows the data segment by `$a0` bytes and answers its
+    /// old end; `exit2` (17) stops the program with the status in `$a0`:
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::registers::{ARGUMENT_REGISTER_0, VALUE_REGISTER_0};
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// let old_top: u32 = machine.mem.data_top;
+    /// machine.registers.general_purpose_registers[VALUE_REGISTER_0] = 9;
+    /// machine.registers.general_purpose_registers[ARGUMENT_REGISTER_0] = 4096;
+    /// assert!(machine.do_syscall());
+    /// assert_eq!(machine.registers.general_purpose_registers[VALUE_REGISTER_0] as u32, old_top);
+    /// assert_eq!(machine.mem.data_top, old_top + 4096);
+    ///
+    /// machine.registers.general_purpose_registers[VALUE_REGISTER_0] = 17;
+    /// machine.registers.general_purpose_registers[ARGUMENT_REGISTER_0] = 3;
+    /// assert!(!machine.do_syscall());
+    /// assert_eq!(machine.return_value, 3);
+    /// ```
     pub fn do_syscall(&mut self) -> bool {
         let a0: i32 = self.registers.general_purpose_registers[ARGUMENT_REGISTER_0];
         let a1: i32 = self.registers.general_purpose_registers[ARGUMENT_REGISTER_1];
@@ -161,6 +230,24 @@ impl Machine {
 
     /// Report an exception on stderr and send the program to the exception
     /// handler (`handle_exception`).  A breakpoint is left for the REPL.
+    ///
+    /// The exception is the one Cause holds.  Nothing is printed with
+    /// `options.quiet`, or for an interrupt.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::run::{ExceptionCode, EXCEPTION_ADDRESS};
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.options.quiet = true; // no message on stderr
+    /// machine.initialize_world(None, false);
+    /// machine.raise_exception(ExceptionCode::Trap);
+    /// machine.handle_exception();
+    /// assert!(!machine.exception_occurred);
+    /// assert_eq!(machine.registers.program_counter, EXCEPTION_ADDRESS);
+    /// ```
     pub fn handle_exception(&mut self) {
         let code: u32 = self.registers.exception_code();
         let quiet: bool = self.options.quiet;
@@ -204,5 +291,39 @@ impl Machine {
                 error(&text);
             }
         }
+    }
+}
+
+/// Unit tests of the private memory helpers, which a doc test cannot
+/// reach.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::memory::{DATA_BOTTOM, TEXT_BOTTOM};
+
+    /// A string in the data segment is read up to its NUL; the text
+    /// segment reads as empty.
+    #[test]
+    fn string_at_stops_at_nul() {
+        let mut machine: Machine = Machine::new();
+        machine.initialize_world(None, false);
+        for (offset, byte) in b"hi\0there".iter().enumerate() {
+            machine.memory_write_byte(DATA_BOTTOM + offset as u32, i32::from(*byte));
+        }
+        assert_eq!(machine.string_at(DATA_BOTTOM), b"hi".to_vec());
+        assert_eq!(machine.string_at(DATA_BOTTOM + 3), b"there".to_vec());
+        assert!(machine.memory_reference(TEXT_BOTTOM).is_empty());
+    }
+
+    /// An address in a segment passes the check, and its memory runs to
+    /// the end of the segment.
+    #[test]
+    fn memory_reference_runs_to_end_of_segment() {
+        let mut machine: Machine = Machine::new();
+        machine.initialize_world(None, false);
+        machine.check_mapped(DATA_BOTTOM);
+        let size: usize = (machine.mem.data_top - DATA_BOTTOM) as usize;
+        assert_eq!(machine.memory_reference(DATA_BOTTOM).len(), size);
+        assert_eq!(machine.memory_reference(DATA_BOTTOM + 16).len(), size - 16);
     }
 }

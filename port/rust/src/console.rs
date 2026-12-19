@@ -9,6 +9,22 @@
 //! buffered, so the port calls the C library's `read`, `write`, `open`,
 //! `close` and `poll` directly; Rust's standard library is linked with the
 //! C library anyway, so this needs no extra crate.
+//!
+//! # Examples
+//!
+//! The descriptor functions answer as the C library does: a count or a
+//! descriptor, or -1 on an error.  (`/dev/null` is empty to read and
+//! accepts everything written; flag 1 is `O_WRONLY`.)
+//!
+//! ```
+//! use spimulator::console::{close_fd, open_path, write_fd};
+//!
+//! let fd: i32 = open_path(b"/dev/null", 1, 0);
+//! assert!(fd >= 0);
+//! assert_eq!(write_fd(fd, b"discarded"), 9);
+//! assert_eq!(close_fd(fd), 0);
+//! assert_eq!(close_fd(fd), -1); // already closed
+//! ```
 
 use std::ffi::{c_char, c_int, c_short, c_void, CString};
 
@@ -21,17 +37,28 @@ mod sys {
     /// One descriptor to watch, for `poll`.
     #[repr(C)]
     pub struct PollFd {
+        /// The descriptor.
         pub fd: c_int,
+        /// The events to look for.
         pub events: c_short,
+        /// The events found, filled in by `poll`.
         pub revents: c_short,
     }
 
     extern "C" {
+        /// `read(2)`: read up to `count` bytes into `buffer`.
         pub fn read(fd: c_int, buffer: *mut c_void, count: usize) -> isize;
+        /// `write(2)`: write `count` bytes of `buffer`.
         pub fn write(fd: c_int, buffer: *const c_void, count: usize) -> isize;
+        /// `open(2)`: open the file at `path`; the mode is the variadic
+        /// third argument.
         pub fn open(path: *const c_char, flags: c_int, ...) -> c_int;
+        /// `close(2)`: close a descriptor.
         pub fn close(fd: c_int) -> c_int;
+        /// `poll(2)`: wait up to `timeout` milliseconds for an event on
+        /// one of `nfds` descriptors.
         pub fn poll(fds: *mut PollFd, nfds: u64, timeout: c_int) -> c_int;
+        /// `signal(2)`: set a signal's disposition; returns the old one.
         pub fn signal(signum: c_int, handler: usize) -> usize;
     }
 }
@@ -40,6 +67,21 @@ mod sys {
 const POLLIN: c_short = 1;
 
 /// `read(fd, buffer)`: the bytes read, 0 at end of input, -1 on error.
+///
+/// # Examples
+///
+/// `/dev/null` is at its end from the start (flag 0 is `O_RDONLY`), and
+/// -1 is no descriptor:
+///
+/// ```
+/// use spimulator::console::{close_fd, open_path, read_fd};
+///
+/// let mut buffer: [u8; 4] = [0; 4];
+/// let fd: i32 = open_path(b"/dev/null", 0, 0);
+/// assert_eq!(read_fd(fd, &mut buffer), 0);
+/// assert_eq!(close_fd(fd), 0);
+/// assert_eq!(read_fd(-1, &mut buffer), -1);
+/// ```
 pub fn read_fd(fd: i32, buffer: &mut [u8]) -> isize {
     // SAFETY: the pointer and length describe `buffer`, which is valid for
     // writes of `buffer.len()` bytes for the duration of the call.
@@ -53,6 +95,17 @@ pub fn read_fd(fd: i32, buffer: &mut [u8]) -> isize {
 }
 
 /// `write(fd, buffer)`: the bytes written, or -1.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::console::{close_fd, open_path, write_fd};
+///
+/// let fd: i32 = open_path(b"/dev/null", 1, 0); // O_WRONLY
+/// assert_eq!(write_fd(fd, b"hello"), 5);
+/// assert_eq!(close_fd(fd), 0);
+/// assert_eq!(write_fd(-1, b"hello"), -1);
+/// ```
 pub fn write_fd(fd: i32, buffer: &[u8]) -> isize {
     // SAFETY: the pointer and length describe `buffer`, valid for reads.
     unsafe { sys::write(fd as c_int, buffer.as_ptr().cast::<c_void>(), buffer.len()) }
@@ -60,6 +113,20 @@ pub fn write_fd(fd: i32, buffer: &[u8]) -> isize {
 
 /// `open(path, flags, mode)`: a descriptor, or -1.  The flags and mode are
 /// the host's values, passed through unchanged as in the C engine.
+///
+/// A path with a NUL byte in it cannot be a C string, and gives -1.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::console::{close_fd, open_path};
+///
+/// let fd: i32 = open_path(b"/dev/null", 0, 0); // O_RDONLY
+/// assert!(fd >= 0);
+/// assert_eq!(close_fd(fd), 0);
+/// assert_eq!(open_path(b"/no/such/directory/file", 0, 0), -1);
+/// assert_eq!(open_path(b"bad\0name", 0, 0), -1);
+/// ```
 pub fn open_path(path: &[u8], flags: i32, mode: i32) -> i32 {
     let Ok(path) = CString::new(path.to_vec()) else {
         return -1;
@@ -80,6 +147,9 @@ pub fn open_path(path: &[u8], flags: i32, mode: i32) -> i32 {
 /// A Rust program starts with `SIGPIPE` ignored, so a write to a closed
 /// pipe fails instead; the engine ignores write failures as the C engine
 /// does, and `spimulator-rust -f yes.asm | head -3` would never stop.
+///
+/// It changes how the whole process treats a signal, so it has no
+/// example.
 pub fn restore_sigpipe() {
     const SIGPIPE: c_int = 13;
     const SIG_DFL: usize = 0;
@@ -91,12 +161,24 @@ pub fn restore_sigpipe() {
 }
 
 /// `close(fd)`: 0, or -1.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::console::{close_fd, open_path};
+///
+/// let fd: i32 = open_path(b"/dev/null", 0, 0);
+/// assert_eq!(close_fd(fd), 0);
+/// assert_eq!(close_fd(-1), -1);
+/// ```
 pub fn close_fd(fd: i32) -> i32 {
     // SAFETY: closing any integer is defined: an invalid one fails.
     unsafe { sys::close(fd as c_int) }
 }
 
 /// Read one byte of input, or `None` at its end.
+///
+/// It reads descriptor 0, the process's input, so it has no example.
 pub fn read_input_byte() -> Option<u8> {
     let mut byte: [u8; 1] = [0];
     if read_fd(0, &mut byte) <= 0 {
@@ -109,6 +191,23 @@ pub fn read_input_byte() -> Option<u8> {
 /// Read like `fgets`: up to `size - 1` bytes, stopping after a newline,
 /// then a NUL if there is room (`read_input`).  Returns the number of
 /// bytes read; 0 means end of input.
+///
+/// A byte that does not fit in `buffer` is read and dropped, so `size`
+/// may be larger than the buffer.
+///
+/// # Examples
+///
+/// With a `size` of 1 there is room only for the NUL, so nothing is
+/// read from the input (the other sizes read descriptor 0, which an
+/// example cannot supply):
+///
+/// ```
+/// use spimulator::console::read_input;
+///
+/// let mut buffer: [u8; 2] = [b'x', b'y'];
+/// assert_eq!(read_input(&mut buffer, 1), 0);
+/// assert_eq!(buffer, [0, b'y']);
+/// ```
 pub fn read_input(buffer: &mut [u8], size: i32) -> usize {
     let mut room: i32 = size;
     let mut count: usize = 0;
@@ -137,6 +236,9 @@ pub fn read_input(buffer: &mut [u8], size: i32) -> usize {
 /// space, an optional sign, digits.  Only the number and the byte after it
 /// are taken from the input.  Returns `None` at end of input or if no
 /// digit came.
+///
+/// It reads descriptor 0, so it has no example.  For the input
+/// `"  -42\nrest"` it returns `Some(-42)` and leaves `"rest"` unread.
 pub fn read_integer_input() -> Option<i64> {
     let mut next: Option<u8> = read_input_byte();
     while matches!(next, Some(b' ' | b'\t' | b'\n' | b'\r')) {
@@ -161,6 +263,16 @@ pub fn read_integer_input() -> Option<i64> {
 
 /// True if a character can be read now without waiting (only with
 /// `-mapped_io`; `console_input_available`).
+///
+/// # Examples
+///
+/// Without mapped IO the input is never looked at:
+///
+/// ```
+/// use spimulator::console::console_input_available;
+///
+/// assert!(!console_input_available(false));
+/// ```
 pub fn console_input_available(mapped_io: bool) -> bool {
     if !mapped_io {
         return false;
@@ -178,6 +290,14 @@ pub fn console_input_available(mapped_io: bool) -> bool {
 
 /// Read one typed character for the memory-mapped receiver
 /// (`get_console_char`).  Control-C interrupts the program.
+///
+/// At the end of input it returns 0.  It reads descriptor 0, so it has
+/// no example.
+///
+/// # Panics
+///
+/// On Control-C (byte 3) it prints "Execution interrupted" on stderr and
+/// unwinds to the top level, as [`crate::machine::run_error`] does.
 pub fn get_console_char() -> u8 {
     let byte: u8 = read_input_byte().unwrap_or(0);
     if byte == 3 {
@@ -188,6 +308,8 @@ pub fn get_console_char() -> u8 {
 }
 
 /// Print one character for the memory-mapped transmitter.
+///
+/// It writes to stdout, so it has no example.
 pub fn put_console_char(c: u8) {
     write_stdout(&[c]);
 }
@@ -195,6 +317,9 @@ pub fn put_console_char(c: u8) {
 /// Read a REPL command line from input, without its newline, the way the
 /// C engine's line editor does when the input is not a terminal; `None` at
 /// end of input.
+///
+/// A last line with no newline is still returned.  It reads descriptor
+/// 0, so it has no example.
 pub fn read_command_line() -> Option<Vec<u8>> {
     let mut line: Vec<u8> = Vec::new();
     loop {

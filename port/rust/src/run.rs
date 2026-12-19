@@ -9,6 +9,26 @@
 //! Integer arithmetic says in its spelling whether it wraps or traps:
 //! `addu` is `wrapping_add`, `add` is `checked_add` and raises the
 //! overflow exception when the sum does not fit.
+//!
+//! # Examples
+//!
+//! Assemble two instructions and run them; `$t0` and `$t1` are registers
+//! 8 and 9:
+//!
+//! ```
+//! use spimulator::machine::Machine;
+//! use spimulator::memory::TEXT_BOTTOM;
+//!
+//! let mut machine: Machine = Machine::new();
+//! machine.initialize_world(None, false);
+//! let source: &[u8] = b"addiu $t0, $zero, 20\naddu $t1, $t0, $t0\n";
+//! machine.parser_initialize(source.to_vec(), b"example.s");
+//! assert_eq!(machine.parse_file(), 0);
+//! let continuable: bool = machine.run_spim(TEXT_BOTTOM, 2, false);
+//! assert!(continuable);
+//! assert_eq!(machine.registers.general_purpose_registers[9], 40);
+//! assert_eq!(machine.registers.program_counter, TEXT_BOTTOM + 8);
+//! ```
 
 use std::time::{Duration, Instant};
 
@@ -22,6 +42,18 @@ use crate::opcodes::*;
 use crate::registers::*;
 
 /// The exception codes of the Cause register (`mips_exc_code`).
+///
+/// # Examples
+///
+/// A variant's number is the MIPS ExcCode, which Cause holds in bits 2
+/// to 6:
+///
+/// ```
+/// use spimulator::run::ExceptionCode;
+///
+/// assert_eq!(ExceptionCode::ArithmeticOverflow as u32, 12);
+/// assert_eq!((ExceptionCode::SystemCall as u32) << 2, 0x20);
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ExceptionCode {
     /// Int: An interrupt.
@@ -70,6 +102,38 @@ impl Machine {
     /// EPC to the faulting instruction unless an exception is already
     /// being handled, and set the exception level bit.  An interrupt is
     /// ignored while interrupts are disabled.
+    ///
+    /// The first exception that is a fault (not an interrupt, a syscall or
+    /// a breakpoint) is also kept in `first_bad_exception`, for the exit
+    /// status.  In a branch delay slot, EPC is the branch's address and
+    /// Cause's BD bit is set.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::registers::{
+    ///     COPROCESSOR_0_EXCEPTION_PROGRAM_COUNTER, COPROCESSOR_0_STATUS, STATUS_EXCEPTION_LEVEL,
+    /// };
+    /// use spimulator::run::ExceptionCode;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// machine.registers.program_counter = 0x0040_0008;
+    ///
+    /// // Interrupts start disabled, so an interrupt is ignored.
+    /// machine.raise_exception(ExceptionCode::Interrupt);
+    /// assert!(!machine.exception_occurred);
+    ///
+    /// machine.raise_exception(ExceptionCode::ArithmeticOverflow);
+    /// assert!(machine.exception_occurred);
+    /// assert_eq!(machine.registers.exception_code(), 12);
+    /// assert_eq!(machine.first_bad_exception, 12);
+    /// let epc: i32 = machine.registers.coprocessor_0(COPROCESSOR_0_EXCEPTION_PROGRAM_COUNTER);
+    /// assert_eq!(epc, 0x0040_0008);
+    /// let status: u32 = machine.registers.coprocessor_0(COPROCESSOR_0_STATUS) as u32;
+    /// assert_ne!(status & STATUS_EXCEPTION_LEVEL, 0);
+    /// ```
     pub fn raise_exception(&mut self, code: ExceptionCode) {
         let status: u32 = self.registers.coprocessor_0(COPROCESSOR_0_STATUS) as u32;
         let interrupts_on: bool =
@@ -119,6 +183,9 @@ impl Machine {
     }
 
     /// Start the 10 ms timer if it is not running (`start_CP0_timer`).
+    ///
+    /// It reads the clock, so it has no example; [`Machine::run_spim`]
+    /// calls it.
     fn start_coprocessor_0_timer(&mut self) {
         let now: Instant = Instant::now();
         let expired: bool = self
@@ -132,6 +199,9 @@ impl Machine {
 
     /// If 10 ms have passed, add 1 to Count, and interrupt when it reaches
     /// Compare (`bump_CP0_timer`).
+    ///
+    /// It reads the clock, so it has no example; every step of
+    /// [`Machine::run_spim`] calls it.
     fn poll_coprocessor_0_timer(&mut self) {
         let now: Instant = Instant::now();
         let expired: bool = self
@@ -151,10 +221,62 @@ impl Machine {
         }
     }
 
-    /// Run the program at `initial_program_counter` for `steps_to_run` instructions,
-    /// printing each one if `display` (`run_spim`).  Returns true if the
-    /// program can continue (it stopped at a breakpoint or ran out of
-    /// steps), false if it exited.
+    /// Run the program at `initial_program_counter` for `steps_to_run`
+    /// instructions, printing each one if `display` (`run_spim`).  Returns
+    /// true if the program can continue (it stopped at a breakpoint or ran
+    /// out of steps), false if it exited.
+    ///
+    /// A fault does not end the run: its message goes to stderr (unless
+    /// `options.quiet`) and the program counter moves to the exception
+    /// handler.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] when the program counter reaches an
+    /// address in the text segment that holds no instruction, when an
+    /// instruction names a label that was never defined, or on an unknown
+    /// system call.
+    ///
+    /// # Examples
+    ///
+    /// `add` traps when the sum does not fit in 32 bits; `addu` wraps.
+    /// `$t0`..`$t2` are registers 8 to 10:
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    /// use spimulator::run::EXCEPTION_ADDRESS;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.options.quiet = true; // no exception message on stderr
+    /// machine.initialize_world(None, false);
+    /// let source: &[u8] = b"addu $t1, $t0, $t0\nadd $t2, $t0, $t0\n";
+    /// machine.parser_initialize(source.to_vec(), b"example.s");
+    /// assert_eq!(machine.parse_file(), 0);
+    /// machine.registers.general_purpose_registers[8] = i32::MAX;
+    ///
+    /// let continuable: bool = machine.run_spim(TEXT_BOTTOM, 2, false);
+    /// assert!(continuable);
+    /// assert_eq!(machine.registers.general_purpose_registers[9], -2);
+    /// assert_eq!(machine.registers.general_purpose_registers[10], 0);
+    /// assert_eq!(machine.first_bad_exception, 12); // arithmetic overflow
+    /// assert_eq!(machine.registers.program_counter, EXCEPTION_ADDRESS);
+    /// ```
+    ///
+    /// The exit system call (10 in `$v0`, register 2) ends the run:
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::memory::TEXT_BOTTOM;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.initialize_world(None, false);
+    /// machine.parser_initialize(b"addiu $v0, $zero, 10\nsyscall\n".to_vec(), b"example.s");
+    /// assert_eq!(machine.parse_file(), 0);
+    /// let continuable: bool = machine.run_spim(TEXT_BOTTOM, 100, false);
+    /// assert!(!continuable);
+    /// assert_eq!(machine.return_value, 0);
+    /// ```
     pub fn run_spim(
         &mut self,
         initial_program_counter: u32,
@@ -198,6 +320,17 @@ impl Machine {
     }
 
     /// Fetch and execute one instruction.
+    ///
+    /// The instruction's delayed load is finished first, the program
+    /// counter moves on by 4 afterwards, and an exception the instruction
+    /// raised is handed to `handle_exception`.  With `display`, the next
+    /// instruction is printed.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] if the word at the program counter is
+    /// not an instruction, or if the instruction refers to an undefined
+    /// label.
     fn step(&mut self, display: bool) -> Flow {
         self.registers.general_purpose_registers[0] = 0;
         self.poll_coprocessor_0_timer();
@@ -242,6 +375,8 @@ impl Machine {
     }
 
     /// Finish the load issued two instructions ago (`DO_DELAYED_UPDATE`).
+    ///
+    /// Without `-delayed_loads` it does nothing.
     fn do_delayed_update(&mut self) {
         if self.options.delayed_loads {
             if let Some((dest, value)) = self.run.delayed_load_2 {
@@ -253,6 +388,16 @@ impl Machine {
 
     /// Write a loaded value now, or later with `-delayed_loads`
     /// (`LOAD_INST_BASE`).
+    ///
+    /// With delayed loads the value waits in `run.delayed_load_1`, and
+    /// [`Machine::do_delayed_update`] writes it before the instruction
+    /// after next runs:
+    ///
+    /// ```text
+    /// load(GeneralPurposeRegister(8), 5)   $t0 unchanged
+    /// do_delayed_update()                  $t0 unchanged
+    /// do_delayed_update()                  $t0 == 5
+    /// ```
     fn load(&mut self, dest: LoadDestination, value: i32) {
         if self.options.delayed_loads {
             self.run.delayed_load_1 = Some((dest, value));
@@ -261,6 +406,8 @@ impl Machine {
         }
     }
 
+    /// Write `value` to the register a load names: a general register,
+    /// or a floating-point register as a raw word.
     fn write_load(&mut self, dest: LoadDestination, value: i32) {
         match dest {
             LoadDestination::GeneralPurposeRegister(n) => {
@@ -274,6 +421,9 @@ impl Machine {
 
     /// Jump to `target` (`JUMP_INST`).  With delayed branches, the
     /// instruction after the jump (in its delay slot) runs first.
+    ///
+    /// The program counter is left at `target - 4`, because the run loop
+    /// adds 4 after every instruction.
     fn jump(&mut self, target: u32, display: bool) {
         if self.options.delayed_branches {
             self.run.running_in_delay_slot = true;
@@ -286,6 +436,16 @@ impl Machine {
 
     /// A conditional branch (`BRANCH_INST`).  A branch-likely (`nullify`)
     /// that is not taken skips its delay slot.
+    ///
+    /// `offset` is in bytes from the branch itself (from its delay slot
+    /// with delayed branches).  With the program counter at `0x00400000`
+    /// and no delayed branches:
+    ///
+    /// ```text
+    /// branch(true, 12, false, false)    pc == 0x00400008, then the loop's + 4
+    /// branch(false, 12, false, false)   pc == 0x00400000
+    /// branch(false, 12, true, false)    pc == 0x00400004
+    /// ```
     fn branch(&mut self, taken: bool, offset: i32, nullify: bool, display: bool) {
         if taken {
             let mut target: u32 = self.registers.program_counter.wrapping_add(offset as u32);
@@ -300,12 +460,26 @@ impl Machine {
 
     /// The address of a load or store: base register plus the
     /// sign-extended offset.
+    ///
+    /// ```text
+    /// lw $t0, -4($t1)   with $t1 == 0x10000008   gives 0x10000004
+    /// ```
     fn effective_address(&self, instruction: &Instruction) -> u32 {
         (self.registers.general_purpose_registers[instruction.source_register() & 31] as u32)
             .wrapping_add(i32::from(instruction.immediate()) as u32)
     }
 
-    /// Set condition code `cc` from a compare (`set_floating_point_unit_condition_code`).
+    /// Set condition code `condition_code` from a compare
+    /// (`set_floating_point_unit_condition_code`).
+    ///
+    /// `condition` chooses the outcomes that make the code true: bit 2
+    /// for less, bit 1 for equal, bit 0 for unordered (a NaN operand).
+    ///
+    /// ```text
+    /// condition 0b110 (less or equal), equal        code = 1
+    /// condition 0b100 (less),          equal        code = 0
+    /// condition 0b001 (unordered),     unordered    code = 1
+    /// ```
     fn set_floating_point_unit_condition_code(
         &mut self,
         condition: u32,
@@ -329,6 +503,15 @@ impl Machine {
     }
 
     /// Carry out one instruction (the big `switch` of `run_spim`).
+    ///
+    /// Returns [`Flow::Return`] when the run must stop: the debugger's
+    /// `break 1`, or a system call that exits.  The floating-point
+    /// instructions go on to [`Machine::execute_floating_point_unit`].
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] on an unknown system call, and ends the
+    /// process with [`fatal_error`] on an opcode the table does not know.
     fn execute(&mut self, instruction: &Instruction, display: bool) -> Flow {
         let source_register: usize = instruction.source_register() & 31;
         let target_register: usize = instruction.target_register() & 31;
@@ -797,6 +980,14 @@ impl Machine {
 
     /// `lwl`/`lwr`: load the part of an unaligned word that lies in the
     /// aligned word at the address, merged into the register.
+    ///
+    /// The machine is little-endian.  With the word `0x44332211` in memory
+    /// and `0xaabbccdd` in the register:
+    ///
+    /// ```text
+    /// lwl at byte 1   0x2211ccdd   (the low two memory bytes, moved up)
+    /// lwr at byte 1   0xaa443322   (the high three memory bytes, moved down)
+    /// ```
     fn load_word_part(&mut self, instruction: &Instruction, target_register: usize) {
         let address: u32 = self.effective_address(instruction);
         let byte: u32 = address & 3;
@@ -826,6 +1017,14 @@ impl Machine {
     }
 
     /// `swl`/`swr`: store part of a register into the aligned word.
+    ///
+    /// With the word `0x44332211` in memory and `0xaabbccdd` in the
+    /// register:
+    ///
+    /// ```text
+    /// swl at byte 1   0x4433aabb   (the register's high half, moved down)
+    /// swr at byte 1   0xbbccdd11   (the register's low three bytes, moved up)
+    /// ```
     fn store_word_part(&mut self, instruction: &Instruction, target_register: usize) {
         let address: u32 = self.effective_address(instruction);
         let byte: u32 = address & 3;
@@ -850,6 +1049,11 @@ impl Machine {
     }
 
     /// `mtc0`: write a coprocessor 0 register; some bits are read only.
+    ///
+    /// Status keeps its writable bits and always has coprocessors 0 and 1
+    /// usable and user mode set; Cause and Config keep only their defined
+    /// bits; writing Compare also clears the timer interrupt (level 7) in
+    /// Cause.  A register number past 31 is ignored.
     fn move_to_coprocessor_0(&mut self, register: usize, value: i32) {
         let Some(slot) = self.registers.cop[0].get_mut(register) else {
             return;
@@ -879,7 +1083,14 @@ impl Machine {
         }
     }
 
-    /// The floating-point instructions.
+    /// The floating-point instructions (the coprocessor 1 cases of the
+    /// `switch` of `run_spim`).
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] when a double-precision instruction
+    /// names an odd register, and ends the process with [`fatal_error`]
+    /// on an opcode the table does not know.
     fn execute_floating_point_unit(
         &mut self,
         instruction: &Instruction,
@@ -1225,6 +1436,11 @@ impl Machine {
     }
 
     /// `fd = op(fs, ft)` in double precision.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] if a register number is odd: a double
+    /// lives in an even register and the one after it.
     fn double_operation(
         &mut self,
         floating_point_destination: usize,
@@ -1245,6 +1461,10 @@ impl Machine {
     }
 
     /// `mov.d`: copy a double register's bits.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] if a register number is odd.
     fn move_double(&mut self, floating_point_destination: usize, fs: usize) {
         if floating_point_destination & 1 != 0 {
             run_error("Odd FP double register number\n");
@@ -1257,6 +1477,9 @@ impl Machine {
     /// `c.cond.fmt`: compare and set a condition code.  The condition
     /// bits (in the `rs` field) say which outcomes make it true; with the
     /// "invalid" bit, a NaN operand raises the floating-point exception.
+    ///
+    /// The condition code's number is the top three bits of the `fd`
+    /// field.
     fn compare(&mut self, instruction: &Instruction, a: f64, b: f64) {
         let condition: u32 = instruction.source_register() as u32;
         let condition_code: i32 = (instruction.floating_point_destination() >> 2) as i32;
@@ -1281,5 +1504,228 @@ impl Machine {
                 false,
             );
         }
+    }
+}
+
+/// Unit tests of the executor's private helpers, which a doc test cannot
+/// reach.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::memory::{DATA_BOTTOM, TEXT_BOTTOM};
+
+    /// A machine with its memory and registers set up and no program.
+    fn fresh_machine() -> Machine {
+        let mut machine: Machine = Machine::new();
+        machine.initialize_world(None, false);
+        machine
+    }
+
+    /// A load or store instruction: `opcode rt, offset(base)`.
+    fn load_store(opcode: i32, rt: i32, base: i32, offset: i32) -> Instruction {
+        let mut instruction: Instruction = Instruction::new(opcode);
+        instruction.set_target_register(rt);
+        instruction.set_source_register(base);
+        instruction.set_immediate(offset);
+        instruction
+    }
+
+    /// Without delayed loads a load is written at once; with them, two
+    /// `do_delayed_update`s later.
+    #[test]
+    fn load_is_immediate_or_delayed_by_two_updates() {
+        let mut machine: Machine = fresh_machine();
+        machine.load(LoadDestination::GeneralPurposeRegister(8), 5);
+        assert_eq!(machine.registers.general_purpose_registers[8], 5);
+
+        machine.options.delayed_loads = true;
+        machine.load(LoadDestination::GeneralPurposeRegister(9), 7);
+        assert_eq!(machine.registers.general_purpose_registers[9], 0);
+        machine.do_delayed_update();
+        assert_eq!(machine.registers.general_purpose_registers[9], 0);
+        machine.do_delayed_update();
+        assert_eq!(machine.registers.general_purpose_registers[9], 7);
+    }
+
+    /// `write_load` reaches both kinds of register.
+    #[test]
+    fn write_load_writes_general_and_floating_point_registers() {
+        let mut machine: Machine = fresh_machine();
+        machine.write_load(LoadDestination::GeneralPurposeRegister(8), -1);
+        assert_eq!(machine.registers.general_purpose_registers[8], -1);
+        machine.write_load(LoadDestination::FloatingPointRegister(2), 0x3f80_0000);
+        assert_eq!(machine.registers.floating_point_register_single(2), 1.0);
+    }
+
+    /// `jump` leaves the program counter 4 short of the target.
+    #[test]
+    fn jump_leaves_program_counter_before_target() {
+        let mut machine: Machine = fresh_machine();
+        machine.registers.program_counter = TEXT_BOTTOM;
+        machine.jump(TEXT_BOTTOM + 0x40, false);
+        assert_eq!(machine.registers.program_counter, TEXT_BOTTOM + 0x3c);
+    }
+
+    /// The three outcomes of a branch without delayed branches.
+    #[test]
+    fn branch_taken_not_taken_and_nullified() {
+        let mut machine: Machine = fresh_machine();
+        machine.registers.program_counter = TEXT_BOTTOM;
+        machine.branch(true, 12, false, false);
+        assert_eq!(machine.registers.program_counter, TEXT_BOTTOM + 8);
+
+        machine.registers.program_counter = TEXT_BOTTOM;
+        machine.branch(false, 12, false, false);
+        assert_eq!(machine.registers.program_counter, TEXT_BOTTOM);
+
+        machine.registers.program_counter = TEXT_BOTTOM;
+        machine.branch(false, 12, true, false);
+        assert_eq!(machine.registers.program_counter, TEXT_BOTTOM + 4);
+    }
+
+    /// The offset of a load is sign-extended and added to the base.
+    #[test]
+    fn effective_address_adds_signed_offset() {
+        let mut machine: Machine = fresh_machine();
+        machine.registers.general_purpose_registers[9] = (DATA_BOTTOM + 8) as i32;
+        let instruction: Instruction = load_store(TOKEN_LW_OPCODE, 8, 9, -4);
+        assert_eq!(machine.effective_address(&instruction), DATA_BOTTOM + 4);
+    }
+
+    /// Each condition bit selects one outcome of a compare.
+    #[test]
+    fn condition_code_follows_condition_bits() {
+        let mut machine: Machine = fresh_machine();
+        machine.set_floating_point_unit_condition_code(0b110, 0, false, true, false);
+        assert_eq!(machine.registers.floating_point_condition_code(0), 1);
+        machine.set_floating_point_unit_condition_code(0b100, 0, false, true, false);
+        assert_eq!(machine.registers.floating_point_condition_code(0), 0);
+        machine.set_floating_point_unit_condition_code(0b001, 0, false, false, true);
+        assert_eq!(machine.registers.floating_point_condition_code(0), 1);
+    }
+
+    /// `lwl` and `lwr` at byte 1 of a little-endian word.
+    #[test]
+    fn load_word_part_merges_memory_into_register() {
+        let mut machine: Machine = fresh_machine();
+        machine.memory_write_word(DATA_BOTTOM, 0x4433_2211);
+        machine.registers.general_purpose_registers[9] = DATA_BOTTOM as i32;
+
+        machine.registers.general_purpose_registers[8] = 0xaabb_ccdd_u32 as i32;
+        let left: Instruction = load_store(TOKEN_LWL_OPCODE, 8, 9, 1);
+        machine.load_word_part(&left, 8);
+        assert_eq!(
+            machine.registers.general_purpose_registers[8] as u32,
+            0x2211_ccdd
+        );
+
+        machine.registers.general_purpose_registers[8] = 0xaabb_ccdd_u32 as i32;
+        let right: Instruction = load_store(TOKEN_LWR_OPCODE, 8, 9, 1);
+        machine.load_word_part(&right, 8);
+        assert_eq!(
+            machine.registers.general_purpose_registers[8] as u32,
+            0xaa44_3322
+        );
+    }
+
+    /// `swl` and `swr` at byte 1 of a little-endian word.
+    #[test]
+    fn store_word_part_merges_register_into_memory() {
+        let mut machine: Machine = fresh_machine();
+        machine.registers.general_purpose_registers[9] = DATA_BOTTOM as i32;
+        machine.registers.general_purpose_registers[8] = 0xaabb_ccdd_u32 as i32;
+
+        machine.memory_write_word(DATA_BOTTOM, 0x4433_2211);
+        let left: Instruction = load_store(TOKEN_SWL_OPCODE, 8, 9, 1);
+        machine.store_word_part(&left, 8);
+        assert_eq!(machine.memory_read_word(DATA_BOTTOM) as u32, 0x4433_aabb);
+
+        machine.memory_write_word(DATA_BOTTOM, 0x4433_2211);
+        let right: Instruction = load_store(TOKEN_SWR_OPCODE, 8, 9, 1);
+        machine.store_word_part(&right, 8);
+        assert_eq!(machine.memory_read_word(DATA_BOTTOM) as u32, 0xbbcc_dd11);
+    }
+
+    /// Cause keeps only its defined bits, and Status always has user mode
+    /// and coprocessors 0 and 1.
+    #[test]
+    fn move_to_coprocessor_0_masks_read_only_bits() {
+        let mut machine: Machine = fresh_machine();
+        machine.move_to_coprocessor_0(COPROCESSOR_0_CAUSE, -1);
+        assert_eq!(
+            machine.registers.coprocessor_0(COPROCESSOR_0_CAUSE) as u32,
+            CAUSE_MASK
+        );
+        machine.move_to_coprocessor_0(COPROCESSOR_0_STATUS, 0);
+        assert_eq!(
+            machine.registers.coprocessor_0(COPROCESSOR_0_STATUS) as u32,
+            0x3000_0000 | STATUS_USER_MODE
+        );
+        // Writing Compare clears the pending timer interrupt.
+        machine
+            .registers
+            .set_coprocessor_0(COPROCESSOR_0_CAUSE, CAUSE_INTERRUPTS_PENDING_7 as i32);
+        machine.move_to_coprocessor_0(COPROCESSOR_0_COMPARE, 100);
+        assert_eq!(machine.registers.coprocessor_0(COPROCESSOR_0_COMPARE), 100);
+        assert_eq!(machine.registers.coprocessor_0(COPROCESSOR_0_CAUSE), 0);
+    }
+
+    /// `double_operation` and `move_double` work on even register pairs.
+    #[test]
+    fn double_operation_and_move_double() {
+        let mut machine: Machine = fresh_machine();
+        machine.registers.set_floating_point_register_double(2, 1.5);
+        machine
+            .registers
+            .set_floating_point_register_double(4, 2.25);
+        machine.double_operation(6, 2, 4, |a: f64, b: f64| -> f64 { a + b });
+        assert_eq!(machine.registers.floating_point_register_double(6), 3.75);
+        machine.move_double(8, 6);
+        assert_eq!(machine.registers.floating_point_register_double(8), 3.75);
+    }
+
+    /// `c.lt.d` (condition 0b1100) is true for less; `c.un.d` (0b0001) is
+    /// true for a NaN; and `c.lt.d` on a NaN raises the exception.
+    #[test]
+    fn compare_sets_condition_code_and_traps_on_nan() {
+        let mut machine: Machine = fresh_machine();
+        // The condition is in the rs field; rd 0 selects condition code 0.
+        let less: Instruction = Instruction::r_type(TOKEN_C_LT_D_OPCODE, 0, 0b1100, 0);
+        machine.compare(&less, 1.0, 2.0);
+        assert_eq!(machine.registers.floating_point_condition_code(0), 1);
+        machine.compare(&less, 2.0, 1.0);
+        assert_eq!(machine.registers.floating_point_condition_code(0), 0);
+
+        let unordered: Instruction = Instruction::r_type(TOKEN_C_UN_D_OPCODE, 0, 0b0001, 0);
+        machine.compare(&unordered, f64::NAN, 1.0);
+        assert_eq!(machine.registers.floating_point_condition_code(0), 1);
+        assert!(!machine.exception_occurred);
+
+        machine.compare(&less, f64::NAN, 1.0);
+        assert!(machine.exception_occurred);
+        assert_eq!(
+            machine.registers.exception_code(),
+            ExceptionCode::FloatingPointException as u32
+        );
+    }
+
+    /// `step` runs one instruction and moves the program counter on; an
+    /// exiting system call makes `execute` return `Flow::Return(false)`.
+    #[test]
+    fn step_and_execute_report_flow() {
+        let mut machine: Machine = fresh_machine();
+        machine.parser_initialize(b"addiu $v0, $zero, 10\nsyscall\n".to_vec(), b"example.s");
+        assert_eq!(machine.parse_file(), 0);
+        machine.registers.program_counter = TEXT_BOTTOM;
+        assert!(matches!(machine.step(false), Flow::Next));
+        assert_eq!(machine.registers.program_counter, TEXT_BOTTOM + 4);
+        assert_eq!(
+            machine.registers.general_purpose_registers[VALUE_REGISTER_0],
+            10
+        );
+        assert!(matches!(machine.step(false), Flow::Return(false)));
+
+        let exit: Instruction = Instruction::r_type(TOKEN_SYSCALL_OPCODE, 0, 0, 0);
+        assert!(matches!(machine.execute(&exit, false), Flow::Return(false)));
     }
 }
