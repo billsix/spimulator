@@ -7,9 +7,19 @@
 //! uses it to know which operands to read, the encoder and decoder to know
 //! where each field lives in the 32-bit word, and the disassembler to know
 //! how to print the instruction.  Each name spells the operand list as the
-//! student writes it: `RdRsRtInst` is `add rd, rs, rt`.
+//! student writes it: `DestinationRegisterSourceRegisterTargetRegisterInstruction`
+//! is `add rd, rs, rt`.
 
 /// The operand shape of an opcode-table row.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::opcode_types::OpType;
+/// use spimulator::opcodes::{token_type, TOKEN_ABS_D_OPCODE};
+/// let shape: Option<OpType> = token_type(TOKEN_ABS_D_OPCODE); // abs.d
+/// assert_eq!(shape, Some(OpType::FloatingPointDestinationSourceInstruction));
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OpType {
     /// `.data, .word (directives)`.

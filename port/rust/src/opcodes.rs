@@ -12,6 +12,18 @@ use crate::opcode_types::OpType;
 pub use crate::opcodes_table::*;
 
 /// One row of `include/opcodes.tsv`.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::opcode_types::OpType;
+/// use spimulator::opcodes::{keyword_row, OpcodeRow, TOKEN_ADDU_OPCODE};
+/// let row: &OpcodeRow = keyword_row(b"addu").expect("addu is in the table");
+/// assert_eq!(row.name, "addu");
+/// assert_eq!(row.token, TOKEN_ADDU_OPCODE);
+/// assert_eq!(row.op_type, OpType::DestinationRegisterSourceRegisterTargetRegisterInstruction);
+/// assert_eq!(row.encoding, 0x21); // SPECIAL, function 0x21
+/// ```
 #[derive(Clone, Copy, Debug)]
 pub struct OpcodeRow {
     /// The mnemonic as the student types it (`"addu"`, `".word"`).
@@ -54,6 +66,8 @@ pub const FIRST_KEYWORD_TOKEN: i32 = 264;
 /// binary search over a table depends on how the search probes it, so the
 /// port probes the same way.  Returns the index of a matching element.
 ///
+/// # Examples
+///
 /// ```
 /// use spimulator::opcodes::c_bsearch;
 /// let table: [i32; 5] = [1, 3, 5, 7, 9];
@@ -78,6 +92,8 @@ pub fn c_bsearch<T>(table: &[T], compare_key_to: impl Fn(&T) -> Ordering) -> Opt
 /// `check_keyword` finds it (a `strcmp` binary search of the table in
 /// `opcodes.tsv` order).
 ///
+/// # Examples
+///
 /// ```
 /// use spimulator::opcodes::{keyword_row, TOKEN_ADDU_OPCODE};
 /// assert_eq!(keyword_row(b"addu").map(|r| r.token), Some(TOKEN_ADDU_OPCODE));
@@ -90,7 +106,17 @@ pub fn keyword_row(name: &[u8]) -> Option<&'static OpcodeRow> {
     index.map(|i: usize| &OPCODE_ROWS[i])
 }
 
-/// The row of a keyword token.
+/// The row of a keyword token, or `None` for a token that is not a
+/// keyword (a structural token, a punctuation character).
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::opcodes::{token_row, TOKEN_INTEGER, TOKEN_SYSCALL_OPCODE};
+/// assert_eq!(token_row(TOKEN_SYSCALL_OPCODE).map(|row| row.name), Some("syscall"));
+/// assert!(token_row(TOKEN_INTEGER).is_none());
+/// assert!(token_row('+' as i32).is_none());
+/// ```
 pub fn token_row(token: i32) -> Option<&'static OpcodeRow> {
     let index: i32 = token - FIRST_KEYWORD_TOKEN;
     usize::try_from(index)
@@ -99,6 +125,8 @@ pub fn token_row(token: i32) -> Option<&'static OpcodeRow> {
 }
 
 /// The mnemonic of a token (`op_token_name`), or `"<unknown>"`.
+///
+/// # Examples
 ///
 /// ```
 /// use spimulator::opcodes::{token_name, TOKEN_LI_PSEUDO_OP};
@@ -110,12 +138,32 @@ pub fn token_name(token: i32) -> &'static str {
 }
 
 /// The operand shape of a token (`find_op_type`), if it is a keyword.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::opcode_types::OpType;
+/// use spimulator::opcodes::{token_type, TOKEN_JR_OPCODE, TOKEN_LI_PSEUDO_OP, TOKEN_STRING};
+/// assert_eq!(token_type(TOKEN_JR_OPCODE), Some(OpType::SourceRegisterInstruction));
+/// assert_eq!(token_type(TOKEN_LI_PSEUDO_OP), Some(OpType::PseudoOp));
+/// assert_eq!(token_type(TOKEN_STRING), None);
+/// ```
 pub fn token_type(token: i32) -> Option<OpType> {
     token_row(token).map(|row: &OpcodeRow| row.op_type)
 }
 
 /// The instruction token whose fixed bits are `table_opcode`, as the C
-/// engine's decoder resolves it (see `DECODE_TABLE`).
+/// engine's decoder resolves it (see `DECODE_TABLE`), or `None` when no
+/// instruction has those bits.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::opcodes::{decode_token, TOKEN_ADDU_OPCODE, TOKEN_LW_OPCODE};
+/// assert_eq!(decode_token(0x21), Some(TOKEN_ADDU_OPCODE)); // SPECIAL, function 0x21
+/// assert_eq!(decode_token(0x8c00_0000_u32 as i32), Some(TOKEN_LW_OPCODE)); // opcode 0x23
+/// assert_eq!(decode_token(-1), None);
+/// ```
 pub fn decode_token(table_opcode: i32) -> Option<i32> {
     DECODE_TABLE
         .binary_search_by(|entry: &(i32, i32)| entry.0.cmp(&table_opcode))

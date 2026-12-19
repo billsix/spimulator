@@ -10,6 +10,16 @@ use crate::opcodes::OpcodeRow;
 /// Every row of `include/opcodes.tsv`: mnemonic, token, operand shape and
 /// binary encoding (`-1` for directives and pseudo-instructions).  The
 /// token of row `i` is `FIRST_KEYWORD_TOKEN + i`, as in `tokens.h`.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::opcodes::{FIRST_KEYWORD_TOKEN, OPCODE_ROWS};
+/// assert_eq!(OPCODE_ROWS.len(), 343);
+/// assert_eq!(OPCODE_ROWS[0].name, ".alias");
+/// assert_eq!(OPCODE_ROWS[0].token, FIRST_KEYWORD_TOKEN);
+/// assert_eq!(OPCODE_ROWS[342].name, "xori");
+/// ```
 #[rustfmt::skip]
 pub const OPCODE_ROWS: [OpcodeRow; 343] = [
     OpcodeRow { name: ".alias", token: 264, op_type: OpType::AssemblerDirective, encoding: -1 },
@@ -357,353 +367,705 @@ pub const OPCODE_ROWS: [OpcodeRow; 343] = [
     OpcodeRow { name: "xori", token: 606, op_type: OpType::TargetRegisterSourceRegisterImmediateInstruction, encoding: 939524096 },
 ];
 
+/// The token of `.alias`.
 pub const TOKEN_ALIAS_DIRECTIVE: i32 = 264;
+/// The token of `.align`.
 pub const TOKEN_ALIGN_DIRECTIVE: i32 = 265;
+/// The token of `.ascii`.
 pub const TOKEN_ASCII_DIRECTIVE: i32 = 266;
+/// The token of `.asciiz`.
 pub const TOKEN_ASCIIZ_DIRECTIVE: i32 = 267;
+/// The token of `.asm0`.
 pub const TOKEN_ASM0_DIRECTIVE: i32 = 268;
+/// The token of `.bgnb`.
 pub const TOKEN_BGNB_DIRECTIVE: i32 = 269;
+/// The token of `.byte`.
 pub const TOKEN_BYTE_DIRECTIVE: i32 = 270;
+/// The token of `.comm`.
 pub const TOKEN_COMM_DIRECTIVE: i32 = 271;
+/// The token of `.data`.
 pub const TOKEN_DATA_DIRECTIVE: i32 = 272;
+/// The token of `.double`.
 pub const TOKEN_DOUBLE_DIRECTIVE: i32 = 273;
+/// The token of `.end`.
 pub const TOKEN_END_DIRECTIVE: i32 = 274;
+/// The token of `.endb`.
 pub const TOKEN_ENDB_DIRECTIVE: i32 = 275;
+/// The token of `.endr`.
 pub const TOKEN_ENDR_DIRECTIVE: i32 = 276;
+/// The token of `.ent`.
 pub const TOKEN_ENT_DIRECTIVE: i32 = 277;
+/// The token of `.err`.
 pub const TOKEN_ERR_DIRECTIVE: i32 = 278;
+/// The token of `.extern`.
 pub const TOKEN_EXTERN_DIRECTIVE: i32 = 279;
+/// The token of `.file`.
 pub const TOKEN_FILE_DIRECTIVE: i32 = 280;
+/// The token of `.float`.
 pub const TOKEN_FLOAT_DIRECTIVE: i32 = 281;
+/// The token of `.fmask`.
 pub const TOKEN_FMASK_DIRECTIVE: i32 = 282;
+/// The token of `.frame`.
 pub const TOKEN_FRAME_DIRECTIVE: i32 = 283;
+/// The token of `.globl`.
 pub const TOKEN_GLOBAL_DIRECTIVE: i32 = 284;
+/// The token of `.half`.
 pub const TOKEN_HALF_DIRECTIVE: i32 = 285;
+/// The token of `.kdata`.
 pub const TOKEN_K_DATA_DIRECTIVE: i32 = 286;
+/// The token of `.ktext`.
 pub const TOKEN_K_TEXT_DIRECTIVE: i32 = 287;
+/// The token of `.lab`.
 pub const TOKEN_LABEL_DIRECTIVE: i32 = 288;
+/// The token of `.lcomm`.
 pub const TOKEN_LCOMM_DIRECTIVE: i32 = 289;
+/// The token of `.livereg`.
 pub const TOKEN_LIVEREG_DIRECTIVE: i32 = 290;
+/// The token of `.loc`.
 pub const TOKEN_LOC_DIRECTIVE: i32 = 291;
+/// The token of `.mask`.
 pub const TOKEN_MASK_DIRECTIVE: i32 = 292;
+/// The token of `.noalias`.
 pub const TOKEN_NOALIAS_DIRECTIVE: i32 = 293;
+/// The token of `.option`.
 pub const TOKEN_OPTIONS_DIRECTIVE: i32 = 294;
+/// The token of `.rdata`.
 pub const TOKEN_RDATA_DIRECTIVE: i32 = 295;
+/// The token of `.repeat`.
 pub const TOKEN_REPEAT_DIRECTIVE: i32 = 296;
+/// The token of `.sdata`.
 pub const TOKEN_SDATA_DIRECTIVE: i32 = 297;
+/// The token of `.set`.
 pub const TOKEN_SET_DIRECTIVE: i32 = 298;
+/// The token of `.space`.
 pub const TOKEN_SPACE_DIRECTIVE: i32 = 299;
+/// The token of `.struct`.
 pub const TOKEN_STRUCT_DIRECTIVE: i32 = 300;
+/// The token of `.text`.
 pub const TOKEN_TEXT_DIRECTIVE: i32 = 301;
+/// The token of `.verstamp`.
 pub const TOKEN_VERSTAMP_DIRECTIVE: i32 = 302;
+/// The token of `.vreg`.
 pub const TOKEN_VREG_DIRECTIVE: i32 = 303;
+/// The token of `.word`.
 pub const TOKEN_WORD_DIRECTIVE: i32 = 304;
+/// The token of `abs`.
 pub const TOKEN_ABS_PSEUDO_OP: i32 = 305;
+/// The token of `abs.d`.
 pub const TOKEN_ABS_D_OPCODE: i32 = 306;
+/// The token of `abs.s`.
 pub const TOKEN_ABS_S_OPCODE: i32 = 307;
+/// The token of `add`.
 pub const TOKEN_ADD_OPCODE: i32 = 308;
+/// The token of `add.d`.
 pub const TOKEN_ADD_D_OPCODE: i32 = 309;
+/// The token of `add.s`.
 pub const TOKEN_ADD_S_OPCODE: i32 = 310;
+/// The token of `addi`.
 pub const TOKEN_ADDI_OPCODE: i32 = 311;
+/// The token of `addiu`.
 pub const TOKEN_ADDIU_OPCODE: i32 = 312;
+/// The token of `addu`.
 pub const TOKEN_ADDU_OPCODE: i32 = 313;
+/// The token of `and`.
 pub const TOKEN_AND_OPCODE: i32 = 314;
+/// The token of `andi`.
 pub const TOKEN_ANDI_OPCODE: i32 = 315;
+/// The token of `b`.
 pub const TOKEN_B_PSEUDO_OP: i32 = 316;
+/// The token of `bal`.
 pub const TOKEN_BAL_PSEUDO_OP: i32 = 317;
+/// The token of `bc1f`.
 pub const TOKEN_BC1F_OPCODE: i32 = 318;
+/// The token of `bc1fl`.
 pub const TOKEN_BC1FL_OPCODE: i32 = 319;
+/// The token of `bc1t`.
 pub const TOKEN_BC1T_OPCODE: i32 = 320;
+/// The token of `bc1tl`.
 pub const TOKEN_BC1TL_OPCODE: i32 = 321;
+/// The token of `bc2f`.
 pub const TOKEN_BC2F_OPCODE: i32 = 322;
+/// The token of `bc2fl`.
 pub const TOKEN_BC2FL_OPCODE: i32 = 323;
+/// The token of `bc2t`.
 pub const TOKEN_BC2T_OPCODE: i32 = 324;
+/// The token of `bc2tl`.
 pub const TOKEN_BC2TL_OPCODE: i32 = 325;
+/// The token of `beq`.
 pub const TOKEN_BEQ_OPCODE: i32 = 326;
+/// The token of `beql`.
 pub const TOKEN_BEQL_OPCODE: i32 = 327;
+/// The token of `beqz`.
 pub const TOKEN_BEQZ_PSEUDO_OP: i32 = 328;
+/// The token of `bge`.
 pub const TOKEN_BGE_PSEUDO_OP: i32 = 329;
+/// The token of `bgeu`.
 pub const TOKEN_BGEU_PSEUDO_OP: i32 = 330;
+/// The token of `bgez`.
 pub const TOKEN_BGEZ_OPCODE: i32 = 331;
+/// The token of `bgezal`.
 pub const TOKEN_BGEZAL_OPCODE: i32 = 332;
+/// The token of `bgezall`.
 pub const TOKEN_BGEZALL_OPCODE: i32 = 333;
+/// The token of `bgezl`.
 pub const TOKEN_BGEZL_OPCODE: i32 = 334;
+/// The token of `bgt`.
 pub const TOKEN_BGT_PSEUDO_OP: i32 = 335;
+/// The token of `bgtu`.
 pub const TOKEN_BGTU_PSEUDO_OP: i32 = 336;
+/// The token of `bgtz`.
 pub const TOKEN_BGTZ_OPCODE: i32 = 337;
+/// The token of `bgtzl`.
 pub const TOKEN_BGTZL_OPCODE: i32 = 338;
+/// The token of `ble`.
 pub const TOKEN_BLE_PSEUDO_OP: i32 = 339;
+/// The token of `bleu`.
 pub const TOKEN_BLEU_PSEUDO_OP: i32 = 340;
+/// The token of `blez`.
 pub const TOKEN_BLEZ_OPCODE: i32 = 341;
+/// The token of `blezl`.
 pub const TOKEN_BLEZL_OPCODE: i32 = 342;
+/// The token of `blt`.
 pub const TOKEN_BLT_PSEUDO_OP: i32 = 343;
+/// The token of `bltu`.
 pub const TOKEN_BLTU_PSEUDO_OP: i32 = 344;
+/// The token of `bltz`.
 pub const TOKEN_BLTZ_OPCODE: i32 = 345;
+/// The token of `bltzal`.
 pub const TOKEN_BLTZAL_OPCODE: i32 = 346;
+/// The token of `bltzall`.
 pub const TOKEN_BLTZALL_OPCODE: i32 = 347;
+/// The token of `bltzl`.
 pub const TOKEN_BLTZL_OPCODE: i32 = 348;
+/// The token of `bne`.
 pub const TOKEN_BNE_OPCODE: i32 = 349;
+/// The token of `bnel`.
 pub const TOKEN_BNEL_OPCODE: i32 = 350;
+/// The token of `bnez`.
 pub const TOKEN_BNEZ_PSEUDO_OP: i32 = 351;
+/// The token of `break`.
 pub const TOKEN_BREAK_OPCODE: i32 = 352;
+/// The token of `c.eq.d`.
 pub const TOKEN_C_EQ_D_OPCODE: i32 = 353;
+/// The token of `c.eq.s`.
 pub const TOKEN_C_EQ_S_OPCODE: i32 = 354;
+/// The token of `c.f.d`.
 pub const TOKEN_C_F_D_OPCODE: i32 = 355;
+/// The token of `c.f.s`.
 pub const TOKEN_C_F_S_OPCODE: i32 = 356;
+/// The token of `c.le.d`.
 pub const TOKEN_C_LE_D_OPCODE: i32 = 357;
+/// The token of `c.le.s`.
 pub const TOKEN_C_LE_S_OPCODE: i32 = 358;
+/// The token of `c.lt.d`.
 pub const TOKEN_C_LT_D_OPCODE: i32 = 359;
+/// The token of `c.lt.s`.
 pub const TOKEN_C_LT_S_OPCODE: i32 = 360;
+/// The token of `c.nge.d`.
 pub const TOKEN_C_NGE_D_OPCODE: i32 = 361;
+/// The token of `c.nge.s`.
 pub const TOKEN_C_NGE_S_OPCODE: i32 = 362;
+/// The token of `c.ngl.d`.
 pub const TOKEN_C_NGL_D_OPCODE: i32 = 363;
+/// The token of `c.ngl.s`.
 pub const TOKEN_C_NGL_S_OPCODE: i32 = 364;
+/// The token of `c.ngle.d`.
 pub const TOKEN_C_NGLE_D_OPCODE: i32 = 365;
+/// The token of `c.ngle.s`.
 pub const TOKEN_C_NGLE_S_OPCODE: i32 = 366;
+/// The token of `c.ngt.d`.
 pub const TOKEN_C_NGT_D_OPCODE: i32 = 367;
+/// The token of `c.ngt.s`.
 pub const TOKEN_C_NGT_S_OPCODE: i32 = 368;
+/// The token of `c.ole.d`.
 pub const TOKEN_C_OLE_D_OPCODE: i32 = 369;
+/// The token of `c.ole.s`.
 pub const TOKEN_C_OLE_S_OPCODE: i32 = 370;
+/// The token of `c.olt.d`.
 pub const TOKEN_C_OLT_D_OPCODE: i32 = 371;
+/// The token of `c.olt.s`.
 pub const TOKEN_C_OLT_S_OPCODE: i32 = 372;
+/// The token of `c.seq.d`.
 pub const TOKEN_C_SEQ_D_OPCODE: i32 = 373;
+/// The token of `c.seq.s`.
 pub const TOKEN_C_SEQ_S_OPCODE: i32 = 374;
+/// The token of `c.sf.d`.
 pub const TOKEN_C_SF_D_OPCODE: i32 = 375;
+/// The token of `c.sf.s`.
 pub const TOKEN_C_SF_S_OPCODE: i32 = 376;
+/// The token of `c.ueq.d`.
 pub const TOKEN_C_UEQ_D_OPCODE: i32 = 377;
+/// The token of `c.ueq.s`.
 pub const TOKEN_C_UEQ_S_OPCODE: i32 = 378;
+/// The token of `c.ule.d`.
 pub const TOKEN_C_ULE_D_OPCODE: i32 = 379;
+/// The token of `c.ule.s`.
 pub const TOKEN_C_ULE_S_OPCODE: i32 = 380;
+/// The token of `c.ult.d`.
 pub const TOKEN_C_ULT_D_OPCODE: i32 = 381;
+/// The token of `c.ult.s`.
 pub const TOKEN_C_ULT_S_OPCODE: i32 = 382;
+/// The token of `c.un.d`.
 pub const TOKEN_C_UN_D_OPCODE: i32 = 383;
+/// The token of `c.un.s`.
 pub const TOKEN_C_UN_S_OPCODE: i32 = 384;
+/// The token of `cache`.
 pub const TOKEN_CACHE_OPCODE: i32 = 385;
+/// The token of `ceil.l.d`.
 pub const TOKEN_CEIL_L_D_OPCODE: i32 = 386;
+/// The token of `ceil.l.s`.
 pub const TOKEN_CEIL_L_S_OPCODE: i32 = 387;
+/// The token of `ceil.w.d`.
 pub const TOKEN_CEIL_W_D_OPCODE: i32 = 388;
+/// The token of `ceil.w.s`.
 pub const TOKEN_CEIL_W_S_OPCODE: i32 = 389;
+/// The token of `cfc0`.
 pub const TOKEN_CFC0_OPCODE: i32 = 390;
+/// The token of `cfc1`.
 pub const TOKEN_CFC1_OPCODE: i32 = 391;
+/// The token of `cfc2`.
 pub const TOKEN_CFC2_OPCODE: i32 = 392;
+/// The token of `clo`.
 pub const TOKEN_CLO_OPCODE: i32 = 393;
+/// The token of `clz`.
 pub const TOKEN_CLZ_OPCODE: i32 = 394;
+/// The token of `cop2`.
 pub const TOKEN_COP2_OPCODE: i32 = 395;
+/// The token of `ctc0`.
 pub const TOKEN_CTC0_OPCODE: i32 = 396;
+/// The token of `ctc1`.
 pub const TOKEN_CTC1_OPCODE: i32 = 397;
+/// The token of `ctc2`.
 pub const TOKEN_CTC2_OPCODE: i32 = 398;
+/// The token of `cvt.d.l`.
 pub const TOKEN_CVT_D_L_OPCODE: i32 = 399;
+/// The token of `cvt.d.s`.
 pub const TOKEN_CVT_D_S_OPCODE: i32 = 400;
+/// The token of `cvt.d.w`.
 pub const TOKEN_CVT_D_W_OPCODE: i32 = 401;
+/// The token of `cvt.l.d`.
 pub const TOKEN_CVT_L_D_OPCODE: i32 = 402;
+/// The token of `cvt.l.s`.
 pub const TOKEN_CVT_L_S_OPCODE: i32 = 403;
+/// The token of `cvt.s.d`.
 pub const TOKEN_CVT_S_D_OPCODE: i32 = 404;
+/// The token of `cvt.s.l`.
 pub const TOKEN_CVT_S_L_OPCODE: i32 = 405;
+/// The token of `cvt.s.w`.
 pub const TOKEN_CVT_S_W_OPCODE: i32 = 406;
+/// The token of `cvt.w.d`.
 pub const TOKEN_CVT_W_D_OPCODE: i32 = 407;
+/// The token of `cvt.w.s`.
 pub const TOKEN_CVT_W_S_OPCODE: i32 = 408;
+/// The token of `deret`.
 pub const TOKEN_DERET_OPCODE: i32 = 409;
+/// The token of `di`.
 pub const TOKEN_DI_OPCODE: i32 = 410;
+/// The token of `div`.
 pub const TOKEN_DIV_OPCODE: i32 = 411;
+/// The token of `div.d`.
 pub const TOKEN_DIV_D_OPCODE: i32 = 412;
+/// The token of `div.s`.
 pub const TOKEN_DIV_S_OPCODE: i32 = 413;
+/// The token of `divu`.
 pub const TOKEN_DIVU_OPCODE: i32 = 414;
+/// The token of `ehb`.
 pub const TOKEN_EHB_OPCODE: i32 = 415;
+/// The token of `ei`.
 pub const TOKEN_EI_OPCODE: i32 = 416;
+/// The token of `eret`.
 pub const TOKEN_ERET_OPCODE: i32 = 417;
+/// The token of `ext`.
 pub const TOKEN_EXT_OPCODE: i32 = 418;
+/// The token of `floor.l.d`.
 pub const TOKEN_FLOOR_L_D_OPCODE: i32 = 419;
+/// The token of `floor.l.s`.
 pub const TOKEN_FLOOR_L_S_OPCODE: i32 = 420;
+/// The token of `floor.w.d`.
 pub const TOKEN_FLOOR_W_D_OPCODE: i32 = 421;
+/// The token of `floor.w.s`.
 pub const TOKEN_FLOOR_W_S_OPCODE: i32 = 422;
+/// The token of `ins`.
 pub const TOKEN_INS_OPCODE: i32 = 423;
+/// The token of `j`.
 pub const TOKEN_J_OPCODE: i32 = 424;
+/// The token of `jal`.
 pub const TOKEN_JAL_OPCODE: i32 = 425;
+/// The token of `jalr`.
 pub const TOKEN_JALR_OPCODE: i32 = 426;
+/// The token of `jalr.hb`.
 pub const TOKEN_JALR_HB_OPCODE: i32 = 427;
+/// The token of `jr`.
 pub const TOKEN_JR_OPCODE: i32 = 428;
+/// The token of `jr.hb`.
 pub const TOKEN_JR_HB_OPCODE: i32 = 429;
+/// The token of `l.d`.
 pub const TOKEN_L_D_PSEUDO_OP: i32 = 430;
+/// The token of `l.s`.
 pub const TOKEN_L_S_PSEUDO_OP: i32 = 431;
+/// The token of `la`.
 pub const TOKEN_LA_PSEUDO_OP: i32 = 432;
+/// The token of `lb`.
 pub const TOKEN_LB_OPCODE: i32 = 433;
+/// The token of `lbu`.
 pub const TOKEN_LBU_OPCODE: i32 = 434;
+/// The token of `ld`.
 pub const TOKEN_LD_PSEUDO_OP: i32 = 435;
+/// The token of `ldc1`.
 pub const TOKEN_LDC1_OPCODE: i32 = 436;
+/// The token of `ldc2`.
 pub const TOKEN_LDC2_OPCODE: i32 = 437;
+/// The token of `ldxc1`.
 pub const TOKEN_LDXC1_OPCODE: i32 = 438;
+/// The token of `lh`.
 pub const TOKEN_LH_OPCODE: i32 = 439;
+/// The token of `lhu`.
 pub const TOKEN_LHU_OPCODE: i32 = 440;
+/// The token of `li`.
 pub const TOKEN_LI_PSEUDO_OP: i32 = 441;
+/// The token of `li.d`.
 pub const TOKEN_LI_D_PSEUDO_OP: i32 = 442;
+/// The token of `li.s`.
 pub const TOKEN_LI_S_PSEUDO_OP: i32 = 443;
+/// The token of `ll`.
 pub const TOKEN_LL_OPCODE: i32 = 444;
+/// The token of `lui`.
 pub const TOKEN_LUI_OPCODE: i32 = 445;
+/// The token of `luxc1`.
 pub const TOKEN_LUXC1_OPCODE: i32 = 446;
+/// The token of `lw`.
 pub const TOKEN_LW_OPCODE: i32 = 447;
+/// The token of `lwc1`.
 pub const TOKEN_LWC1_OPCODE: i32 = 448;
+/// The token of `lwc2`.
 pub const TOKEN_LWC2_OPCODE: i32 = 449;
+/// The token of `lwl`.
 pub const TOKEN_LWL_OPCODE: i32 = 450;
+/// The token of `lwr`.
 pub const TOKEN_LWR_OPCODE: i32 = 451;
+/// The token of `lwxc1`.
 pub const TOKEN_LWXC1_OPCODE: i32 = 452;
+/// The token of `madd`.
 pub const TOKEN_MADD_OPCODE: i32 = 453;
+/// The token of `madd.d`.
 pub const TOKEN_MADD_D_OPCODE: i32 = 454;
+/// The token of `madd.s`.
 pub const TOKEN_MADD_S_OPCODE: i32 = 455;
+/// The token of `maddu`.
 pub const TOKEN_MADDU_OPCODE: i32 = 456;
+/// The token of `mfc0`.
 pub const TOKEN_MFC0_OPCODE: i32 = 457;
+/// The token of `mfc1`.
 pub const TOKEN_MFC1_OPCODE: i32 = 458;
+/// The token of `mfc1.d`.
 pub const TOKEN_MFC1_D_PSEUDO_OP: i32 = 459;
+/// The token of `mfc2`.
 pub const TOKEN_MFC2_OPCODE: i32 = 460;
+/// The token of `mfhc1`.
 pub const TOKEN_MFHC1_OPCODE: i32 = 461;
+/// The token of `mfhc2`.
 pub const TOKEN_MFHC2_OPCODE: i32 = 462;
+/// The token of `mfhi`.
 pub const TOKEN_MFHI_OPCODE: i32 = 463;
+/// The token of `mflo`.
 pub const TOKEN_MFLO_OPCODE: i32 = 464;
+/// The token of `mov.d`.
 pub const TOKEN_MOV_D_OPCODE: i32 = 465;
+/// The token of `mov.s`.
 pub const TOKEN_MOV_S_OPCODE: i32 = 466;
+/// The token of `move`.
 pub const TOKEN_MOVE_PSEUDO_OP: i32 = 467;
+/// The token of `movf`.
 pub const TOKEN_MOVF_OPCODE: i32 = 468;
+/// The token of `movf.d`.
 pub const TOKEN_MOVF_D_OPCODE: i32 = 469;
+/// The token of `movf.s`.
 pub const TOKEN_MOVF_S_OPCODE: i32 = 470;
+/// The token of `movn`.
 pub const TOKEN_MOVN_OPCODE: i32 = 471;
+/// The token of `movn.d`.
 pub const TOKEN_MOVN_D_OPCODE: i32 = 472;
+/// The token of `movn.s`.
 pub const TOKEN_MOVN_S_OPCODE: i32 = 473;
+/// The token of `movt`.
 pub const TOKEN_MOVT_OPCODE: i32 = 474;
+/// The token of `movt.d`.
 pub const TOKEN_MOVT_D_OPCODE: i32 = 475;
+/// The token of `movt.s`.
 pub const TOKEN_MOVT_S_OPCODE: i32 = 476;
+/// The token of `movz`.
 pub const TOKEN_MOVZ_OPCODE: i32 = 477;
+/// The token of `movz.d`.
 pub const TOKEN_MOVZ_D_OPCODE: i32 = 478;
+/// The token of `movz.s`.
 pub const TOKEN_MOVZ_S_OPCODE: i32 = 479;
+/// The token of `msub`.
 pub const TOKEN_MSUB_OPCODE: i32 = 480;
+/// The token of `msub.d`.
 pub const TOKEN_MSUB_D_OPCODE: i32 = 481;
+/// The token of `msub.s`.
 pub const TOKEN_MSUB_S_OPCODE: i32 = 482;
+/// The token of `msubu`.
 pub const TOKEN_MSUBU_OPCODE: i32 = 483;
+/// The token of `mtc0`.
 pub const TOKEN_MTC0_OPCODE: i32 = 484;
+/// The token of `mtc1`.
 pub const TOKEN_MTC1_OPCODE: i32 = 485;
+/// The token of `mtc1.d`.
 pub const TOKEN_MTC1_D_PSEUDO_OP: i32 = 486;
+/// The token of `mtc2`.
 pub const TOKEN_MTC2_OPCODE: i32 = 487;
+/// The token of `mthc1`.
 pub const TOKEN_MTHC1_OPCODE: i32 = 488;
+/// The token of `mthc2`.
 pub const TOKEN_MTHC2_OPCODE: i32 = 489;
+/// The token of `mthi`.
 pub const TOKEN_MTHI_OPCODE: i32 = 490;
+/// The token of `mtlo`.
 pub const TOKEN_MTLO_OPCODE: i32 = 491;
+/// The token of `mul`.
 pub const TOKEN_MUL_OPCODE: i32 = 492;
+/// The token of `mul.d`.
 pub const TOKEN_MUL_D_OPCODE: i32 = 493;
+/// The token of `mul.s`.
 pub const TOKEN_MUL_S_OPCODE: i32 = 494;
+/// The token of `mulo`.
 pub const TOKEN_MULO_PSEUDO_OP: i32 = 495;
+/// The token of `mulou`.
 pub const TOKEN_MULOU_PSEUDO_OP: i32 = 496;
+/// The token of `mult`.
 pub const TOKEN_MULT_OPCODE: i32 = 497;
+/// The token of `multu`.
 pub const TOKEN_MULTU_OPCODE: i32 = 498;
+/// The token of `neg`.
 pub const TOKEN_NEG_PSEUDO_OP: i32 = 499;
+/// The token of `neg.d`.
 pub const TOKEN_NEG_D_OPCODE: i32 = 500;
+/// The token of `neg.s`.
 pub const TOKEN_NEG_S_OPCODE: i32 = 501;
+/// The token of `negu`.
 pub const TOKEN_NEGU_PSEUDO_OP: i32 = 502;
+/// The token of `nmadd.d`.
 pub const TOKEN_NMADD_D_OPCODE: i32 = 503;
+/// The token of `nmadd.s`.
 pub const TOKEN_NMADD_S_OPCODE: i32 = 504;
+/// The token of `nmsub.d`.
 pub const TOKEN_NMSUB_D_OPCODE: i32 = 505;
+/// The token of `nmsub.s`.
 pub const TOKEN_NMSUB_S_OPCODE: i32 = 506;
+/// The token of `nop`.
 pub const TOKEN_NOP_PSEUDO_OP: i32 = 507;
+/// The token of `nor`.
 pub const TOKEN_NOR_OPCODE: i32 = 508;
+/// The token of `not`.
 pub const TOKEN_NOT_PSEUDO_OP: i32 = 509;
+/// The token of `or`.
 pub const TOKEN_OR_OPCODE: i32 = 510;
+/// The token of `ori`.
 pub const TOKEN_ORI_OPCODE: i32 = 511;
+/// The token of `pref`.
 pub const TOKEN_PREF_OPCODE: i32 = 512;
+/// The token of `prefx`.
 pub const TOKEN_PREFX_OPCODE: i32 = 513;
+/// The token of `rdhwr`.
 pub const TOKEN_RDHWR_OPCODE: i32 = 514;
+/// The token of `rdpgpr`.
 pub const TOKEN_RDPGPR_OPCODE: i32 = 515;
+/// The token of `recip.d`.
 pub const TOKEN_RECIP_D_OPCODE: i32 = 516;
+/// The token of `recip.s`.
 pub const TOKEN_RECIP_S_OPCODE: i32 = 517;
+/// The token of `rem`.
 pub const TOKEN_REM_PSEUDO_OP: i32 = 518;
+/// The token of `remu`.
 pub const TOKEN_REMU_PSEUDO_OP: i32 = 519;
+/// The token of `rfe`.
 pub const TOKEN_RFE_OPCODE: i32 = 520;
+/// The token of `rol`.
 pub const TOKEN_ROL_PSEUDO_OP: i32 = 521;
+/// The token of `ror`.
 pub const TOKEN_ROR_PSEUDO_OP: i32 = 522;
+/// The token of `rotr`.
 pub const TOKEN_ROTR_OPCODE: i32 = 523;
+/// The token of `rotrv`.
 pub const TOKEN_ROTRV_OPCODE: i32 = 524;
+/// The token of `round.l.d`.
 pub const TOKEN_ROUND_L_D_OPCODE: i32 = 525;
+/// The token of `round.l.s`.
 pub const TOKEN_ROUND_L_S_OPCODE: i32 = 526;
+/// The token of `round.w.d`.
 pub const TOKEN_ROUND_W_D_OPCODE: i32 = 527;
+/// The token of `round.w.s`.
 pub const TOKEN_ROUND_W_S_OPCODE: i32 = 528;
+/// The token of `rsqrt.d`.
 pub const TOKEN_RSQRT_D_OPCODE: i32 = 529;
+/// The token of `rsqrt.s`.
 pub const TOKEN_RSQRT_S_OPCODE: i32 = 530;
+/// The token of `s.d`.
 pub const TOKEN_S_D_PSEUDO_OP: i32 = 531;
+/// The token of `s.s`.
 pub const TOKEN_S_S_PSEUDO_OP: i32 = 532;
+/// The token of `sb`.
 pub const TOKEN_SB_OPCODE: i32 = 533;
+/// The token of `sc`.
 pub const TOKEN_SC_OPCODE: i32 = 534;
+/// The token of `sd`.
 pub const TOKEN_SD_PSEUDO_OP: i32 = 535;
+/// The token of `sdbbp`.
 pub const TOKEN_SDBBP_OPCODE: i32 = 536;
+/// The token of `sdc1`.
 pub const TOKEN_SDC1_OPCODE: i32 = 537;
+/// The token of `sdc2`.
 pub const TOKEN_SDC2_OPCODE: i32 = 538;
+/// The token of `sdxc1`.
 pub const TOKEN_SDXC1_OPCODE: i32 = 539;
+/// The token of `seb`.
 pub const TOKEN_SEB_OPCODE: i32 = 540;
+/// The token of `seh`.
 pub const TOKEN_SEH_OPCODE: i32 = 541;
+/// The token of `seq`.
 pub const TOKEN_SEQ_PSEUDO_OP: i32 = 542;
+/// The token of `sge`.
 pub const TOKEN_SGE_PSEUDO_OP: i32 = 543;
+/// The token of `sgeu`.
 pub const TOKEN_SGEU_PSEUDO_OP: i32 = 544;
+/// The token of `sgt`.
 pub const TOKEN_SGT_PSEUDO_OP: i32 = 545;
+/// The token of `sgtu`.
 pub const TOKEN_SGTU_PSEUDO_OP: i32 = 546;
+/// The token of `sh`.
 pub const TOKEN_SH_OPCODE: i32 = 547;
+/// The token of `sle`.
 pub const TOKEN_SLE_PSEUDO_OP: i32 = 548;
+/// The token of `sleu`.
 pub const TOKEN_SLEU_PSEUDO_OP: i32 = 549;
+/// The token of `sll`.
 pub const TOKEN_SLL_OPCODE: i32 = 550;
+/// The token of `sllv`.
 pub const TOKEN_SLLV_OPCODE: i32 = 551;
+/// The token of `slt`.
 pub const TOKEN_SLT_OPCODE: i32 = 552;
+/// The token of `slti`.
 pub const TOKEN_SLTI_OPCODE: i32 = 553;
+/// The token of `sltiu`.
 pub const TOKEN_SLTIU_OPCODE: i32 = 554;
+/// The token of `sltu`.
 pub const TOKEN_SLTU_OPCODE: i32 = 555;
+/// The token of `sne`.
 pub const TOKEN_SNE_PSEUDO_OP: i32 = 556;
+/// The token of `sqrt.d`.
 pub const TOKEN_SQRT_D_OPCODE: i32 = 557;
+/// The token of `sqrt.s`.
 pub const TOKEN_SQRT_S_OPCODE: i32 = 558;
+/// The token of `sra`.
 pub const TOKEN_SRA_OPCODE: i32 = 559;
+/// The token of `srav`.
 pub const TOKEN_SRAV_OPCODE: i32 = 560;
+/// The token of `srl`.
 pub const TOKEN_SRL_OPCODE: i32 = 561;
+/// The token of `srlv`.
 pub const TOKEN_SRLV_OPCODE: i32 = 562;
+/// The token of `ssnop`.
 pub const TOKEN_SSNOP_OPCODE: i32 = 563;
+/// The token of `sub`.
 pub const TOKEN_SUB_OPCODE: i32 = 564;
+/// The token of `sub.d`.
 pub const TOKEN_SUB_D_OPCODE: i32 = 565;
+/// The token of `sub.s`.
 pub const TOKEN_SUB_S_OPCODE: i32 = 566;
+/// The token of `subu`.
 pub const TOKEN_SUBU_OPCODE: i32 = 567;
+/// The token of `suxc1`.
 pub const TOKEN_SUXC1_OPCODE: i32 = 568;
+/// The token of `sw`.
 pub const TOKEN_SW_OPCODE: i32 = 569;
+/// The token of `swc1`.
 pub const TOKEN_SWC1_OPCODE: i32 = 570;
+/// The token of `swc2`.
 pub const TOKEN_SWC2_OPCODE: i32 = 571;
+/// The token of `swl`.
 pub const TOKEN_SWL_OPCODE: i32 = 572;
+/// The token of `swr`.
 pub const TOKEN_SWR_OPCODE: i32 = 573;
+/// The token of `swxc1`.
 pub const TOKEN_SWXC1_OPCODE: i32 = 574;
+/// The token of `sync`.
 pub const TOKEN_SYNC_OPCODE: i32 = 575;
+/// The token of `synci`.
 pub const TOKEN_SYNCI_OPCODE: i32 = 576;
+/// The token of `syscall`.
 pub const TOKEN_SYSCALL_OPCODE: i32 = 577;
+/// The token of `teq`.
 pub const TOKEN_TEQ_OPCODE: i32 = 578;
+/// The token of `teqi`.
 pub const TOKEN_TEQI_OPCODE: i32 = 579;
+/// The token of `tge`.
 pub const TOKEN_TGE_OPCODE: i32 = 580;
+/// The token of `tgei`.
 pub const TOKEN_TGEI_OPCODE: i32 = 581;
+/// The token of `tgeiu`.
 pub const TOKEN_TGEIU_OPCODE: i32 = 582;
+/// The token of `tgeu`.
 pub const TOKEN_TGEU_OPCODE: i32 = 583;
+/// The token of `tlbp`.
 pub const TOKEN_TLBP_OPCODE: i32 = 584;
+/// The token of `tlbr`.
 pub const TOKEN_TLBR_OPCODE: i32 = 585;
+/// The token of `tlbwi`.
 pub const TOKEN_TLBWI_OPCODE: i32 = 586;
+/// The token of `tlbwr`.
 pub const TOKEN_TLBWR_OPCODE: i32 = 587;
+/// The token of `tlt`.
 pub const TOKEN_TLT_OPCODE: i32 = 588;
+/// The token of `tlti`.
 pub const TOKEN_TLTI_OPCODE: i32 = 589;
+/// The token of `tltiu`.
 pub const TOKEN_TLTIU_OPCODE: i32 = 590;
+/// The token of `tltu`.
 pub const TOKEN_TLTU_OPCODE: i32 = 591;
+/// The token of `tne`.
 pub const TOKEN_TNE_OPCODE: i32 = 592;
+/// The token of `tnei`.
 pub const TOKEN_TNEI_OPCODE: i32 = 593;
+/// The token of `trunc.l.d`.
 pub const TOKEN_TRUNC_L_D_OPCODE: i32 = 594;
+/// The token of `trunc.l.s`.
 pub const TOKEN_TRUNC_L_S_OPCODE: i32 = 595;
+/// The token of `trunc.w.d`.
 pub const TOKEN_TRUNC_W_D_OPCODE: i32 = 596;
+/// The token of `trunc.w.s`.
 pub const TOKEN_TRUNC_W_S_OPCODE: i32 = 597;
+/// The token of `ulh`.
 pub const TOKEN_ULH_PSEUDO_OP: i32 = 598;
+/// The token of `ulhu`.
 pub const TOKEN_ULHU_PSEUDO_OP: i32 = 599;
+/// The token of `ulw`.
 pub const TOKEN_ULW_PSEUDO_OP: i32 = 600;
+/// The token of `ush`.
 pub const TOKEN_USH_PSEUDO_OP: i32 = 601;
+/// The token of `usw`.
 pub const TOKEN_USW_PSEUDO_OP: i32 = 602;
+/// The token of `wrpgpr`.
 pub const TOKEN_WRPGPR_OPCODE: i32 = 603;
+/// The token of `wsbh`.
 pub const TOKEN_WSBH_OPCODE: i32 = 604;
+/// The token of `xor`.
 pub const TOKEN_XOR_OPCODE: i32 = 605;
+/// The token of `xori`.
 pub const TOKEN_XORI_OPCODE: i32 = 606;
 
 /// Binary encoding -> token, one entry per encoding, sorted by encoding.
 /// Where several rows share an encoding, the entry is the row
 /// `include/opcodes.tsv`'s decode column marks.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::opcodes::{DECODE_TABLE, TOKEN_LB_OPCODE};
+/// assert_eq!(DECODE_TABLE.len(), 253);
+/// assert_eq!(DECODE_TABLE[0], (-2147483648, TOKEN_LB_OPCODE)); // lb
+/// assert!(DECODE_TABLE.windows(2).all(|pair: &[(i32, i32)]| pair[0].0 < pair[1].0));
+/// ```
 #[rustfmt::skip]
 pub const DECODE_TABLE: [(i32, i32); 253] = [
     (-2147483648, 433), // lb
