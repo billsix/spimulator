@@ -6,7 +6,7 @@ unsigned and to decide its own open questions.
 
 **Before it:** `tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md` (same
 request; it holds the maintainer's words). **Follow-up:**
-`tasks/port-haskell-docstrings-and-doctests.md`.
+`tasks/archive/2026/12/19/port-haskell-docstrings-and-doctests.md`.
 
 ## What was done
 
