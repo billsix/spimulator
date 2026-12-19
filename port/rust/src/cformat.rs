@@ -16,6 +16,12 @@
 
 /// C's spelling of the values that have no digits: `inf`, `-inf`, `nan`,
 /// `-nan` (glibc prints the sign of a NaN).
+///
+/// ```text
+/// f64::NAN            Some("nan")
+/// -f64::INFINITY      Some("-inf")
+/// 1.5                 None
+/// ```
 fn special(x: f64) -> Option<String> {
     if x.is_nan() {
         Some((if x.is_sign_negative() { "-nan" } else { "nan" }).to_string())
@@ -28,6 +34,8 @@ fn special(x: f64) -> Option<String> {
 
 /// `printf("%.<precision>f", x)`: fixed notation with `precision` digits
 /// after the decimal point.
+///
+/// # Examples
 ///
 /// ```
 /// use spimulator::cformat::format_f;
@@ -42,6 +50,12 @@ pub fn format_f(precision: usize, x: f64) -> String {
 
 /// Remove the trailing zeros of a fraction, and then the decimal point if
 /// nothing is left after it (`%g` does this unless the `#` flag is given).
+///
+/// ```text
+/// "1.500"  "1.5"
+/// "2.000"  "2"
+/// "100"    "100"   no point, so the zeros are digits of the number
+/// ```
 fn strip_zeros(text: &str) -> String {
     if !text.contains('.') {
         return text.to_string();
@@ -55,6 +69,8 @@ fn strip_zeros(text: &str) -> String {
 /// `precision - 1`.  If X is below -4 or at least `precision`, use
 /// scientific notation; otherwise use fixed notation with `precision - 1 -
 /// X` decimals.  Then, unless `#` was given, drop trailing zeros.
+///
+/// # Examples
 ///
 /// ```
 /// use spimulator::cformat::format_g;
@@ -108,6 +124,8 @@ pub fn format_g(alternate: bool, precision: usize, x: f64) -> String {
 
 /// `printf("%g", x)`: six significant digits.
 ///
+/// # Examples
+///
 /// ```
 /// use spimulator::cformat::format_g6;
 /// assert_eq!(format_g6(3.14159265), "3.14159");
@@ -119,6 +137,8 @@ pub fn format_g6(x: f64) -> String {
 /// `printf("%#-13.6g", x)`: the register dump's column, six significant
 /// digits with trailing zeros kept, left-justified in 13 characters.
 ///
+/// # Examples
+///
 /// ```
 /// use spimulator::cformat::format_register_column;
 /// assert_eq!(format_register_column(0.0), "0.00000      ");
@@ -126,4 +146,28 @@ pub fn format_g6(x: f64) -> String {
 /// ```
 pub fn format_register_column(x: f64) -> String {
     format!("{:<13}", format_g(true, 6, x))
+}
+
+/// Unit tests for the private helpers.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Infinities and NaNs have a spelling; a finite number has none.
+    #[test]
+    fn special_spells_only_infinities_and_nans() {
+        assert_eq!(special(f64::NAN), Some("nan".to_string()));
+        assert_eq!(special(-f64::NAN), Some("-nan".to_string()));
+        assert_eq!(special(f64::INFINITY), Some("inf".to_string()));
+        assert_eq!(special(f64::NEG_INFINITY), Some("-inf".to_string()));
+        assert_eq!(special(1.5), None);
+    }
+
+    /// Only the zeros of a fraction go, and then a bare point.
+    #[test]
+    fn strip_zeros_keeps_the_zeros_of_an_integer() {
+        assert_eq!(strip_zeros("1.500"), "1.5");
+        assert_eq!(strip_zeros("2.000"), "2");
+        assert_eq!(strip_zeros("100"), "100");
+    }
 }

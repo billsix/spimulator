@@ -35,7 +35,8 @@ pub const STACK_POINTER_REGISTER: usize = 29;
 /// `$ra`, the return address.
 pub const RETURN_ADDRESS_REGISTER: usize = 31;
 
-/// Coprocessor 0 register numbers.
+/// Coprocessor 0 register numbers: BadVAddr, the address whose access
+/// raised an address exception.
 pub const COPROCESSOR_0_BAD_VIRTUAL_ADDRESS: usize = 8;
 /// The Count register (a timer the C engine bumps every 10 ms).
 pub const COPROCESSOR_0_COUNT: usize = 9;
@@ -115,37 +116,119 @@ pub struct Registers {
 
 impl Registers {
     /// Coprocessor 0 register `n`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `n` is 32 or more.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::{Registers, COPROCESSOR_0_STATUS};
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_coprocessor_0(COPROCESSOR_0_STATUS, 0x10);
+    /// assert_eq!(registers.coprocessor_0(COPROCESSOR_0_STATUS), 0x10);
+    /// ```
     pub fn coprocessor_0(&self, n: usize) -> i32 {
         self.cop[0][n]
     }
 
     /// Set coprocessor 0 register `n`.
+    ///
+    /// The value is stored as given: the write masks (`STATUS_MASK` and the
+    /// others) are applied by the instructions that write these registers.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `n` is 32 or more.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::{Registers, COPROCESSOR_0_COUNT};
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_coprocessor_0(COPROCESSOR_0_COUNT, 3);
+    /// assert_eq!(registers.cop[0][COPROCESSOR_0_COUNT], 3);
+    /// ```
     pub fn set_coprocessor_0(&mut self, n: usize, value: i32) {
         self.cop[0][n] = value;
     }
 
     /// The exception code field of Cause.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::{Registers, COPROCESSOR_0_CAUSE};
+    /// let mut registers: Registers = Registers::default();
+    /// // Code 12 (arithmetic overflow) sits in bits 2..6 of Cause.
+    /// registers.set_coprocessor_0(COPROCESSOR_0_CAUSE, 12 << 2);
+    /// assert_eq!(registers.exception_code(), 12);
+    /// ```
     pub fn exception_code(&self) -> u32 {
         (self.coprocessor_0(COPROCESSOR_0_CAUSE) as u32 & CAUSE_EXCCODE) >> 2
     }
 
     /// The FPU control and status register.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// assert_eq!(registers.floating_point_control_status_register(), 0);
+    /// registers.set_floating_point_condition_code(0, 1);
+    /// assert_eq!(registers.floating_point_control_status_register(), 1 << 23);
+    /// ```
     pub fn floating_point_control_status_register(&self) -> i32 {
         self.cop[1][FLOATING_POINT_CONTROL_STATUS_REGISTER_NUMBER]
     }
 
     /// Single-precision register `n` (`FPR_S`).  A register number past
     /// 31 (the assembler does not check `$f40`) reads as 0.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_floating_point_register_single(2, 1.5);
+    /// assert_eq!(registers.floating_point_register_single(2), 1.5);
+    /// assert_eq!(registers.floating_point_register_single(40), 0.0);
+    /// ```
     pub fn floating_point_register_single(&self, n: usize) -> f32 {
         f32::from_bits(self.floating_point_register_word(n) as u32)
     }
 
     /// Set single-precision register `n` (`SET_FPR_S`).
+    ///
+    /// A register number past 31 is ignored.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_floating_point_register_single(0, 1.0);
+    /// assert_eq!(registers.floating_point_register[0], 0x3f80_0000);
+    /// ```
     pub fn set_floating_point_register_single(&mut self, n: usize, value: f32) {
         self.set_floating_point_register_word(n, value.to_bits() as i32);
     }
 
     /// Register `n` read as a 32-bit integer (`FPR_W`).
+    ///
+    /// A register number past 31 reads as 0.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// registers.floating_point_register[4] = 0xffff_fffe;
+    /// assert_eq!(registers.floating_point_register_word(4), -2);
+    /// assert_eq!(registers.floating_point_register_word(32), 0);
+    /// ```
     pub fn floating_point_register_word(&self, n: usize) -> i32 {
         self.floating_point_register
             .get(n)
@@ -153,6 +236,23 @@ impl Registers {
     }
 
     /// Set register `n` from a 32-bit integer (`SET_FPR_W`).
+    ///
+    /// A register number past 31 is ignored.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_floating_point_register_word(4, -2);
+    /// assert_eq!(registers.floating_point_register[4], 0xffff_fffe);
+    /// registers.set_floating_point_register_word(32, 7);
+    /// assert_eq!(registers.floating_point_register, {
+    ///     let mut expected: [u32; 32] = [0; 32];
+    ///     expected[4] = 0xffff_fffe;
+    ///     expected
+    /// });
+    /// ```
     pub fn set_floating_point_register_word(&mut self, n: usize, value: i32) {
         if let Some(slot) = self.floating_point_register.get_mut(n) {
             *slot = value as u32;
@@ -161,6 +261,20 @@ impl Registers {
 
     /// Double register `n / 2` with no check that `n` is even (the C
     /// engine's `fp_double_view[n / 2]`, used by `print_double`).
+    ///
+    /// A pair past register 31 reads as 0 bits.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// // 1.0 is 0x3ff00000_00000000: the high word goes in the odd register.
+    /// registers.floating_point_register[2] = 0;
+    /// registers.floating_point_register[3] = 0x3ff0_0000;
+    /// assert_eq!(registers.double_view(1), 1.0);
+    /// assert_eq!(registers.double_view(16), 0.0);
+    /// ```
     pub fn double_view(&self, index: usize) -> f64 {
         let low: u64 = u64::from(*self.floating_point_register.get(2 * index).unwrap_or(&0));
         let high: u64 = u64::from(
@@ -173,6 +287,18 @@ impl Registers {
     }
 
     /// Set double register `n / 2` with no check that `n` is even.
+    ///
+    /// A pair past register 31 is ignored.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_double_view(1, 1.0);
+    /// assert_eq!(registers.floating_point_register[2], 0);
+    /// assert_eq!(registers.floating_point_register[3], 0x3ff0_0000);
+    /// ```
     pub fn set_double_view(&mut self, index: usize, value: f64) {
         let bits: u64 = value.to_bits();
         if 2 * index + 1 < self.floating_point_register.len() {
@@ -183,6 +309,22 @@ impl Registers {
 
     /// Double-precision register `n` (`FPR_D`).  An odd register number
     /// is a run-time error that stops the program, as in the C engine.
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] when `n` is odd.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_floating_point_register_double(12, -2.5);
+    /// assert_eq!(registers.floating_point_register_double(12), -2.5);
+    /// // The same 64 bits, seen as two single registers' words.
+    /// assert_eq!(registers.floating_point_register_word(12), 0);
+    /// assert_eq!(registers.floating_point_register_word(13) as u32, 0xc004_0000);
+    /// ```
     pub fn floating_point_register_double(&self, n: usize) -> f64 {
         if n & 1 != 0 {
             run_error("Odd FP double register number\n");
@@ -191,6 +333,19 @@ impl Registers {
     }
 
     /// Set double-precision register `n` (`SET_FPR_D`).
+    ///
+    /// # Panics
+    ///
+    /// Unwinds with [`run_error`] when `n` is odd.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_floating_point_register_double(0, 1.0);
+    /// assert_eq!(registers.double_view(0), 1.0);
+    /// ```
     pub fn set_floating_point_register_double(&mut self, n: usize, value: f64) {
         if n & 1 != 0 {
             run_error("Odd FP double register number\n");
@@ -200,6 +355,13 @@ impl Registers {
 
     /// The FCSR bit of floating-point condition code `n`: code 0 is bit
     /// 23, codes 1..7 are bits 25..31; any other `n` means code 0.
+    ///
+    /// ```text
+    /// 0   0x0080_0000   bit 23
+    /// 1   0x0200_0000   bit 25
+    /// 7   0x8000_0000   bit 31
+    /// 8   0x0080_0000   out of range, so code 0
+    /// ```
     fn condition_code_mask(n: i32) -> u32 {
         if n == 0 || n > 7 {
             1 << 23
@@ -209,6 +371,17 @@ impl Registers {
     }
 
     /// Condition code `n`, 0 or 1 (`fcc`).
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// assert_eq!(registers.floating_point_condition_code(1), 0);
+    /// registers.set_floating_point_condition_code(1, 1);
+    /// assert_eq!(registers.floating_point_condition_code(1), 1);
+    /// assert_eq!(registers.floating_point_condition_code(0), 0);
+    /// ```
     pub fn floating_point_condition_code(&self, n: i32) -> i32 {
         i32::from(
             self.floating_point_control_status_register() as u32 & Self::condition_code_mask(n)
@@ -217,6 +390,20 @@ impl Registers {
     }
 
     /// Set condition code `n` to `value` (`set_floating_point_condition_code`).
+    ///
+    /// Any `value` other than 0 sets the bit.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::registers::Registers;
+    /// let mut registers: Registers = Registers::default();
+    /// registers.set_floating_point_condition_code(0, 1);
+    /// registers.set_floating_point_condition_code(7, 5);
+    /// assert_eq!(registers.floating_point_control_status_register() as u32, 0x8080_0000);
+    /// registers.set_floating_point_condition_code(7, 0);
+    /// assert_eq!(registers.floating_point_control_status_register() as u32, 0x0080_0000);
+    /// ```
     pub fn set_floating_point_condition_code(&mut self, n: i32, value: i32) {
         let floating_point_control_status_register: u32 =
             self.floating_point_control_status_register() as u32;
@@ -226,5 +413,20 @@ impl Registers {
             floating_point_control_status_register | Self::condition_code_mask(n)
         };
         self.cop[1][FLOATING_POINT_CONTROL_STATUS_REGISTER_NUMBER] = updated as i32;
+    }
+}
+
+/// Unit tests for the private helpers.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Code 0 is bit 23, codes 1 to 7 are bits 25 to 31, others mean code 0.
+    #[test]
+    fn condition_code_mask_places_each_code() {
+        assert_eq!(Registers::condition_code_mask(0), 0x0080_0000);
+        assert_eq!(Registers::condition_code_mask(1), 0x0200_0000);
+        assert_eq!(Registers::condition_code_mask(7), 0x8000_0000);
+        assert_eq!(Registers::condition_code_mask(8), 0x0080_0000);
     }
 }
