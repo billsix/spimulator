@@ -44,6 +44,23 @@ the maintainer (William Emerison Six <billsix@gmail.com>) and the agent on 2026-
 - **One harness for all engines**: each engine is a command line, so adding a port is
   one entry. It runs as a meson suite, so `make image` gates every port.
 
+- **The Python port documents itself with docstrings and doctests.** Every module, class
+  and function of `port/python/spimulator_py/` has a Google-style docstring, and
+  `port/python/lint.sh` fails on a missing one (ruff's `D` rules, set in
+  `port/python/pyproject.toml`). A function has a doctest unless it prints to stdout or
+  stderr, reads stdin, the terminal, the clock, a file or the environment, or ends the
+  process. `port/python/run_doctests.py` runs every module's doctests in one process, so
+  the modules' state is shared: an example that needs a machine starts with
+  `spim_utils.initialize_world(None, False)` or its module's own initializer, never
+  prints a token number (they change with `include/opcodes.tsv`), and puts back any
+  option or flag it sets. A doctest reads a module variable that the code rebinds
+  through the module (`memory.data_top` after `from spimulator_py import memory`),
+  because the doctest's globals are a copy of the module's. The doctests document the
+  port; the comparisons with the C engine remain the test of its behaviour. The
+  generated `opcode_table.py` gets its examples from the emitter in
+  `tools/gen_opcodes.py`. Record:
+  `tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md`.
+
 - **Layout:** `port/python/`, `port/haskell/`, `port/rust/`, the harness under
   `port/harness/` (William Emerison Six <billsix@gmail.com>, 2026-11-10: "port works for
   now").

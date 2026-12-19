@@ -57,5 +57,8 @@ fail on a slow or loaded machine
 - a check of the port's float formatter against glibc (`python-float-format`,
   `haskell-float-format` and `haskell-strtod`, `rust-cargo-test`);
 - the port's lint gate, `port/<port>/lint.sh` (`port-python-lint`, `port-rust-lint`, and
-  `port-haskell-hlint`, which is advisory);
+  `port-haskell-hlint`, which is advisory). The Python gate runs ruff (it fails on a
+  module, class or function without a Google-style docstring), ty, the
+  annotate-every-binding check, and the doctests in every module
+  (`port/python/run_doctests.py`);
 - for Haskell, `haskell-annotations`.
