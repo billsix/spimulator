@@ -61,6 +61,26 @@ the maintainer (William Emerison Six <billsix@gmail.com>) and the agent on 2026-
   `tools/gen_opcodes.py`. Record:
   `tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md`.
 
+- **The Rust port documents itself with doc comments and doc tests.** Every item of
+  `port/rust/src/` has a `///` (or `//!`) doc comment, fields, variants and private
+  items included: `port/rust/Cargo.toml` turns on `missing_docs` and
+  `clippy::missing_docs_in_private_items`, and `port/rust/lint.sh` makes warnings
+  errors. A public function has a `# Examples` block, which `cargo test` compiles and
+  runs (the meson test `rust-cargo-test`), unless it prints to stdout or stderr on the
+  path an example would take (the port writes straight to the file descriptors, so the
+  test harness does not capture the output), reads stdin, the terminal, the clock, a
+  file or the environment, or ends the process. A doc test can only call `pub` items,
+  and visibility is not widened for one: a private helper whose example is worth having
+  has a `#[test]` in the `#[cfg(test)] mod tests` at the bottom of its file, and
+  otherwise is exercised by its public caller's example. Each doc test is its own
+  process with its own `Machine`, so examples share no state. An example that needs a
+  machine starts with `Machine::new()` and `initialize_world(None, false)`, assembles
+  from a byte string with `parser_initialize` and `parse_file`, annotates every `let`,
+  and names tokens by their `TOKEN_*` constants, never by number (the numbers change
+  with `include/opcodes.tsv`). The generated `opcodes_table.rs` and `opcode_types.rs`
+  get their doc comments and examples from the Rust emitter in `tools/gen_opcodes.py`.
+  Record: `tasks/archive/2026/12/19/port-rust-docstrings-and-doctests.md`.
+
 - **Layout:** `port/python/`, `port/haskell/`, `port/rust/`, the harness under
   `port/harness/` (William Emerison Six <billsix@gmail.com>, 2026-11-10: "port works for
   now").

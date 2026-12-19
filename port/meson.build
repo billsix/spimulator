@@ -22,7 +22,8 @@
 #   python-float-format   tools/check_float_format.py
 #   haskell-float-format  port/haskell/tests/check-format.sh, and
 #   haskell-strtod        port/haskell/tests/check-strtod.sh (its atof)
-#   rust-cargo-test       cargo test: the cformat doctests and
+#   rust-cargo-test       cargo test: the examples in the doc comments,
+#                         the unit tests of the private helpers, and
 #                         port/rust/tests/cformat_vs_c.rs
 # and, for the Haskell port only, haskell-annotations: every do-bind and
 # let/where binding has a written type (port/haskell/tests/check-annotations.sh).

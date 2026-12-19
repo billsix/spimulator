@@ -60,5 +60,9 @@ fail on a slow or loaded machine
   `port-haskell-hlint`, which is advisory). The Python gate runs ruff (it fails on a
   module, class or function without a Google-style docstring), ty, the
   annotate-every-binding check, and the doctests in every module
-  (`port/python/run_doctests.py`);
+  (`port/python/run_doctests.py`). The Rust gate runs rustfmt and clippy with warnings
+  as errors, and `port/rust/Cargo.toml` turns on `missing_docs` and
+  `clippy::missing_docs_in_private_items`, so it fails on any item, private ones
+  included, without a doc comment. `rust-cargo-test` runs the examples in the doc
+  comments (the doc tests) and the unit tests of the private helpers;
 - for Haskell, `haskell-annotations`.
