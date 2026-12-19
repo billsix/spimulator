@@ -24,6 +24,10 @@ port/haskell/tests/check-strtod.sh
 # it lists any that does not, with the type GHC inferred
 port/haskell/tests/check-annotations.sh
 
+# [CONTAINER] every example (>>>) in a Haddock comment gives the result written under it
+# (meson: haskell-examples); it prints each one that does not
+port/haskell/tests/check-examples.sh
+
 # [HOST] regenerate src/Opcodes.hs and src/OpcodeTypes.hs (with every other
 # language's tables) after include/opcodes.tsv changes; commit the result
 make generate
@@ -70,6 +74,10 @@ additions would move every stack address). The default exception handler is
   and `let`/`where` binding has a written type; lambda, case-alternative,
   argument-pattern and pattern-guard variables are exempt. `tests/check-annotations.sh`
   enforces it.
+- **Every item has a Haddock comment, and an example where one is feasible.** The
+  examples (`>>>`) are run by doctest, `tests/check-examples.sh`. A module's `-- $setup`
+  chunk makes the machine and the helpers its examples use. Rules:
+  `tasks/reference/engine-ports-design.md` in the repository root.
 - **Compatibility first, then readability.** Each function names the C function it
   ports, and follows it statement by statement where the order shows in the output
   (error messages, the order things are printed, which of two equal table rows a search

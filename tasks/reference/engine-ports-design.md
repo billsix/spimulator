@@ -81,6 +81,28 @@ the maintainer (William Emerison Six <billsix@gmail.com>) and the agent on 2026-
   get their doc comments and examples from the Rust emitter in `tools/gen_opcodes.py`.
   Record: `tasks/archive/2026/12/19/port-rust-docstrings-and-doctests.md`.
 
+- **The Haskell port documents itself with Haddock comments and examples.** Every
+  top-level binding, type, instance and foreign import of `port/haskell/src/` has a
+  `-- |` comment, and so has every field and every constructor of a type with more than
+  one (a type's only constructor is described by the type's comment). Nothing enforces
+  the comments: the port is built without Haddock. A binding has an example (`>>>`)
+  unless it reads standard input, changes the process's own handles, locates a file from
+  the running executable's path, writes a file into the working directory, or is the
+  process's entry. doctest runs the examples (`port/haskell/tests/check-examples.sh`,
+  the meson test `haskell-examples`; the tool and what was measured of it are in
+  `tasks/reference/haskell-doctests.md`). It types each example into GHCi with the
+  module loaded, so an example calls private functions, and what a function prints is
+  part of its expected output, standard error and the port's direct writes to the file
+  descriptors included. A module whose examples need a machine has a `-- $setup` chunk
+  that binds `machine :: Spim <- newSpim` and defines its helpers; each comment's
+  examples start from that setup with a fresh machine. Bindings in an example are typed
+  (`label :: Label <- lookupLabel machine "x"`), a token whose number comes from
+  `include/opcodes.tsv` is named by its `TOKEN_*` constructor or matched with `...`,
+  never written as a number, and addresses are shown in hex. The generated `Opcodes.hs`
+  and `OpcodeTypes.hs` get their comments and examples from the Haskell emitters in
+  `tools/gen_opcodes.py`. Record:
+  `tasks/archive/2026/12/19/port-haskell-docstrings-and-doctests.md`.
+
 - **Layout:** `port/python/`, `port/haskell/`, `port/rust/`, the harness under
   `port/harness/` (William Emerison Six <billsix@gmail.com>, 2026-11-10: "port works for
   now").

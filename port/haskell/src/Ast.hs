@@ -232,7 +232,7 @@ printAstJson n = jsonNode n ++ "\n"
 -- >>> putStrLn (jsonNode (statement (DirectiveGlobl "main")))
 -- {"kind":"DIR_GLOBL","source_line":3,"col_begin":5,"col_end":20,"name":"main"}
 -- >>> putStrLn (jsonNode (statement (InstructionJ (opcodeToken TOKEN_J_OPCODE) (number 4194304))))
--- {"kind":"INST_J","source_line":3,"col_begin":5,"col_end":20,"op":424,"mnemonic":"j","target":{"offset":4194304,"symbol":null,"pc_relative":false}}
+-- {"kind":"INST_J","source_line":3,"col_begin":5,"col_end":20,"op":...,"mnemonic":"j","target":{"offset":4194304,"symbol":null,"pc_relative":false}}
 jsonNode :: Node -> String
 jsonNode node = "{\"kind\":\"" ++ kindName ++ "\",\"source_line\":" ++ show (nodeLine node) ++ ",\"col_begin\":" ++ show (nodeColumnBegin node) ++ ",\"col_end\":" ++ show (nodeColumnEnd node) ++ fields ++ "}"
   where
