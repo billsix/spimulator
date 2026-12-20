@@ -834,7 +834,10 @@ static void value_text(const operand* operand,
                        char* out,
                        size_t out_size) {
   char number[24];
-  if (is_unsigned)
+  /* A value too large to be a count is an address or a bit pattern. */
+  if (value < -32768 || value > 65535)
+    snprintf(number, sizeof number, "0x%08x", (uint32_t)value);
+  else if (is_unsigned)
     snprintf(number, sizeof number, "%u", (uint32_t)value);
   else
     snprintf(number, sizeof number, "%d", value);

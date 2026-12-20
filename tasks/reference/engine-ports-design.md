@@ -142,9 +142,12 @@ the maintainer (William Emerison Six <billsix@gmail.com>) and the agent on 2026-
 - **The teaching mode is not ported yet** (William Emerison Six <billsix@gmail.com>,
   2026-11-10). Each port stops after the CLI/REPL milestone; `-explain` waits for
   `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
-  `tasks/explain-levels-redesign.md` in C, because porting it now would port output that
-  is about to change. A port given `-explain` says it is not supported, and the harness
-  excludes the explain cases by name, with that reason.
+  `tasks/explain-levels-redesign.md` in C, because porting it then would have ported
+  output that was about to change. Both were done by 2026-12-20, so the port
+  (`tasks/engine-ports-teaching-mode.md`) is no longer waiting on C. A port given
+  `-explain`, `-encoding`, `-practice` or `-explain-only`, or the REPL's `explain` or
+  `more`, says the teaching mode is not supported, and the harness excludes the explain
+  cases by name, with that reason.
 
 - **Order of milestones, the same for every port:** machine arithmetic → assembler
   (gate: AST-parity bytes) → executor + syscalls (gate: regression + examples) →

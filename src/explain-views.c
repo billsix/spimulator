@@ -885,7 +885,8 @@ static void describe_outcome(const step_facts* facts,
                    new_text,
                    sizeof new_text);
         const size_t length = strlen(out);
-        if (facts->memory_before != facts->memory_after)
+        if (facts->memory_before != facts->memory_after &&
+            strcmp(old_text, new_text) != 0)
           snprintf(out + length,
                    out_size - length,
                    "%s%s: %s -> %s",
@@ -1726,7 +1727,12 @@ static void say_block(const step_facts* facts, view_depth depth, bool force) {
   char place[48];
   char next[96];
   place_name(facts->next_program_counter, place, sizeof place);
-  if (facts->raised_exception)
+  const bool exits =
+      facts->is_syscall && (facts->syscall_number == EXIT_SYSCALL ||
+                            facts->syscall_number == EXIT2_SYSCALL);
+  if (exits)
+    snprintf(next, sizeof next, "nothing: the program has ended");
+  else if (facts->raised_exception)
     snprintf(next, sizeof next, "the exception handler");
   else if (facts->in_delay_slot)
     snprintf(next,
@@ -1778,10 +1784,12 @@ static void say_instruction_view(const step_facts* facts, view_depth depth) {
   switch (encoding_for(explain_level)) { /* by level, unless a flag chose */
     case EXPLAIN_ENCODING_BOX:
       explain_write_bit_layout(facts->instruction);
+      say("\n");
       last_depth = DEPTH_BOX;
       break;
     case EXPLAIN_ENCODING_DECODE:
       explain_write_decoding_steps(facts->instruction);
+      say("\n");
       last_depth = DEPTH_DECODE;
       break;
     case EXPLAIN_ENCODING_OFF:

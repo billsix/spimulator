@@ -38,20 +38,20 @@ Most open tasks are independent. The ones that aren't:
 
 **Chains (do left before right):**
 
-- `explain-levels-redesign` → `engine-ports-teaching-mode`. The redesign starts from
-  correct output (the bugs were fixed in
-  `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md`) and builds the target
-  design in `tasks/reference/teaching-mode-learner-model.md`, amended 2026-12-20
-  (`tasks/archive/2026/12/20/explain-teach-focus-and-c-anchor.md`); the ports get the
-  teaching mode last.
+- `engine-ports-teaching-mode` has its C prerequisites: the teaching mode was rebuilt on
+  2026-12-20 (`tasks/explain-levels-redesign.md`) to the design in
+  `tasks/reference/teaching-mode-learner-model.md`. Two small C follow-ups are
+  independent of the port: `disassembler-zero-extended-immediates` (changes port output)
+  and `explain-remove-unreached-template-branches` (best done before the port, so the
+  ports copy less).
 - `examples-c-debug-build-via-meson` decides the fate of `examples-build-matrix`,
   `container-cross-env` and `pgu-build-matrix` (its open questions 1-3).
 - `mini-c-compiler` (capstone) after the shared asm library work in `multi-file-load`;
   its acceptance harness is the demo goldens.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,
-`explain-levels-redesign`, `timing-model` and `software-alu` each have a ports step. The
-port suites fail until each port matches.
+`disassembler-zero-extended-immediates`, `timing-model` and `software-alu` each have a
+ports step. The port suites fail until each port matches.
 
 **Independent, any order:** `timing-model` and `software-alu` (share cycle vocabulary if
 both land; `timing-model` is much cheaper), `ast-column-tracking` (builds on the

@@ -315,8 +315,13 @@ void explain_source_register(const char* bytes, size_t length) {
       /* A statement comment heads the code below it; a SYMBOL TABLE
          block does not, and a comment after a label replaces one above
          the label. */
+      static constexpr char MARKER[] = "doc-region-";
+      const bool is_marker = body_length >= sizeof(MARKER) - 1 &&
+                             strncmp(body, MARKER, sizeof(MARKER) - 1) == 0;
       if (table_routine != nullptr) {
         run_first = nullptr;
+      } else if (is_marker) {
+        /* A marker the book's build reads, not a statement comment. */
       } else if ((run_first == nullptr || run_is_above_label) &&
                  body_length > 0) {
         run_first = keep_string(file, body, body_length);

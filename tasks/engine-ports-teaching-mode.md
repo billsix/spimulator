@@ -6,9 +6,9 @@
 porting the teaching mode to three engines is a multi-session job, too large to finish
 unattended in one night.
 
-**Depends on:** the C teaching mode's correctness fixes and redesign:
+**Depends on:** the C teaching mode's correctness fixes and redesign, both done:
 `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
-`tasks/explain-levels-redesign.md`.
+`tasks/explain-levels-redesign.md` (2026-12-20).
 
 **Priority:** 8
 
@@ -39,22 +39,27 @@ and the port suites stop skipping the `explain` test (`port_skipped_tests` in
   engine-port prerequisites"): a program's stdout and exit status must not change with
   `-explain`.
 
-## What the redesign adds to the port (noted 2026-12-20)
+## What the redesign added to the port (2026-12-20)
 
-The target design was amended on 2026-12-20
-(`tasks/reference/teaching-mode-learner-model.md`), so each port has more to mirror than
-the narration templates. After `tasks/explain-levels-redesign.md` it also covers:
+The C teaching mode was rebuilt on 2026-12-20 (`tasks/explain-levels-redesign.md`;
+behaviour in `tasks/reference/teaching-mode-learner-model.md`), so each port has more to
+mirror than narration templates:
 
-- the assembler's new per-instruction records (group heading, routine, SYMBOL TABLE
-  rows) and the parsing of the SYMBOL TABLE comment block;
-- the C rendering of every instruction and pseudo-instruction (generated into each
-  port's opcode table if the redesign puts the templates in `include/opcodes.tsv`);
-- the step-facts structure and its renderers for the C, instruction and machine views,
-  the encoding view and the practice view;
-- the session state behind "say a thing once" (terms already explained, instructions
-  already narrated, loop passes);
-- the REPL commands `explain N` and `more`, and the flags `-encoding`, `-practice` and
-  `-explain-only`.
+- `src/explain-source.c`: the scan of each loaded file's text for statement comments,
+  labels, routines and SYMBOL TABLE rows, and `source_file` / `source_line_number` on
+  each instruction;
+- `src/explain-c.c`: the mnemonic-to-C table (`forms`, hand-written C, not generated
+  from `include/opcodes.tsv`) and the parser that turns a source line into a statement;
+- `src/explain-views.c`: the step-facts structure, the C, instruction and machine views,
+  the practice view, the glossary, and the session state behind "say a thing once"
+  (terms explained, how often each instruction has run, loop passes, skipped runs);
+- `src/explain.c`: the per-opcode machine prose, the field box and the decode frames;
+- the flags `-encoding`, `-practice` and `-explain-only` and the REPL commands
+  `explain N` and `more`. Each port already parses them and answers that the teaching
+  mode is not supported, and prints the C usage and help text.
+
+The tests to run against a port are the six `port_skipped_tests` in `port/meson.build`;
+the goldens are `tests/tt.explain_views.*.expected`.
 
 ## Plan
 
