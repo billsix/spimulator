@@ -98,9 +98,11 @@ Made during the work, without asking:
 - **Plan step 12, the disassembler's signed zero-extended immediates.** The narration
   prints them correctly; the disassembler (listings, `step`'s echo) still prints
   `andi $t0, $t0, -256`. Fixing it changes output all three ports must match:
-  `tasks/disassembler-zero-extended-immediates.md` (proposed).
+  `tasks/archive/2026/12/20/disassembler-zero-extended-immediates.md` (done later that
+  day).
 - **The old level-2 branches inside `src/explain.c`'s templates** are still there and
-  unreached: `tasks/explain-remove-unreached-template-branches.md` (proposed).
+  unreached: `tasks/archive/2026/12/20/explain-remove-unreached-template-branches.md`
+  (done later that day).
 - **Golden files per concept.** One program covers a loop, a call, a store, a syscall
   and a two-instruction line at each view; exceptions and delay slots are covered by
   property checks, not goldens.
