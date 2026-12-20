@@ -1,10 +1,7 @@
 # Port the teaching mode (`-explain`) to the Python, Haskell and Rust engines
 
-**Status:** proposed — needs go-ahead
-
-**Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch:
-porting the teaching mode to three engines is a multi-session job, too large to finish
-unattended in one night.
+**Status:** in progress (go-ahead 2026-12-20, on branch
+`explain-teach-focus-and-c-anchor`)
 
 **Depends on:** the C teaching mode's correctness fixes and redesign, both done:
 `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
@@ -82,6 +79,12 @@ Facts a porter will trip on:
 
 ## Decisions
 
+- **The mnemonic-to-C table is written in each port by hand**, not generated from
+  `include/opcodes.tsv` (William Emerison Six <billsix@gmail.com>, 2026-12-20): it is
+  keyed by mnemonic and operand count and includes pseudo-instructions, which that file
+  does not list. The harness catches a copy that differs.
+- **All three engines get the teaching mode** (William Emerison Six <billsix@gmail.com>,
+  2026-12-20).
 - **One task, steps inside it** (the agent, 2026-12-20): the work is the same four files
   three times, so it is ordered by port, with the Python port first as the reference
   translation the other two follow.
@@ -115,14 +118,3 @@ Facts a porter will trip on:
 
 `port_skipped_tests` is one list for all ports today; step 2 needs it per port, or the
 Python cases run through `port/harness/` until step 5.
-
-## Open questions
-
-1. Should the mnemonic-to-C table move into `include/opcodes.tsv` (a new column, emitted
-   into each engine by `tools/gen_opcodes.py`) before the port, so it is written once
-   and not four times (yes/no)? Recommendation: no. The table is keyed by mnemonic and
-   operand count and includes pseudo-instructions, which `opcodes.tsv` does not list;
-   the harness will catch a port whose copy differs.
-2. Port to all three engines, or (a) Python only for now, (b) all three? The cost is
-   about the same again for each engine. Recommendation: (b), since a port that lacks
-   the teaching mode keeps the skip list and the refusal code alive.
