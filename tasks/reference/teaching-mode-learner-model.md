@@ -1,8 +1,8 @@
 # Teaching mode (`-explain`) — the learner model and design principles
 
-**Status:** shipped 2026-12-20 (`tasks/explain-levels-redesign.md`); this doc describes
-what `-explain` does and why. Drafted 2026-11-05, amended 2026-12-20 with the
-maintainer's decisions on the 2026-12-19 review
+**Status:** shipped 2026-12-20 (`tasks/archive/2026/12/20/explain-levels-redesign.md`);
+this doc describes what `-explain` does and why. Drafted 2026-11-05, amended 2026-12-20
+with the maintainer's decisions on the 2026-12-19 review
 (`tasks/archive/2026/12/20/explain-teach-focus-and-c-anchor.md`). Where the code stops
 short of the design, "Not built" at the end says so.
 

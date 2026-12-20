@@ -8,7 +8,7 @@ unattended in one night.
 
 **Depends on:** the C teaching mode's correctness fixes and redesign, both done:
 `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
-`tasks/explain-levels-redesign.md` (2026-12-20).
+`tasks/archive/2026/12/20/explain-levels-redesign.md` (2026-12-20).
 
 **Priority:** 8
 
@@ -41,9 +41,10 @@ and the port suites stop skipping the `explain` test (`port_skipped_tests` in
 
 ## What the redesign added to the port (2026-12-20)
 
-The C teaching mode was rebuilt on 2026-12-20 (`tasks/explain-levels-redesign.md`;
-behaviour in `tasks/reference/teaching-mode-learner-model.md`), so each port has more to
-mirror than narration templates:
+The C teaching mode was rebuilt on 2026-12-20
+(`tasks/archive/2026/12/20/explain-levels-redesign.md`; behaviour in
+`tasks/reference/teaching-mode-learner-model.md`), so each port has more to mirror than
+narration templates:
 
 - `src/explain-source.c`: the scan of each loaded file's text for statement comments,
   labels, routines and SYMBOL TABLE rows, and `source_file` / `source_line_number` on

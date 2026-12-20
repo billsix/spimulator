@@ -39,7 +39,7 @@ Most open tasks are independent. The ones that aren't:
 **Chains (do left before right):**
 
 - `engine-ports-teaching-mode` has its C prerequisites: the teaching mode was rebuilt on
-  2026-12-20 (`tasks/explain-levels-redesign.md`) to the design in
+  2026-12-20 (`tasks/archive/2026/12/20/explain-levels-redesign.md`) to the design in
   `tasks/reference/teaching-mode-learner-model.md`. Two small C follow-ups are
   independent of the port: `disassembler-zero-extended-immediates` (changes port output)
   and `explain-remove-unreached-template-branches` (best done before the port, so the

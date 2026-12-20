@@ -10,12 +10,12 @@ The maintainer asked for a review of the teaching mode (`-explain`, four levels)
 learner: a college sophomore who knows a little C and no assembly, who should be able to
 focus and should end up knowing what to ignore even when shown too much. The review read
 the target design (`tasks/reference/teaching-mode-learner-model.md`), the proposed
-redesign (`tasks/explain-levels-redesign.md`), the archived teaching-mode tasks, the
-student documentation and `src/explain.c`, and ran a demo at every level. It found that
-the draft design fixed the levels' wording and order but never used the learner's C and
-never taught what to ignore. Nine proposals followed; the maintainer accepted all nine,
-and the target design and the redesign's plan were amended. This was design work: no
-file under `src/` changed.
+redesign (`tasks/archive/2026/12/20/explain-levels-redesign.md`), the archived
+teaching-mode tasks, the student documentation and `src/explain.c`, and ran a demo at
+every level. It found that the draft design fixed the levels' wording and order but
+never used the learner's C and never taught what to ignore. Nine proposals followed; the
+maintainer accepted all nine, and the target design and the redesign's plan were
+amended. This was design work: no file under `src/` changed.
 
 ## What the review found
 
@@ -62,7 +62,7 @@ eight-line `while` loop) with `tools/measure_explain_levels.sh`, in the project 
 ## What was proposed, and where it now lives
 
 All of it is specified in `tasks/reference/teaching-mode-learner-model.md` and built by
-`tasks/explain-levels-redesign.md`.
+`tasks/archive/2026/12/20/explain-levels-redesign.md`.
 
 - **Hide, mark, fade:** three mechanisms for the three goals (levels and filters; one
   outcome line in a fixed place with housekeeping labelled; a last view with no help).
@@ -97,8 +97,8 @@ recommendation on each of the nine questions:
 7. **`-explain-only` is designed now; the REPL `watch` is left to a later task**
    (proposal F, option (a)).
 8. **The unassisted practice view is added** (proposal G).
-9. **This stays a separate design task** ahead of `tasks/explain-levels-redesign.md`
-   (option (a)).
+9. **This stays a separate design task** ahead of
+   `tasks/archive/2026/12/20/explain-levels-redesign.md` (option (a)).
 
 Not proposed here, noted for a later decision: a prediction prompt in the REPL ("which
 register changes?") before each step's outcome is shown.
@@ -109,10 +109,11 @@ register changes?") before each step's outcome is shown.
   (the learner, the principle, knowledge states K0–K6, the five views with mock-ups, the
   C rendering table, the shortening rules, the REPL commands and filter, the skip table,
   the extended testing contract).
-- `tasks/explain-levels-redesign.md`: its BLUF and plan rebuilt for that design (16
-  steps, with a suggested split into four step-tasks), difficulty raised from 8 to 9,
-  its former questions 1 and 4 recorded as settled. Its questions on the old
-  `-explain=3`/`4` flags and on the default level are still the maintainer's to answer.
+- `tasks/archive/2026/12/20/explain-levels-redesign.md`: its BLUF and plan rebuilt for
+  that design (16 steps, with a suggested split into four step-tasks), difficulty raised
+  from 8 to 9, its former questions 1 and 4 recorded as settled. Its questions on the
+  old `-explain=3`/`4` flags and on the default level are still the maintainer's to
+  answer.
 - `tasks/engine-ports-teaching-mode.md`: what the amended design adds to each port; its
   stale line count for `src/explain.c` corrected.
 - `tasks/gui-and-cli-parity-investigation.md`: the step-facts structure a GUI can read.

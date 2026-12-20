@@ -6,7 +6,7 @@
 
 **Difficulty:** 4
 
-**Source:** `tasks/explain-levels-redesign.md` (plan step 12, not
+**Source:** `tasks/archive/2026/12/20/explain-levels-redesign.md` (plan step 12, not
 done there); `tasks/reference/teaching-mode-learner-model.md`, "Not built".
 
 ## BLUF
@@ -20,8 +20,8 @@ regenerated and read, and `make ci-local` passes.
 ## Context
 
 - Reproduce: a file holding `andi $t0, $t0, 0xff00`, then
-  `printf 'load "FILE"\ndisasm\nexit\n' | spimulator` prints
-  `andi $t0, $t0, -256` (checked 2026-12-20).
+  `printf 'load "FILE"\ndisasm\nexit\n' | spimulator` prints `andi $t0, $t0, -256`
+  (checked 2026-12-20).
 - Cause: `src/instruction.c`, the disassembler's immediate cases print
   `IMMEDIATE(instruction)` with `%d` for every I-type instruction.
 - The teaching mode's narration is already right: `src/explain-views.c`
