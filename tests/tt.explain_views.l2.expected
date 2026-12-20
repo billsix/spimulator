@@ -1,0 +1,294 @@
+Teaching mode: one block for each instruction. Read the `=>` line first; it says
+what the instruction did. The sections under it are always in the same order, so
+you can skip to the one you want. `new here` explains a term the first time it
+appears. An instruction that runs again prints its `=>` line only; type `more`
+at the (spim) prompt to see a step in more detail.
+
+[startup code: 6 instructions set up argc and argv, then called main]
+line 25   addiu $sp, $sp, -8
+  => sp: 0x7fffffdc -> 0x7fffffd4
+     in C      sp = sp - 8;
+     read      $sp = 0x7fffffdc
+     wrote     $sp: 0x7fffffdc -> 0x7fffffd4
+     next      line 26 (PC 0x0040002c)
+     new here  PC: the program counter, the address of the instruction that runs
+               next. Addresses are written in hex (0x...).
+               $sp: the stack pointer: the address of the lowest word of the
+               stack. A function makes room for its variables by subtracting
+               from it.
+               Arithmetic instructions: Integer math on registers.
+
+line 26   sw $ra, 4($sp)
+  => *(int *)(sp + 4): 0 -> 0x00400018
+     in C      *(int *)(sp + 4) = ra;
+     read      $sp = 0x7fffffd4
+               $ra = 0x00400018
+     wrote     the word at 0x7fffffd8 ($sp + 4): 0 -> 0x00400018
+     next      line 27 (PC 0x00400030)
+     new here  $ra: the return address: `jal` puts the address of the
+               instruction after the call here, and `jr $ra` goes back to it.
+               N($reg): base + offset addressing: the memory at the address in
+               the register plus N bytes.
+               Data transfer instructions: Move data between registers and
+               memory. MIPS is load/store — math never operates on memory
+               directly.
+     try       print 4($sp)
+
+line 27   sw $fp, 0($sp)
+  => *(int *)sp = 0
+     in C      *(int *)sp = fp;
+     read      $sp = 0x7fffffd4
+               $fp = 0
+     wrote     the word at 0x7fffffd4 ($sp + 0): 0 (the value it already held)
+     next      line 28 (PC 0x00400034)
+     new here  $fp: the frame pointer: a fixed address inside the current
+               function's part of the stack, which its variables are found from
+               (-8($fp) is the word 8 bytes below it).
+     try       print 0($sp)
+
+line 28   addiu $fp, $sp, 8
+  => fp = 0x7fffffdc
+     in C      fp = sp + 8;
+     read      $sp = 0x7fffffd4
+     wrote     $fp: 0 -> 0x7fffffdc
+     next      line 31 (PC 0x00400038)
+
+line 31   li $a0, 2                    (assembled as: ori $a0, $zero, 2)
+  => a0 = 2
+     in C      a0 = 2;
+     wrote     $a0: 1 -> 2
+     next      line 32 (PC 0x0040003c)
+     new here  $zero: a register that always holds 0; writing to it changes
+               nothing.
+               $a0: $a0 to $a3 carry the arguments of a function call or a
+               system call.
+               pseudo-instruction: shorthand the assembler accepts and rewrites
+               as one or more real instructions; "2 of 2" is the second real
+               instruction the line became.
+               Constant instructions: Build a constant in a register, with no
+               memory access: `lui` sets the upper 16 bits, `ori` the lower 16.
+
+line 32   jal total
+  => call total (line 60)
+     in C      total();
+     wrote     $ra: 0x00400018 -> 0x00400040
+     next      line 60 (PC 0x0040006c)
+     new here  label: a name for an address: a place in the program to go to, or
+               a piece of data.
+               Unconditional jump instructions: Transfer PC unconditionally —
+               no condition test.
+
+line 60   addiu $sp, $sp, -8
+  => sp: 0x7fffffd4 -> 0x7fffffcc
+     in C      sp = sp - 8;
+     read      $sp = 0x7fffffd4
+     wrote     $sp: 0x7fffffd4 -> 0x7fffffcc
+     next      line 61 (PC 0x00400070)
+
+line 61   sw $fp, 0($sp)
+  => *(int *)sp: 0 -> 0x7fffffdc
+     in C      *(int *)sp = fp;
+     read      $sp = 0x7fffffcc
+               $fp = 0x7fffffdc
+     wrote     the word at 0x7fffffcc ($sp + 0): 0 -> 0x7fffffdc
+     next      line 62 (PC 0x00400074)
+     try       print 0($sp)
+
+line 62   addiu $fp, $sp, 8
+  => fp = 0x7fffffd4
+     in C      fp = sp + 8;
+     read      $sp = 0x7fffffcc
+     wrote     $fp: 0x7fffffdc -> 0x7fffffd4
+     next      line 65 (PC 0x00400078)
+
+line 65   sw $zero, -4($fp)
+  => sum = 0
+     in C      sum = 0;
+     read      $fp = 0x7fffffd4
+     wrote     sum, the word at 0x7fffffd0 ($fp - 4): 0 (the value it already
+               held)
+     next      line 69 (PC 0x0040007c)
+     try       print -4($fp)
+
+line 69   ble $a0, 0, finish           (1 of 2: slti $at, $a0, 1)
+  => at = 0
+     in C      at = (a0 < 1);
+     read      $a0 = 2
+     wrote     $at = 0 (the value it already held)
+     next      line 69 (PC 0x00400080)
+     new here  $at: the assembler's scratch register. It appears in the
+               instructions the assembler writes for you; you never write to it.
+               Comparison instructions: Compare two values and set a register to
+               1 or 0; a following beq/bne branches on the result.
+
+line 69   ble $a0, 0, finish           (2 of 2: bne $at, $zero, finish)
+  => not taken: a0 (2) <= 0 is false, so line 72 runs next
+     in C      if (at != 0) goto finish;
+     read      $at = 0
+     wrote     nothing
+     next      line 72 (PC 0x00400084)
+     new here  Conditional branch instructions: Test a condition; if true,
+               transfer PC to a labeled target.
+
+line 72   lw $t0, -4($fp)
+  => t0 = 0
+     in C      t0 = sum;
+     read      $fp = 0x7fffffd4
+               sum, the word at 0x7fffffd0 ($fp - 4): 0
+     wrote     $t0 = 0 (the value it already held)
+     next      line 73 (PC 0x00400088)
+     try       print -4($fp)
+
+line 73   add $t0, $t0, $a0
+  => t0: 0 -> 2
+     in C      t0 = t0 + a0;
+     read      $t0 = 0
+               $a0 = 2
+     wrote     $t0: 0 -> 2
+     next      line 74 (PC 0x0040008c)
+
+line 74   sw $t0, -4($fp)
+  => sum: 0 -> 2
+     in C      sum = t0;
+     read      $fp = 0x7fffffd4
+               $t0 = 2
+     wrote     sum, the word at 0x7fffffd0 ($fp - 4): 0 -> 2
+     next      line 77 (PC 0x00400090)
+     try       print -4($fp)
+
+line 77   addi $a0, $a0, -1
+  => a0: 2 -> 1
+     in C      a0 = a0 - 1;
+     read      $a0 = 2
+     wrote     $a0: 2 -> 1
+     next      line 78 (PC 0x00400094)
+
+line 78   b again                      (assembled as: bgez $zero, again)
+  => go to again (line 69)
+     in C      goto again;
+     wrote     nothing
+     next      line 69 (PC 0x0040007c)
+
+line 69   ble $a0, 0, finish           => not taken: a0 (1) <= 0 is false, so line 72 runs next   (pass 2)
+line 72   lw $t0, -4($fp)              => t0 = 2   (pass 2)
+line 73   add $t0, $t0, $a0            => t0: 2 -> 3   (pass 2)
+line 74   sw $t0, -4($fp)              => sum: 2 -> 3   (pass 2)
+line 77   addi $a0, $a0, -1            => a0: 1 -> 0   (pass 2)
+line 78   b again                      => go to again (line 69)   (pass 2)
+line 69   ble $a0, 0, finish           => taken: a0 (0) <= 0 is true, so line 82 runs next   (pass 3)
+line 82   lw $v0, -4($fp)
+  => v0 = 3
+     in C      v0 = sum;
+     read      $fp = 0x7fffffd4
+               sum, the word at 0x7fffffd0 ($fp - 4): 3
+     wrote     $v0: 4 -> 3
+     next      line 83 (PC 0x0040009c)
+     new here  $v0: holds a function's return value, and the number of the
+               system call a `syscall` asks for.
+     try       print -4($fp)
+
+line 83   lw $fp, -8($fp)
+  => fp: 0x7fffffd4 -> 0x7fffffdc
+     in C      fp = (saved $fp);
+     read      $fp = 0x7fffffd4
+               (saved $fp), the word at 0x7fffffcc ($fp - 8): 0x7fffffdc
+     wrote     $fp: 0x7fffffd4 -> 0x7fffffdc
+     next      line 84 (PC 0x004000a0)
+     try       print -8($fp)
+
+line 84   addiu $sp, $sp, 8
+  => sp: 0x7fffffcc -> 0x7fffffd4
+     in C      sp = sp + 8;
+     read      $sp = 0x7fffffcc
+     wrote     $sp: 0x7fffffcc -> 0x7fffffd4
+     next      line 85 (PC 0x004000a4)
+
+line 85   jr $ra
+  => return to line 33
+     in C      return;
+     read      $ra = 0x00400040
+     wrote     nothing
+     next      line 33 (PC 0x00400040)
+
+line 33   move $a0, $v0                (assembled as: addu $a0, $zero, $v0)
+  => a0 = 3
+     in C      a0 = v0;
+     read      $v0 = 3
+     wrote     $a0: 0 -> 3
+     next      line 34 (PC 0x00400044)
+
+line 34   li $v0, 1                    (assembled as: ori $v0, $zero, 1)
+  => v0 = 1
+     in C      v0 = 1;
+     wrote     $v0: 3 -> 1
+     next      line 35 (PC 0x00400048)
+
+line 35   syscall
+  => printed "3"
+     in C      print_int(a0);
+     wrote     nothing
+     next      line 38 (PC 0x0040004c)
+     new here  syscall: asks the operating system for a service (print, read,
+               exit); $v0 says which one.
+               System / coprocessor instructions: Operating-system services and
+               miscellaneous control.
+
+line 38   li $v0, 4                    (assembled as: ori $v0, $zero, 4)
+  => v0 = 4
+     in C      v0 = 4;
+     wrote     $v0: 1 -> 4
+     next      line 39 (PC 0x00400050)
+
+line 39   la $a0, nl                   (assembled as: lui $a0, 0x1001)
+  => a0 = 0x10010000
+     in C      a0 = nl;
+     wrote     $a0: 3 -> 0x10010000
+     next      line 40 (PC 0x00400054)
+
+line 40   syscall
+  => printed "\n"
+     in C      print_string(a0);
+     wrote     nothing
+     next      line 43 (PC 0x00400058)
+
+line 43   li $v0, 0                    (assembled as: ori $v0, $zero, 0)
+  => v0 = 0
+     in C      v0 = 0;
+     wrote     $v0: 4 -> 0
+     next      line 44 (PC 0x0040005c)
+
+line 44   lw $ra, -4($fp)
+  => ra = 0x00400018
+     in C      ra = (saved $ra);
+     read      $fp = 0x7fffffdc
+               (saved $ra), the word at 0x7fffffd8 ($fp - 4): 0x00400018
+     wrote     $ra: 0x00400040 -> 0x00400018
+     next      line 45 (PC 0x00400060)
+     try       print -4($fp)
+
+line 45   lw $fp, -8($fp)
+  => fp: 0x7fffffdc -> 0
+     in C      fp = (saved $fp);
+     read      $fp = 0x7fffffdc
+               (saved $fp), the word at 0x7fffffd4 ($fp - 8): 0
+     wrote     $fp: 0x7fffffdc -> 0
+     next      line 46 (PC 0x00400064)
+     try       print -8($fp)
+
+line 46   addiu $sp, $sp, 8
+  => sp: 0x7fffffd4 -> 0x7fffffdc
+     in C      sp = sp + 8;
+     read      $sp = 0x7fffffd4
+     wrote     $sp: 0x7fffffd4 -> 0x7fffffdc
+     next      line 47 (PC 0x00400068)
+
+line 47   jr $ra
+  => return to the startup code
+     in C      return;
+     read      $ra = 0x00400018
+     wrote     nothing
+     next      the startup code (PC 0x00400018)
+
+[exit code: 4 instructions passed main's return value to the exit system call]
+
+The program exited with status 0.

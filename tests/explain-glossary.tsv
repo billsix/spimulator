@@ -1,0 +1,17 @@
+# The teaching mode's terms and the lowest -explain level that may use
+# each: the level, a tab, then an extended regular expression.  The
+# `explain` test fails when a lower level's narration matches one.  The
+# explanations themselves are the glossary table in src/explain-views.c.
+2	\bPC\b
+2	program counter
+2	pseudo-instruction
+2	base \+ offset
+2	assembled as
+3	sign.exten
+3	zero.exten
+3	overflow trap
+3	delay slot
+3	\bCOD\b
+3	opcode
+3	\bfunct\b
+3	effective address

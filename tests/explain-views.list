@@ -1,0 +1,4 @@
+l1 -explain=1
+l2 -explain=2
+l3 -explain=3 -encoding=off
+practice -practice

@@ -68,6 +68,11 @@ typedef struct mips_instruction_struct {
   uint8_t expansion_index;
   uint8_t expansion_count;
   bool expansion_of_pseudo;
+  /* Which assembled file the instruction came from, for the teaching
+     mode: an index explain-source.h's functions take; 0 for an
+     instruction that came from no file (typed at the REPL). */
+  uint8_t source_file;
+  int source_line_number; /* the line in that file; 0 = none */
 } mips_instruction;
 
 #define OPCODE(INST) (INST)->opcode

@@ -66,10 +66,19 @@ USAGE: str = (
     "\t-quiet, -q\t\tDo not print warnings\n"
     "\t-noquiet, -nq\t\tPrint warnings (default)\n"
     "\t-explain [N], -x [N]\tNarrate every instruction (teaching mode).\n"
-    "\t\t\t\tLevel N selects detail: 1 = step header, 2 = + narration,\n"
-    "\t\t\t\t3 = + bit-layout (default when N omitted),\n"
-    "\t\t\t\t4 = decoder walkthrough in place of the bit-layout.\n"
-    "\t\t\t\tAlso accepts -explain=N.\n"
+    "\t\t\t\tLevel N selects the view: 1 = each instruction beside\n"
+    "\t\t\t\tits C (default when N omitted), 2 = what each\n"
+    "\t\t\t\tinstruction read and wrote, 3 = the machine's rules\n"
+    "\t\t\t\tand the bit-field box, 4 = level 3 with the decoder\n"
+    "\t\t\t\twalkthrough.  Also accepts -explain=N.\n"
+    "\t-encoding[=box|decode|off]\n"
+    "\t\t\t\tShow (or with off, hide) the instruction's encoding\n"
+    "\t\t\t\tafter each step; implies at least -explain=2\n"
+    "\t-explain-only=LABELS\tNarrate only the routines named (comma-separated);\n"
+    "\t\t\t\tsummarize the rest in one line each\n"
+    "\t-practice[=unmarked]\tIn place of the narration, show the registers after\n"
+    "\t\t\t\teach step as a debugger does, with the changes\n"
+    "\t\t\t\tmarked (or with unmarked, not marked)\n"
     "\t-noexplain, -nx\t\tDisable teaching mode (default)\n"
     "\t-mapped_io, -mio\tEnable memory-mapped IO\n"
     "\t-nomapped_io, -nmio\tDo not enable memory-mapped IO (default)\n"
@@ -93,6 +102,8 @@ USAGE: str = (
     "\t-dump\t\t\tWrite user data and text segments into files\n"
     "\t-full_dump\t\tWrite user and kernel data and text into files.\n"
 )
+
+TEACHING_COMMAND_UNSUPPORTED: str = "The teaching mode is not supported by this port\n"
 
 EXPLAIN_UNSUPPORTED: str = (
     "spimulator-python: the teaching mode (-explain) is not supported by this port\n"
@@ -319,8 +330,19 @@ def _main(argv: list[str]) -> int:
                 options.quiet = False
             case "-noexplain" | "-nx":
                 pass  # the teaching mode is off: there is none
-            case _ if argument in ("-explain", "-x") or argument.startswith(
-                ("-explain=", "-x=")
+            case _ if argument in (
+                "-explain",
+                "-x",
+                "-encoding",
+                "-practice",
+            ) or argument.startswith(
+                (
+                    "-explain=",
+                    "-x=",
+                    "-encoding=",
+                    "-practice=",
+                    "-explain-only=",
+                ),
             ):
                 console.error(EXPLAIN_UNSUPPORTED)
                 return 2
@@ -700,6 +722,8 @@ class Command(enum.IntEnum):
     DUMP = 18
     DISASSEMBLY = 19
     ARGUMENTS = 20
+    EXPLAIN = 21
+    MORE = 22
 
 
 _previous_command: Command = Command.NOP
@@ -801,6 +825,8 @@ def _string_prefix(text: str, command: str, min_match: int) -> bool:
 
 
 _COMMANDS: list[tuple[str, int, Command]] = [
+    ("explain", 3, Command.EXPLAIN),
+    ("more", 1, Command.MORE),
     ("exit", 2, Command.EXIT),
     ("quit", 2, Command.EXIT),
     ("print", 1, Command.PRINT),
@@ -868,6 +894,8 @@ HELP_TEXT: str = (
     "                  argv[0] stays as the loaded program path.  `args`\n"
     "                  with no operands clears the args.\n"
     "step <N> -- Step the program for N instructions (default 1)\n"
+    "explain <N> -- Set the teaching mode's level (0 to 4; 0 is off)\n"
+    "more -- Show the step just narrated in more detail\n"
     "continue -- Continue program execution without stepping\n"
     "print $N -- Print register N\n"
     "print $fN -- Print floating point register N\n"
@@ -1106,6 +1134,11 @@ def parse_spim_command(redo: bool) -> bool:
             _previous_command = Command.LIST_BREAKPOINT
         case Command.DUMP | Command.DUMP_NATIVE:
             _dump_command(command, _previous_token if redo else _read_token())
+        case Command.EXPLAIN | Command.MORE:
+            # The teaching mode's commands: this port has no teaching mode.
+            _flush_to_newline()
+            console.message(TEACHING_COMMAND_UNSUPPORTED)
+            _previous_command = Command.NOP
         case Command.DISASSEMBLY:
             display.print_text_listing()
             if not redo:

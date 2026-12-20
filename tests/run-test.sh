@@ -530,53 +530,118 @@ case "$NAME" in
     done
     ;;
   explain_branch_targets)
-    # A taken branch's narration names the address the PC moves to (the
-    # "PC: from → to" line), and the step header names the branch's own
-    # PC, in both branch modes.  In delayed mode the delay slot runs, and
-    # is narrated, before the branch is.
+    # A taken branch's outcome line names the line that runs next, in both
+    # branch modes.  In delayed mode the delay slot runs, and is narrated,
+    # before the branch is, and its `next` section says so.
     for mode in "" -delayed_branches; do
       env -i "$SPIM" -exception_file "$EF" $mode -explain=2 -f tt.explain_branches.s \
         2>"$out" >/dev/null; rc=$?
       expect_exit 0 "$rc"
-      n=$(awk '
-        /^Stepped at PC = /{ at = $5; sub(/:$/, "", at); target = ""; taken = 0; next }
-        /would transfer to/{ target = $0; sub(/.*transfer to /, "", target); sub(/ .*/, "", target); next }
-        /branch was taken/{ taken = 1; next }
-        /^  PC:/ && target != "" {
-          if (taken) { n++; if ($2 != at || $4 != target) { print "bad: " $0 " target " target " at " at > "/dev/stderr"; bad = 1 } }
-          target = ""
-        }
-        END { if (bad) exit 1; print n }' "$out") || fail "${mode:-non-delayed}: a taken branch names the wrong target or PC"
+      n=$(grep -c '^  => taken: ' "$out")
       [ "$n" = 3 ] || fail "${mode:-non-delayed}: expected 3 taken branches, saw $n"
+      for want in \
+        '=> taken: t0 (1) != 0 is true, so line 9 runs next' \
+        '=> taken: t1 (1) > 0 is true, so line 10 runs next' \
+        '=> taken: 0 == 0 is true, so line 16 runs next'; do
+        grep -qF -- "$want" "$out" || fail "${mode:-non-delayed}: missing '$want'"
+      done
+      slots=$(grep -c 'decided by the branch or jump just before this line' "$out")
+      if [ -n "$mode" ]; then
+        [ "$slots" -ge 3 ] || fail "delayed: the delay slots are not marked"
+      else
+        [ "$slots" = 0 ] || fail "non-delayed: a step is marked as a delay slot"
+      fi
     done
     ;;
   explain_pseudo)
-    # Pseudo-op headers at -explain=1: a pseudo-op behind a label is named;
-    # an expansion's first instruction says how many there are and the
-    # rest are continuations; a syscall after a pseudo-op is not one; and
-    # a real instruction the assembler expands (lw from a label) is named.
-    env -i "$SPIM" -exception_file "$EF" -explain=1 -f tt.explain_pseudo.s >/dev/null 2>"$out"; rc=$?
+    # A line the assembler writes as other instructions says so in its
+    # header: one instruction under another name, or its place among
+    # several.  The C view shows such a line once, as written.
+    env -i "$SPIM" -exception_file "$EF" -explain=2 -f tt.explain_pseudo.s >/dev/null 2>"$out"; rc=$?
     expect_exit 0 "$rc"
     for want in \
-      'Pseudo-op: `li` (single real instruction)' \
-      'Pseudo-op: `la` (first of 2 real instructions)' \
-      'Pseudo-op: `la` (continuation, 2 of 2)' \
-      'Expanded: `lw` (first of 2 real instructions)' \
-      'Expanded: `lw` (continuation, 2 of 2)' \
-      'Pseudo-op: `bgt` (first of 2 real instructions)' \
-      'Pseudo-op: `bgt` (continuation, 2 of 2)'; do
-      grep -qF "$want" "$out" || fail "missing '$want'"
+      'li $v0, 4                    (assembled as: ori $v0, $zero, 4)' \
+      'la $a0, msg                  (1 of 2: lui $at, 0x1001)' \
+      'la $a0, msg                  (2 of 2: ori $a0, $at, 4)' \
+      'lw $t1, word                 (1 of 2: lui $at, 0x1001)' \
+      'lw $t1, word                 (2 of 2: lw $t1, 0($at))' \
+      'bgt $t1, 10, big             (1 of 2: slti $at, $t1, 11)' \
+      'bgt $t1, 10, big             (2 of 2: beq $at, $zero, big)' \
+      'pseudo-instruction: shorthand the assembler accepts'; do
+      grep -qF -- "$want" "$out" || fail "missing '$want'"
     done
-    # main's li (behind the label) is the first of them.
-    awk '/^Stepped at PC = 0x00400028:/{f=1; next} /^Stepped at/{f=0} f && /Pseudo-op: `li` \(single/{ok=1} END{exit !ok}' "$out" \
-      || fail "the li behind main: gets no pseudo-op line"
-    # The syscall at 0x00400034, after the la, gets no pseudo-op line.
-    awk '/^Stepped at PC = 0x00400034:/{f=1; next} /^Stepped at/{f=0} f && /Pseudo-op/{exit 1}' "$out" \
-      || fail "the syscall is narrated as part of a pseudo-op"
-    # At -explain=2 the bgt description names the immediate form it emitted.
-    env -i "$SPIM" -exception_file "$EF" -explain=2 -f tt.explain_pseudo.s >/dev/null 2>"$out"
+    grep -q '^line 9    syscall$' "$out" || fail "the syscall is narrated as part of another line"
+    # The branch's outcome is the source line's, not the beq's.
+    grep -qF -- '=> taken: t1 (12) > 10 is true' "$out" || fail "bgt's outcome is not in the source's terms"
+    env -i "$SPIM" -exception_file "$EF" -explain=1 -f tt.explain_pseudo.s >/dev/null 2>"$out"
+    [ "$(grep -c 'bgt \$t1, 10, big' "$out")" = 1 ] || fail "level 1 shows bgt more or less than once"
+    grep -q 'slti\|lui\|\$at' "$out" && fail "level 1 shows the assembler's instructions"
+    # At level 3 the bgt description names the immediate form it emitted.
+    env -i "$SPIM" -exception_file "$EF" -explain=3 -f tt.explain_pseudo.s >/dev/null 2>"$out"
     grep -qF '`slti $at, $rs, imm+1` + `beq $at, $0, label`' "$out" \
       || fail "the bgt description does not name slti + beq"
+    ;;
+  explain_views)
+    # Each view, byte for byte, against its golden.  Stack addresses depend
+    # on the environment's size, hence `env -i`; the path-dependent
+    # "Loaded:" line is dropped.  Regenerate with tests/gen-explain-goldens.sh.
+    while read -r view flags; do
+      # shellcheck disable=SC2086  # $flags is a list of flags
+      env -i "$SPIM" -exception_file "$EF" $flags -f tt.explain_views.s 2>&1 >/dev/null \
+        | grep -v '^Loaded: ' >"$out"
+      diff -u "tt.explain_views.$view.expected" "$out" >&2 \
+        || fail "the $view view differs from tests/tt.explain_views.$view.expected"
+    done <explain-views.list
+    ;;
+  explain_flags)
+    # The flags and REPL commands that choose a view.
+    run_view() { env -i "$SPIM" -exception_file "$EF" "$@" -f tt.explain_views.s 2>"$out" >/dev/null; }
+    # Bare -explain is level 1.
+    run_view -explain; grep -q '^Teaching mode, level 1' "$out" || fail "bare -explain is not level 1"
+    # Encoding: by level, and by flag.
+    run_view -explain=2; grep -q 'Bit layout' "$out" && fail "-explain=2 shows the field box"
+    run_view -explain=3; grep -q 'Bit layout' "$out" || fail "-explain=3 lacks the field box"
+    run_view -explain=4; grep -q 'Decoding' "$out" || fail "-explain=4 lacks the decode frames"
+    run_view -explain=3 -encoding=off
+    grep -q 'Bit layout' "$out" && fail "-encoding=off still shows the field box"
+    grep -q '^     machine ' "$out" || fail "-explain=3 -encoding=off lacks the machine section"
+    run_view -encoding; grep -q 'Bit layout' "$out" || fail "-encoding lacks the field box"
+    grep -q '^  => ' "$out" || fail "-encoding does not turn the instruction view on"
+    run_view -explain=2 -encoding=decode; grep -q 'Decoding' "$out" || fail "-encoding=decode lacks the decode frames"
+    # -explain-only narrates the named routine and summarizes the rest.
+    run_view -explain=2 -explain-only=total
+    grep -q '^line 65 ' "$out" || fail "-explain-only=total does not narrate total"
+    grep -q '^line 25 ' "$out" && fail "-explain-only=total narrates main"
+    grep -q '^\[main ran [0-9]* instructions, not narrated\]$' "$out" || fail "main is not summarized"
+    # Practice: the registers after each step; changes marked or not.
+    run_view -practice
+    grep -q '\*sp 0x' "$out" || fail "-practice does not mark the changed register"
+    grep -q '^  \*memory 0x' "$out" || fail "-practice does not mark the changed memory"
+    grep -q '=>' "$out" && fail "-practice narrates"
+    run_view -practice=unmarked
+    grep -q '\*' "$out" && fail "-practice=unmarked marks a change"
+    grep -q 'startup code:' "$out" && fail "-practice=unmarked summarizes the startup code"
+    # A bad value is a usage error.
+    "$SPIM" -encoding=nope -f tt.explain_views.s >"$out" 2>&1
+    grep -q -- '-encoding takes box, decode or off' "$out" || fail "-encoding=nope was accepted"
+    "$SPIM" -practice=nope -f tt.explain_views.s >"$out" 2>&1
+    grep -q -- '-practice takes marked or unmarked' "$out" || fail "-practice=nope was accepted"
+    # REPL: `explain N` sets the level, `more` goes one view deeper each time.
+    printf 'load "tt.explain_views.s"\nmore\nexplain 1\nstep 7\nmore\nmore\nmore\nmore\nmore\nexplain 0\nstep\nexplain 9\nexit\n' \
+      | env -i "$SPIM" -exception_file "$EF" >"$out" 2>&1; rc=$?
+    expect_exit 0 "$rc"
+    for want in \
+      'No step to show in more detail yet' \
+      'Teaching mode is at level 1.' \
+      '     in C      sp = sp - 8;' \
+      '     machine ' \
+      'Bit layout' \
+      'Decoding' \
+      'Nothing deeper to show for this step.' \
+      'Teaching mode is off.' \
+      'explain takes a level from 0 to 4'; do
+      grep -qF -- "$want" "$out" || fail "REPL: missing '$want'"
+    done
     ;;
   repl_step_exception)
     # REPL `step` shows each instruction it runs; showing one must not hide
@@ -587,22 +652,41 @@ case "$NAME" in
     grep -q 'Exception occurred at PC=0x0040003c' "$out" || fail "step hid the unaligned load's exception"
     ;;
   explain)
-    # -explain=2 narration: byte-diff against the pinned golden file.
-    #
-    # The simulated stack-pointer values depend on the host environment
-    # size (env vars consume stack space before argv is placed), so run
-    # spim under `env -i` with a fixed minimal environment to match the
-    # conditions under which the golden file was captured.  Strip the
-    # path-dependent "Loaded: ..." line before diffing.
-    env -i "$SPIM" -exception_file "$EF" -explain=2 -f tt.explain.s 2>&1 \
-      | grep -v '^Loaded: ' > "$out"; rc=${PIPESTATUS[0]}
+    # The every-opcode program at every level and in the practice view:
+    # each run ends normally, names registers one way, and uses no term
+    # above its level (explain-glossary.tsv: lowest level, then a pattern).
+    narration=$(mktemp); trap 'rm -f "$out" "$narration"' EXIT
+    for level in 1 2 3 4; do
+      env -i "$SPIM" -exception_file "$EF" -explain=$level -f tt.explain.s >/dev/null 2>"$out"; rc=$?
+      expect_exit 0 "$rc"
+      grep -q 'The program exited with status 0\.' "$out" || fail "-explain=$level does not narrate the exit"
+      grep -qF '$r0' "$out" && fail "-explain=$level writes \$r0 for \$zero"
+      # Level 1 prints the program's own statement comments as headings;
+      # those are the student's words, so only the other lines are checked.
+      if [ "$level" = 1 ]; then
+        grep -E '^( +[0-9]+  |\[|Teaching|pass |in |The program)' "$out" >"$narration"
+      else
+        cp "$out" "$narration"
+      fi
+      while IFS=$'\t' read -r lowest pattern; do
+        case "$lowest" in ''|'#'*) continue ;; *) ;; esac
+        if [ "$level" -lt "$lowest" ] && grep -qE -- "$pattern" "$narration"; then
+          fail "-explain=$level uses a level-$lowest term: $(grep -m1 -E -- "$pattern" "$narration")"
+        fi
+      done <explain-glossary.tsv
+    done
+    # Level 2 leads every full block with an outcome line.
+    env -i "$SPIM" -exception_file "$EF" -explain=2 -f tt.explain.s >/dev/null 2>"$out"
+    awk '/^(line [0-9]+ |0x[0-9a-f]+ )/ && !/=>/ { getline next_line; if (next_line !~ /^  => /) { print "no outcome under: " $0; bad = 1 } } END { exit bad }' "$out" >&2 \
+      || fail "a level-2 block does not lead with its outcome"
+    env -i "$SPIM" -exception_file "$EF" -practice -f tt.explain.s >/dev/null 2>"$out"; rc=$?
     expect_exit 0 "$rc"
-    expected=$(mktemp)
-    trap 'rm -f "$out" "$expected"' EXIT
-    grep -v '^Loaded: ' tt.explain.expected > "$expected"
-    if ! diff -q "$expected" "$out" > /dev/null; then
-      fail "explain output differs from golden; regen with: env -i ./builddir/spimulator -exception_file src/exceptions.s -explain=2 -f tests/tt.explain.s > tests/tt.explain.expected 2>&1"
-    fi
+    # The beginner's first demo at level 1 stays short enough to read whole.
+    env -i "$SPIM" -exception_file "$EF" -explain=1 \
+      -f ../examples/src/intro/print1through10/print1through10.asm >/dev/null 2>"$out"; rc=$?
+    expect_exit 0 "$rc"
+    lines=$(wc -l <"$out")
+    [ "$lines" -le 260 ] || fail "print1through10 at level 1 is $lines lines (budget 260)"
     ;;
 
   *)

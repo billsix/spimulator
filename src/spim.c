@@ -80,9 +80,11 @@ static const char* const spim_commands[] = {"args",
                                             "dump",
                                             "dumpnative",
                                             "exit",
+                                            "explain",
                                             "help",
                                             "list",
                                             "load",
+                                            "more",
                                             "print",
                                             "print_all_regs",
                                             "print_symbols",
@@ -545,16 +547,40 @@ int main(int argc, char** argv) {
       }
     } else if (strings_equal(argv[i], "-explain") ||
                strings_equal(argv[i], "-x")) {
-      /* Bare -explain / -x defaults to level 3 (full output — the
-         historical -explain behavior). An optional next arg can set
-         a different level: `-explain 2` shows L2 detail. */
+      /* Bare -explain / -x is level 1, the view for a beginner.  An
+         optional next argument sets another level: `-explain 2`. */
       if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '4' &&
           argv[i + 1][1] == '\0') {
         explain_level = argv[i + 1][0] - '0';
         i++;
       } else {
-        explain_level = 3;
+        explain_level = 1;
       }
+    } else if (strings_equal(argv[i], "-encoding") ||
+               strings_equal(argv[i], "-encoding=box")) {
+      explain_encoding = EXPLAIN_ENCODING_BOX;
+    } else if (strings_equal(argv[i], "-encoding=decode")) {
+      explain_encoding = EXPLAIN_ENCODING_DECODE;
+    } else if (strings_equal(argv[i], "-encoding=off")) {
+      explain_encoding = EXPLAIN_ENCODING_OFF;
+    } else if (strncmp(argv[i], "-encoding=", 10) == 0) {
+      fprintf(stderr,
+              "spimulator: %s: -encoding takes box, decode or off\n",
+              argv[i]);
+      print_usage_message = 1;
+    } else if (strings_equal(argv[i], "-practice") ||
+               strings_equal(argv[i], "-practice=marked")) {
+      explain_practice = EXPLAIN_PRACTICE_MARKED;
+    } else if (strings_equal(argv[i], "-practice=unmarked")) {
+      explain_practice = EXPLAIN_PRACTICE_UNMARKED;
+    } else if (strncmp(argv[i], "-practice=", 10) == 0) {
+      fprintf(stderr,
+              "spimulator: %s: -practice takes marked or unmarked\n",
+              argv[i]);
+      print_usage_message = 1;
+    } else if (strncmp(argv[i], "-explain-only=", 14) == 0 &&
+               argv[i][14] != '\0') {
+      explain_only(argv[i] + 14);
     } else if (strings_equal(argv[i], "-trap") ||
                strings_equal(argv[i], "-t")) {
       load_exception_handler = true;
@@ -744,10 +770,19 @@ int main(int argc, char** argv) {
 	-quiet, -q		Do not print warnings\n\
 	-noquiet, -nq		Print warnings (default)\n\
 	-explain [N], -x [N]	Narrate every instruction (teaching mode).\n\
-				Level N selects detail: 1 = step header, 2 = + narration,\n\
-				3 = + bit-layout (default when N omitted),\n\
-				4 = decoder walkthrough in place of the bit-layout.\n\
-				Also accepts -explain=N.\n\
+				Level N selects the view: 1 = each instruction beside\n\
+				its C (default when N omitted), 2 = what each\n\
+				instruction read and wrote, 3 = the machine's rules\n\
+				and the bit-field box, 4 = level 3 with the decoder\n\
+				walkthrough.  Also accepts -explain=N.\n\
+	-encoding[=box|decode|off]\n\
+				Show (or with off, hide) the instruction's encoding\n\
+				after each step; implies at least -explain=2\n\
+	-explain-only=LABELS	Narrate only the routines named (comma-separated);\n\
+				summarize the rest in one line each\n\
+	-practice[=unmarked]	In place of the narration, show the registers after\n\
+				each step as a debugger does, with the changes\n\
+				marked (or with unmarked, not marked)\n\
 	-noexplain, -nx		Disable teaching mode (default)\n\
 	-mapped_io, -mio	Enable memory-mapped IO\n\
 	-nomapped_io, -nmio	Do not enable memory-mapped IO (default)\n\
@@ -1050,7 +1085,9 @@ enum {
   DUMP_NATIVE_TEXT_COMMAND,
   DUMP_TEXT_COMMAND,
   DISASSEMBLY_COMMAND,
-  ARGUMENTS_COMMAND
+  ARGUMENTS_COMMAND,
+  EXPLAIN_COMMAND,
+  MORE_COMMAND
 };
 
 /* Parse a SPIM command from the currently open file and execute it.
@@ -1130,6 +1167,28 @@ static bool parse_spim_command(bool redo) {
       previous_command = CONTINUE_COMMAND;
       return (0);
     }
+
+    case EXPLAIN_COMMAND: {
+      const int token = read_token();
+      if (token == TOKEN_INTEGER && scan_value.integer >= 0 &&
+          scan_value.integer <= 4) {
+        explain_set_level(scan_value.integer);
+        flush_to_newline();
+      } else if (token == TOKEN_NEWLINE) {
+        explain_set_level(explain_level);
+      } else {
+        write_output(message_out, "explain takes a level from 0 to 4\n");
+        flush_to_newline();
+      }
+      previous_command = NOP_COMMAND;
+      return (0);
+    }
+
+    case MORE_COMMAND:
+      flush_to_newline();
+      explain_more();
+      previous_command = NOP_COMMAND;
+      return (0);
 
     case STEP_COMMAND: {
       static int steps;
@@ -1362,6 +1421,11 @@ static bool parse_spim_command(bool redo) {
           message_out,
           "step <N> -- Step the program for N instructions (default 1)\n");
       write_output(message_out,
+                   "explain <N> -- Set the teaching mode's level (0 to 4; 0 "
+                   "is off)\n");
+      write_output(message_out,
+                   "more -- Show the step just narrated in more detail\n");
+      write_output(message_out,
                    "continue -- Continue program execution without stepping\n");
       write_output(message_out, "print $N -- Print register N\n");
       write_output(message_out,
@@ -1506,6 +1570,10 @@ static int read_assembly_command(void) {
     return (REDO_COMMAND);
   else if (token != TOKEN_IDENTIFIER) /* Better be a string */
     return (UNKNOWN_COMMAND);
+  else if (string_prefix((char*)scan_value.pointer, "explain", 3))
+    return (EXPLAIN_COMMAND);
+  else if (string_prefix((char*)scan_value.pointer, "more", 1))
+    return (MORE_COMMAND);
   else if (string_prefix((char*)scan_value.pointer, "exit", 2))
     return (EXIT_COMMAND);
   else if (string_prefix((char*)scan_value.pointer, "quit", 2))

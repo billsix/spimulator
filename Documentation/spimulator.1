@@ -16,8 +16,8 @@ steps and inspects programs; type \fBhelp\fP there for its commands.
 .PP
 The same engine is also implemented in Python, Haskell and Rust, as the
 commands \fBspimulator\-python\fP, \fBspimulator\-haskell\fP and
-\fBspimulator\-rust\fP.  They take the options below, except \fB\-explain\fP,
-and give the same output and exit status.
+\fBspimulator\-rust\fP.  They take the options below, except those of the
+teaching mode, and give the same output and exit status.
 .SH OPTIONS
 Each option's short form follows it.  An option that takes a value must not be
 the last argument.
@@ -53,40 +53,64 @@ Do not print warnings, such as the message at an exception.
 Print warnings.  This is the default.
 .SS "Teaching mode"
 .IP "\fB-explain\fP [\fIN\fP]" 10
-Enable teaching mode. \fIspim\fP first prints a listing of the loaded
-program and a one-time note on the output format; then, after each
-instruction executes, it narrates the step on standard error. The
-program runs exactly as it does without \fB-explain\fP: its output, its
-exceptions and its exit status are the same. The optional level \fIN\fP
-selects how much detail is shown:
+Enable teaching mode: after each instruction executes, \fIspim\fP narrates
+the step on standard error.  The program runs exactly as it does without
+\fB-explain\fP: its output, its exceptions and its exit status are the same.
+The narration is written for a reader who knows a little C.  It says a
+thing once: a term is explained the first time it appears, an instruction
+that runs again gets one line, and the startup code that calls \fBmain\fP
+is summarized in one line.  The level \fIN\fP selects the view:
 .RS
-.IP "\fBLevel 1\fP \(em step header" 14
-The PC, the instruction's encoding, its disassembly and its source line.
-An instruction the assembler emitted for a pseudo-op (or for an
-instruction it had to expand, such as \fBlw\fP from a label) gets a
-one-line note naming it and its place in the expansion. When the
-program exits, the exit status is shown.
-.IP "\fBLevel 2\fP \(em + narration" 14
-Adds, per instruction: a description of the pseudo-op it came from, its
-category and mnemonic modifiers, what it did in plain English, the
-\fIInputs\fP it read and what it \fIWrote\fP (registers, and memory for
-stores), \fITry it yourself\fP hints showing the \fIprint\fP commands that
-inspect the relevant state, syscall details, and the PC change.
-.IP "\fBLevel 3\fP \(em + bit-layout" 14
-Adds the 32-bit instruction's bit-field diagram (opcode / rs / rt / rd /
-shamt / funct for R-type, opcode / rs / rt / immediate for I-type, opcode /
-target for J-type) and which bit pattern selected this instruction.
-.IP "\fBLevel 4\fP \(em + decoder walkthrough" 14
-Replaces the L3 diagram with a step-by-step decoder walkthrough: the same
-box is redrawn 2\(en3 times, with one more field filled in each frame,
-mirroring the CPU's hierarchical decoding (opcode \(-> sub-table selector
-\(-> remaining fields). The final frame is identical to the L3 box.
+.IP "\fBLevel 1\fP \(em the C view" 14
+One line for each line of the program: its line number, the instruction
+as written, the same thing as a C statement (a register is a variable
+named without its \fB$\fP), and what changed.  The lines are grouped under
+the statement comments of the source file, so each C statement heads the
+instructions that carry it out, and each pass of a loop is announced.  A
+memory operand named in a routine's SYMBOL TABLE comment block is shown
+by its C variable name.  Values are decimal; an address is called
+\(lqan address\(rq.
+.IP "\fBLevel 2\fP \(em the instruction view" 14
+A block for each instruction: its source line (and the instruction the
+assembler wrote for it, when that differs), then a line starting
+\fB=>\fP that says what it did.  Under it, always in this order, are the
+sections \fBin C\fP, \fBread\fP, \fBwrote\fP, \fBnext\fP (the line that runs next),
+\fBnew here\fP (a term appearing for the first time) and \fBtry\fP (a
+\fBprint\fP command that shows the memory involved).  An instruction that
+has run before prints its \fB=>\fP line only.
+.IP "\fBLevel 3\fP \(em the machine view" 14
+Level 2 plus a \fBmachine\fP section with the machine's rules for the
+instruction (sign extension, overflow, alignment, how an address is
+formed), and after each block the 32-bit instruction's bit-field diagram.
+.IP "\fBLevel 4\fP \(em the machine view, decoded" 14
+Level 3 with the diagram replaced by a step-by-step decoder walkthrough:
+the box is redrawn 2\(en3 times, one more field filled in each frame.
 .RE
 .IP "" 10
-With no argument, \fB-explain\fP defaults to level 3 (the historical full
-output). The level may also be given with an equals sign: \fB-explain=2\fP.
-Short form: \fB-x\fP (\fB-x 1\fP, \fB-x=2\fP, etc.); \fB-explain=0\fP turns it off.
-The ports (below) do not have the teaching mode yet, and reject this option.
+With no argument, \fB-explain\fP is level 1.  The level may also be given
+with an equals sign: \fB-explain=2\fP.  Short form: \fB-x\fP (\fB-x 1\fP,
+\fB-x=2\fP, etc.); \fB-explain=0\fP turns it off.  At the prompt,
+\fBexplain\fP \fIN\fP changes the level and \fBmore\fP shows the last step one
+view deeper.  The ports (below) do not have the teaching mode yet, and
+reject these options.
+.IP "\fB\-encoding\fP[\fB=box\fP|\fB=decode\fP|\fB=off\fP]" 10
+Choose the encoding view shown after each instruction's block, whatever
+the level: \fB\-encoding\fP or \fB\-encoding=box\fP the bit-field diagram,
+\fB\-encoding=decode\fP the decoder walkthrough, \fB\-encoding=off\fP
+neither (so \fB\-explain=3 \-encoding=off\fP is the machine view alone).
+Asking for a diagram turns on at least level 2.  Any other value after
+\fB\-encoding=\fP is an error.
+.IP "\fB\-explain\-only=\fP\fIlabel\fP[\fB,\fP\fIlabel\fP...]" 10
+Narrate only the routines named; each run of other instructions is
+summarized in one line.  A routine starts at a label that a \fB.globl\fP
+names or a \fBjal\fP calls.
+.IP "\fB\-practice\fP[\fB=marked\fP|\fB=unmarked\fP]" 10
+In place of the narration, show what a debugger shows after each step:
+the instruction, the PC, HI, LO and all 32 registers.  With
+\fB\-practice\fP (or \fB\-practice=marked\fP) each value the step changed has
+a \fB*\fP before it.  With \fB\-practice=unmarked\fP nothing is marked and
+the startup code is shown too: finding what changed is the exercise.
+Any other value after \fB\-practice=\fP is an error.
 .IP "\fB\-noexplain\fP, \fB\-nx\fP" 8
 Turn the teaching mode off.  This is the default.
 .SS "Memory-mapped IO"
@@ -148,6 +172,11 @@ loaded program's path.  With no operands it clears them.
 Run \fIN\fP instructions (1 by default), printing each one.
 .IP "\fBcontinue\fP" 8
 Run on from where the program stopped.
+.IP "\fBexplain\fP [\fIN\fP]" 8
+Set the teaching mode's level, 0 (off) to 4; with no \fIN\fP, say what it is.
+.IP "\fBmore\fP" 8
+Narrate the step just run one view deeper: the instruction view, the
+machine view, the bit-field diagram, then the decoder walkthrough.
 .IP "\fBprint\fP \fB$\fP\fIN\fP | \fB$f\fP\fIN\fP | \fIaddress\fP" 8
 Print general-purpose register \fIN\fP, floating-point register \fIN\fP, or
 the memory at \fIaddress\fP.

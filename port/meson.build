@@ -41,9 +41,11 @@ ports = [
 ]
 
 # Not run against ports, with the reason:
-#   explain, explain_parity, explain_branch_targets, explain_pseudo
+#   explain, explain_parity, explain_branch_targets, explain_pseudo,
+#   explain_views, explain_flags
 #             the teaching mode is not ported yet (tasks/reference/engine-ports-design.md)
-port_skipped_tests = ['explain', 'explain_parity', 'explain_branch_targets', 'explain_pseudo']
+port_skipped_tests = ['explain', 'explain_parity', 'explain_branch_targets', 'explain_pseudo',
+                      'explain_views', 'explain_flags']
 
 foreach port : ports
   port_name = port[0]

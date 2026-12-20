@@ -76,6 +76,9 @@ source_files = files(
   'src/display-utils.c',
   'src/string-stream.c',
   'src/explain.c',
+  'src/explain-c.c',
+  'src/explain-source.c',
+  'src/explain-views.c',
   'src/scanner.c',
   'src/parser.c',
   'src/pseudo-op.c',
@@ -177,6 +180,7 @@ regression_tests = [
   # Teaching-mode golden output; the program runs the same with -explain;
   # REPL step reports exceptions
   'explain', 'explain_parity', 'explain_branch_targets', 'explain_pseudo',
+  'explain_views', 'explain_flags',
   'repl_step_exception',
   # Assemble-time event trace (Phase 1 of parse-tree migration)
   'listing',

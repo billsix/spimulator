@@ -11,6 +11,7 @@
 #include "string-stream.h"
 #include "spim-utils.h"
 #include "instruction.h"
+#include "explain-source.h"
 #include "registers.h"
 #include "memory.h"
 #include "symbol-table.h"
@@ -239,6 +240,8 @@ static void store_instruction(mips_instruction* instruction) {
                      : source_line());
       if (ENCODING(instruction) == 0)
         SET_ENCODING(instruction, instruction_encode(instruction));
+      instruction->source_file = (uint8_t)explain_source_current();
+      instruction->source_line_number = line_no;
       if (expansion_depth > 0 && expansion_length < EXPANSION_MAX)
         expansion_instructions[expansion_length++] = instruction;
       assembler_fire_text_instruction(at, (uint32_t)ENCODING(instruction));

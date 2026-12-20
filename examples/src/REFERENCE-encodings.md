@@ -101,16 +101,18 @@ name for the same register — but the disassembler prints it as `$fp` everywher
 
 ## How to read the trace output
 
-Each step in a `-explain=4` trace begins with:
+Each step in a `-explain=4` trace begins with the source line and, when the assembler
+wrote something else for it, the real instruction:
 
 ```
-Stepped at PC = 0xADDR:
-    memory[0xADDR] = 0xWORD   →   real-instruction
-    source line N: ...
+line N    source-instruction            (1 of 2: real-instruction)
+  => what it did
 ```
 
-The `[PC] enc → real` prefix you see above each instruction in the `.asm` files is the
-same three pieces, just rendered above the source line.
+and ends with the decode frames, whose first line gives the encoding
+(`Decoding 0xWORD step by step`). The `[PC] enc → real` prefix you see above each
+instruction in the `.asm` files is the address (the block's `next` section shows the
+following PC), that encoding, and that real instruction.
 
 ## Spim-specific gotchas to know about
 

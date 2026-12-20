@@ -177,10 +177,19 @@ usage =
   \\t-quiet, -q\t\tDo not print warnings\n\
   \\t-noquiet, -nq\t\tPrint warnings (default)\n\
   \\t-explain [N], -x [N]\tNarrate every instruction (teaching mode).\n\
-  \\t\t\t\tLevel N selects detail: 1 = step header, 2 = + narration,\n\
-  \\t\t\t\t3 = + bit-layout (default when N omitted),\n\
-  \\t\t\t\t4 = decoder walkthrough in place of the bit-layout.\n\
-  \\t\t\t\tAlso accepts -explain=N.\n\
+  \\t\t\t\tLevel N selects the view: 1 = each instruction beside\n\
+  \\t\t\t\tits C (default when N omitted), 2 = what each\n\
+  \\t\t\t\tinstruction read and wrote, 3 = the machine's rules\n\
+  \\t\t\t\tand the bit-field box, 4 = level 3 with the decoder\n\
+  \\t\t\t\twalkthrough.  Also accepts -explain=N.\n\
+  \\t-encoding[=box|decode|off]\n\
+  \\t\t\t\tShow (or with off, hide) the instruction's encoding\n\
+  \\t\t\t\tafter each step; implies at least -explain=2\n\
+  \\t-explain-only=LABELS\tNarrate only the routines named (comma-separated);\n\
+  \\t\t\t\tsummarize the rest in one line each\n\
+  \\t-practice[=unmarked]\tIn place of the narration, show the registers after\n\
+  \\t\t\t\teach step as a debugger does, with the changes\n\
+  \\t\t\t\tmarked (or with unmarked, not marked)\n\
   \\t-noexplain, -nx\t\tDisable teaching mode (default)\n\
   \\t-mapped_io, -mio\tEnable memory-mapped IO\n\
   \\t-nomapped_io, -nmio\tDo not enable memory-mapped IO (default)\n\
@@ -306,7 +315,8 @@ spimMain s argv listingRef = do
             | is ["-quiet", "-q"] -> setB optionQuiet True >> next o
             | is ["-noquiet", "-nq"] -> setB optionQuiet False >> next o
             | is ["-noexplain", "-nx"] -> next o
-            | is ["-explain", "-x"] || "-explain=" `isPrefixOf` a || "-x=" `isPrefixOf` a -> do
+            | is ["-explain", "-x", "-encoding", "-practice"]
+                || any (`isPrefixOf` a) ["-explain=", "-x=", "-encoding=", "-practice=", "-explain-only="] -> do
                 writeError "spimulator-haskell: the teaching mode (-explain) is not supported by this port\n"
                 exitSpim 2
             | is ["-stext", "-st"] -> withValue $ sizes (\(_, b, c, d, e, f, g, h) -> (int, b, c, d, e, f, g, h)) >> skipValue o ld
@@ -585,6 +595,10 @@ data Command
     DisassemblyCommand
   | -- | @args WORD ...@
     ArgumentsCommand
+  | -- | @explain [N]@: the teaching mode's level, which this port lacks
+    ExplainCommand
+  | -- | @more@: the teaching mode's deeper view, which this port lacks
+    MoreCommand
   deriving (Eq)
 
 -- | The read-eval-print loop (C: @top_level@).  On a terminal, lines are
@@ -737,6 +751,8 @@ readAssemblyCommand s = do
       w :: String <- valueString s
       pure $ case () of
         _
+          | stringPrefix w "explain" 3 -> ExplainCommand
+          | stringPrefix w "more" 1 -> MoreCommand
           | stringPrefix w "exit" 2 -> ExitCommand
           | stringPrefix w "quit" 2 -> ExitCommand
           | stringPrefix w "print" 1 -> PrintCommand
@@ -960,6 +976,10 @@ parseSpimCommand s o repl redo = do
               writeError (printf "usage: %s [ \"filename\" ]\n" (if command == DumpCommand then "dump" else "dumpnative" :: String))
               pure False
             Just f -> dumpCode command f >> done command
+      | command == ExplainCommand || command == MoreCommand -> do
+          flushToNewline s
+          writeError "The teaching mode is not supported by this port\n"
+          done NopCommand
       | command == DisassemblyCommand -> do
           printTextListing s
           unless redo $ flushToNewline s
@@ -1040,6 +1060,8 @@ helpText =
   \                  argv[0] stays as the loaded program path.  `args`\n\
   \                  with no operands clears the args.\n\
   \step <N> -- Step the program for N instructions (default 1)\n\
+  \explain <N> -- Set the teaching mode's level (0 to 4; 0 is off)\n\
+  \more -- Show the step just narrated in more detail\n\
   \continue -- Continue program execution without stepping\n\
   \print $N -- Print register N\n\
   \print $fN -- Print floating point register N\n\
