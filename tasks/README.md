@@ -38,11 +38,13 @@ Most open tasks are independent. The ones that aren't:
 
 **Chains (do left before right):**
 
-- `explain-levels-redesign` → `engine-ports-teaching-mode`. The redesign starts from
-  correct output (the bugs were fixed in
-  `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md`; target design:
-  `tasks/reference/teaching-mode-learner-model.md`); the ports get the teaching mode
-  last.
+- `explain-teach-focus-and-c-anchor` → `explain-levels-redesign` →
+  `engine-ports-teaching-mode`. The first is design only: it proposes amendments to the
+  target design (a C rendering of each step, a statement view, marking and fading) to
+  settle before the redesign starts. The redesign starts from correct output (the bugs
+  were fixed in `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md`; target
+  design: `tasks/reference/teaching-mode-learner-model.md`); the ports get the teaching
+  mode last.
 - `examples-c-debug-build-via-meson` decides the fate of `examples-build-matrix`,
   `container-cross-env` and `pgu-build-matrix` (its open questions 1-3).
 - `mini-c-compiler` (capstone) after the shared asm library work in `multi-file-load`;

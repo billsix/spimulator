@@ -11,6 +11,9 @@
 **Depends on:** `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` (fix the
 bugs first)
 
+**See also:** `tasks/explain-teach-focus-and-c-anchor.md` (proposed 2026-12-19) proposes
+amendments to the target design this task implements; settle it before starting.
+
 ## BLUF
 
 The maintainer felt the four `-explain` levels "weren't done all that well". An audit
