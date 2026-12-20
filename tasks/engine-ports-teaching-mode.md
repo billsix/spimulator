@@ -40,15 +40,14 @@ Read first:
 - `port/README.md` and `tasks/reference/engine-ports-design.md`: the ports' rules (C is
   the standard; same stdout, stderr and exit status) and how a port is tested.
 
-The C implementation, by file (line counts on 2026-12-20, before
-`tasks/explain-remove-unreached-template-branches.md` shrinks `explain.c`):
+The C implementation, by file (line counts on 2026-12-20):
 
 | File | Lines | What a port mirrors |
 | -- | -- | -- |
 | `src/explain-source.c` | about 460 | The scan of each loaded file's text: statement-comment headings, labels, routines (`.globl` names and `jal` targets), SYMBOL TABLE rows; one record per source line. Called from the loader (`src/spim-utils.c`: `read_assembly_file`, the embedded and the `-exception_file` handler, with the startup flag). |
 | `src/explain-c.c` | about 950 | `forms`, the mnemonic-to-C table (hand-written, not generated from `include/opcodes.tsv`); `explain_parse_statement` (a source line to mnemonic and operands); `explain_render_c`, `explain_render_memory`, `explain_branch_condition`. |
 | `src/explain-views.c` | about 2,000 | `gather` (a step's facts: source statement, real statement rebuilt from the instruction's fields, reads, writes, memory, outcome), the C, instruction and machine views, the practice view, the glossary, `more`, and the session state: terms explained, a run count per instruction address, loop passes, the run of skipped steps. |
-| `src/explain.c` | about 2,900 | `explain_before` (the snapshot, including the old value of the memory a store replaces), the per-opcode machine prose (`render_dispatch` and the `template_*` functions), the field box and the decode frames, category and modifier descriptions, pseudo-instruction descriptions, the tab-completion suggestions. |
+| `src/explain.c` | about 2,300 | `explain_before` (the snapshot, including the old value of the memory a store replaces), the per-opcode machine prose (`render_dispatch` and the `template_*` functions), the field box and the decode frames, category and modifier descriptions, pseudo-instruction descriptions, the tab-completion suggestions. |
 
 Other places the C engine changed for it, which each port has in its own form:
 
