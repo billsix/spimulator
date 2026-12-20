@@ -2,9 +2,9 @@
 
 **Status:** target design; the code does not follow it yet. Drafted 2026-11-05, amended
 2026-12-20 with the maintainer's decisions on the 2026-12-19 review
-(`tasks/explain-teach-focus-and-c-anchor.md`). `tasks/explain-levels-redesign.md` brings
-the code into line. Once that is done, this doc describes the shipped behaviour and this
-"Status" paragraph goes.
+(`tasks/archive/2026/12/20/explain-teach-focus-and-c-anchor.md`).
+`tasks/explain-levels-redesign.md` brings the code into line. Once that is done, this
+doc describes the shipped behaviour and this "Status" paragraph goes.
 
 Modelled on hanoi's two UX reference docs (github.com/billsix/towersofhanoi
 `tasks/reference/learner-knowledge-states.md` and `ui-design-principles.md`): describe
@@ -289,6 +289,6 @@ and *which C statement is this part of*. It also carries this table.
   `tasks/archive/2026/07/07/explanation-level-4-decoding.md`,
   `tasks/archive/2026/05/23/explain-mode-consistency-audit.md`,
   `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md`,
-  `tasks/explain-teach-focus-and-c-anchor.md`.
+  `tasks/archive/2026/12/20/explain-teach-focus-and-c-anchor.md`.
 - The other teaching surfaces (`-print-ast`, `-show-expansion`, `-listing`):
   `examples/TEACHING-ASSEMBLER-INTERNALS.md`.

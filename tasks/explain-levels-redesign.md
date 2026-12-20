@@ -9,8 +9,8 @@
 **Created:** 2026-11-05 (William Emerison Six <billsix@gmail.com>)
 
 **Depends on:** `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` (the bugs,
-fixed) and `tasks/explain-teach-focus-and-c-anchor.md` (the design decisions of
-2026-12-20, made)
+fixed) and `tasks/archive/2026/12/20/explain-teach-focus-and-c-anchor.md` (the design
+decisions of 2026-12-20, made)
 
 ## BLUF
 
@@ -192,7 +192,7 @@ negative number (`ori $t8, $r0, -12817` for `li $t8, 0xcdef`).
 Steps 02 to 04 change no output and can each be committed and gated alone. If the task
 is split into step-tasks, split there: (a) 01–04, (b) 05–09, (c) 10–11, (d) 12–16.
 
-## Settled (2026-12-20, by the decisions in `tasks/explain-teach-focus-and-c-anchor.md`)
+## Settled (2026-12-20, by the decisions in `tasks/archive/2026/12/20/explain-teach-focus-and-c-anchor.md`)
 
 - The learner model and the split of narration from encoding are adopted, as amended
   (this task's former question 1).
