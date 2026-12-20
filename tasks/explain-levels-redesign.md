@@ -1,6 +1,6 @@
 # Redesign the teaching-mode levels around what the learner knows
 
-**Status:** proposed — needs go-ahead (open questions below)
+**Status:** in progress (go-ahead 2026-12-20)
 
 **Priority:** 4
 
@@ -199,14 +199,15 @@ is split into step-tasks, split there: (a) 01–04, (b) 05–09, (c) 10–11, (d
 - The REPL command is `more`, with `explain N`, not `explain [ADDR]`, and it is built in
   this task (former question 4).
 
-## Open questions
+## Decisions (2026-12-20)
 
-1. How should the old `-explain=3`/`-explain=4` behave once encoding is separate: (a)
-   keep them as aliases for `-explain=3 -encoding` and `-explain=3 -encoding=decode`, or
-   (b) make them an error that names the new flags? Recommendation: (a), so existing pgu
-   chapters and scripts keep working. Under (a), `-explain=3` alone still prints the
-   field box, and the machine view without it needs another spelling, which this
-   question's answer must also give.
-2. Should the default level for bare `-explain` change from 3 to 1 (yes/no)? This
-   changes what existing users see. Recommendation: yes, because a beginner is the
-   target.
+The maintainer (William Emerison Six <billsix@gmail.com>, 2026-12-20) gave the go-ahead,
+on the branch `explain-teach-focus-and-c-anchor`, and took the recommendation on both
+open questions:
+
+1. **The old levels stay as aliases.** `-explain=3` is the machine view with the field
+   box (`-explain=3 -encoding`), and `-explain=4` the machine view with the decode
+   frames (`-explain=3 -encoding=decode`), so existing chapters and scripts keep
+   working. The machine view without either is `-explain=3 -encoding=off` (the spelling
+   is the agent's choice; the question left it open).
+2. **Bare `-explain` means level 1.**
