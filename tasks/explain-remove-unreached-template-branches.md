@@ -1,6 +1,7 @@
 # Teaching mode: remove the template branches nothing reaches
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead 2026-12-20, William Emerison Six <billsix@gmail.com>:
+do it before any port work, on branch `explain-teach-focus-and-c-anchor`)
 
 **Priority:** 6
 

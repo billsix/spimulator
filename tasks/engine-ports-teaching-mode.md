@@ -21,50 +21,109 @@ unattended in one night.
 ## BLUF
 
 The three ports (`port/python/`, `port/haskell/`, `port/rust/`) implement everything the
-C engine does except the teaching mode: given `-explain`, each says it is not supported
-and exits 2. The maintainer decided to port the teaching mode only after the C version
-is fixed and redesigned, because porting it first would port output that is about to
-change. Done means each port runs `-explain` at every level with output identical to C,
-and the port suites stop skipping the `explain` test (`port_skipped_tests` in
-`port/meson.build`).
+C engine does except the teaching mode: given `-explain`, `-encoding`, `-practice` or
+`-explain-only`, each says the teaching mode is not supported and exits 2, and the REPL
+commands `explain` and `more` say the same. The C teaching mode was rebuilt on
+2026-12-20 and its output is now stable enough to port. Done means each port produces
+narration byte-identical to C in every view (levels 1 to 4, both encoding views, both
+practice views, `-explain-only`, `explain N` and `more`), the six teaching-mode cases
+leave `port_skipped_tests` in `port/meson.build`, and `make ci-local` passes.
 
 ## Context
 
-- `src/explain.c` (about 3,300 lines) is the C implementation; the levels and the
-  learner model are in `tasks/reference/teaching-mode-learner-model.md`.
-- The ports' structure and the harness: `port/README.md`,
-  `tasks/archive/2026/11/10/engine-ports.md`.
-- A parity test belongs with the C fixes
-  (`tasks/archive/2026/11/11/explain-mode-correctness-bugs.md`, "Note from the
-  engine-port prerequisites"): a program's stdout and exit status must not change with
-  `-explain`.
+Read first:
 
-## What the redesign added to the port (2026-12-20)
+- `tasks/reference/teaching-mode-learner-model.md`: what each view prints and why (the
+  specification; the goldens are its examples).
+- `tasks/archive/2026/12/20/explain-levels-redesign.md`: what was built in C and the
+  decisions made on the way.
+- `port/README.md` and `tasks/reference/engine-ports-design.md`: the ports' rules (C is
+  the standard; same stdout, stderr and exit status) and how a port is tested.
 
-The C teaching mode was rebuilt on 2026-12-20
-(`tasks/archive/2026/12/20/explain-levels-redesign.md`; behaviour in
-`tasks/reference/teaching-mode-learner-model.md`), so each port has more to mirror than
-narration templates:
+The C implementation, by file (line counts on 2026-12-20, before
+`tasks/explain-remove-unreached-template-branches.md` shrinks `explain.c`):
 
-- `src/explain-source.c`: the scan of each loaded file's text for statement comments,
-  labels, routines and SYMBOL TABLE rows, and `source_file` / `source_line_number` on
-  each instruction;
-- `src/explain-c.c`: the mnemonic-to-C table (`forms`, hand-written C, not generated
-  from `include/opcodes.tsv`) and the parser that turns a source line into a statement;
-- `src/explain-views.c`: the step-facts structure, the C, instruction and machine views,
-  the practice view, the glossary, and the session state behind "say a thing once"
-  (terms explained, how often each instruction has run, loop passes, skipped runs);
-- `src/explain.c`: the per-opcode machine prose, the field box and the decode frames;
-- the flags `-encoding`, `-practice` and `-explain-only` and the REPL commands
-  `explain N` and `more`. Each port already parses them and answers that the teaching
-  mode is not supported, and prints the C usage and help text.
+| File | Lines | What a port mirrors |
+| -- | -- | -- |
+| `src/explain-source.c` | about 460 | The scan of each loaded file's text: statement-comment headings, labels, routines (`.globl` names and `jal` targets), SYMBOL TABLE rows; one record per source line. Called from the loader (`src/spim-utils.c`: `read_assembly_file`, the embedded and the `-exception_file` handler, with the startup flag). |
+| `src/explain-c.c` | about 950 | `forms`, the mnemonic-to-C table (hand-written, not generated from `include/opcodes.tsv`); `explain_parse_statement` (a source line to mnemonic and operands); `explain_render_c`, `explain_render_memory`, `explain_branch_condition`. |
+| `src/explain-views.c` | about 2,000 | `gather` (a step's facts: source statement, real statement rebuilt from the instruction's fields, reads, writes, memory, outcome), the C, instruction and machine views, the practice view, the glossary, `more`, and the session state: terms explained, a run count per instruction address, loop passes, the run of skipped steps. |
+| `src/explain.c` | about 2,900 | `explain_before` (the snapshot, including the old value of the memory a store replaces), the per-opcode machine prose (`render_dispatch` and the `template_*` functions), the field box and the decode frames, category and modifier descriptions, pseudo-instruction descriptions, the tab-completion suggestions. |
 
-The tests to run against a port are the six `port_skipped_tests` in `port/meson.build`;
-the goldens are `tests/tt.explain_views.*.expected`.
+Other places the C engine changed for it, which each port has in its own form:
+
+- `mips_instruction` carries `source_file` (an index into the scanned files) and
+  `source_line_number` (set in `store_instruction` from the line the emitter is on).
+- `src/run.c` calls `explain_before` and `explain_after` around each instruction, saves
+  and restores the snapshot around a delay slot, and calls `explain_program_exit` from
+  the exit system call.
+- `src/spim.c` parses the flags and has the `explain` and `more` commands. Each port
+  already parses the flags and commands (to refuse them) and prints the C usage and help
+  text, so the port work starts behind those refusals.
+
+Facts a porter will trip on:
+
+- **The narration goes to stderr through `message_out`**, interleaved with the engine's
+  own messages (`Exception occurred at ...`); the order must match C.
+- **Stack addresses appear in levels 2 and up and in the practice view**, and depend on
+  the environment's size and the program path, so every comparison runs under `env -i`
+  with the same path (see the `explain_views` case in `tests/run-test.sh`).
+- **An instruction's place in its source line is counted from its neighbors in memory**
+  (same file and line), not from the assembler's `expansion_*` record, which is not set
+  for every expanded line.
+- **"An address"** is a value inside a segment in use (`text_top`, `data_top`,
+  `stack_bottom`, the kernel's), so a port needs those bounds as C has them at that
+  moment.
+- **Text is wrapped at 80 columns by `say_wrapped`**, counting bytes, not characters:
+  the machine prose holds multi-byte characters (an em dash), and a port must wrap the
+  same way.
+- **The machine prose is captured** from the templates' output and its `What it did:`
+  heading dropped; a port can produce the sentences directly, as long as the text is the
+  same.
+
+## Decisions
+
+- **One task, steps inside it** (the agent, 2026-12-20): the work is the same four files
+  three times, so it is ordered by port, with the Python port first as the reference
+  translation the other two follow.
+- **Byte-identical narration is the bar** (`port/README.md`); the float-digits exemption
+  does not arise, since the narration prints no floats.
 
 ## Plan
 
-1. When the C tasks are done, add explain cases to `port/harness/corpus.txt` (small
-   programs; the narration of `tests/tt.core.s` is about 45 million lines a minute).
-2. Port the teaching mode to each engine, in the order Python, Haskell, Rust, each gated
-   by the port suite with `explain` no longer skipped.
+1. **Cases first.** Add narration cases to `port/harness/corpus.txt` (small programs
+   only: `tests/tt.explain_views.s`, `tests/tt.explain_pseudo.s`,
+   `tests/tt.explain_branches.s` in both branch modes, `tests/tt.explain_parity.s`, and
+   `tests/tt.explain.s` at each level), each under `env -i`, and a REPL session using
+   `explain` and `more` to `port/harness/repl_corpus/`. They fail for every port until
+   it is done.
+2. **Python** (`port/python/spimulator_py/`): new modules mirroring the four C files,
+   one to one, so the sources can be read side by side; hooks in the run loop, the
+   loader, the instruction store, the flag parser and the REPL. Follow the shared Python
+   standard (annotated bindings, doctests). Gate: the `python-*` suite with the six
+   cases unskipped for Python.
+3. **Haskell** (`port/haskell/src/`): the same modules; the session state is the only
+   new mutable state (an `IORef` record). Gate: `haskell-*`, plus `haskell-annotations`
+   and `haskell-examples`.
+4. **Rust** (`port/rust/src/`): the same modules; the session state lives on the
+   machine. Gate: `rust-*`, clippy and `cargo fmt`.
+5. **Unskip for all** (`port_skipped_tests` in `port/meson.build` becomes empty of the
+   teaching-mode cases), remove the refusal messages and their mentions
+   (`port/README.md`, each port's README and module header, the man page's two
+   sentences, `tasks/reference/engine-ports-design.md`), and update `CLAUDE.md`'s
+   `port/` paragraph.
+6. `make ci-local`.
+
+`port_skipped_tests` is one list for all ports today; step 2 needs it per port, or the
+Python cases run through `port/harness/` until step 5.
+
+## Open questions
+
+1. Should the mnemonic-to-C table move into `include/opcodes.tsv` (a new column, emitted
+   into each engine by `tools/gen_opcodes.py`) before the port, so it is written once
+   and not four times (yes/no)? Recommendation: no. The table is keyed by mnemonic and
+   operand count and includes pseudo-instructions, which `opcodes.tsv` does not list;
+   the harness will catch a port whose copy differs.
+2. Port to all three engines, or (a) Python only for now, (b) all three? The cost is
+   about the same again for each engine. Recommendation: (b), since a port that lacks
+   the teaching mode keeps the skip list and the refusal code alive.

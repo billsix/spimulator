@@ -1,6 +1,6 @@
 # Disassembler: print zero-extended immediates as unsigned
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead 2026-12-20)
 
 **Priority:** 5
 
@@ -34,8 +34,7 @@ regenerated and read, and `make ci-local` passes.
 - Goldens that hold disassembly: find them with
   `git grep -lE 'andi|ori|xori|lui' -- tests examples/tests port/harness`.
 
-## Open questions
+## Decisions
 
-1. Print the unsigned immediate in (a) decimal (`andi $t0, $t0, 65280`) or (b) hex
-   (`andi $t0, $t0, 0xff00`)? The narration prints `lui`'s in hex and the others in
-   decimal. Recommendation: (b) for all four, since these operands are bit masks.
+- **Hex** (`andi $t0, $t0, 0xff00`) for all four opcodes (William Emerison Six
+  <billsix@gmail.com>, 2026-12-20).
