@@ -633,8 +633,8 @@ def i_type(
         >>> for address in range(0x00400000, current_text_location(), 4):
         ...     print(instruction_to_string(address).split("\t")[1], end="")
         0x21280005  addi $t0, $t1, 5
-        0x3c011234  lui $at, 4660
-        0x34285678  ori $t0, $at, 22136
+        0x3c011234  lui $at, 0x1234
+        0x34285678  ori $t0, $at, 0x5678
     """
     instruction: Instruction = Instruction(opcode)
     instruction.set_source_register(source_register)
@@ -727,8 +727,8 @@ def _i_type_full_word(
         >>> _i_type_full_word(Tok.ADDI_OPCODE, 8, 9, big, True, 0x12345)
         >>> for address in range(0x00400000, current_text_location(), 4):
         ...     print(instruction_to_string(address).split("\t")[1], end="")
-        0x3c010001  lui $at, 1
-        0x34212345  ori $at, $at, 9029
+        0x3c010001  lui $at, 0x1
+        0x34212345  ori $at, $at, 0x2345
         0x01214020  add $t0, $t1, $at
     """
     global_pointer_offset: int | None = _global_pointer_offset(
@@ -818,7 +818,7 @@ def _produce_immediate(
         >>> _produce_immediate(constant_immediate_expression(0x00050000), 8, True, 0x00050000)
         >>> for address in range(0x00400000, current_text_location(), 4):
         ...     print(instruction_to_string(address).split("\t")[1], end="")
-        0x3c080005  lui $t0, 5
+        0x3c080005  lui $t0, 0x5
     """
     if value_known and value & 0xFFFF == 0:
         i_type(
@@ -1475,9 +1475,15 @@ def _operands(instruction: Instruction, kind: int) -> str:
             return f" ${_register_number(instruction.source_register)} {branch_offset}"
         case OpType.SOURCE_REGISTER_IMMEDIATE_INSTRUCTION:
             return f" ${_register_number(instruction.source_register)}, {instruction.immediate}"
+        # The machine zero-extends the immediate of lui, andi, ori and xori:
+        # it is a bit pattern, printed in hex.  The others are signed counts.
         case OpType.TARGET_REGISTER_IMMEDIATE_INSTRUCTION:
+            if instruction.opcode == Tok.LUI_OPCODE:
+                return f" ${_register_number(instruction.target_register)}, 0x{instruction.immediate & 0xFFFF:x}"
             return f" ${_register_number(instruction.target_register)}, {instruction.immediate}"
         case OpType.TARGET_REGISTER_SOURCE_REGISTER_IMMEDIATE_INSTRUCTION:
+            if instruction.opcode in {Tok.ANDI_OPCODE, Tok.ORI_OPCODE, Tok.XORI_OPCODE}:
+                return f" ${_register_number(instruction.target_register)}, ${_register_number(instruction.source_register)}, 0x{instruction.immediate & 0xFFFF:x}"
             return f" ${_register_number(instruction.target_register)}, ${_register_number(instruction.source_register)}, {instruction.immediate}"
         case OpType.BRANCH_SOURCE_REGISTER_TARGET_REGISTER_LABEL_INSTRUCTION:
             return f" ${_register_number(instruction.source_register)}, ${_register_number(instruction.target_register)}, {branch_offset}"

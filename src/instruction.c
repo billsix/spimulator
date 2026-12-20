@@ -789,19 +789,41 @@ void format_an_instruction(string_stream* stream,
                     IMMEDIATE(instruction));
       break;
 
+    /* The machine zero-extends the immediate of lui, andi, ori and xori:
+       it is a bit pattern, printed in hex.  The others are signed counts. */
     case TARGET_REGISTER_IMMEDIATE_INSTRUCTION:
-      stream_printf(stream,
-                    " $%s, %d",
-                    integer_register_names[TARGET_REGISTER(instruction)],
-                    IMMEDIATE(instruction));
+      if (OPCODE(instruction) == TOKEN_LUI_OPCODE) {
+        stream_printf(stream,
+                      " $%s, 0x%x",
+                      integer_register_names[TARGET_REGISTER(instruction)],
+                      (unsigned)IMMEDIATE(instruction) & 0xffffu);
+      } else {
+        stream_printf(stream,
+                      " $%s, %d",
+                      integer_register_names[TARGET_REGISTER(instruction)],
+                      IMMEDIATE(instruction));
+      }
       break;
 
     case TARGET_REGISTER_SOURCE_REGISTER_IMMEDIATE_INSTRUCTION:
-      stream_printf(stream,
-                    " $%s, $%s, %d",
-                    integer_register_names[TARGET_REGISTER(instruction)],
-                    integer_register_names[SOURCE_REGISTER(instruction)],
-                    IMMEDIATE(instruction));
+      switch (OPCODE(instruction)) {
+        case TOKEN_ANDI_OPCODE:
+        case TOKEN_ORI_OPCODE:
+        case TOKEN_XORI_OPCODE:
+          stream_printf(stream,
+                        " $%s, $%s, 0x%x",
+                        integer_register_names[TARGET_REGISTER(instruction)],
+                        integer_register_names[SOURCE_REGISTER(instruction)],
+                        (unsigned)IMMEDIATE(instruction) & 0xffffu);
+          break;
+        default:
+          stream_printf(stream,
+                        " $%s, $%s, %d",
+                        integer_register_names[TARGET_REGISTER(instruction)],
+                        integer_register_names[SOURCE_REGISTER(instruction)],
+                        IMMEDIATE(instruction));
+          break;
+      }
       break;
 
     case BRANCH_SOURCE_REGISTER_TARGET_REGISTER_LABEL_INSTRUCTION:

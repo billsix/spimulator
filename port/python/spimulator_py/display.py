@@ -13,7 +13,7 @@ Example:
     >>> spim_utils._assemble(io.BytesIO(b"li $t0, 5\n"), "example.s")
     >>> listing: str = format_instructions(layout.TEXT_BOTTOM, memory.text_top)
     >>> print(listing.replace("\t", " "), end="")
-    [0x00400000] 0x34080005  ori $t0, $r0, 5                 ; 1: li $t0, 5
+    [0x00400000] 0x34080005  ori $t0, $r0, 0x5               ; 1: li $t0, 5
 """
 
 from . import console, machine, memory

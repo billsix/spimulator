@@ -149,17 +149,17 @@ Output:
 
 ```
 line    3  label  main                     defined at 0x00400000  (global)
-line    4  text   0x00400000  [0x00400000]  0x34020004  ori $v0, $r0, 4                 ; 4:         li      $v0, 4           # syscall 4 = print_string
+line    4  text   0x00400000  [0x00400000]  0x34020004  ori $v0, $r0, 0x4               ; 4:         li      $v0, 4           # syscall 4 = print_string
   0x34020004
 line    5  fref   0x00400004  uses unresolved symbol 'msg'
-line    5  text   0x00400004  [0x00400004]  0x3c010000  lui $at, 0 [msg]                ; 5:         la      $a0, msg         # load address of msg
+line    5  text   0x00400004  [0x00400004]  0x3c010000  lui $at, 0x0 [msg]              ; 5:         la      $a0, msg         # load address of msg
   0x3c010000
 line    5  fref   0x00400008  uses unresolved symbol 'msg'
-line    5  text   0x00400008  [0x00400008]  0x34240000  ori $a0, $at, 0 [msg]           ; 5:         la      $a0, msg         # load address of msg
+line    5  text   0x00400008  [0x00400008]  0x34240000  ori $a0, $at, 0x0 [msg]         ; 5:         la      $a0, msg         # load address of msg
   0x34240000
 line    6  text   0x0040000c  [0x0040000c]  0x0000000c  syscall
   0x0000000c
-line    7  text   0x00400010  [0x00400010]  0x34020011  ori $v0, $r0, 17                ; 7:         li      $v0, 17          # syscall 17 = exit2
+line    7  text   0x00400010  [0x00400010]  0x34020011  ori $v0, $r0, 0x11              ; 7:         li      $v0, 17          # syscall 17 = exit2
   0x34020011
 line    8  text   0x00400014  [0x00400014]  0x20040000  addi $a0, $r0, 0                ; 8:         addi    $a0, $0, 0       # exit code 0
   0x20040000

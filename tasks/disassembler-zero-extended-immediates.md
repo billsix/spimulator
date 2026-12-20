@@ -1,40 +1,39 @@
-# Disassembler: print zero-extended immediates as unsigned
+# Disassembler: zero-extended immediates printed in hex
 
-**Status:** in progress (go-ahead 2026-12-20)
-
-**Priority:** 5
-
-**Difficulty:** 4
+**Completed:** 2026-12-20, on branch `explain-teach-focus-and-c-anchor`.
 
 **Source:** `tasks/archive/2026/12/20/explain-levels-redesign.md` (plan step 12, not
-done there); `tasks/reference/teaching-mode-learner-model.md`, "Not built".
+done there).
 
-## BLUF
+The disassembler printed every 16-bit immediate as a signed decimal number, so
+`andi $t0, $t0, 0xff00` was listed as `andi $t0, $t0, -256`. The machine zero-extends
+the immediate of `lui`, `andi`, `ori` and `xori`: it is a bit pattern, not a count.
 
-The disassembler prints the 16-bit immediate of `andi`, `ori`, `xori` and `lui` as a
-signed number, so `andi $t0, $t0, 0xff00` is listed as `andi $t0, $t0, -256`. The
-machine zero-extends these immediates; the listing should print them unsigned. Done
-means the C engine and the three ports print the same unsigned form, every golden is
-regenerated and read, and `make ci-local` passes.
+## Decision
 
-## Context
+Hex for all four opcodes (William Emerison Six <billsix@gmail.com>, 2026-12-20), chosen
+over unsigned decimal because these immediates are masks and address halves.
 
-- Reproduce: a file holding `andi $t0, $t0, 0xff00`, then
-  `printf 'load "FILE"\ndisasm\nexit\n' | spimulator` prints `andi $t0, $t0, -256`
-  (checked 2026-12-20).
-- Cause: `src/instruction.c`, the disassembler's immediate cases print
-  `IMMEDIATE(instruction)` with `%d` for every I-type instruction.
-- The teaching mode's narration is already right: `src/explain-views.c`
-  (`describe_real`, `zero_extends_immediate`) rebuilds the instruction from its fields.
-  The same four opcodes are the ones to change in the disassembler.
-- **This changes output the ports must match.** The disassembly appears in `step`'s
-  echo, `disasm`, `-listing`, `dump` and error messages; each port has its own
-  disassembler (`port/python/`, `port/haskell/`, `port/rust/`), and the port suites
-  compare them with C byte for byte (`port/README.md`, "Testing a port").
-- Goldens that hold disassembly: find them with
-  `git grep -lE 'andi|ori|xori|lui' -- tests examples/tests port/harness`.
+## What changed
 
-## Decisions
+- The four opcodes print `0x%x` of the low 16 bits: `andi $t0, $t0, 0xff00`,
+  `lui $at, 0x1001`, and also `ori $v0, $r0, 0x4` where `li $v0, 4` assembles to `ori`.
+  Every other immediate (`addi`, `addiu`, `slti`, `sltiu`, the traps) stays signed
+  decimal.
+- This shows wherever an instruction is disassembled: `step`'s echo, `disasm`,
+  `-listing`, `-dump` and error messages. The teaching mode's narration was already
+  right and is unchanged (its goldens did not change).
+- C: `src/instruction.c`. Ports: `port/python/spimulator_py/instruction.py`,
+  `port/haskell/src/InstFormat.hs`, `port/rust/src/instruction.rs`.
+- `tests/golden.ast_parity.txt` and `tests/golden.ast_parity_all.txt` were regenerated
+  (`tests/gen-parity-golden.sh`): 5,333 lines changed. A script checked every changed
+  line: only one of the four mnemonics, the address and encoding columns untouched, and
+  the new hex operand equal both to the encoding's low 16 bits and to the old decimal
+  operand. So the goldens still record the bytes the removed parser produced.
+- Quoted listings were updated in `examples/TEACHING-ASSEMBLER-INTERNALS.md`, the Python
+  port's doctests and `tasks/listing-text-event-splits-across-two-lines.md`.
 
-- **Hex** (`andi $t0, $t0, 0xff00`) for all four opcodes (William Emerison Six
-  <billsix@gmail.com>, 2026-12-20).
+## Verification
+
+All 414 meson tests pass (the C suites and the three port suites, which compare each
+port's disassembly with C's), and `make ci-local`.

@@ -1991,23 +1991,39 @@ impl Machine {
                     instruction.immediate()
                 )
             }
-            OpType::TargetRegisterImmediateInstruction => {
-                bprint!(
+            // The machine zero-extends the immediate of lui, andi, ori and
+            // xori: it is a bit pattern, printed in hex.  The others are
+            // signed counts.
+            OpType::TargetRegisterImmediateInstruction => match instruction.opcode {
+                TOKEN_LUI_OPCODE => bprint!(
+                    out,
+                    " ${}, 0x{:x}",
+                    register_number(instruction.target_register()),
+                    instruction.immediate() as u16
+                ),
+                _ => bprint!(
                     out,
                     " ${}, {}",
                     register_number(instruction.target_register()),
                     instruction.immediate()
-                )
-            }
-            OpType::TargetRegisterSourceRegisterImmediateInstruction => {
-                bprint!(
+                ),
+            },
+            OpType::TargetRegisterSourceRegisterImmediateInstruction => match instruction.opcode {
+                TOKEN_ANDI_OPCODE | TOKEN_ORI_OPCODE | TOKEN_XORI_OPCODE => bprint!(
+                    out,
+                    " ${}, ${}, 0x{:x}",
+                    register_number(instruction.target_register()),
+                    register_number(instruction.source_register()),
+                    instruction.immediate() as u16
+                ),
+                _ => bprint!(
                     out,
                     " ${}, ${}, {}",
                     register_number(instruction.target_register()),
                     register_number(instruction.source_register()),
                     instruction.immediate()
-                )
-            }
+                ),
+            },
             OpType::BranchSourceRegisterTargetRegisterLabelInstruction => bprint!(
                 out,
                 " ${}, ${}, {}",

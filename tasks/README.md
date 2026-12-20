@@ -40,18 +40,15 @@ Most open tasks are independent. The ones that aren't:
 
 - `engine-ports-teaching-mode` has its C prerequisites: the teaching mode was rebuilt on
   2026-12-20 (`tasks/archive/2026/12/20/explain-levels-redesign.md`) to the design in
-  `tasks/reference/teaching-mode-learner-model.md`. Two small C follow-ups are
-  independent of the port: `disassembler-zero-extended-immediates` (changes port output)
-  and `explain-remove-unreached-template-branches` (best done before the port, so the
-  ports copy less).
+  `tasks/reference/teaching-mode-learner-model.md`.
 - `examples-c-debug-build-via-meson` decides the fate of `examples-build-matrix`,
   `container-cross-env` and `pgu-build-matrix` (its open questions 1-3).
 - `mini-c-compiler` (capstone) after the shared asm library work in `multi-file-load`;
   its acceptance harness is the demo goldens.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,
-`disassembler-zero-extended-immediates`, `timing-model` and `software-alu` each have a
-ports step. The port suites fail until each port matches.
+`timing-model` and `software-alu` each have a ports step. The port suites fail until
+each port matches.
 
 **Independent, any order:** `timing-model` and `software-alu` (share cycle vocabulary if
 both land; `timing-model` is much cheaper), `ast-column-tracking` (builds on the

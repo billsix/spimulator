@@ -328,13 +328,6 @@ hand for `print1through10` and `fibonacci`).
 
 ## Not built
 
-- **The disassembler still prints a zero-extended immediate as a signed number**
-  (`andi $t0, $t0, -256`) in listings and `step`'s echo. The narration does not (it
-  rebuilds the instruction from its fields). Fixing the disassembler changes every
-  port's output: `tasks/disassembler-zero-extended-immediates.md`.
-- **`src/explain.c`'s templates still hold their old level-2 branches** (Inputs, Wrote,
-  Try it yourself), which nothing reaches now that the views ask them for the machine
-  prose only: `tasks/explain-remove-unreached-template-branches.md`.
 - **A register-held variable is not named** (see "The C rendering"), and
   `tools/check_asm_canonical.py` does not yet check the SYMBOL TABLE format the
   narration parses.
