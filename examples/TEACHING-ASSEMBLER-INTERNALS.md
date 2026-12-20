@@ -14,7 +14,7 @@ with concrete invocations and excerpted output.
 | `-print-ast` | Parse | The abstract syntax tree the parser built from your source |
 | `-show-expansion` | Parse | Just the pseudo-op wrappers and their parser-level expansions |
 | `-listing` | Assemble | An ordered event trace: every label defined, instruction emitted, data byte written, forward reference resolved |
-| `-explain` | Runtime | Per-instruction narration during execution — encoding, semantics, register effects |
+| `-explain` | Runtime | Per-instruction narration during execution — the C it stands for, what it read and wrote, and (from level 3) its encoding |
 
 Together they let a student answer:
 
@@ -149,17 +149,17 @@ Output:
 
 ```
 line    3  label  main                     defined at 0x00400000  (global)
-line    4  text   0x00400000  [0x00400000]  0x34020004  ori $v0, $r0, 4                 ; 4:         li      $v0, 4           # syscall 4 = print_string
+line    4  text   0x00400000  [0x00400000]  0x34020004  ori $v0, $r0, 0x4               ; 4:         li      $v0, 4           # syscall 4 = print_string
   0x34020004
 line    5  fref   0x00400004  uses unresolved symbol 'msg'
-line    5  text   0x00400004  [0x00400004]  0x3c010000  lui $at, 0 [msg]                ; 5:         la      $a0, msg         # load address of msg
+line    5  text   0x00400004  [0x00400004]  0x3c010000  lui $at, 0x0 [msg]              ; 5:         la      $a0, msg         # load address of msg
   0x3c010000
 line    5  fref   0x00400008  uses unresolved symbol 'msg'
-line    5  text   0x00400008  [0x00400008]  0x34240000  ori $a0, $at, 0 [msg]           ; 5:         la      $a0, msg         # load address of msg
+line    5  text   0x00400008  [0x00400008]  0x34240000  ori $a0, $at, 0x0 [msg]         ; 5:         la      $a0, msg         # load address of msg
   0x34240000
 line    6  text   0x0040000c  [0x0040000c]  0x0000000c  syscall
   0x0000000c
-line    7  text   0x00400010  [0x00400010]  0x34020011  ori $v0, $r0, 17                ; 7:         li      $v0, 17          # syscall 17 = exit2
+line    7  text   0x00400010  [0x00400010]  0x34020011  ori $v0, $r0, 0x11              ; 7:         li      $v0, 17          # syscall 17 = exit2
   0x34020011
 line    8  text   0x00400014  [0x00400014]  0x20040000  addi $a0, $r0, 0                ; 8:         addi    $a0, $0, 0       # exit code 0
   0x20040000
@@ -194,13 +194,17 @@ This is the **emit** trace. Things to notice:
 ### 4. `-explain`: each instruction at runtime
 
 ```sh
-spimulator -explain=2 -f hello.asm
+spimulator -explain -f hello.asm
 ```
 
-For each executed instruction this prints multi-line narration: the bit-layout diagram,
-the decoding annotation (e.g. "opcode=0x0d selects `ori`"), the symbolic effect
-("Compute $r0 + 4; result is placed in $v0"), and a snapshot of registers/memory that
-changed. Much longer per-instruction; runtime focus.
+Narrates each instruction after it runs, for a reader who knows a little C. Level 1 (the
+default) prints one line per source line: the instruction, the same thing as a C
+statement, and what changed, grouped under the file's statement comments. `-explain=2`
+gives each instruction a block that leads with an `=>` outcome line and lists what it
+read and wrote; `-explain=3` adds the machine's rules and the bit-field diagram, and
+`-explain=4` the decoder walkthrough ("opcode=0x0d selects `ori`"). `-practice` shows a
+debugger's register display in its place. An instruction that runs again gets one line,
+so a loop does not bury the reader.
 
 ## What each surface is good for
 
@@ -255,7 +259,9 @@ For students who want to look at the source:
   (`emit_ast` near the bottom).
 - The event-log layer that produces `-listing` is in `include/assembler-event.h` and
   `src/assembler-event.c`.
-- The runtime narration that produces `-explain` is in `src/explain.c`.
+- The runtime narration that produces `-explain` is in `src/explain-views.c` (the
+  views), `src/explain-c.c` (the C rendering) and `src/explain.c` (the machine prose and
+  the encoding diagrams).
 
 Each of those four pieces is independently understandable; you can read them in any
 order.

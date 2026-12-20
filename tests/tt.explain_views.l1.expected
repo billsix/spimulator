@@ -1,0 +1,72 @@
+Teaching mode, level 1. Each group is one statement of the C program (the
+comment that heads it in the assembly file), then the instructions that carry it
+out: the line number, the instruction as written, the same thing in C, and what
+changed. A register ($t0, $a0, ...) is a variable the machine provides; the C
+drops its `$`.
+
+[startup code: 6 instructions set up argc and argv, then called main]
+in main:
+prologue
+   25  addiu $sp, $sp, -8         sp = sp - 8;                   sp = an address
+   26  sw $ra, 4($sp)             *(int *)(sp + 4) = ra;         *(int *)(sp + 4): 0 -> an address
+   27  sw $fp, 0($sp)             *(int *)sp = fp;               *(int *)sp = 0
+   28  addiu $fp, $sp, 8          fp = sp + 8;                   fp = an address
+print_int(total(2));
+   31  li $a0, 2                  a0 = 2;                        a0 = 2
+   32  jal total                  total();                       call total (line 60)
+in total:
+prologue
+   60  addiu $sp, $sp, -8         sp = sp - 8;                   sp = an address
+   61  sw $fp, 0($sp)             *(int *)sp = fp;               *(int *)sp: 0 -> an address
+   62  addiu $fp, $sp, 8          fp = sp + 8;                   fp = an address
+int sum = 0;
+   65  sw $zero, -4($fp)          sum = 0;                       sum = 0
+again:
+while (n > 0) {
+   69  ble $a0, 0, finish         if (a0 <= 0) goto finish;      2 <= 0 is false: go on
+sum += n;
+   72  lw $t0, -4($fp)            t0 = sum;                      t0 = 0
+   73  add $t0, $t0, $a0          t0 = t0 + a0;                  t0: 0 -> 2
+   74  sw $t0, -4($fp)            sum = t0;                      sum: 0 -> 2
+n--;
+   77  addi $a0, $a0, -1          a0 = a0 - 1;                   a0: 2 -> 1
+   78  b again                    goto again;                    go to again (line 69)
+pass 2 of the loop at again
+again:
+while (n > 0) {
+   69  ble $a0, 0, finish         if (a0 <= 0) goto finish;      1 <= 0 is false: go on
+sum += n;
+   72  lw $t0, -4($fp)            t0 = sum;                      t0 = 2
+   73  add $t0, $t0, $a0          t0 = t0 + a0;                  t0: 2 -> 3
+   74  sw $t0, -4($fp)            sum = t0;                      sum: 2 -> 3
+n--;
+   77  addi $a0, $a0, -1          a0 = a0 - 1;                   a0: 1 -> 0
+   78  b again                    goto again;                    go to again (line 69)
+pass 3 of the loop at again
+again:
+while (n > 0) {
+   69  ble $a0, 0, finish         if (a0 <= 0) goto finish;      0 <= 0 is true: go to finish
+finish:
+return sum;
+   82  lw $v0, -4($fp)            v0 = sum;                      v0 = 3
+   83  lw $fp, -8($fp)            fp = (saved $fp);              fp = an address
+   84  addiu $sp, $sp, 8          sp = sp + 8;                   sp = an address
+   85  jr $ra                     return;                        return to line 33
+in main:
+print_int(total(2));
+   33  move $a0, $v0              a0 = v0;                       a0 = 3
+   34  li $v0, 1                  v0 = 1;                        v0 = 1
+   35  syscall                    print_int(a0);                 printed "3"
+print_string("\n");
+   38  li $v0, 4                  v0 = 4;                        v0 = 4
+   39  la $a0, nl                 a0 = nl;                       a0 = an address
+   40  syscall                    print_string(a0);              printed "\n"
+return 0;
+   43  li $v0, 0                  v0 = 0;                        v0 = 0
+   44  lw $ra, -4($fp)            ra = (saved $ra);              ra = an address
+   45  lw $fp, -8($fp)            fp = (saved $fp);              fp: an address -> 0
+   46  addiu $sp, $sp, 8          sp = sp + 8;                   sp = an address
+   47  jr $ra                     return;                        return to the startup code
+[exit code: 4 instructions passed main's return value to the exit system call]
+
+The program exited with status 0.

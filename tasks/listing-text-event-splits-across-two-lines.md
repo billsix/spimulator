@@ -26,7 +26,7 @@ four engines, and the sample in `examples/TEACHING-ASSEMBLER-INTERNALS.md` match
   `hello.asm` of `examples/TEACHING-ASSEMBLER-INTERNALS.md`:
 
   ```
-  line    4  text   0x00400000  [0x00400000]  0x34020004  ori $v0, $r0, 4    ; 4: ...
+  line    4  text   0x00400000  [0x00400000]  0x34020004  ori $v0, $r0, 0x4  ; 4: ...
     0x34020004
   ```
 

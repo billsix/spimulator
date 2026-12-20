@@ -50,13 +50,13 @@ at the first iterations::
 
    spimulator -explain -f maximum.asm 2>&1 | head -60
 
-After an introductory note explaining the output format, each
-instruction that runs prints a step like::
+After a short note explaining the output format, each line of the
+program that runs prints one line: its line number, the instruction as
+you wrote it, the same thing as a C statement, and what changed::
 
-   Stepped at PC = 0x00400120:
-       memory[0x00400120] = 0x8d420000   →   lw $t2, 0($t0)
-       source line ...: lw $t2, 0($t0)
+      41  lw $t2, 0($t0)             t2 = *(int *)t0;               t2 = 3
 
+Each trip around the loop is announced (``pass 2 of the loop at ...``).
 Follow the trace around one loop. You will see the same handful of
 instructions repeat — that is expected, we wrote a loop. But watch
 ``$t0`` (the cursor) and the value loaded into ``$t2``: on every pass
@@ -74,23 +74,26 @@ until it hits 0 and the program exits.
 Reading the narration
 ---------------------
 
-Each step's header has four parts:
+Each line has four parts:
 
--  ``PC = 0xADDR`` — the address of the instruction that just ran.
--  ``memory[0xADDR] = 0xWORD`` — the 32-bit machine code there (what the
-   CPU's decoder reads).
--  ``→ instruction`` — the disassembled form, with registers in ABI
-   names (``$t0``, ``$sp``, …).
--  ``source line N: …`` — the line of your file it came from. If the
-   disassembly does not match your source line, you wrote a *pseudo-
-   instruction* that expanded into more than one real instruction (for
-   example ``la`` becomes ``lui`` + ``ori``).
+-  the line number in your file;
+-  the instruction as you wrote it;
+-  the same thing as a C statement, with each register as a variable
+   named without its ``$`` (``t2 = *(int *)t0;`` reads the word ``$t0``
+   points to);
+-  what changed: ``t0: 4 -> 8`` when a register is updated from its own
+   old value, ``t2 = 3`` otherwise, and for a branch whether its
+   condition held (``3 > 10 is false: go on``).
 
-``-explain`` takes an optional level, ``-explain=N`` (0–4): higher levels
-add, per instruction, a plain-English description of what it did, the
-input registers it read, the registers and memory it wrote, and a
-bit-layout of the encoding. Start low and raise it when you need more
-detail. (``-x`` is the short form.)
+``-explain`` takes an optional level, ``-explain=N`` (0–4). Level 2 gives
+each instruction a block that starts with ``=>`` and what it did, then
+what it read, what it wrote and which line runs next; a line that is a
+*pseudo-instruction* shows the real instructions the assembler wrote for
+it (``la`` becomes ``lui`` + ``ori``). Level 3 adds the machine's rules
+and a bit-layout of the encoding. An instruction that runs again prints
+one line, so read the first pass closely and skim the rest. Start low
+and raise the level when you need more detail. (``-x`` is the short
+form.)
 
 Looking before it runs
 -----------------------
@@ -122,7 +125,7 @@ when it ran?"
      - What it does
    * - ``-explain`` (``-x``)
      - Narrate every instruction as it runs. ``-explain=N`` sets the
-       detail level (0–4).
+       view (0–4; 1, the C view, when ``N`` is left out).
    * - ``-print-ast``
      - Print the parse tree and exit (no code runs).
    * - ``-show-expansion``

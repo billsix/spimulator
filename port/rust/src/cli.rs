@@ -48,10 +48,19 @@ const USAGE: &str =
 \t-quiet, -q\t\tDo not print warnings
 \t-noquiet, -nq\t\tPrint warnings (default)
 \t-explain [N], -x [N]\tNarrate every instruction (teaching mode).
-\t\t\t\tLevel N selects detail: 1 = step header, 2 = + narration,
-\t\t\t\t3 = + bit-layout (default when N omitted),
-\t\t\t\t4 = decoder walkthrough in place of the bit-layout.
-\t\t\t\tAlso accepts -explain=N.
+\t\t\t\tLevel N selects the view: 1 = each instruction beside
+\t\t\t\tits C (default when N omitted), 2 = what each
+\t\t\t\tinstruction read and wrote, 3 = the machine's rules
+\t\t\t\tand the bit-field box, 4 = level 3 with the decoder
+\t\t\t\twalkthrough.  Also accepts -explain=N.
+\t-encoding[=box|decode|off]
+\t\t\t\tShow (or with off, hide) the instruction's encoding
+\t\t\t\tafter each step; implies at least -explain=2
+\t-explain-only=LABELS\tNarrate only the routines named (comma-separated);
+\t\t\t\tsummarize the rest in one line each
+\t-practice[=unmarked]\tIn place of the narration, show the registers after
+\t\t\t\teach step as a debugger does, with the changes
+\t\t\t\tmarked (or with unmarked, not marked)
 \t-noexplain, -nx\t\tDisable teaching mode (default)
 \t-mapped_io, -mio\tEnable memory-mapped IO
 \t-nomapped_io, -nmio\tDo not enable memory-mapped IO (default)
@@ -108,6 +117,10 @@ enum Command {
     Nop,
     /// `help`, `?`: list the commands.
     Help,
+    /// `explain [N]`: the teaching mode's level, which this port lacks.
+    Explain,
+    /// `more`: the teaching mode's deeper view, which this port lacks.
+    More,
     /// `continue`: go on after a breakpoint.
     Continue,
     /// `breakpoint ADDR`: set a breakpoint.
@@ -315,7 +328,9 @@ impl Engine {
             return Command::Unknown;
         }
         let word: Vec<u8> = self.machine.scanner.scan_value.text();
-        let table: [(&str, usize, Command); 19] = [
+        let table: [(&str, usize, Command); 21] = [
+            ("explain", 3, Command::Explain),
+            ("more", 1, Command::More),
             ("exit", 2, Command::Exit),
             ("quit", 2, Command::Exit),
             ("print", 1, Command::Print),
@@ -535,6 +550,11 @@ impl Engine {
                 self.previous_command = Command::ListBreakpoints;
             }
             Command::Dump | Command::DumpNative => self.dump_command(command, redo),
+            Command::Explain | Command::More => {
+                self.flush_to_newline();
+                error("The teaching mode is not supported by this port\n");
+                self.previous_command = Command::Nop;
+            }
             Command::Disassembly => {
                 self.machine.print_text_listing();
                 if !redo {
@@ -943,6 +963,8 @@ args <ARG ...> -- Set the args the next `run` will pass to the program;
                   argv[0] stays as the loaded program path.  `args`
                   with no operands clears the args.
 step <N> -- Step the program for N instructions (default 1)
+explain <N> -- Set the teaching mode's level (0 to 4; 0 is off)
+more -- Show the step just narrated in more detail
 continue -- Continue program execution without stepping
 print $N -- Print register N
 print $fN -- Print floating point register N
@@ -1107,6 +1129,14 @@ pub fn main() -> i32 {
             options.quiet = false;
         } else if is("-noexplain", "-nx") {
             // The teaching mode is off already.
+        } else if argument == b"-encoding"
+            || argument == b"-practice"
+            || argument.starts_with(b"-encoding=")
+            || argument.starts_with(b"-practice=")
+            || argument.starts_with(b"-explain-only=")
+        {
+            // The teaching mode's other flags.
+            explain_not_supported();
         } else if argument.starts_with(b"-explain=") || argument.starts_with(b"-x=") {
             let position: usize = argument.iter().position(|b: &u8| *b == b'=').unwrap_or(0);
             let level: &[u8] = &argument[position + 1..];

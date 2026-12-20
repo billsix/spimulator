@@ -19,9 +19,8 @@
 #include "symbol-table.h"
 #include "tokens.h"
 #include "explain.h"
+#include "explain-internal.h"
 #include "spim-syscall.h"
-
-int explain_level = 0;
 
 /* Snapshot of architectural state at explain_before() time. The narration
    itself runs from explain_after() (so every line reads in past tense by
@@ -39,162 +38,16 @@ static bool snapshot_has_memory;
 static memory_address snapshot_memory_address;
 static register_word snapshot_memory_value;
 
-/* Per-instruction "did the template name this write?" tracking. The
-   fallback block at the end of explain_after prints any register that
-   changed but isn't here as a "Side effect:" line — protects against
-   template/op mismatch and surfaces unexpected mutations. Reset at
-   each explain_after entry. */
-static bool touched_register[GENERAL_PURPOSE_REGISTER_COUNT];
-static bool touched_multiply_divide_high, touched_multiply_divide_low;
-
-/* Once-per-session flag: explain_after emits a short labeled legend
-   the first time it runs, explaining what each piece of the upcoming
-   "Stepped" header line means. Spares the novice from having to infer
-   the header's layout, and avoids cluttering every subsequent step. */
-static bool legend_emitted = false;
-
-/* Once-per-session flag: before the first narrated instruction runs,
-   print a full disassembly listing of the loaded program, so the
-   student has a static map of what they're about to step through. */
-static bool listing_shown = false;
-
-/* Forward declarations needed by explain_print_step_header, which is
-   defined below but called from explain_after (and from run.c, via the
-   public extern in explain.h). */
-static void horizontal_rule(void);
-
-static void emit_legend(void) {
-  write_output(
-      message_out,
-      "\n"
-      "══════════════════════════════════════════════════════════\n"
-      "About the output\n"
-      "══════════════════════════════════════════════════════════\n"
-      "\n"
-      "Every step begins with a header like:\n"
-      "\n"
-      "    Stepped at PC = 0x00400128:\n"
-      "        memory[0x00400128] = 0x214affff   →   addi $t2, $t2, -1\n"
-      "        source line 118: addi $t2, $t2, -1\n"
-      "\n"
-      "What each part means:\n"
-      "\n"
-      "  PC = 0xADDR\n"
-      "        The program counter — the address in memory of the\n"
-      "        instruction that just executed.\n"
-      "\n"
-      "  memory[0xADDR] = 0xWORD\n"
-      "        The 32-bit machine code stored at that address. This\n"
-      "        is what the CPU's decoder reads.\n"
-      "\n"
-      "  →  real-instruction\n"
-      "        The disassembled form — what the CPU actually ran,\n"
-      "        with registers shown in ABI names ($t2, $sp, $a0)\n"
-      "        rather than register numbers.\n"
-      "\n"
-      "  source line N: ...\n"
-      "        The line from your assembly file the assembler read\n"
-      "        for this instruction. If it doesn't match the real\n"
-      "        instruction on the line above, you wrote a pseudo-\n"
-      "        instruction (e.g. `la $t7, dst` expands to `lui` +\n"
-      "        `ori` — the source line appears once but two real\n"
-      "        instructions get narrated).\n"
-      "\n"
-      "Placeholder notation in pseudo-op descriptions and structural\n"
-      "explanations:\n"
-      "\n"
-      "  $rs, $rt, $rd, shamt\n"
-      "        Field names from the MIPS instruction encoding —\n"
-      "        $rs = first source register, $rt = second source or\n"
-      "        target register, $rd = destination register, shamt =\n"
-      "        shift amount.  When you see these in a pseudo-op's\n"
-      "        general-form description (e.g. \"set $rd to ...\"),\n"
-      "        they refer to whatever registers you wrote in YOUR\n"
-      "        source line.  The disassembled \"What it did\" lines\n"
-      "        substitute the concrete register names in place of\n"
-      "        these placeholders.\n"
-      "\n"
-      "(This header is shown once per session. Higher `-explain`\n"
-      "levels add per-instruction narration after the header.)\n");
-}
-
-/* Emit one step's header (legend on first call, then a horizontal
-   separator, "Stepped at PC = X:", labeled machine-view line, optional
-   source line). Public — called both from explain_after (for the
-   labeled lead-in to the per-instruction narration) and from the
-   default step display in run.c so the no-explain step output has the
-   same shape. Level-independent. */
-void explain_print_step_header(memory_address program_counter,
-                               const mips_instruction* instruction) {
-  if (!legend_emitted) {
-    emit_legend();
-    legend_emitted = true;
-  }
-
-  write_output(message_out, "\n");
-  horizontal_rule();
-  write_output(message_out, "Stepped at PC = 0x%08x:\n", program_counter);
-
-  /* Disassembled form. instruction_to_string returns one of:
-       "[0xADDR]\t0xENC  DISASSEMBLY              ; LINE: SOURCE"
-       "[0xADDR]\t0xENC  DISASSEMBLY"
-     Split at the `;` so we can emit the source line under its own
-     label, which makes pseudo-op divergence (source != real) visually
-     obvious. */
-  char* disassembly = instruction_to_string(program_counter);
-  size_t disassembly_length = strlen(disassembly);
-  while (disassembly_length > 0 &&
-         (disassembly[disassembly_length - 1] == '\n' ||
-          disassembly[disassembly_length - 1] == ' ' ||
-          disassembly[disassembly_length - 1] == '\t'))
-    disassembly[--disassembly_length] = '\0';
-
-  char* p = strchr(disassembly, '\t');
-  if (p)
-    p++;
-  else
-    p = disassembly;
-  char* const semi = strchr(p, ';');
-  char* source_part = nullptr;
-  if (semi) {
-    char* end = semi;
-    while (end > p && (end[-1] == ' ' || end[-1] == '\t')) end--;
-    *end = '\0';
-    source_part = semi + 1;
-    while (*source_part == ' ') source_part++;
-  }
-  /* p now starts with "0xENCODING  DISASSEMBLY". Strip the encoding
-     (10 chars: "0x" + 8 hex) so we can label it explicitly. */
-  char* disassembly_text = p;
-  if (strlen(p) >= 10 && p[0] == '0' && p[1] == 'x') {
-    disassembly_text = p + 10;
-    while (*disassembly_text == ' ' || *disassembly_text == '\t')
-      disassembly_text++;
-  }
-
-  const uint32_t encoding = (uint32_t)instruction_encode(instruction);
-  write_output(message_out,
-               "    memory[0x%08x] = 0x%08x   →   %s\n",
-               program_counter,
-               encoding,
-               disassembly_text);
-  if (source_part && *source_part) {
-    write_output(message_out, "    source line %s\n", source_part);
-  }
-  free(disassembly);
-}
-
 /* ------------ Tab-completion suggestions ------------
  *
- * Each call to explain_before clears this list. Each "Try it yourself"
- * line emitted by a template adds its bare command (no trailing comment)
- * to the list. spim.c queries explain_suggestion_count / explain_suggestion
- * from its libedit completion callback so a student can recall a hint
- * with Tab.
+ * Each call to explain_before clears this list. A step's `try` section
+ * (explain-views.c) adds its command to the list. spim.c queries
+ * explain_suggestion_count / explain_suggestion from its libedit
+ * completion callback so a student can recall a hint with Tab.
  *
  * Lifetime: strings are strdup'd at add time and freed by
- * explain_clear_suggestions. Storage is a fixed-cap array — 16 is a
- * comfortable ceiling (templates emit at most 3-4 hints).
+ * explain_clear_suggestions. Storage is a fixed-cap array; a step offers
+ * one command today.
  */
 constexpr int MAX_SUGGESTIONS = 16;
 static char* suggestions[MAX_SUGGESTIONS];
@@ -208,7 +61,7 @@ void explain_clear_suggestions(void) {
   suggestion_count = 0;
 }
 
-static void add_suggestion(const char* command) {
+void explain_add_suggestion(const char* command) {
   if (suggestion_count >= MAX_SUGGESTIONS) return;
   char* const copy = strdup(command);
   if (copy != nullptr) suggestions[suggestion_count++] = copy;
@@ -435,29 +288,6 @@ static register_word peek_byte(memory_address address) {
 
 /* ------------ small printing helpers ------------ */
 
-static void horizontal_rule(void) {
-  write_output(message_out,
-               "──────────────────────────────────────────────────────────\n");
-}
-
-/* Input-side reads: always from snapshot_registers, since templates run after
-   the dispatch and gpr[] now holds post-execute values. */
-static void say_input_register(int register_number) {
-  if (register_number == 0) return; /* $zero is always 0; saying so is noise */
-  write_output(message_out,
-               "    $%s = 0x%08x  (decimal %d)\n",
-               integer_register_names[register_number],
-               snapshot_registers[register_number],
-               snapshot_registers[register_number]);
-}
-
-static void say_input_immediate(int immediate_signed) {
-  write_output(message_out,
-               "    immediate = %d  (0x%04x)\n",
-               immediate_signed,
-               immediate_signed & 0xffff);
-}
-
 /* True for the I-type opcodes (primary opcode field PRIMARY) whose 16-bit
    immediate is zero-extended (andi, ori, xori), or, for lui, used as is
    in the upper half: none of them sign-extends it. */
@@ -466,144 +296,11 @@ static bool immediate_not_sign_extended(int primary) {
          primary == 0x0f;
 }
 
-/* Result-side: print "$X: before -> after (decimal N)" using the
-   snapshot for the before value and the live register for the after.
-   Marks the register as touched so the side-effect fallback doesn't
-   duplicate it. */
-static void say_wrote_register(int register_number) {
-  if (register_number == 0)
-    return; /* writes to $zero are discarded; nothing to show */
-  write_output(message_out,
-               "    $%s:  0x%08x  →  0x%08x   (decimal %d)\n",
-               integer_register_names[register_number],
-               snapshot_registers[register_number],
-               general_purpose_registers[register_number],
-               general_purpose_registers[register_number]);
-  touched_register[register_number] = true;
-}
-
-static void say_wrote_multiply_divide_high(void) {
-  write_output(message_out,
-               "    HI:   0x%08x  →  0x%08x\n",
-               snapshot_multiply_divide_high,
-               MULTIPLY_DIVIDE_HIGH);
-  touched_multiply_divide_high = true;
-}
-static void say_wrote_multiply_divide_low(void) {
-  write_output(message_out,
-               "    LO:   0x%08x  →  0x%08x\n",
-               snapshot_multiply_divide_low,
-               MULTIPLY_DIVIDE_LOW);
-  touched_multiply_divide_low = true;
-}
-
-/* For stores: print "0x<addr>: prior -> current". width selects the
-   masking applied to both ends so byte/halfword stores display
-   sensibly. Only valid when snapshot_has_memory is true. */
-static void say_wrote_memory(int width) {
-  if (!snapshot_has_memory) return;
-  const uint32_t mask = (width == 1)   ? 0xff
-                        : (width == 2) ? 0xffff
-                                       : 0xffffffffu;
-  register_word now;
-  if (width == 1)
-    now = peek_byte(snapshot_memory_address) & 0xff;
-  else if (width == 2)
-    now = peek_half(snapshot_memory_address) & 0xffff;
-  else
-    now = peek_word(snapshot_memory_address);
-  write_output(message_out, "  Wrote to memory:\n");
-  write_output(message_out,
-               "    0x%08x:  0x%08x  →  0x%08x\n",
-               snapshot_memory_address,
-               ((uint32_t)snapshot_memory_value) & mask,
-               ((uint32_t)now) & mask);
-}
-
-/* Per-block state for "Try it yourself" emission.  `try_block_active`
-   is set when `say_try_registers` opens a block, cleared by
-   `say_try_finish`; `try_lines_emitted` counts lines so the finish
-   call knows how many generic-suggestion padding lines to add. */
-static bool try_block_active;
-static int try_lines_emitted;
-
-/* Emit "Try it yourself" lines for up to four registers. Pass 0 (=$zero) to
-   skip a slot; duplicates are skipped automatically. Each emitted line is
-   also added to the tab-completion suggestions list.
-
-   `say_try_finish` is called by the dispatch wrapper at the end of each
-   instruction's render to pad the block to a 3-line minimum. */
-static void say_try_registers(int first_register,
-                              int second_register,
-                              int third_register,
-                              int fourth_register) {
-  int registers[4] = {first_register,
-                      second_register,
-                      third_register,
-                      fourth_register};
-  write_output(message_out, "  Try it yourself:\n");
-  try_block_active = true;
-  try_lines_emitted = 0;
-  char command[64];
-  for (int i = 0; i < 4; i++) {
-    const int r = registers[i];
-    if (r == 0) continue;
-    bool duplicate = false;
-    for (int j = 0; j < i; j++)
-      if (registers[j] == r) duplicate = true;
-    if (duplicate) continue;
-    snprintf(command, sizeof command, "print $%s", integer_register_names[r]);
-    write_output(message_out, "    %s\n", command);
-    add_suggestion(command);
-    try_lines_emitted++;
-  }
-}
-
-/* One-off "Try it yourself" line for hints that aren't a bare $reg —
-   memory addresses, base+offset forms, etc. Writes the line aligned with
-   a trailing # comment, and adds the bare cmd to suggestions. */
-static void say_try(const char* command, const char* reason) {
-  write_output(message_out, "    %-22s # %s\n", command, reason);
-  add_suggestion(command);
-  try_lines_emitted++;
-}
-
-/* Close out the "Try it yourself" block.  If fewer than 3 lines have
-   been emitted (e.g. for `j` which has no register operands, or `mfhi`
-   with one), pad with generic suggestions (`print_all_registers`, `step`)
-   so every block is uniformly substantive.  Templates that emit more
-   than 3 operand-specific lines (loads/stores) skip the padding.
-   No-op if no try block was opened by this instruction. */
-static void say_try_finish(void) {
-  if (!try_block_active) return;
-  if (try_lines_emitted < 3) {
-    write_output(message_out,
-                 "    print_all_regs         # show every register\n");
-    add_suggestion("print_all_regs");
-    try_lines_emitted++;
-  }
-  if (try_lines_emitted < 3) {
-    write_output(
-        message_out,
-        "    step                   # advance to the next instruction\n");
-    add_suggestion("step");
-    try_lines_emitted++;
-  }
-  if (try_lines_emitted < 3) {
-    write_output(
-        message_out,
-        "    continue               # run until the next breakpoint\n");
-    add_suggestion("continue");
-    try_lines_emitted++;
-  }
-  try_block_active = false;
-}
-
 /* ------------ per-opcode templates ------------
 
-   Each template prints: "What it does", "Inputs read", "Will write",
-   "Try it yourself". They share a uniform shape so a student sees the same
-   layout across every instruction.
+   Each template prints a "What it did:" heading and the sentences under
+   it: the machine's account of the instruction, which the machine view
+   (explain-views.c) shows in its `machine` section.
 
    Template operation_text strings use generic field placeholders `$rs`, `$rt`,
    `$rd` for readability at the call site (e.g. "compute $rs + $rt as a
@@ -646,7 +343,7 @@ static void substitute_field_registers(char* destination,
         const int n = snprintf(destination + i,
                                capacity - i,
                                "$%s",
-                               integer_register_names[r]);
+                               explain_register_name(r));
         if (n > 0) i += (size_t)n;
         if (i >= capacity) i = capacity - 1;
         source += 3;
@@ -658,8 +355,7 @@ static void substitute_field_registers(char* destination,
   destination[i] = '\0';
 }
 
-static void template_r3_arithmetic(int level,
-                                   const mips_instruction* instruction,
+static void template_r3_arithmetic(const mips_instruction* instruction,
                                    const char* operation_label,
                                    const char* operation_text) {
   const int source_register = SOURCE_REGISTER(instruction),
@@ -677,31 +373,14 @@ static void template_r3_arithmetic(int level,
                "    %s — %s; the result was placed in $%s.\n",
                operation_label,
                buffer,
-               integer_register_names[destination_register]);
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    if (source_register == 0 && target_register == 0)
-      write_output(message_out, "    (both source registers are $zero)\n");
-    say_input_register(source_register);
-    say_input_register(target_register);
-    write_output(message_out, "  Wrote:\n");
-    say_wrote_register(destination_register);
-    say_try_registers(source_register,
-                      target_register,
-                      destination_register,
-                      0);
-  }
+               explain_register_name(destination_register));
 }
 
-static void template_i2_arithmetic(int level,
-                                   const mips_instruction* instruction,
+static void template_i2_arithmetic(const mips_instruction* instruction,
                                    const char* operation_label,
                                    const char* operation_text) {
   const int source_register = SOURCE_REGISTER(instruction),
             target_register = TARGET_REGISTER(instruction);
-  const short immediate = (short)IMMEDIATE(instruction);
-  const bool zero_extension = immediate_not_sign_extended(
-      (int)(((uint32_t)instruction_encode(instruction) >> 26) & 0x3f));
   char buffer[512];
   /* For I-type, "$rt" in the operation_text refers to the source field; the
      destination is also rt architecturally but we always describe it
@@ -718,25 +397,10 @@ static void template_i2_arithmetic(int level,
                "    %s — %s; the result was placed in $%s.\n",
                operation_label,
                buffer,
-               integer_register_names[target_register]);
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(source_register);
-    if (zero_extension)
-      write_output(message_out,
-                   "    immediate = %u  (0x%04x, zero-extended)\n",
-                   (unsigned)(uint16_t)immediate,
-                   (unsigned)(uint16_t)immediate);
-    else
-      say_input_immediate(immediate);
-    write_output(message_out, "  Wrote:\n");
-    say_wrote_register(target_register);
-    say_try_registers(source_register, target_register, 0, 0);
-  }
+               explain_register_name(target_register));
 }
 
-static void template_shift(int level,
-                           const mips_instruction* instruction,
+static void template_shift(const mips_instruction* instruction,
                            const char* operation_label,
                            const char* operation_text) {
   const int target_register = TARGET_REGISTER(instruction),
@@ -756,15 +420,7 @@ static void template_shift(int level,
                buffer,
                shift_amount,
                shift_amount == 1 ? "" : "s",
-               integer_register_names[destination_register]);
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(target_register);
-    write_output(message_out, "    shift amount = %d\n", shift_amount);
-    write_output(message_out, "  Wrote:\n");
-    say_wrote_register(destination_register);
-    say_try_registers(target_register, destination_register, 0, 0);
-  }
+               explain_register_name(destination_register));
 }
 
 /* Effective-address arithmetic line shared by every base+offset
@@ -778,7 +434,7 @@ static void say_effective_address(int base,
   write_output(
       message_out,
       "    Effective address = $%s %s %d  =  0x%08x %s %d  =  0x%08x.\n",
-      integer_register_names[base],
+      explain_register_name(base),
       sign,
       absolute_offset,
       snapshot_registers[base],
@@ -787,11 +443,9 @@ static void say_effective_address(int base,
       effective_address);
 }
 
-static void template_load(int level,
-                          const mips_instruction* instruction,
+static void template_load(const mips_instruction* instruction,
                           const char* operation_label,
-                          const char* operation_text,
-                          int width) {
+                          const char* operation_text) {
   const int target_register = TARGET_REGISTER(instruction),
             base = BASE(instruction);
   const short offset = (short)IMMEDIATE_OFFSET(instruction);
@@ -807,48 +461,13 @@ static void template_load(int level,
                "placed the result in $%s.\n",
                operation_label,
                operation_text,
-               integer_register_names[target_register]);
+               explain_register_name(target_register));
   say_effective_address(base, offset, effective_address);
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(base);
-    write_output(message_out,
-                 "    offset = %d  (0x%04x)\n",
-                 offset,
-                 offset & 0xffff);
-    /* Loads don't modify memory, so peek_word post-execute returns the
-       same value the instruction read. */
-    register_word current = 0;
-    if (width == 1)
-      current = peek_byte(effective_address) & 0xff;
-    else if (width == 2)
-      current = peek_half(effective_address) & 0xffff;
-    else
-      current = peek_word(effective_address);
-    write_output(message_out,
-                 "    memory at 0x%08x = 0x%08x\n",
-                 effective_address,
-                 (uint32_t)current);
-    write_output(message_out, "  Wrote:\n");
-    say_wrote_register(target_register);
-    say_try_registers(base, target_register, 0, 0);
-    char buffer2[64];
-    snprintf(buffer2, sizeof buffer2, "print 0x%08x", effective_address);
-    say_try(buffer2, "inspect that memory");
-    snprintf(buffer2,
-             sizeof buffer2,
-             "print %d($%s)",
-             offset,
-             integer_register_names[base]);
-    say_try(buffer2, "same memory, using the N($reg) form you wrote");
-  }
 }
 
-static void template_store(int level,
-                           const mips_instruction* instruction,
+static void template_store(const mips_instruction* instruction,
                            const char* operation_label,
-                           const char* operation_text,
-                           int width) {
+                           const char* operation_text) {
   const int target_register = TARGET_REGISTER(instruction),
             base = BASE(instruction);
   const short offset = (short)IMMEDIATE_OFFSET(instruction);
@@ -860,40 +479,8 @@ static void template_store(int level,
                "address.\n",
                operation_label,
                operation_text,
-               integer_register_names[target_register]);
+               explain_register_name(target_register));
   say_effective_address(base, offset, effective_address);
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(base);
-    say_input_register(target_register);
-    write_output(message_out,
-                 "    offset = %d  (0x%04x)\n",
-                 offset,
-                 offset & 0xffff);
-    /* Mirror the load template's "memory at addr = X" line — shows
-       what's being overwritten, masked to the store width so a byte
-       store shows the byte that's being clobbered, not the full word. */
-    if (snapshot_has_memory) {
-      const uint32_t mask = (width == 1)   ? 0xff
-                            : (width == 2) ? 0xffff
-                                           : 0xffffffffu;
-      write_output(message_out,
-                   "    memory at 0x%08x = 0x%08x\n",
-                   effective_address,
-                   ((uint32_t)snapshot_memory_value) & mask);
-    }
-    say_wrote_memory(width);
-    say_try_registers(base, target_register, 0, 0);
-    char buffer2[64];
-    snprintf(buffer2, sizeof buffer2, "print 0x%08x", effective_address);
-    say_try(buffer2, "inspect that memory");
-    snprintf(buffer2,
-             sizeof buffer2,
-             "print %d($%s)",
-             offset,
-             integer_register_names[base]);
-    say_try(buffer2, "same memory, using the N($reg) form you wrote");
-  }
 }
 
 /* lwl/lwr — load word left/right.  Each merges some bytes of the
@@ -902,8 +489,7 @@ static void template_store(int level,
    versa) to assemble a full 32-bit word from any byte address —
    the trick compilers use to load a misaligned word in two
    instructions instead of trapping. */
-static void template_load_unaligned(int level,
-                                    const mips_instruction* instruction,
+static void template_load_unaligned(const mips_instruction* instruction,
                                     const char* operation_label,
                                     const char* operation_text) {
   const int target_register = TARGET_REGISTER(instruction),
@@ -917,28 +503,11 @@ static void template_load_unaligned(int level,
                "already there.\n",
                operation_label,
                operation_text,
-               integer_register_names[target_register]);
+               explain_register_name(target_register));
   say_effective_address(base, offset, effective_address);
   write_output(message_out,
                "    Typically paired with the matching opcode to assemble a "
                "full word from a potentially-misaligned address.\n");
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(base);
-    say_input_register(target_register);
-    write_output(message_out,
-                 "    offset = %d  (0x%04x)\n",
-                 offset,
-                 offset & 0xffff);
-    const memory_address word_address = effective_address & ~3u;
-    write_output(message_out,
-                 "    memory at 0x%08x (containing word) = 0x%08x\n",
-                 word_address,
-                 (uint32_t)peek_word(word_address));
-    write_output(message_out, "  Wrote:\n");
-    say_wrote_register(target_register);
-    say_try_registers(base, target_register, 0, 0);
-  }
 }
 
 /* swl/swr — store word left/right.  Mirror of lwl/lwr on the
@@ -946,8 +515,7 @@ static void template_load_unaligned(int level,
    containing the addressed byte, leaving the other bytes
    intact.  Pair them to spill a 32-bit register to any byte
    address. */
-static void template_store_unaligned(int level,
-                                     const mips_instruction* instruction,
+static void template_store_unaligned(const mips_instruction* instruction,
                                      const char* operation_label,
                                      const char* operation_text) {
   const int target_register = TARGET_REGISTER(instruction),
@@ -961,36 +529,18 @@ static void template_store_unaligned(int level,
                "effective address; preserved the other bytes of that word.\n",
                operation_label,
                operation_text,
-               integer_register_names[target_register]);
+               explain_register_name(target_register));
   say_effective_address(base, offset, effective_address);
   write_output(message_out,
                "    Typically paired with the matching opcode to store a "
                "full word to a potentially-misaligned address.\n");
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(base);
-    say_input_register(target_register);
-    write_output(message_out,
-                 "    offset = %d  (0x%04x)\n",
-                 offset,
-                 offset & 0xffff);
-    if (snapshot_has_memory) {
-      write_output(message_out,
-                   "    memory at 0x%08x = 0x%08x\n",
-                   snapshot_memory_address,
-                   (uint32_t)snapshot_memory_value);
-    }
-    say_wrote_memory(4);
-    say_try_registers(base, target_register, 0, 0);
-  }
 }
 
 /* ll — load linked.  On real multiprocessor MIPS, ll also tags
    this CPU's link register with the address so a subsequent sc to
    the same address can detect intervening writes.  spim is
    single-threaded; ll behaves as a plain word load. */
-static void template_load_linked(int level,
-                                 const mips_instruction* instruction) {
+static void template_load_linked(const mips_instruction* instruction) {
   const int target_register = TARGET_REGISTER(instruction),
             base = BASE(instruction);
   const short offset = (short)IMMEDIATE_OFFSET(instruction);
@@ -1000,27 +550,12 @@ static void template_load_linked(int level,
   write_output(message_out,
                "    Load Linked — read a 32-bit word from memory at the "
                "effective address; placed the result in $%s.\n",
-               integer_register_names[target_register]);
+               explain_register_name(target_register));
   say_effective_address(base, offset, effective_address);
   write_output(message_out,
                "    On real multiprocessor MIPS, ll also tags a link register "
                "so a subsequent sc can detect intervening writes.  In spim's "
                "single-threaded model, ll is just a plain word load.\n");
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(base);
-    write_output(message_out,
-                 "    offset = %d  (0x%04x)\n",
-                 offset,
-                 offset & 0xffff);
-    write_output(message_out,
-                 "    memory at 0x%08x = 0x%08x\n",
-                 effective_address,
-                 (uint32_t)peek_word(effective_address));
-    write_output(message_out, "  Wrote:\n");
-    say_wrote_register(target_register);
-    say_try_registers(base, target_register, 0, 0);
-  }
 }
 
 /* sc — store conditional.  On real MIPS, sc only succeeds if no
@@ -1028,8 +563,7 @@ static void template_load_linked(int level,
    1 (success) / 0 (failure) to $rt.  spim's sc always stores
    unconditionally and does NOT update $rt — code that polls $rt
    after sc will see the value it had going in. */
-static void template_store_conditional(int level,
-                                       const mips_instruction* instruction) {
+static void template_store_conditional(const mips_instruction* instruction) {
   const int target_register = TARGET_REGISTER(instruction),
             base = BASE(instruction);
   const short offset = (short)IMMEDIATE_OFFSET(instruction);
@@ -1039,40 +573,22 @@ static void template_store_conditional(int level,
   write_output(message_out,
                "    Store Conditional — wrote the 32-bit value from $%s into "
                "memory at the effective address.\n",
-               integer_register_names[target_register]);
+               explain_register_name(target_register));
   say_effective_address(base, offset, effective_address);
   write_output(message_out,
                "    On real multiprocessor MIPS, sc only succeeds if no "
                "intervening write happened since the matching ll, and writes "
                "1 (success) or 0 (failure) to $%s.  In spim, sc always "
                "succeeds and does NOT update $%s.\n",
-               integer_register_names[target_register],
-               integer_register_names[target_register]);
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(base);
-    say_input_register(target_register);
-    write_output(message_out,
-                 "    offset = %d  (0x%04x)\n",
-                 offset,
-                 offset & 0xffff);
-    if (snapshot_has_memory) {
-      write_output(message_out,
-                   "    memory at 0x%08x = 0x%08x\n",
-                   effective_address,
-                   (uint32_t)snapshot_memory_value);
-    }
-    say_wrote_memory(4);
-    say_try_registers(base, target_register, 0, 0);
-  }
+               explain_register_name(target_register),
+               explain_register_name(target_register));
 }
 
 /* lwc1, ldc1 — coprocessor-1 (FP) loads.  Transfer width bytes from
    memory to the FP register $fN.  ldc1 reads 8 bytes into the
    register pair $fN / $f(N+1) and (in spim) needs at least 4-byte
    alignment — real MIPS requires 8-byte alignment for ldc1. */
-static void template_load_floating_point(int level,
-                                         const mips_instruction* instruction,
+static void template_load_floating_point(const mips_instruction* instruction,
                                          const char* operation_label,
                                          int width) {
   const int floating_point_target = FLOATING_POINT_TARGET(instruction),
@@ -1101,45 +617,12 @@ static void template_load_floating_point(int level,
                  "    ldc1 in spim requires 4-byte alignment; real MIPS "
                  "requires 8-byte alignment.\n");
   }
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(base);
-    write_output(message_out,
-                 "    offset = %d  (0x%04x)\n",
-                 offset,
-                 offset & 0xffff);
-    if (width == 4) {
-      write_output(message_out,
-                   "    memory at 0x%08x = 0x%08x\n",
-                   effective_address,
-                   (uint32_t)peek_word(effective_address));
-      write_output(message_out, "  Wrote:\n");
-      write_output(message_out,
-                   "    $f%d  ← loaded 4 bytes (typically interpreted as a "
-                   "single-precision float, or as a raw 32-bit int).\n",
-                   floating_point_target);
-    } else {
-      write_output(message_out,
-                   "    memory at 0x%08x = 0x%08x 0x%08x  (low / high words)\n",
-                   effective_address,
-                   (uint32_t)peek_word(effective_address),
-                   (uint32_t)peek_word(effective_address + 4));
-      write_output(message_out, "  Wrote:\n");
-      write_output(message_out,
-                   "    $f%d / $f%d  ← loaded 8 bytes (typically interpreted "
-                   "as a double-precision float).\n",
-                   floating_point_target,
-                   floating_point_target + 1);
-    }
-    say_try_registers(base, 0, 0, 0);
-  }
 }
 
 /* swc1, sdc1 — coprocessor-1 (FP) stores.  Transfer width bytes from
    FP register $fN to memory.  sdc1 writes 8 bytes (the pair $fN /
    $f(N+1)) and (in spim) needs at least 4-byte alignment. */
-static void template_store_floating_point(int level,
-                                          const mips_instruction* instruction,
+static void template_store_floating_point(const mips_instruction* instruction,
                                           const char* operation_label,
                                           int width) {
   const int floating_point_target = FLOATING_POINT_TARGET(instruction),
@@ -1168,29 +651,6 @@ static void template_store_floating_point(int level,
                  "    sdc1 in spim requires 4-byte alignment; real MIPS "
                  "requires 8-byte alignment.\n");
   }
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(base);
-    write_output(message_out,
-                 "    offset = %d  (0x%04x)\n",
-                 offset,
-                 offset & 0xffff);
-    write_output(message_out, "  Wrote to memory:\n");
-    if (width == 4) {
-      write_output(message_out,
-                   "    0x%08x  ← 4 bytes from $f%d\n",
-                   effective_address,
-                   floating_point_target);
-    } else {
-      write_output(
-          message_out,
-          "    0x%08x  ← 8 bytes from $f%d / $f%d (low / high words)\n",
-          effective_address,
-          floating_point_target,
-          floating_point_target + 1);
-    }
-    say_try_registers(base, 0, 0, 0);
-  }
 }
 
 /* The address a taken branch goes to, computed as run.c's BRANCH_INSTRUCTION
@@ -1209,8 +669,7 @@ static memory_address jump_target(const mips_instruction* instruction) {
          ((memory_address)TARGET(instruction) << 2);
 }
 
-static void template_branch_2register(int level,
-                                      const mips_instruction* instruction,
+static void template_branch_2register(const mips_instruction* instruction,
                                       const char* operation_label,
                                       const char* operation_symbol,
                                       bool taken) {
@@ -1222,9 +681,9 @@ static void template_branch_2register(int level,
                "    %s — would transfer to 0x%08x if ($%s %s $%s).\n",
                operation_label,
                target,
-               integer_register_names[source_register],
+               explain_register_name(source_register),
                operation_symbol,
-               integer_register_names[target_register]);
+               explain_register_name(target_register));
   write_output(message_out, "  Comparison:\n");
   write_output(message_out,
                "    %d %s %d  →  %s  →  branch was %s\n",
@@ -1233,17 +692,9 @@ static void template_branch_2register(int level,
                snapshot_registers[target_register],
                taken ? "true" : "false",
                taken ? "taken" : "NOT taken");
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(source_register);
-    say_input_register(target_register);
-    write_output(message_out, "    branch target = 0x%08x\n", target);
-    say_try_registers(source_register, target_register, 0, 0);
-  }
 }
 
-static void template_branch_1register(int level,
-                                      const mips_instruction* instruction,
+static void template_branch_1register(const mips_instruction* instruction,
                                       const char* operation_label,
                                       const char* operation_symbol,
                                       bool taken) {
@@ -1254,7 +705,7 @@ static void template_branch_1register(int level,
                "    %s — would transfer to 0x%08x if ($%s %s 0).\n",
                operation_label,
                target,
-               integer_register_names[source_register],
+               explain_register_name(source_register),
                operation_symbol);
   write_output(message_out, "  Comparison:\n");
   write_output(message_out,
@@ -1263,17 +714,11 @@ static void template_branch_1register(int level,
                operation_symbol,
                taken ? "true" : "false",
                taken ? "taken" : "NOT taken");
-  if (level >= 2) {
-    write_output(message_out, "  Inputs (before this step):\n");
-    say_input_register(source_register);
-    write_output(message_out, "    branch target = 0x%08x\n", target);
-    say_try_registers(source_register, 0, 0, 0);
-  }
 }
 
 /* ------------ syscall, the special case ------------ */
 
-static void explain_syscall(int level) {
+static void explain_syscall(void) {
   /* Call number is the pre-execute $v0. syscall 5 (read_int) overwrites
      $v0 with the read integer, so post-execute gpr[VALUE_REGISTER_0] would be
      wrong. */
@@ -1289,32 +734,13 @@ static void explain_syscall(int level) {
                    "    $v0 = 1  →  print_int: printed the integer in $a0.\n");
       write_output(message_out, "  Output:\n");
       write_output(message_out, "    Wrote the integer to the console.\n");
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        write_output(message_out, "    $v0 = 1\n");
-        say_input_register(ARGUMENT_REGISTER_0);
-        say_try_registers(VALUE_REGISTER_0, ARGUMENT_REGISTER_0, 0, 0);
-      }
       break;
     case PRINT_STRING_SYSCALL: {
-      const memory_address a0 =
-          (memory_address)snapshot_registers[ARGUMENT_REGISTER_0];
       write_output(message_out,
                    "    $v0 = 4  →  print_string: printed the null-terminated\n"
                    "    string whose address was in $a0.\n");
       write_output(message_out, "  Output:\n");
       write_output(message_out, "    Wrote the string to the console.\n");
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        write_output(message_out, "    $v0 = 4\n");
-        write_output(message_out,
-                     "    $a0 = 0x%08x  (address of the string)\n",
-                     a0);
-        say_try_registers(VALUE_REGISTER_0, ARGUMENT_REGISTER_0, 0, 0);
-        char buffer2[64];
-        snprintf(buffer2, sizeof buffer2, "print 0x%08x", a0);
-        say_try(buffer2, "inspect string memory");
-      }
       break;
     }
     case READ_INT_SYSCALL:
@@ -1322,46 +748,16 @@ static void explain_syscall(int level) {
           message_out,
           "    $v0 = 5  →  read_int: read an integer from the console\n"
           "    and returned it in $v0.\n");
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        write_output(message_out, "    $v0 = 5\n");
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_register(VALUE_REGISTER_0);
-        say_try_registers(VALUE_REGISTER_0, 0, 0, 0);
-      }
       break;
     case READ_STRING_SYSCALL: {
-      const memory_address a0 =
-          (memory_address)snapshot_registers[ARGUMENT_REGISTER_0];
       write_output(
           message_out,
           "    $v0 = 8  →  read_string: read a string into the buffer\n"
           "    at $a0, up to $a1 bytes.\n");
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        write_output(message_out, "    $v0 = 8\n");
-        write_output(message_out, "    $a0 = 0x%08x  (buffer address)\n", a0);
-        say_input_register(ARGUMENT_REGISTER_1);
-        write_output(message_out, "  Wrote to memory:\n");
-        write_output(
-            message_out,
-            "    0x%08x .. 0x%08x\n",
-            a0,
-            a0 + (memory_address)snapshot_registers[ARGUMENT_REGISTER_1] - 1);
-        say_try_registers(VALUE_REGISTER_0,
-                          ARGUMENT_REGISTER_0,
-                          ARGUMENT_REGISTER_1,
-                          0);
-      }
       break;
     }
     case EXIT_SYSCALL:
       write_output(message_out, "    $v0 = 10 →  exit: halted the program.\n");
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        write_output(message_out, "    $v0 = 10\n");
-        say_try_registers(VALUE_REGISTER_0, 0, 0, 0);
-      }
       break;
     case PRINT_CHARACTER_SYSCALL:
       write_output(message_out,
@@ -1369,26 +765,12 @@ static void explain_syscall(int level) {
                    "character.\n");
       write_output(message_out, "  Output:\n");
       write_output(message_out, "    Wrote one character to the console.\n");
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        write_output(message_out, "    $v0 = 11\n");
-        say_input_register(ARGUMENT_REGISTER_0);
-        say_try_registers(VALUE_REGISTER_0, ARGUMENT_REGISTER_0, 0, 0);
-      }
       break;
     default:
       write_output(
           message_out,
           "    $v0 = %d (no detailed explanation for this syscall yet).\n",
           v0);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        say_input_register(VALUE_REGISTER_0);
-        say_try_registers(VALUE_REGISTER_0,
-                          ARGUMENT_REGISTER_0,
-                          ARGUMENT_REGISTER_1,
-                          0);
-      }
       break;
   }
 }
@@ -1500,9 +882,9 @@ static void render_r_layout(uint32_t encoding, const char* mnemonic) {
                bits_shift_amount,
                b_function_field,
                opcode,
-               integer_register_names[source_register],
-               integer_register_names[target_register],
-               integer_register_names[destination_register],
+               explain_register_name(source_register),
+               explain_register_name(target_register),
+               explain_register_name(destination_register),
                shift_amount,
                function_field,
                opcode,
@@ -1541,8 +923,8 @@ static void render_i_layout(uint32_t encoding, const char* mnemonic) {
                b_target_register,
                bits_immediate,
                opcode,
-               integer_register_names[source_register],
-               integer_register_names[target_register],
+               explain_register_name(source_register),
+               explain_register_name(target_register),
                immediate_not_sign_extended(opcode) ? (int)immediate_unsigned
                                                    : (int)immediate_signed,
                immediate_not_sign_extended(opcode) ? "unsigned" : "signed",
@@ -1580,7 +962,7 @@ static void render_j_layout(uint32_t encoding, const char* mnemonic) {
                mnemonic);
 }
 
-static void explain_bit_layout(const mips_instruction* instruction) {
+void explain_write_bit_layout(const mips_instruction* instruction) {
   if (instruction == nullptr) return;
   const uint32_t encoding = (uint32_t)instruction_encode(instruction);
   /* nop (sll $0,$0,0) really does encode to 0x00000000. Skip the diagram
@@ -1710,8 +1092,8 @@ static void render_r_decode_step(uint32_t encoding,
                    "  Step 3 — read the remaining R-type fields.\n");
       break;
     default:
-      /* Never reached: explain_decoding_steps calls this with steps 1 to 3
-       * only. */
+      /* Never reached: explain_write_decoding_steps calls this with steps 1 to
+       * 3 only. */
       fatal_error("internal error: render_r_decode_step: no decode step %d\n",
                   step);
   }
@@ -1749,9 +1131,9 @@ static void render_r_decode_step(uint32_t encoding,
     write_output(message_out,
                  "   = 0x%02x    = $%-5s = $%-5s = $%-5s = %-5d = 0x%02x\n",
                  opcode,
-                 integer_register_names[source_register],
-                 integer_register_names[target_register],
-                 integer_register_names[destination_register],
+                 explain_register_name((int)source_register),
+                 explain_register_name((int)target_register),
+                 explain_register_name((int)destination_register),
                  shift_amount,
                  function_field);
     if (!shift_amount_used) {
@@ -1822,8 +1204,8 @@ static void render_i_decode_step(uint32_t encoding,
                    "  Step 2 — read the remaining I-type fields.\n");
       break;
     default:
-      /* Never reached: explain_decoding_steps calls this with steps 1 and 2
-       * only. */
+      /* Never reached: explain_write_decoding_steps calls this with steps 1 and
+       * 2 only. */
       fatal_error("internal error: render_i_decode_step: no decode step %d\n",
                   step);
   }
@@ -1851,8 +1233,8 @@ static void render_i_decode_step(uint32_t encoding,
         message_out,
         "   = 0x%02x    = $%-5s = $%-5s = %d  (0x%04x)\n",
         opcode,
-        integer_register_names[source_register],
-        integer_register_names[target_register],
+        explain_register_name((int)source_register),
+        explain_register_name((int)target_register),
         unsigned_immediate ? (int)immediate_unsigned : (int)immediate_signed,
         immediate_unsigned);
   }
@@ -1889,8 +1271,8 @@ static void render_j_decode_step(uint32_t encoding,
       write_output(message_out, "  Step 2 — read the target field.\n");
       break;
     default:
-      /* Never reached: explain_decoding_steps calls this with steps 1 and 2
-       * only. */
+      /* Never reached: explain_write_decoding_steps calls this with steps 1 and
+       * 2 only. */
       fatal_error("internal error: render_j_decode_step: no decode step %d\n",
                   step);
   }
@@ -1965,8 +1347,8 @@ static void render_register_immediate_decode_step(uint32_t encoding,
       write_output(message_out, "  Step 3 — read the rs and offset fields.\n");
       break;
     default:
-      /* Never reached: explain_decoding_steps calls this with steps 1 to 3
-       * only. */
+      /* Never reached: explain_write_decoding_steps calls this with steps 1 to
+       * 3 only. */
       fatal_error(
           "internal error: render_regimm_decode_step: no decode step %d\n",
           step);
@@ -1998,7 +1380,7 @@ static void render_register_immediate_decode_step(uint32_t encoding,
         message_out,
         "   = 0x%02x    = $%-5s = %-6s = %d  (target = %s + (offset<<2))\n",
         opcode,
-        integer_register_names[source_register],
+        explain_register_name((int)source_register),
         rt_instruction_name,
         (int)immediate_signed,
         delayed_branches ? "PC+4" : "PC");
@@ -2021,7 +1403,7 @@ static void render_register_immediate_decode_step(uint32_t encoding,
   }
 }
 
-static void explain_decoding_steps(const mips_instruction* instruction) {
+void explain_write_decoding_steps(const mips_instruction* instruction) {
   if (instruction == nullptr) return;
   const uint32_t encoding = (uint32_t)instruction_encode(instruction);
   if (encoding == 0) return; /* true nop — skip */
@@ -2077,19 +1459,10 @@ static void explain_decoding_steps(const mips_instruction* instruction) {
    every visible line describes something that has already happened. */
 void explain_before(const mips_instruction* instruction,
                     memory_address address) {
-  if (explain_level == 0) return;
+  if (!explain_active()) return;
 
-  /* Once per session, before the first instruction executes: show the
-     whole loaded program.  Gives the student a static view to match
-     `run <ADDR>` arguments and branch targets against while stepping. */
-  if (!listing_shown) {
-    print_text_listing();
-    listing_shown = true;
-  }
-
-  /* Tab-completion suggestions are per-instruction; clear before any
-     template populates new ones. (At L1 nothing gets added, so the list
-     remains empty — by design.) */
+  /* Tab-completion suggestions are per-instruction; clear before the
+     step's narration offers new ones. */
   explain_clear_suggestions();
 
   /* Snapshot of architectural state for the post-execute templates. */
@@ -2113,7 +1486,12 @@ void explain_before(const mips_instruction* instruction,
       const short offset = (short)IMMEDIATE_OFFSET(instruction);
       snapshot_memory_address =
           (memory_address)(general_purpose_registers[base] + offset);
-      snapshot_memory_value = peek_word(snapshot_memory_address);
+      /* Read what the store is about to replace, at the store's width. */
+      snapshot_memory_value =
+          explain_peek(snapshot_memory_address,
+                       OPCODE(instruction) == TOKEN_SB_OPCODE   ? 1
+                       : OPCODE(instruction) == TOKEN_SH_OPCODE ? 2
+                                                                : 4);
       snapshot_has_memory = true;
       break;
     }
@@ -2138,28 +1516,6 @@ void explain_before(const mips_instruction* instruction,
   }
 }
 
-void explain_program_exit(const mips_instruction* instruction) {
-  if (explain_level == 0) return;
-  explain_print_step_header(snapshot_program_counter, instruction);
-  const int status = program_exit_status();
-  write_output(message_out,
-               "  What it did:\n"
-               "    System Call %d (%s) — the program ended.\n",
-               snapshot_registers[VALUE_REGISTER_0],
-               snapshot_registers[VALUE_REGISTER_0] == 10 ? "exit" : "exit2");
-  if (status != spim_return_value) {
-    write_output(message_out,
-                 "  The program exited with status %d (128 + exception code "
-                 "%d:\n  an exception occurred earlier in the run).\n\n",
-                 status,
-                 first_bad_exception);
-  } else {
-    write_output(message_out,
-                 "  The program exited with status %d.\n\n",
-                 status);
-  }
-}
-
 explain_snapshot explain_save_snapshot(void) {
   explain_snapshot s = {.multiply_divide_high = snapshot_multiply_divide_high,
                         .multiply_divide_low = snapshot_multiply_divide_low,
@@ -2181,13 +1537,12 @@ void explain_restore_snapshot(const explain_snapshot* snapshot) {
   snapshot_memory_value = snapshot->memory_value;
 }
 
-/* ------------ Category preamble (L2+) ------------
+/* ------------ Categories and modifiers ------------
  *
- * Before each per-opcode narration, emit a short classification
- * preamble: which of the five main MIPS instruction categories this
- * op belongs to (Arithmetic, Logical, Data transfer, Conditional
- * branch, Unconditional jump — plus a sixth "System / coprocessor"
- * catch-all), and which mnemonic-suffix modifiers apply (`u`, `i`,
+ * The classification the views explain on first use: which of the five
+ * main MIPS instruction categories an op belongs to (Arithmetic, Logical, Data
+ * transfer, Conditional branch, Unconditional jump — plus a sixth "System /
+ * coprocessor" catch-all), and which mnemonic-suffix modifiers apply (`u`, `i`,
  * `v`, `al`, `w`, `h`, `b`). Naming and grouping follow Patterson &
  * Hennessy *Computer Organization and Design*, 4th edition, Green
  * Sheet.
@@ -2502,31 +1857,6 @@ static void lookup_classification(const mips_instruction* instruction,
   }
 }
 
-static void emit_category_preamble(const mips_instruction* instruction) {
-  instruction_category category;
-  instruction_modifier modifiers[3];
-  int modifier_count;
-  lookup_classification(instruction, &category, modifiers, &modifier_count);
-
-  if (category == CATEGORY_COUNT) return; /* unknown opcode; skip preamble */
-
-  write_output(message_out, "  Category: %s\n", category_names[category]);
-  write_output(message_out, "    %s\n", category_descriptions[category]);
-
-  if (modifier_count > 0) {
-    write_output(message_out,
-                 "  Modifiers in `%s`:\n",
-                 instruction_opcode_name(instruction));
-    for (int i = 0; i < modifier_count; i++) {
-      const instruction_modifier m = modifiers[i];
-      write_output(message_out,
-                   "    %s — %s\n",
-                   modifier_letters[m],
-                   modifier_descriptions[m]);
-    }
-  }
-}
-
 /* The `.hb` forms of jr and jalr: what the hazard barrier is for, and that
    spim, which has no pipeline hazards to clear, runs them as the plain
    jump. */
@@ -2538,124 +1868,105 @@ static void say_hazard_barrier(void) {
 }
 
 /* render_dispatch: walks the opcode switch and emits each template's
-   per-opcode "What it did / Inputs / Wrote / Try it yourself" content.
-   Called from explain_after only. Reads inputs from snapshot_registers[],
-   outputs from live gpr[]. */
-static void render_dispatch(int level, const mips_instruction* instruction) {
+   per-opcode "What it did" sentences.  Reads the instruction's inputs
+   from snapshot_registers[]. */
+static void render_dispatch(const mips_instruction* instruction) {
   switch (OPCODE(instruction)) {
     /* Arithmetic, R-type */
     case TOKEN_ADD_OPCODE:
       template_r3_arithmetic(
-          level,
           instruction,
           "Add",
           "computed $rs + $rt as a signed sum; trapped on overflow");
       break;
     case TOKEN_ADDU_OPCODE:
-      template_r3_arithmetic(level,
-                             instruction,
+      template_r3_arithmetic(instruction,
                              "Add Unsigned",
                              "computed $rs + $rt with no overflow trap");
       break;
     case TOKEN_SUB_OPCODE:
       template_r3_arithmetic(
-          level,
           instruction,
           "Subtract",
           "computed $rs - $rt as a signed difference; trapped on overflow");
       break;
     case TOKEN_SUBU_OPCODE:
-      template_r3_arithmetic(level,
-                             instruction,
+      template_r3_arithmetic(instruction,
                              "Subtract Unsigned",
                              "computed $rs - $rt with no overflow trap");
       break;
     case TOKEN_AND_OPCODE:
-      template_r3_arithmetic(level,
-                             instruction,
+      template_r3_arithmetic(instruction,
                              "Bitwise AND",
                              "computed the bitwise AND of $rs and $rt");
       break;
     case TOKEN_OR_OPCODE:
-      template_r3_arithmetic(level,
-                             instruction,
+      template_r3_arithmetic(instruction,
                              "Bitwise OR",
                              "computed the bitwise OR of $rs and $rt");
       break;
     case TOKEN_XOR_OPCODE:
-      template_r3_arithmetic(level,
-                             instruction,
+      template_r3_arithmetic(instruction,
                              "Bitwise XOR",
                              "computed the bitwise XOR of $rs and $rt");
       break;
     case TOKEN_NOR_OPCODE:
-      template_r3_arithmetic(level,
-                             instruction,
+      template_r3_arithmetic(instruction,
                              "Bitwise NOR",
                              "computed NOT($rs OR $rt)");
       break;
     case TOKEN_SLT_OPCODE:
       template_r3_arithmetic(
-          level,
           instruction,
           "Set on Less Than (signed)",
           "set the destination to 1 if $rs < $rt (signed), else 0");
       break;
     case TOKEN_SLTU_OPCODE:
       template_r3_arithmetic(
-          level,
           instruction,
           "Set on Less Than (unsigned)",
           "set the destination to 1 if $rs < $rt (unsigned), else 0");
       break;
     case TOKEN_MUL_OPCODE:
-      template_r3_arithmetic(level,
-                             instruction,
+      template_r3_arithmetic(instruction,
                              "Multiply (MIPS32)",
                              "computed the low 32 bits of $rs * $rt");
       break;
 
     /* Arithmetic, I-type */
     case TOKEN_ADDI_OPCODE:
-      template_i2_arithmetic(level,
-                             instruction,
+      template_i2_arithmetic(instruction,
                              "Add Immediate",
                              "computed $rs + immediate; trapped on overflow");
       break;
     case TOKEN_ADDIU_OPCODE:
       template_i2_arithmetic(
-          level,
           instruction,
           "Add Immediate Unsigned",
           "computed $rs + sign-extended immediate, no overflow trap");
       break;
     case TOKEN_ANDI_OPCODE:
-      template_i2_arithmetic(level,
-                             instruction,
+      template_i2_arithmetic(instruction,
                              "AND Immediate",
                              "computed $rs AND zero-extended immediate");
       break;
     case TOKEN_ORI_OPCODE:
-      template_i2_arithmetic(level,
-                             instruction,
+      template_i2_arithmetic(instruction,
                              "OR Immediate",
                              "computed $rs OR zero-extended immediate");
       break;
     case TOKEN_XORI_OPCODE:
-      template_i2_arithmetic(level,
-                             instruction,
+      template_i2_arithmetic(instruction,
                              "XOR Immediate",
                              "computed $rs XOR zero-extended immediate");
       break;
     case TOKEN_SLTI_OPCODE:
-      template_i2_arithmetic(level,
-                             instruction,
+      template_i2_arithmetic(instruction,
                              "Set Less Than Immediate (signed)",
                              "set destination to 1 if $rs < imm (signed)");
       break;
     case TOKEN_SLTIU_OPCODE:
-      template_i2_arithmetic(level,
-                             instruction,
+      template_i2_arithmetic(instruction,
                              "Set Less Than Immediate (unsigned)",
                              "set destination to 1 if $rs < imm (unsigned)");
       break;
@@ -2663,7 +1974,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
     /* LUI is special: I1t-type, only writes high bits. */
     case TOKEN_LUI_OPCODE: {
       const int target_register = TARGET_REGISTER(instruction);
-      const short immediate = (short)IMMEDIATE(instruction);
       write_output(message_out, "  What it did:\n");
       write_output(message_out,
                    "    Load Upper Immediate — placed the 16-bit immediate "
@@ -2671,14 +1981,7 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                    "    upper 16 bits of $%s, zeroing the lower 16. Often "
                    "paired with\n"
                    "    `ori` to construct a full 32-bit constant.\n",
-                   integer_register_names[target_register]);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        say_input_immediate(immediate);
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_register(target_register);
-        say_try_registers(target_register, 0, 0, 0);
-      }
+                   explain_register_name(target_register));
       break;
     }
 
@@ -2693,102 +1996,77 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                      "did nothing.\n"
                      "    (Encoded as `sll $0, $0, 0` — a shift of $zero "
                      "with no destination.)\n");
-        if (level >= 2) {
-          write_output(message_out,
-                       "  Inputs (before this step):\n    (none)\n");
-          write_output(message_out, "  Wrote:\n    (no register changes)\n");
-          say_try_registers(0, 0, 0, 0);
-        }
       } else {
-        template_shift(level,
-                       instruction,
+        template_shift(instruction,
                        "Shift Left Logical",
                        "shifted $rt left, filling with 0");
       }
       break;
     case TOKEN_SRL_OPCODE:
-      template_shift(level,
-                     instruction,
+      template_shift(instruction,
                      "Shift Right Logical",
                      "shifted $rt right, filling with 0");
       break;
     case TOKEN_SRA_OPCODE:
-      template_shift(level,
-                     instruction,
+      template_shift(instruction,
                      "Shift Right Arithmetic",
                      "shifted $rt right, filling with the sign bit");
       break;
 
     /* Loads */
     case TOKEN_LW_OPCODE:
-      template_load(level, instruction, "Load Word", "a 32-bit word", 4);
+      template_load(instruction, "Load Word", "a 32-bit word");
       break;
     case TOKEN_LB_OPCODE:
-      template_load(level,
-                    instruction,
+      template_load(instruction,
                     "Load Byte (signed)",
-                    "one byte, sign-extended",
-                    1);
+                    "one byte, sign-extended");
       break;
     case TOKEN_LBU_OPCODE:
-      template_load(level,
-                    instruction,
+      template_load(instruction,
                     "Load Byte Unsigned",
-                    "one byte, zero-extended",
-                    1);
+                    "one byte, zero-extended");
       break;
     case TOKEN_LH_OPCODE:
-      template_load(level,
-                    instruction,
+      template_load(instruction,
                     "Load Halfword (signed)",
-                    "16 bits, sign-extended",
-                    2);
+                    "16 bits, sign-extended");
       break;
     case TOKEN_LHU_OPCODE:
-      template_load(level,
-                    instruction,
+      template_load(instruction,
                     "Load Halfword Unsigned",
-                    "16 bits, zero-extended",
-                    2);
+                    "16 bits, zero-extended");
       break;
 
     /* Stores */
     case TOKEN_SW_OPCODE:
-      template_store(level, instruction, "Store Word", "the 32-bit value", 4);
+      template_store(instruction, "Store Word", "the 32-bit value");
       break;
     case TOKEN_SB_OPCODE:
-      template_store(level, instruction, "Store Byte", "the low 8 bits", 1);
+      template_store(instruction, "Store Byte", "the low 8 bits");
       break;
     case TOKEN_SH_OPCODE:
-      template_store(level,
-                     instruction,
-                     "Store Halfword",
-                     "the low 16 bits",
-                     2);
+      template_store(instruction, "Store Halfword", "the low 16 bits");
       break;
 
     /* Unaligned word loads/stores */
     case TOKEN_LWL_OPCODE:
-      template_load_unaligned(level,
-                              instruction,
+      template_load_unaligned(instruction,
                               "Load Word Left",
                               "the high bytes of the addressed word");
       break;
     case TOKEN_LWR_OPCODE:
-      template_load_unaligned(level,
-                              instruction,
+      template_load_unaligned(instruction,
                               "Load Word Right",
                               "the low bytes of the addressed word");
       break;
     case TOKEN_SWL_OPCODE:
-      template_store_unaligned(level,
-                               instruction,
+      template_store_unaligned(instruction,
                                "Store Word Left",
                                "the high bytes of $rt");
       break;
     case TOKEN_SWR_OPCODE:
-      template_store_unaligned(level,
-                               instruction,
+      template_store_unaligned(instruction,
                                "Store Word Right",
                                "the low bytes of $rt");
       break;
@@ -2796,34 +2074,24 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
     /* Atomic primitives — degraded to plain load/store in single-
        threaded spim, but the narration explains the real semantics. */
     case TOKEN_LL_OPCODE:
-      template_load_linked(level, instruction);
+      template_load_linked(instruction);
       break;
     case TOKEN_SC_OPCODE:
-      template_store_conditional(level, instruction);
+      template_store_conditional(instruction);
       break;
 
     /* Coprocessor-1 (floating-point) loads/stores */
     case TOKEN_LWC1_OPCODE:
-      template_load_floating_point(level,
-                                   instruction,
-                                   "Load Word Coprocessor 1",
-                                   4);
+      template_load_floating_point(instruction, "Load Word Coprocessor 1", 4);
       break;
     case TOKEN_LDC1_OPCODE:
-      template_load_floating_point(level,
-                                   instruction,
-                                   "Load Double Coprocessor 1",
-                                   8);
+      template_load_floating_point(instruction, "Load Double Coprocessor 1", 8);
       break;
     case TOKEN_SWC1_OPCODE:
-      template_store_floating_point(level,
-                                    instruction,
-                                    "Store Word Coprocessor 1",
-                                    4);
+      template_store_floating_point(instruction, "Store Word Coprocessor 1", 4);
       break;
     case TOKEN_SDC1_OPCODE:
-      template_store_floating_point(level,
-                                    instruction,
+      template_store_floating_point(instruction,
                                     "Store Double Coprocessor 1",
                                     8);
       break;
@@ -2833,7 +2101,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
        already executed (though it would not have modified rs/rt anyway). */
     case TOKEN_BEQ_OPCODE:
       template_branch_2register(
-          level,
           instruction,
           "Branch if Equal",
           "==",
@@ -2842,7 +2109,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
       break;
     case TOKEN_BNE_OPCODE:
       template_branch_2register(
-          level,
           instruction,
           "Branch if Not Equal",
           "!=",
@@ -2851,7 +2117,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
       break;
     case TOKEN_BGEZ_OPCODE:
       template_branch_1register(
-          level,
           instruction,
           "Branch if Greater or Equal Zero",
           ">=",
@@ -2859,7 +2124,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
       break;
     case TOKEN_BGTZ_OPCODE:
       template_branch_1register(
-          level,
           instruction,
           "Branch if Greater Than Zero",
           ">",
@@ -2867,7 +2131,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
       break;
     case TOKEN_BLEZ_OPCODE:
       template_branch_1register(
-          level,
           instruction,
           "Branch if Less or Equal Zero",
           "<=",
@@ -2875,7 +2138,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
       break;
     case TOKEN_BLTZ_OPCODE:
       template_branch_1register(
-          level,
           instruction,
           "Branch if Less Than Zero",
           "<",
@@ -2890,10 +2152,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
       write_output(message_out,
                    "    Jump — jumped unconditionally to 0x%08x.\n",
                    target);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n    (none)\n");
-        say_try_registers(0, 0, 0, 0);
-      }
       break;
     }
     case TOKEN_JAL_OPCODE: {
@@ -2906,12 +2164,6 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
       write_output(message_out,
                    "    (Standard subroutine call: $ra holds "
                    "the return address.)\n");
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n    (none)\n");
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_register(31);
-        say_try_registers(31, 0, 0, 0);
-      }
       break;
     }
     case TOKEN_JR_OPCODE:
@@ -2922,14 +2174,9 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                    "    Jump Register — jumped to the address held in $%s.\n"
                    "    (Used to return from a subroutine when $rs == $ra.)\n"
                    "    Destination = 0x%08x.\n",
-                   integer_register_names[source_register],
+                   explain_register_name(source_register),
                    (memory_address)snapshot_registers[source_register]);
       if (OPCODE(instruction) == TOKEN_JR_HB_OPCODE) say_hazard_barrier();
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        say_input_register(source_register);
-        say_try_registers(source_register, 0, 0, 0);
-      }
       break;
     }
     case TOKEN_JALR_OPCODE:
@@ -2941,17 +2188,10 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                    "    Jump and Link Register — saved the return address "
                    "into $%s,\n    then jumped to the address in $%s "
                    "(0x%08x).\n",
-                   integer_register_names[destination_register],
-                   integer_register_names[source_register],
+                   explain_register_name(destination_register),
+                   explain_register_name(source_register),
                    (memory_address)snapshot_registers[source_register]);
       if (OPCODE(instruction) == TOKEN_JALR_HB_OPCODE) say_hazard_barrier();
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        say_input_register(source_register);
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_register(destination_register);
-        say_try_registers(source_register, destination_register, 0, 0);
-      }
       break;
     }
 
@@ -2964,16 +2204,7 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                    "$%s.\n"
                    "    HI holds the high half of a multiplication, or the "
                    "remainder of a division.\n",
-                   integer_register_names[destination_register]);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        write_output(message_out,
-                     "    HI = 0x%08x\n",
-                     snapshot_multiply_divide_high);
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_register(destination_register);
-        say_try_registers(destination_register, 0, 0, 0);
-      }
+                   explain_register_name(destination_register));
       break;
     }
     case TOKEN_MFLO_OPCODE: {
@@ -2984,16 +2215,7 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                    "$%s.\n"
                    "    LO holds the low half of a multiplication, or the "
                    "quotient of a division.\n",
-                   integer_register_names[destination_register]);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        write_output(message_out,
-                     "    LO = 0x%08x\n",
-                     snapshot_multiply_divide_low);
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_register(destination_register);
-        say_try_registers(destination_register, 0, 0, 0);
-      }
+                   explain_register_name(destination_register));
       break;
     }
     case TOKEN_MULT_OPCODE: {
@@ -3006,17 +2228,8 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                    "    The high 32 bits went to HI; the low 32 bits went to "
                    "LO.\n"
                    "    Use mfhi / mflo to retrieve them.\n",
-                   integer_register_names[source_register],
-                   integer_register_names[target_register]);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        say_input_register(source_register);
-        say_input_register(target_register);
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_multiply_divide_high();
-        say_wrote_multiply_divide_low();
-        say_try_registers(source_register, target_register, 0, 0);
-      }
+                   explain_register_name(source_register),
+                   explain_register_name(target_register));
       break;
     }
     case TOKEN_DIV_OPCODE: {
@@ -3026,17 +2239,8 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
       write_output(message_out,
                    "    Divide (signed) — computed $%s / $%s.\n"
                    "    Quotient went to LO; remainder went to HI.\n",
-                   integer_register_names[source_register],
-                   integer_register_names[target_register]);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        say_input_register(source_register);
-        say_input_register(target_register);
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_multiply_divide_high();
-        say_wrote_multiply_divide_low();
-        say_try_registers(source_register, target_register, 0, 0);
-      }
+                   explain_register_name(source_register),
+                   explain_register_name(target_register));
       break;
     }
     case TOKEN_MULTU_OPCODE: {
@@ -3049,17 +2253,8 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                    "    The high 32 bits went to HI; the low 32 bits went to "
                    "LO.\n"
                    "    Use mfhi / mflo to retrieve them. No overflow trap.\n",
-                   integer_register_names[source_register],
-                   integer_register_names[target_register]);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        say_input_register(source_register);
-        say_input_register(target_register);
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_multiply_divide_high();
-        say_wrote_multiply_divide_low();
-        say_try_registers(source_register, target_register, 0, 0);
-      }
+                   explain_register_name(source_register),
+                   explain_register_name(target_register));
       break;
     }
     case TOKEN_DIVU_OPCODE: {
@@ -3070,23 +2265,14 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
                    "    Divide Unsigned — computed $%s / $%s, treating both "
                    "operands as unsigned.\n"
                    "    Quotient went to LO; remainder went to HI.\n",
-                   integer_register_names[source_register],
-                   integer_register_names[target_register]);
-      if (level >= 2) {
-        write_output(message_out, "  Inputs (before this step):\n");
-        say_input_register(source_register);
-        say_input_register(target_register);
-        write_output(message_out, "  Wrote:\n");
-        say_wrote_multiply_divide_high();
-        say_wrote_multiply_divide_low();
-        say_try_registers(source_register, target_register, 0, 0);
-      }
+                   explain_register_name(source_register),
+                   explain_register_name(target_register));
       break;
     }
 
     /* Syscall */
     case TOKEN_SYSCALL_OPCODE:
-      explain_syscall(level);
+      explain_syscall();
       break;
 
     default:
@@ -3097,207 +2283,53 @@ static void render_dispatch(int level, const mips_instruction* instruction) {
   }
 }
 
-/* explain_after runs immediately after the dispatch switch (and PC
-   advance) in run_spim. This is where the narration actually emits —
-   by the time the user sees it, everything described has already
-   happened, so we can use past tense throughout. */
-void explain_after(const mips_instruction* instruction) {
-  if (explain_level == 0) return;
-  const int level = explain_level;
+/* ------------ what explain-views.c reads from this file ------------ */
 
-  /* Reset the "touched by template" tracking so the side-effect
-     fallback below knows what's already been named. */
-  memset(touched_register, 0, sizeof touched_register);
-  touched_multiply_divide_high = false;
-  touched_multiply_divide_low = false;
-
-  explain_print_step_header(snapshot_program_counter, instruction);
-
-  /* L3 shows a single bit-field diagram; L4 expands that into the
-     CPU's hierarchical decoding sequence (multiple frames, same shape,
-     fields filling in progressively). The L4 final frame equals the
-     L3 box, so we don't show both. */
-  if (level == 3) {
-    explain_bit_layout(instruction);
-  } else if (level >= 4) {
-    explain_decoding_steps(instruction);
-  } else {
-    /* Below level 3 there is no bit layout. */
+register_word explain_peek(memory_address address, int width) {
+  switch (width) {
+    case 1:
+      return peek_byte(address) & 0xff;
+    case 2:
+      return peek_half(address) & 0xffff;
+    case 4:
+      return peek_word(address);
+    default:
+      fatal_error("explain_peek: width %d is not 1, 2 or 4\n", width);
+      return 0;
   }
+}
 
-  /* Pseudo-op header / continuation hint, from the assembler's record of
-   * what this instruction was emitted for: a header on the first
-   * instruction of an expansion, a continuation hint on the others. */
-  if (instruction->expansion_of != nullptr) {
-    const char* const name = instruction->expansion_of;
-    const int index = instruction->expansion_index;
-    const int count = instruction->expansion_count;
-    const bool pseudo = instruction->expansion_of_pseudo;
-    const char* const l1_label = pseudo ? "Pseudo-op" : "Expanded";
-    const struct pseudo_info* const p = pseudo ? find_pseudo(name) : nullptr;
-    if (index > 1) {
-      if (level >= 2) {
-        write_output(message_out,
-                     "  (continuation of the `%s` expansion above — same "
-                     "source line,\n   this was real instruction %d of %d)\n",
-                     name,
-                     index,
-                     count);
-      } else {
-        /* L1 compact form of the continuation hint. */
-        write_output(message_out,
-                     "  %s: `%s` (continuation, %d of %d)\n",
-                     l1_label,
-                     name,
-                     index,
-                     count);
-      }
-    } else if (level >= 2) {
-      /* Full block: header + description + footer. */
-      if (p != nullptr) {
-        write_output(message_out,
-                     "  Pseudo-instruction `%s` (as written in source):\n"
-                     "    %s\n",
-                     name,
-                     p->what_it_means);
-      } else if (pseudo) {
-        write_output(message_out,
-                     "  Pseudo-instruction `%s` (as written in source).\n",
-                     name);
-      } else {
-        write_output(message_out,
-                     "  `%s` (as written in source) needs more than one real "
-                     "instruction:\n"
-                     "    its operand does not fit in one, so the assembler "
-                     "expanded the line.\n",
-                     name);
-      }
-      if (count == 1) {
-        write_output(message_out,
-                     "  This was the single real instruction the assembler "
-                     "emitted for it.\n");
-      } else {
-        write_output(message_out,
-                     "  This was the first of the %d real instructions the "
-                     "assembler emitted for it.\n",
-                     count);
-      }
-    } else if (count == 1) {
-      /* L1 compact form: single line, no verbose description.  Keeps
-         every L1 instruction block roughly uniform in height while
-         still signaling "you wrote a pseudo-op here." */
-      write_output(message_out,
-                   "  %s: `%s` (single real instruction)\n",
-                   l1_label,
-                   name);
-    } else {
-      write_output(message_out,
-                   "  %s: `%s` (first of %d real instructions)\n",
-                   l1_label,
-                   name,
-                   count);
-    }
-  } else {
-    /* Written as itself: this instruction gets no pseudo-op header. */
+void explain_write_machine_prose(const mips_instruction* instruction) {
+  render_dispatch(instruction);
+}
+
+void explain_category(const mips_instruction* instruction,
+                      const char** name,
+                      const char** description) {
+  instruction_category category;
+  instruction_modifier modifiers[EXPLAIN_MODIFIER_MAX];
+  int modifier_count;
+  lookup_classification(instruction, &category, modifiers, &modifier_count);
+  const bool known = category != CATEGORY_COUNT;
+  *name = known ? category_names[category] : nullptr;
+  *description = known ? category_descriptions[category] : nullptr;
+}
+
+int explain_modifiers(const mips_instruction* instruction,
+                      const char* letters[EXPLAIN_MODIFIER_MAX],
+                      const char* descriptions[EXPLAIN_MODIFIER_MAX]) {
+  instruction_category category;
+  instruction_modifier modifiers[EXPLAIN_MODIFIER_MAX];
+  int modifier_count;
+  lookup_classification(instruction, &category, modifiers, &modifier_count);
+  for (int i = 0; i < modifier_count; i++) {
+    letters[i] = modifier_letters[modifiers[i]];
+    descriptions[i] = modifier_descriptions[modifiers[i]];
   }
-  write_output(message_out, "\n");
+  return modifier_count;
+}
 
-  /* Everything below — per-opcode "What it did", Inputs/Wrote blocks,
-     Try-it-yourself hints, PC delta, side-effect fallback — is L2+
-     content. At L1 the labeled header above is the whole story (same
-     four data items as the default compact one-liner, just relayed
-     out). */
-  if (level >= 2) {
-    /* Category + modifiers preamble (first-time-per-session gets the
-       full description, subsequent times get the short form). */
-    emit_category_preamble(instruction);
-
-    /* Per-opcode narration. */
-    render_dispatch(level, instruction);
-
-    /* Pad the "Try it yourself" block to a 3-line minimum if the
-       template opened one.  No-op for L1 (no try block at all) and
-       for templates whose specific suggestions already reach the
-       minimum. */
-    say_try_finish();
-
-    /* Load destination annotation: if a load completed but its
-       destination register value didn't change (loaded the same value
-       already there), the say_wrote_register line shows "0xV → 0xV" which
-       is technically true but easy to misread as "nothing happened."
-       Annotate explicitly. */
-    switch (OPCODE(instruction)) {
-      case TOKEN_LW_OPCODE:
-      case TOKEN_LB_OPCODE:
-      case TOKEN_LBU_OPCODE:
-      case TOKEN_LH_OPCODE:
-      case TOKEN_LHU_OPCODE: {
-        const int target_register = TARGET_REGISTER(instruction);
-        if (target_register != 0 &&
-            snapshot_registers[target_register] ==
-                general_purpose_registers[target_register]) {
-          write_output(message_out,
-                       "    (the load did happen — the memory value matched "
-                       "the prior register value)\n");
-        }
-        break;
-      }
-      default:
-        /* Only loads get the unchanged-destination note. */
-        break;
-    }
-
-    /* Side-effect fallback: anything that changed but wasn't named by
-       the template. Captures unexpected mutations (e.g. exception
-       paths, templates that don't yet cover all of an op's writes). */
-    bool header_done = false;
-    for (int i = 1; i < GENERAL_PURPOSE_REGISTER_COUNT; i++) {
-      if (general_purpose_registers[i] != snapshot_registers[i] &&
-          !touched_register[i]) {
-        if (!header_done) {
-          write_output(message_out,
-                       "  Side effects (changed but not named above):\n");
-          header_done = true;
-        }
-        write_output(message_out,
-                     "    $%s:  0x%08x  →  0x%08x   (decimal %d)\n",
-                     integer_register_names[i],
-                     snapshot_registers[i],
-                     general_purpose_registers[i],
-                     general_purpose_registers[i]);
-      }
-    }
-    if (MULTIPLY_DIVIDE_HIGH != snapshot_multiply_divide_high &&
-        !touched_multiply_divide_high) {
-      if (!header_done) {
-        write_output(message_out,
-                     "  Side effects (changed but not named above):\n");
-        header_done = true;
-      }
-      write_output(message_out,
-                   "    HI:  0x%08x  →  0x%08x\n",
-                   snapshot_multiply_divide_high,
-                   MULTIPLY_DIVIDE_HIGH);
-    }
-    if (MULTIPLY_DIVIDE_LOW != snapshot_multiply_divide_low &&
-        !touched_multiply_divide_low) {
-      if (!header_done) {
-        write_output(message_out,
-                     "  Side effects (changed but not named above):\n");
-        header_done = true;
-      }
-      write_output(message_out,
-                   "    LO:  0x%08x  →  0x%08x\n",
-                   snapshot_multiply_divide_low,
-                   MULTIPLY_DIVIDE_LOW);
-    }
-
-    /* PC always advances; print it last. */
-    write_output(message_out,
-                 "  PC:  0x%08x  →  0x%08x\n",
-                 snapshot_program_counter,
-                 PROGRAM_COUNTER);
-  }
-
-  write_output(message_out, "\n");
+const char* explain_pseudo_description(const char* name) {
+  const struct pseudo_info* const pseudo = find_pseudo(name);
+  return pseudo != nullptr ? pseudo->what_it_means : nullptr;
 }

@@ -24,7 +24,7 @@ import Control.Monad (forM_, when)
 import Data.IORef (newIORef)
 import Data.Int (Int32)
 import Data.Maybe (isNothing)
-import Data.Word (Word32)
+import Data.Word (Word16, Word32)
 import Instruction (opcodeIsLoadStore, token)
 import Memory
 import OpcodeTables
@@ -253,8 +253,14 @@ formatOperands i ty = case ty of
   BRANCH_COPROCESSOR_CONDITION_INSTRUCTION -> ok (printf "%d %d" (instructionTargetRegister i `div` 4) (branchOffset i))
   BRANCH_SOURCE_REGISTER_LABEL_INSTRUCTION -> ok (printf " $%s %d" (registerNumber (instructionSourceRegister i)) (branchOffset i))
   SOURCE_REGISTER_IMMEDIATE_INSTRUCTION -> ok (printf " $%s, %d" (registerNumber (instructionSourceRegister i)) (instructionImmediate i))
-  TARGET_REGISTER_IMMEDIATE_INSTRUCTION -> ok (printf " $%s, %d" (registerNumber (instructionTargetRegister i)) (instructionImmediate i))
-  TARGET_REGISTER_SOURCE_REGISTER_IMMEDIATE_INSTRUCTION -> ok (printf " $%s, $%s, %d" (registerNumber (instructionTargetRegister i)) (registerNumber (instructionSourceRegister i)) (instructionImmediate i))
+  -- The machine zero-extends the immediate of lui, andi, ori and xori: it is
+  -- a bit pattern, printed in hex.  The others are signed counts.
+  TARGET_REGISTER_IMMEDIATE_INSTRUCTION
+    | instructionOpcode i == token TOKEN_LUI_OPCODE -> ok (printf " $%s, 0x%x" (registerNumber (instructionTargetRegister i)) (fromIntegral (instructionImmediate i) :: Word16))
+    | otherwise -> ok (printf " $%s, %d" (registerNumber (instructionTargetRegister i)) (instructionImmediate i))
+  TARGET_REGISTER_SOURCE_REGISTER_IMMEDIATE_INSTRUCTION
+    | instructionOpcode i `elem` map token [TOKEN_ANDI_OPCODE, TOKEN_ORI_OPCODE, TOKEN_XORI_OPCODE] -> ok (printf " $%s, $%s, 0x%x" (registerNumber (instructionTargetRegister i)) (registerNumber (instructionSourceRegister i)) (fromIntegral (instructionImmediate i) :: Word16))
+    | otherwise -> ok (printf " $%s, $%s, %d" (registerNumber (instructionTargetRegister i)) (registerNumber (instructionSourceRegister i)) (instructionImmediate i))
   BRANCH_SOURCE_REGISTER_TARGET_REGISTER_LABEL_INSTRUCTION -> ok (printf " $%s, $%s, %d" (registerNumber (instructionSourceRegister i)) (registerNumber (instructionTargetRegister i)) (branchOffset i))
   TARGET_REGISTER_ADDRESS_INSTRUCTION -> ok (printf " $%s, %d($%s)" (registerNumber (instructionTargetRegister i)) (instructionImmediate i) (registerNumber (instructionBase i)))
   SOURCE_REGISTER_INSTRUCTION -> ok (" $" ++ registerNumber (instructionSourceRegister i))

@@ -36,72 +36,100 @@ Reading ``-explain`` output
 ---------------------------
 
 ``-explain`` (short form ``-x``) makes spimulator narrate execution one
-instruction at a time. It prints a one-time header describing the
-format, then a step per instruction. A step header looks like::
+instruction at a time, for a reader who knows a little C. It prints a
+short note describing the format, then, for each line of the program
+that runs, one line::
 
-   Stepped at PC = 0x00400028:
-       memory[0x00400028] = 0x34040000   →   ori $a0, $r0, 0
-       source line 105:         li $a0, 0    # the status code to return
+     105  li $a0, 0                  a0 = 0;                        a0 = 0
 
-— the **PC**, the 32-bit **machine code**, the **disassembly** (ABI
-register names), and the **source line**. Here the disassembly is
-``ori`` though the source says ``li``: ``li`` is a pseudo-instruction,
-and this is the real instruction produced for it.
+— the **line number** in the source file, the **instruction** as
+written, the same thing as a **C statement** (a register is a variable
+named without its ``$``), and **what changed**. The lines are grouped
+under the statement comments of the ``.asm`` file, so each C statement
+heads the instructions that carry it out.
 
 How much spimulator says is set by the level, ``-explain=N``:
 
 - **0** — silent; the program just runs.
-- **1** — the step header, a one-line pseudo-op note when the
-  instruction came from a pseudo-op (or an instruction the assembler
-  expanded), and how the program exited.
-- **2** — adds, per instruction: its category, what it did in plain
-  English, the inputs it read, what it wrote, and a "try it" hint.
-- **3** — adds a bit-layout box showing the instruction's fields.
+- **1** — the C view above, and how the program exited. This is what
+  bare ``-explain`` gives.
+- **2** — a block for each instruction: a line starting ``=>`` that says
+  what it did, then what it was in C, what it read, what it wrote and
+  which line runs next. A term is explained the first time it appears
+  (``new here``). When the assembler wrote a different instruction than
+  the one on the line, the block's first line shows it.
+- **3** — adds the machine's rules for the instruction and a bit-layout
+  box showing its fields.
 - **4** — replaces the box with a step-by-step decode of the 32-bit word.
 
 At every level the program runs exactly as it does without
 ``-explain``: the same output, the same exceptions, the same exit
-status.
+status. An instruction that runs a second time prints one line, not its
+whole block, so a loop stays readable. Three more flags choose what to
+look at: ``-explain-only=LABEL`` narrates only the routine named,
+``-encoding`` adds the bit-layout box at any level, and ``-practice``
+shows what a debugger shows (every register after each step, the
+changed ones marked) for when you want to find the change yourself.
 
 The *same* instruction — the ``li $a0, 0`` that begins ``exit`` — at
 four levels. At ``-explain=1``::
 
-   Stepped at PC = 0x00400028:
-       memory[0x00400028] = 0x34040000   →   ori $a0, $r0, 0
-       source line 105:         li $a0, 0    # the status code to return
-     Pseudo-op: `li` (single real instruction)
+     105  li $a0, 0                  a0 = 0;                        a0 = 0
 
-At ``-explain=2`` (adds the narration)::
+At ``-explain=2`` (the instruction's block)::
 
-     Category: Constant
-     What it did:
-       OR Immediate — computed $r0 OR zero-extended immediate; the
-       result was placed in $a0.
-     Inputs (before this step):    immediate = 0  (0x0000, zero-extended)
-     Wrote:    $a0:  0x00000001  →  0x00000000   (decimal 0)
-     PC:  0x00400028  →  0x0040002c
+   line 105  li $a0, 0                    (assembled as: ori $a0, $zero, 0)
+     => a0 = 0
+        in C      a0 = 0;
+        wrote     $a0: 1 -> 0
+        next      line 106 (PC 0x0040002c)
 
-At ``-explain=3`` (adds the bit-layout box)::
+Here the source says ``li`` and the assembler wrote ``ori``: ``li`` is a
+pseudo-instruction, and this is the real instruction produced for it.
+At ``-explain=3`` (adds the machine's rules and the bit-layout box)::
+
+        machine   OR Immediate — computed $zero OR zero-extended immediate;
+                  the result was placed in $a0.
 
      ┌────────┬───────┬───────┬──────────────────┐
      │ 001101 │ 00000 │ 00100 │ 0000000000000000 │
      └────────┴───────┴───────┴──────────────────┘
        opcode    rs      rt        immediate (16-bit)
-       = 0x0d  = $r0   = $a0     = 0
+       = 0x0d  = $zero = $a0     = 0  (unsigned) / 0x0000
      -> opcode=0x0d selects the `ori` instruction.
 
 At ``-explain=4`` (walks the decode)::
 
      Step 1 — start with the opcode.
-       opcode = 0x0d  →  `ori`, an I-type instruction.
+       Opcode 0x0d in the primary table is `ori`. This is an
+       I-type instruction; the rest of the word is rs, rt, and
+       a 16-bit unsigned immediate.
      Step 2 — read the remaining I-type fields.
-       rs = $r0   rt = $a0   imm = 0  (0x0000)
+       rs = $zero   rt = $a0   imm = 0  (0x0000)
+
+**How to read it.** For each step ask three things: *what was
+written*, *where does control go next*, and *which C statement is this
+part of*. Everything else can wait:
+
+- the startup and exit code — until you study how a program starts;
+- addresses and the PC — until a branch is more to you than "go to that
+  line";
+- ``$at`` and the second half of a two-instruction line — until
+  pseudo-instructions are covered;
+- sign extension, traps, alignment and the encoding — until you ask for
+  them with a higher level.
+
+Knowing what to pass over is the skill a debugger will demand of you,
+because a debugger shows every register after every step and marks
+nothing. ``-practice`` is that display with the changes starred;
+``-practice=unmarked`` is the same with no stars. When you can follow a
+loop there, you no longer need the narration.
 
 Start low to follow control flow; raise the level to dissect one
-instruction. Every program also runs through spimulator's startup code
-first (``__start`` in ``exceptions.s``): the first steps of any trace —
-``lw $a0, 0($sp)`` ... ``jal main`` — are it building ``argc``/``argv``
-and calling ``main``.
+instruction (at the prompt, ``more`` does that for the step just run).
+Every program also runs through spimulator's startup code first
+(``__start`` in ``exceptions.s``), which builds ``argc``/``argv`` and
+calls ``main``; the narration sums it up in one line.
 
 Part 1 — Intro
 --------------
@@ -181,13 +209,15 @@ to survive a ``jal``. It actually counts 0 through 10 (the C starts
    $ spimulator -f .../print1through10.asm
    0 1 2 3 4 5 6 7 8 9 10
 
-Under ``-explain=1`` you can watch the loop turn — the same addresses
-recur as ``$t0`` climbs by one each pass::
+Under ``-explain=1`` you can watch the loop turn — the same lines
+recur as ``i`` climbs by one each pass::
 
-   →   move $a0, $t0       # arg = i
-   →   syscall             # print_int
-   →   addi $t0, $t0, 1    # i++
-   →   b beginningOfLoop   # ... and around again
+   i++;
+     102  lw $t0, -8($fp)            t0 = i;                        t0 = 0
+     103  addiu $t0, $t0, 1          t0 = t0 + 1;                   t0: 0 -> 1
+     104  sw $t0, -8($fp)            i = t0;                        i: 0 -> 1
+     105  b beginningOfLoop          goto beginningOfLoop;          go to beginningOfLoop (line 88)
+   pass 2 of the loop at beginningOfLoop
 
 increment-ints
 ~~~~~~~~~~~~~~
@@ -926,13 +956,20 @@ Watch one call descend into the next under ``-explain=1`` (run it as
 ``$ra`` and ``$a0`` before recursing — then the same prologue appears
 again, one level deeper, the frames nesting on the stack::
 
-   →   addi $sp, $sp, -12        # open this call's frame
-   →   sw $ra, 0($sp)            # save this call's return address
-   →   sw $a0, 4($sp)            # save n before the first call
-   →   addi $a0, $a0, -1         # argument for the recursive call: n-1
-   →   jal 0x004000f4 [fib_rec]  # recurse
-   →   addi $sp, $sp, -12        # ... the next call opens ITS frame
+   fr_recurse:
+     250  addiu $sp, $sp, -16        sp = sp - 16;                  sp = an address
+     251  sw $ra, 12($sp)            *(int *)(sp + 12) = ra;        *(int *)(sp + 12) = an address
+     252  sw $fp, 8($sp)             *(int *)(sp + 8) = fp;         *(int *)(sp + 8): 55 -> an address
+     253  addiu $fp, $sp, 16         fp = sp + 16;                  fp = an address
+     254  sw $a0, -12($fp)           (arg) n = a0;                  (arg) n: 89 -> 10
+   fib_rec(n - 1)
+     257  lw $a0, -12($fp)           a0 = (arg) n;                  a0 = 10
+     258  addi $a0, $a0, -1          a0 = a0 - 1;                   a0: 10 -> 9
+     259  jal fib_rec                fib_rec();                     call fib_rec (line 244)
    ...
+
+(The old values a store replaces, 55 and 89 here, are whatever an
+earlier call left in that part of the stack.)
 
 That repetition of the prologue, one level deeper each time, *is*
 recursion made visible.
@@ -1017,16 +1054,14 @@ lands at an address that is not a multiple of 4 — and a word store to an
 unaligned address is illegal on MIPS. Run it under ``-explain=1`` and
 you watch the exact instruction blow up::
 
-   Stepped at PC = 0x00400034:
-       memory[0x00400034] = 0xafc80000   →   sw $t0, 0($fp)
-       source line 111:         sw $t0, 0($fp)   # store $t0 into the ch slot
-
+     111  sw $t0, 0($fp)             *(int *)fp = t0;               exception 5 (an address error on a store): the instruction did not finish
    Exception occurred at PC=0x00400034
      Unaligned address in store: 0x7ffff28b
+     Exception 5  [Address error in store]  occurred and ignored
+   [the exception handler ran 44 instructions]
 
-The steps that follow are the exception handler's (at ``0x80000180``),
-which prints ``Exception 5  [Address error in store]  occurred and
-ignored`` and resumes the program after the ``sw``; the program ends
+The exception handler (at ``0x80000180``) prints the ``Exception 5``
+line and resumes the program after the ``sw``; the program ends
 with status 133 (128 + exception code 5), with or without ``-explain``.
 ``$fp`` holds ``0x7ffff28b`` (the exact address depends on the
 environment) — not a multiple of 4 — so the ``sw`` faults (exactly the

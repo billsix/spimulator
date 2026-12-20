@@ -21,6 +21,7 @@
 #include "tokens.h"
 #include "run.h"
 #include "symbol-table.h"
+#include "explain-source.h"
 
 /* Internal functions: */
 
@@ -96,6 +97,7 @@ void initialize_world(const char* exception_file_names, bool print_message) {
               (int)initial_kernel_data_limit);
   initialize_registers();
   initialize_symbol_table();
+  explain_source_reset();
   kernel_text_begins_at_point(KERNEL_TEXT_BOTTOM);
   kernel_data_begins_at_point(KERNEL_DATA_BOTTOM);
   data_begins_at_point(DATA_BOTTOM);
@@ -108,6 +110,7 @@ void initialize_world(const char* exception_file_names, bool print_message) {
     /* Save machine state */
     bare_machine = false; /* Exception handler uses extended machine */
     accept_pseudo_instructions = true;
+    explain_source_set_startup(true);
 
     if (exception_file_names == SPIM_DEFAULT_EXCEPTIONS_SENTINEL) {
       /* No user override — load the #embed'd default. */
@@ -131,6 +134,7 @@ void initialize_world(const char* exception_file_names, bool print_message) {
     }
 
     /* Restore machine state */
+    explain_source_set_startup(false);
     bare_machine = old_bare;
     accept_pseudo_instructions = old_accept;
 
@@ -200,6 +204,7 @@ bool read_assembly_file(char* name) {
     error("Cannot open file: `%s'\n", name);
     return false;
   } else {
+    explain_source_register_file(name);
     parser_initialize(file, name);
     (void)parse_file();
     fclose(file);
@@ -219,6 +224,8 @@ static bool load_embedded_exception_handler(bool print_message) {
                               "rt");
   if (file == nullptr) return false;
 
+  explain_source_register((const char*)embedded_exceptions_bytes,
+                          sizeof(embedded_exceptions_bytes));
   parser_initialize(file, "<embedded exceptions.s>");
   (void)parse_file();
   fclose(file);
