@@ -1,14 +1,16 @@
 #!/bin/bash
 # Measure how much the teaching mode prints for one demo at each -explain level:
 # lines, lines before the first step, steps, distinct instructions, and how often
-# the per-step teaching blocks repeat. The numbers in
-# tasks/explain-teach-focus-and-c-anchor.md ("What the review found") come from it.
+# the per-step teaching blocks repeat. A report, not a gate; the line budgets in
+# tasks/reference/teaching-mode-learner-model.md ("Testing contract") are set
+# from its numbers.
 #
 # Run in the project container, from anywhere in the repository:
-#   make shell-exec SCRIPT=tasks/adhoc/explain-teach-focus-and-c-anchor/measure-levels.sh
+#   make shell-exec SCRIPT=tools/measure_explain_levels.sh
 #
-# The narration is written to a temporary directory and removed; set KEEP to a
-# directory to keep the L<N>.txt files for reading.
+# DEMO names another .asm file (a path from the repository root). The narration
+# is written to a temporary directory and removed; set KEEP to a directory to
+# keep the L<N>.txt files for reading.
 set -euo pipefail
 shopt -s inherit_errexit
 

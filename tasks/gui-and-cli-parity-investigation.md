@@ -31,7 +31,9 @@ options, a recommended architecture, and a follow-on plan.
   a natural feed for a "what is added when" view. The parse goes through an AST
   (`tasks/reference/parser-ast-emit.md`).
 - Teaching mode (`-explain`, `src/explain.c`) narrates execution; a GUI would want the
-  same facts.
+  same facts. The redesign (`tasks/explain-levels-redesign.md`, plan step 02) puts a
+  step's facts in one structure that each view renders, for the REPL's `more`; a GUI can
+  read the same structure (noted 2026-12-20).
 - imgui is used elsewhere by the maintainer (github.com/billsix/towersofhanoi's C++
   subproject vendors it, with an `update-imgui` target); for C there are cimgui-style
   bindings.

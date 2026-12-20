@@ -30,7 +30,7 @@ and the port suites stop skipping the `explain` test (`port_skipped_tests` in
 
 ## Context
 
-- `src/explain.c` (about 2,600 lines) is the C implementation; the levels and the
+- `src/explain.c` (about 3,300 lines) is the C implementation; the levels and the
   learner model are in `tasks/reference/teaching-mode-learner-model.md`.
 - The ports' structure and the harness: `port/README.md`,
   `tasks/archive/2026/11/10/engine-ports.md`.
@@ -38,6 +38,23 @@ and the port suites stop skipping the `explain` test (`port_skipped_tests` in
   (`tasks/archive/2026/11/11/explain-mode-correctness-bugs.md`, "Note from the
   engine-port prerequisites"): a program's stdout and exit status must not change with
   `-explain`.
+
+## What the redesign adds to the port (noted 2026-12-20)
+
+The target design was amended on 2026-12-20
+(`tasks/reference/teaching-mode-learner-model.md`), so each port has more to mirror than
+the narration templates. After `tasks/explain-levels-redesign.md` it also covers:
+
+- the assembler's new per-instruction records (group heading, routine, SYMBOL TABLE
+  rows) and the parsing of the SYMBOL TABLE comment block;
+- the C rendering of every instruction and pseudo-instruction (generated into each
+  port's opcode table if the redesign puts the templates in `include/opcodes.tsv`);
+- the step-facts structure and its renderers for the C, instruction and machine views,
+  the encoding view and the practice view;
+- the session state behind "say a thing once" (terms already explained, instructions
+  already narrated, loop passes);
+- the REPL commands `explain N` and `more`, and the flags `-encoding`, `-practice` and
+  `-explain-only`.
 
 ## Plan
 
