@@ -1,6 +1,6 @@
 # Teaching mode: anchor the narration in C, and teach the learner what to ignore
 
-**Status:** proposed — needs go-ahead (open questions below)
+**Status:** in progress (go-ahead and decisions 2026-12-20)
 
 **Priority:** 3
 
@@ -228,30 +228,28 @@ is checked against the paired `.c` file's statement by the reviewer once, then p
    shows).
 5. Format gate, then stage.
 
-## Open questions
+## Decisions
 
-1. Replace the draft's learner ("may know Java, Python, maybe C") with "a college
-   sophomore who knows a little C and no assembly" (yes/no)? Recommendation: yes.
-2. Put a C rendering on every step (proposal A) (yes/no)? Recommendation: yes; it is the
-   only knowledge the learner brings.
-3. Make the statement view (proposal B) the lowest level, with the group headings taken
-   from the source's full-line comments (yes/no)? Recommendation: yes. A file without
-   such comments falls back to one group per source line.
-4. Read variable names from a demo's SYMBOL TABLE comment block, so the narration says
-   `i` and not `-8($fp)` (yes/no)? Recommendation: yes, with the slot shown when a file
-   has no table. The cost is that a comment block becomes input the tool parses, so
-   `tools/check_asm_canonical.py` should then check its format.
-5. Shorten repeated instructions and the startup and exit code (proposal D) (yes/no)?
-   Recommendation: yes.
-6. Add the REPL commands `explain N` and `more` (proposal E) in place of the redesign's
-   `explain [ADDR]` (yes/no)? Recommendation: yes.
-7. For the focus filters (proposal F): (a) design `-explain-only` now and leave `watch`
-   to a later task, (b) design both now, or (c) neither? Recommendation: (a).
-8. Add the unassisted practice view (proposal G) (yes/no)? Recommendation: yes; without
-   it nothing tests the skill of ignoring.
-9. Keep this as a design task that amends the redesign (as written), or fold it into
-   `tasks/explain-levels-redesign.md` as one task: (a) separate, or (b) folded?
-   Recommendation: (a), so the design can be settled before a difficulty-8 task starts.
+The maintainer (William Emerison Six <billsix@gmail.com>, 2026-12-20) accepted the
+recommendation on each of the nine questions:
+
+1. **The learner** is "a college sophomore who knows a little C and no assembly",
+   replacing the draft's "may know Java, Python, maybe C".
+2. **Every step carries a C rendering** (proposal A).
+3. **The statement view is the lowest level** (proposal B), its group headings taken
+   from the source's full-line comments; a file without them gets one group per source
+   line.
+4. **Variable names come from a demo's SYMBOL TABLE comment block**, with the slot shown
+   when a file has no table. The block becomes input the tool parses, so
+   `tools/check_asm_canonical.py` is to check its format.
+5. **Repeated instructions and the startup and exit code are shortened** (proposal D).
+6. **The REPL gains `explain N` and `more`** (proposal E), in place of the redesign's
+   planned `explain [ADDR]`.
+7. **`-explain-only` is designed now; the REPL `watch` is left to a later task**
+   (proposal F, option (a)).
+8. **The unassisted practice view is added** (proposal G).
+9. **This stays a separate design task** ahead of `tasks/explain-levels-redesign.md`
+   (option (a)).
 
 Not proposed here, noted for a later decision: a prediction prompt in the REPL ("which
 register changes?") before each step's outcome is shown.
