@@ -47,7 +47,10 @@ memory is that you can store all different kinds of things in a PO Box,
 but you can only store a single number in a computer memory storage
 location.
 
-|Memory locations are like PO Boxes|
+.. figure:: _static/mailbox.png
+   :alt: Memory locations are like PO Boxes
+
+   *Memory locations are like PO Boxes*
 
 You may wonder why a computer is organized this way. It is because it is
 simple to implement. If the computer were composed of a lot of
@@ -511,4 +514,3 @@ Going Further
    processors and operating systems actually mark the regions of memory
    that can be executed with a special marker that indicates this.
 
-.. |Memory locations are like PO Boxes| image:: _static/mailbox.png

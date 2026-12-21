@@ -37,3 +37,21 @@ archive; it ran the `html`/`pdf` recipes' commands into a scratch directory) in 
 host-built full image: the locally built `spimulator` image was a minimal one, without
 Sphinx, so `make shell-exec` could not build the book. Final build: no warning, no
 unresolved reference.
+
+## Second pass: tables and formatting
+
+The maintainer asked whether tables and formatting had really been checked (William
+Emerison Six <billsix@gmail.com>, 2026-12-21). In the x86 book a comparison of every
+rendered page with the XML (programmingFromTheGroundUp
+`tasks/archive/2026/12/21/sphinx-port-review.md`, "Second pass") found errors this book
+inherited, fixed here:
+
+- The three figures it keeps had lost upstream's captions; they are `figure`s with the
+  caption in italics.
+- The ASCII table's `+` and `-` cells were empty, `&` and `'` shared a cell, and `"` and
+  `'` came out curly.
+- 42 book titles in "Moving On from Here" had lost their italics.
+- The licence's addendum template had lost its "©".
+
+The x86 book's other second-pass findings do not apply: the footnote, the GDB table
+title and the `lseek` row are in passages the MIPS rewrite replaced.
