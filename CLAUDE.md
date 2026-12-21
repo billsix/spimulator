@@ -221,8 +221,9 @@ with `-Dsoftware_alu=true` and runs the regression and `alu` suites against them
   `tasks/reference/example-c-teaching-style.md`. The hand-written MIPS `.asm` demos
   follow a parallel **stack-visible** style (each C local in a `-N($fp)` slot, a
   per-routine columnar SYMBOL TABLE, and an ascii stack-frame SNAPSHOT with hand-traced
-  values checked by `tools/check_asm_canonical.py`); deliberate register/idiom/bug demos
-  are exempt. Guide: `tasks/reference/mips-asm-teaching-style.md` (the living
+  values checked by `tools/check_asm_canonical.py`, which with `--symbol-tables` also
+  checks the SYMBOL TABLE format the teaching mode reads); deliberate register/idiom/bug
+  demos are exempt. Guide: `tasks/reference/mips-asm-teaching-style.md` (the living
   reference). Every non-exempt demo follows it; a new demo must too (the conversion
   record is `tasks/archive/2026/10/31/asm-simplification-sweep*.md`).
 
