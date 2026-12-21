@@ -1,0 +1,38 @@
+Teaching mode, level 1. Each group is one statement of the C program (the
+comment that heads it in the assembly file), then the instructions that carry it
+out: the line number, the instruction as written, the same thing in C, and what
+changed. A register ($t0, $a0, ...) is a variable the machine provides; the C
+drops its `$`.
+
+[startup code: 6 instructions set up argc and argv, then called main]
+in main:
+prologue
+   31  addiu $sp, $sp, -12        sp = sp - 12;                  sp = an address
+   32  sw $ra, 8($sp)             *(int *)(sp + 8) = ra;         *(int *)(sp + 8): 0 -> an address
+   33  sw $fp, 4($sp)             *(int *)(sp + 4) = fp;         *(int *)(sp + 4) = 0
+   34  addiu $fp, $sp, 12         fp = sp + 12;                  fp = an address
+bump();
+   37  jal bump                   bump();                        call bump (line 60)
+in bump:
+count = count + 1;
+   60  lw $t0, count_word         t0 = count;                    t0 = 2
+   61  addi $t0, $t0, 1           t0 = t0 + 1;                   t0: 2 -> 3
+   62  sw $t0, count_word         count = t0;                    count: 2 -> 3
+   63  jr $ra                     return;                        return to line 40
+in main:
+count_copy = count;
+   40  lw $t0, count_word         t0 = count;                    t0 = 3
+   41  sw $t0, -12($fp)           count_copy = t0;               count_copy: 0 -> 3
+print_int(count_copy);
+   44  lw $a0, -12($fp)           a0 = count_copy;               a0 = 3
+   45  li $v0, 1                  v0 = 1;                        v0 = 1
+   46  syscall                    print_int(a0);                 printed "3"
+return 0;
+   49  li $v0, 0                  v0 = 0;                        v0 = 0
+   50  lw $ra, -4($fp)            ra = (saved $ra);              ra = an address
+   51  lw $fp, -8($fp)            fp = (saved $fp);              fp: an address -> 0
+   52  addiu $sp, $sp, 12         sp = sp + 12;                  sp = an address
+   53  jr $ra                     return;                        return to the startup code
+[exit code: 4 instructions passed main's return value to the exit system call]
+
+The program exited with status 0.
