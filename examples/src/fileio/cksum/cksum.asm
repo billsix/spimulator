@@ -45,19 +45,33 @@
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr       | register | C type     | bytes | role / notes
+#  ------------+-------------------+----------+------------+-------+---------------------------
+#  buf         | buf (.data)       | —        | char[4096] | 4096  | static read buffer (-> .data)
+#  crctab      | crctab (.data)    | —        | uint[256]  | 1024  | static const CRC polynomial table
+#  usageMsg    | usageMsg (.data)  | —        | char[]     |   23  | "usage: cksum [FILE|-]\n"
+#  errMsg      | errMsg (.data)    | —        | char[]     |   20  | "cksum: cannot open "
+#  space       | space (.data)     | —        | char[]     |    2  | " " (print_char(' ') as a string)
+#  newline     | newline (.data)   | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
+#  digitsBuf   | digitsBuf (.data) | —        | char[16]   |   16  | print_uint's digit scratch
+#
+# ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr    | register   | C type       | bytes | role / notes
 #  ------------+----------------+------------+--------------+-------+---------------------------
-#  open_file   | —           | (a branch) | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file   | —              | (a branch) | int          |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  argc        | —              | $a0        | int          |    4  | entry only; selects stdin/file mode
 #  argv        | —              | $a1        | char **      |    4  | entry only; argv[1] inspected
 #  fd          | -12($fp)       | $t0 (copy) | int          |    4  | STDIN (0) or opened file descriptor
 #  filename    | -16($fp)       | $t0 (copy) | char *       |    4  | 0 in stdin mode, else argv[1]
 #  ck          | -20($fp)       | $t0 (copy) | unsigned int |    4  | running CRC32
 #  len         | -24($fp)       | $t1 (copy) | unsigned int |    4  | byte count; also folded into ck
-#  buf         | buf (.data)    | —          | char[4096]   | 4096  | static read buffer (-> .data)
-#  crctab      | crctab (.data) | —          | uint[256]    | 1024  | static const CRC polynomial table
+#  n           | —              | $v0        | long         |    4  | transient: bytes this read, used at once
+#  i           | —              | $t2        | long         |    4  | kept as a cursor, buf + i; $t3 = buf + n
+#  remaining   | —              | $t4        | unsigned int |    4  | the fold loop's len, shifted down a byte a pass
 #  (saved $ra) | -4($fp)        | —          | code addr    |    4  | jal print_uint (x2)
 #  (saved $fp) | -8($fp)        | —          | frame ptr    |    4  | caller's frame pointer
 #
@@ -128,6 +142,7 @@ crctab:
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 24-byte stack frame ------------
         addiu $sp, $sp, -24
@@ -135,152 +150,152 @@ main:
         sw $fp, 16($sp)              # save caller's $fp -> -8($fp)
         addiu $fp, $sp, 24
 
-        li $t0, 0
-        sw $t0, -12($fp)             # fd = STDIN (0)
-        sw $t0, -16($fp)             # filename = NULL (0)
+        li $t0, 0                    # -.  int fd = STDIN;
+        sw $t0, -12($fp)             # -'  fd = STDIN (0)
+        sw $t0, -16($fp)             # const char* filename = 0;  ($t0 still 0)
 
         # argc dispatch   (argc arrives in $a0)
-        li $t0, 1
-        beq $a0, $t0, start_crc
-        li $t0, 2
-        bgt $a0, $t0, usage
+        li $t0, 1                    # -.  if (argc == 2) ...
+        beq $a0, $t0, start_crc      # -'  argc == 1: read stdin
+        li $t0, 2                    # -.  if (argc > 2)
+        bgt $a0, $t0, usage          # -'  -> usage
 
         # argc == 2: inspect argv[1]   (argv arrives in $a1)
         lw $t1, 4($a1)               # argv[1]
-        lb $t0, 0($t1)
-        bne $t0, '-', do_open        # if (argv[1][0] == '-'): else open_file stays 1
-        lb $t0, 1($t1)
-        beq $t0, $0, start_crc       # if (argv[1][1] == 0) open_file = 0: stdin
+        lb $t0, 0($t1)               # -.  if (argv[1][0] == '-')
+        bne $t0, '-', do_open        # -'  else open_file stays 1
+        lb $t0, 1($t1)               # -.  if (argv[1][1] == 0) open_file = 0;
+        beq $t0, $0, start_crc       # -'  stdin
 
 do_open:
-        sw $t1, -16($fp)             # filename = argv[1]
-        move $a0, $t1
-        li $v0, 13
-        li $a1, 0
-        li $a2, 0
-        syscall
-        bltz $v0, open_failed
-        sw $v0, -12($fp)             # fd
+        sw $t1, -16($fp)             # filename = argv[1];
+        move $a0, $t1                # -.  fd = os_open(filename, O_RDONLY, 0);
+        li $v0, 13                   #  |  open
+        li $a1, 0                    #  |
+        li $a2, 0                    #  |
+        syscall                      #  |
+        bltz $v0, open_failed        #  |  if (fd < 0), tested before the store
+        sw $v0, -12($fp)             # -'  fd
 
 start_crc:
-        li $t0, 0
-        sw $t0, -20($fp)             # ck = 0
-        sw $t0, -24($fp)             # len = 0
+        li $t0, 0                    # -.  ck = 0;
+        sw $t0, -20($fp)             # -'
+        sw $t0, -24($fp)             # len = 0;  ($t0 still 0)
 
 read_loop:
         # n = read(fd, buf, 4096);
-        li $v0, 14
-        lw $a0, -12($fp)             # fd
-        la $a1, buf
-        li $a2, 4096
-        syscall
-        blez $v0, after_read         # if (n <= 0) break: 0 = EOF, < 0 = error
+        li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
+        lw $a0, -12($fp)             #  |  fd
+        la $a1, buf                  #  |
+        li $a2, 4096                 #  |
+        syscall                      #  |
+        blez $v0, after_read         # -'  if (n <= 0) break;  (0 EOF, <0 error)
 
         # len += n;  walk buf[0 .. n)
-        lw $t1, -24($fp)             # len
-        add $t1, $t1, $v0
-        sw $t1, -24($fp)             # len += n
-        la $t2, buf                  # cursor
-        add $t3, $t2, $v0            # end = buf + n
+        lw $t1, -24($fp)             # -.  len = len + (unsigned int)n;
+        add $t1, $t1, $v0            #  |  (done before the byte loop here)
+        sw $t1, -24($fp)             # -'  len += n
+        la $t2, buf                  # -.  for (i = 0; ...)  i as a cursor
+        add $t3, $t2, $v0            # -'  end = buf + n
 
 byte_loop:
-        beq $t2, $t3, read_loop
-        lw $t0, -20($fp)             # ck
-        lbu $t4, ($t2)
-        srl $t5, $t0, 24
-        xor $t5, $t5, $t4
-        sll $t6, $t5, 2
-        la $t7, crctab
-        add $t6, $t7, $t6
-        lw $t7, ($t6)
-        sll $t8, $t0, 8
-        xor $t0, $t8, $t7
-        sw $t0, -20($fp)             # ck updated
-        addi $t2, $t2, 1
+        beq $t2, $t3, read_loop      # i < n, else read the next block
+        lw $t0, -20($fp)             # -.  ck = (ck<<8) ^ crctab[...];
+        lbu $t4, ($t2)               #  |  buf[i]
+        srl $t5, $t0, 24             #  |
+        xor $t5, $t5, $t4            #  |  (ck >> 24) ^ buf[i]
+        sll $t6, $t5, 2              #  |
+        la $t7, crctab               #  |
+        add $t6, $t7, $t6            #  |
+        lw $t7, ($t6)                #  |  crctab[...]
+        sll $t8, $t0, 8              #  |
+        xor $t0, $t8, $t7            #  |
+        sw $t0, -20($fp)             # -'  ck updated
+        addi $t2, $t2, 1             # i++
         j byte_loop
 
 after_read:
         # fold len into ck, one byte at a time (on a transient copy)
-        lw $t4, -24($fp)             # $t4 = len (copy to shift down)
+        lw $t4, -24($fp)             # remaining = len;  ($t4)
 fold_loop:
-        beq $t4, $0, after_fold
-        lw $t0, -20($fp)             # ck
-        andi $t5, $t4, 0xff
-        srl $t6, $t0, 24
-        xor $t5, $t6, $t5
-        sll $t6, $t5, 2
-        la $t7, crctab
-        add $t6, $t7, $t6
-        lw $t7, ($t6)
-        sll $t8, $t0, 8
-        xor $t0, $t8, $t7
-        sw $t0, -20($fp)             # ck
-        srl $t4, $t4, 8
+        beq $t4, $0, after_fold      # while (remaining != 0)
+        lw $t0, -20($fp)             # -.  ck = (ck<<8) ^ crctab[...];
+        andi $t5, $t4, 0xff          #  |  remaining & 0xff
+        srl $t6, $t0, 24             #  |
+        xor $t5, $t6, $t5            #  |
+        sll $t6, $t5, 2              #  |
+        la $t7, crctab               #  |
+        add $t6, $t7, $t6            #  |
+        lw $t7, ($t6)                #  |  crctab[...]
+        sll $t8, $t0, 8              #  |
+        xor $t0, $t8, $t7            #  |
+        sw $t0, -20($fp)             # -'  ck
+        srl $t4, $t4, 8              # remaining = remaining >> 8;
         j fold_loop
 
 after_fold:
         # close fd if not STDIN
-        lw $t0, -12($fp)             # fd
-        beqz $t0, do_print
-        li $v0, 16
-        lw $a0, -12($fp)
-        syscall
+        lw $t0, -12($fp)             # -.  if (fd != STDIN)
+        beqz $t0, do_print           # -'  (done before printing here)
+        li $v0, 16                   # -.  os_close(fd);
+        lw $a0, -12($fp)             #  |
+        syscall                      # -'
 
 do_print:
-        lw $t0, -20($fp)
-        nor $t0, $t0, $0             # ck = ~ck
-        sw $t0, -20($fp)
+        lw $t0, -20($fp)             # -.  ck = ~ck;
+        nor $t0, $t0, $0             #  |
+        sw $t0, -20($fp)             # -'
 
-        lw $a0, -20($fp)             # print_uint(ck)
-        jal print_uint
-        li $v0, 4                    # print_char(' ')
-        la $a0, space
-        syscall
-        lw $a0, -24($fp)             # print_uint(len)
-        jal print_uint
+        lw $a0, -20($fp)             # -.  print_uint(ck);
+        jal print_uint               # -'
+        li $v0, 4                    # -.  print_char(' ');
+        la $a0, space                #  |
+        syscall                      # -'
+        lw $a0, -24($fp)             # -.  print_uint(len);
+        jal print_uint               # -'
 
         # if (filename) { print_char(' '); print_string(filename); }
-        lw $t0, -16($fp)             # filename
-        beqz $t0, no_filename
-        li $v0, 4
-        la $a0, space
-        syscall
-        li $v0, 4
-        lw $a0, -16($fp)             # filename
-        syscall
+        lw $t0, -16($fp)             # -.  if (filename)
+        beqz $t0, no_filename        # -'
+        li $v0, 4                    # -.  print_char(' ');
+        la $a0, space                #  |
+        syscall                      # -'
+        li $v0, 4                    # -.  print_string(filename);
+        lw $a0, -16($fp)             #  |  filename
+        syscall                      # -'
 no_filename:
-        li $v0, 4                    # print_char('\n')
-        la $a0, newline
-        syscall
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, newline              #  |
+        syscall                      # -'
 
         # ---- epilogue ----------------------------------------------
-        li $v0, 0                    # exit status: __start passes this through syscall 17
-        lw $ra, -4($fp)
-        lw $fp, -8($fp)
-        addiu $sp, $sp, 24
-        jr $ra
+        li $v0, 0                    # -.  return 0;
+        lw $ra, -4($fp)              #  |  (__start exits with $v0); restore $ra
+        lw $fp, -8($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 24           #  |  pop the frame
+        jr $ra                       # -'
 
 open_failed:
-        li $v0, 4
-        la $a0, errMsg
-        syscall
-        li $v0, 4
-        lw $a0, -16($fp)             # filename (= argv[1], stored in do_open)
-        syscall
-        li $v0, 4
-        la $a0, newline
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  print_string("cksum: cannot open ");
+        la $a0, errMsg               #  |
+        syscall                      # -'
+        li $v0, 4                    # -.  print_string(filename);
+        lw $a0, -16($fp)             #  |  (= argv[1], stored in do_open)
+        syscall                      # -'
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, newline              #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'
 
 usage:
-        li $v0, 4
-        la $a0, usageMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  print_string(usageMsg);
+        la $a0, usageMsg             #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'
 
 
 # ---------- print_uint subroutine -----------------------------------

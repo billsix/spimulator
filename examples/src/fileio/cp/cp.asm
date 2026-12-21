@@ -25,6 +25,17 @@
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr        | register | C type     | bytes | role / notes
+#  ------------+--------------------+----------+------------+-------+---------------------------
+#  usageMsg    | usageMsg (.data)   | —        | char[]     |   19  | "usage: cp SRC DST\n"
+#  openSrcErr  | openSrcErr (.data) | —        | char[]     |   17  | "cp: cannot open "
+#  openDstErr  | openDstErr (.data) | —        | char[]     |   19  | "cp: cannot create "
+#  nlMsg       | nlMsg (.data)      | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
+#  buf         | buf (.data)        | —        | char[4096] | 4096  | static copy buffer (C `static` -> .data)
+#
+# ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type     | bytes | role / notes
@@ -34,7 +45,6 @@
 #  src         | -12($fp)    | $t0 (copy) | int        |    4  | source fd (O_RDONLY)
 #  dst         | -16($fp)    | $t0 (copy) | int        |    4  | dest fd (O_WRONLY|O_CREAT|O_TRUNC)
 #  n           | -20($fp)    | $v0 (copy) | int        |    4  | bytes read this chunk
-#  buf         | buf (.data) | —          | char[4096] | 4096  | static copy buffer (C `static` -> .data)
 #  (saved $fp) | -4($fp)     | —          | frame ptr  |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -70,6 +80,7 @@ buf:        .space 4096
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build a 20-byte frame (no $ra: no `jal`) ----
         addiu $sp, $sp, -20
@@ -77,102 +88,102 @@ main:
         addiu $fp, $sp, 20
 
         # if (argc != 3) usage;   (argc arrives in $a0)
-        li $t0, 3
-        bne $a0, $t0, usage
+        li $t0, 3                    # -.  if (argc != 3)
+        bne $a0, $t0, usage          # -'
 
         # argv is in $a1; home it.
         sw $a1, -8($fp)              # argv
 
         # src = open(argv[1], O_RDONLY);
-        lw $t0, -8($fp)              # argv
-        lw $a0, 4($t0)               # argv[1]
-        li $v0, 13
-        li $a1, 0
-        li $a2, 0
-        syscall
-        bltz $v0, src_failed
-        sw $v0, -12($fp)             # src fd
+        lw $t0, -8($fp)              # -.  src = os_open(argv[1], O_RDONLY, 0);
+        lw $a0, 4($t0)               #  |  argv[1]
+        li $v0, 13                   #  |  open
+        li $a1, 0                    #  |
+        li $a2, 0                    #  |
+        syscall                      #  |
+        bltz $v0, src_failed         #  |  if (src < 0), tested before the store
+        sw $v0, -12($fp)             # -'  src fd
 
         # dst = open(argv[2], O_WRONLY|O_CREAT|O_TRUNC, 0644);
-        lw $t0, -8($fp)              # argv
-        lw $a0, 8($t0)               # argv[2]
-        li $v0, 13
-        li $a1, 577                  # 1 | 0x40 | 0x200
-        li $a2, 420                  # 0644
-        syscall
-        bltz $v0, dst_failed
-        sw $v0, -16($fp)             # dst fd
+        lw $t0, -8($fp)              # -.  dst = os_open(argv[2], ..., 0644);
+        lw $a0, 8($t0)               #  |  argv[2]
+        li $v0, 13                   #  |  open
+        li $a1, 577                  #  |  1 | 0x40 | 0x200
+        li $a2, 420                  #  |  0644
+        syscall                      #  |
+        bltz $v0, dst_failed         #  |  if (dst < 0), tested before the store
+        sw $v0, -16($fp)             # -'  dst fd
 
 read_loop:
         # n = read(src, buf, 4096);
-        li $v0, 14
-        lw $a0, -12($fp)             # src
-        la $a1, buf
-        li $a2, 4096
-        syscall
-        blez $v0, close_and_exit     # if (n <= 0) break: 0 = EOF, < 0 = error
-        sw $v0, -20($fp)             # n
+        li $v0, 14                   # -.  n = os_read(src, buf, sizeof(buf));
+        lw $a0, -12($fp)             #  |  src
+        la $a1, buf                  #  |
+        li $a2, 4096                 #  |
+        syscall                      #  |
+        blez $v0, close_and_exit     #  |  if (n <= 0) break;  (0 EOF, <0 error)
+        sw $v0, -20($fp)             # -'  n
 
         # write(dst, buf, n);
-        li $v0, 15
-        lw $a0, -16($fp)             # dst
-        la $a1, buf
-        lw $a2, -20($fp)             # n
-        syscall
+        li $v0, 15                   # -.  os_write(dst, buf, n);
+        lw $a0, -16($fp)             #  |  dst
+        la $a1, buf                  #  |
+        lw $a2, -20($fp)             #  |  n
+        syscall                      # -'
         j read_loop
 
 close_and_exit:
         # close(src); close(dst);
-        li $v0, 16
-        lw $a0, -12($fp)             # src
-        syscall
-        li $v0, 16
-        lw $a0, -16($fp)             # dst
-        syscall
-        # ---- epilogue (success, exit 0) ----------------------------
-        li $v0, 0
-        lw $fp, -4($fp)
-        addiu $sp, $sp, 20
-        jr $ra
+        li $v0, 16                   # -.  os_close(src);
+        lw $a0, -12($fp)             #  |  src
+        syscall                      # -'
+        li $v0, 16                   # -.  os_close(dst);
+        lw $a0, -16($fp)             #  |  dst
+        syscall                      # -'
+        # ---- epilogue (exit 0) -------------------------------------
+        li $v0, 0                    # -.  return n < 0 ? 1 : 0;
+        lw $fp, -4($fp)              #  |  (0 even when n < 0); restore $fp
+        addiu $sp, $sp, 20           #  |  pop the frame
+        jr $ra                       # -'
 
 src_failed:
-        li $v0, 4
-        la $a0, openSrcErr
-        syscall
-        lw $t0, -8($fp)              # argv
-        lw $a0, 4($t0)               # argv[1]
-        li $v0, 4
-        syscall
-        li $v0, 4
-        la $a0, nlMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  print_string("cp: cannot open ");
+        la $a0, openSrcErr           #  |
+        syscall                      # -'
+        lw $t0, -8($fp)              # -.  print_string(argv[1]);
+        lw $a0, 4($t0)               #  |  argv[1]
+        li $v0, 4                    #  |
+        syscall                      # -'
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, nlMsg                #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'
 
 dst_failed:
         # close src first
-        li $v0, 16
-        lw $a0, -12($fp)             # src
-        syscall
-        li $v0, 4
-        la $a0, openDstErr
-        syscall
-        lw $t0, -8($fp)              # argv
-        lw $a0, 8($t0)               # argv[2]
-        li $v0, 4
-        syscall
-        li $v0, 4
-        la $a0, nlMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 16                   # -.  os_close(src);  (done first here)
+        lw $a0, -12($fp)             #  |  src
+        syscall                      # -'
+        li $v0, 4                    # -.  print_string("cp: cannot create ");
+        la $a0, openDstErr           #  |
+        syscall                      # -'
+        lw $t0, -8($fp)              # -.  print_string(argv[2]);
+        lw $a0, 8($t0)               #  |  argv[2]
+        li $v0, 4                    #  |
+        syscall                      # -'
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, nlMsg                #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'
 
 usage:
-        li $v0, 4
-        la $a0, usageMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  print_string("usage: cp SRC DST\n");
+        la $a0, usageMsg             #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'

@@ -22,6 +22,15 @@
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr      | register | C type  | bytes | role / notes
+#  ------------+------------------+----------+---------+-------+---------------------------
+#  usageMsg    | usageMsg (.data) | —        | char[]  |  19   | "usage: touch FILE\n"
+#  errMsg      | errMsg (.data)   | —        | char[]  |  22   | "touch: cannot create "
+#  nlMsg       | nlMsg (.data)    | —        | char[]  |   2   | "\n" (print_char('\n') as a string)
+#
+# ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
@@ -62,6 +71,7 @@ nlMsg:      .asciiz "\n"
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build a 12-byte frame (no $ra: no `jal`) ----
         addiu $sp, $sp, -12
@@ -69,52 +79,52 @@ main:
         addiu $fp, $sp, 12
 
         # if (argc != 2) usage;   (argc arrives in $a0)
-        li $t0, 2
-        bne $a0, $t0, usage
+        li $t0, 2                    # -.  if (argc != 2)
+        bne $a0, $t0, usage          # -'
 
         # path = argv[1];         (argv arrives in $a1)
-        lw $t0, 4($a1)
-        sw $t0, -8($fp)              # path = argv[1]
+        lw $t0, 4($a1)               # -.  path = argv[1]
+        sw $t0, -8($fp)              # -'
 
         # fd = open(path, O_WRONLY | O_CREAT, 0644);
-        lw $a0, -8($fp)              # path
-        li $v0, 13                   # open
-        li $a1, 65                   # O_WRONLY | O_CREAT
-        li $a2, 420                  # 0644
-        syscall
-        sw $v0, -12($fp)             # fd
-        lw $t0, -12($fp)
-        bltz $t0, open_failed
+        lw $a0, -8($fp)              # -.  fd = os_open(argv[1], ...)
+        li $v0, 13                   #  |  open
+        li $a1, 65                   #  |  O_WRONLY | O_CREAT
+        li $a2, 420                  #  |  0644
+        syscall                      #  |
+        sw $v0, -12($fp)             # -'  fd
+        lw $t0, -12($fp)             # -.  if (fd < 0)
+        bltz $t0, open_failed        # -'
 
         # close(fd);
-        lw $a0, -12($fp)             # fd
-        li $v0, 16
-        syscall
+        lw $a0, -12($fp)             # -.  os_close(fd);
+        li $v0, 16                   #  |
+        syscall                      # -'
 
         # ---- epilogue (success, exit 0) ----------------------------
-        li $v0, 0
-        lw $fp, -4($fp)
-        addiu $sp, $sp, 12
-        jr $ra
+        li $v0, 0                    # -.  return 0;
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 12           #  |  pop the frame
+        jr $ra                       # -'
 
 open_failed:
-        li $v0, 4
-        la $a0, errMsg
-        syscall
-        lw $a0, -8($fp)              # path
-        li $v0, 4
-        syscall
-        li $v0, 4
-        la $a0, nlMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  print_string("touch: cannot create")
+        la $a0, errMsg               #  |
+        syscall                      # -'
+        lw $a0, -8($fp)              # -.  print_string(argv[1]);  (path)
+        li $v0, 4                    #  |
+        syscall                      # -'
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, nlMsg                #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'
 
 usage:
-        li $v0, 4
-        la $a0, usageMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  print_string("usage: touch FILE\n");
+        la $a0, usageMsg             #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'
