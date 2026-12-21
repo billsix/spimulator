@@ -38,9 +38,21 @@
 #          must survive the first atoi to reach argv[2]); argc is used
 #          once at entry, so it stays in $a0.  This routine makes
 #          `jal atoi`, so it saves $ra on the stack.
+#
+#          The C's one function, my_main, is main (the C's parse_int, from
+#          string-to-int.c, is the shared atoi helper below); the .data
+#          string has the global SYMBOL TABLE.  A bracket in the comment
+#          column (-. | -') joins the instructions of one C statement, its C
+#          on the first line.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr      | register | C type   | bytes | role / notes
+#  ------------+------------------+----------+----------+-------+---------------------------
+#  usageMsg    | usageMsg (.data) | —        | char[24] |  24   | the usage line, printed for a bad argc
+#
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
@@ -84,6 +96,7 @@ usageMsg:   .asciiz "usage: seq N | seq M N\n"
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 24-byte stack frame ------------
         addiu $sp, $sp, -24          # allocate the frame
@@ -93,76 +106,75 @@ main:
         sw $a1, -12($fp)             # argv (needed across the atoi calls)
 
         # dispatch on argc (argc arrives in $a0)
-        li $t0, 2
-        beq $a0, $t0, one_arg        # 1-arg form: argc == 2
-        li $t0, 3
-        beq $a0, $t0, two_arg        # 2-arg form: argc == 3
-        j usage
+        li $t0, 2                    # -.  if (argc == 2)
+        beq $a0, $t0, one_arg        # -'  1-arg form
+        li $t0, 3                    # -.  else if (argc == 3)
+        beq $a0, $t0, two_arg        # -'  2-arg form
+        j usage                      # else: print the usage
 
 one_arg:
         # m = 1;
-        li $t0, 1
-        sw $t0, -16($fp)             # m = 1
+        li $t0, 1                    # -.  m = 1;
+        sw $t0, -16($fp)             # -'
         # n = parse_int(argv[1]);
-        lw $t0, -12($fp)             # $t0 = argv
-        lw $a0, 4($t0)               # argv[1]
-        jal atoi
-        sw $v0, -20($fp)             # n = atoi(argv[1])
+        lw $t0, -12($fp)             # -.  n = parse_int(argv[1]);
+        lw $a0, 4($t0)               #  |  argv[1]
+        jal atoi                     #  |  parse_int is atoi here
+        sw $v0, -20($fp)             # -'
         j run
 
 two_arg:
         # m = parse_int(argv[1]);
-        lw $t0, -12($fp)             # $t0 = argv
-        lw $a0, 4($t0)               # argv[1]
-        jal atoi
-        sw $v0, -16($fp)             # m = atoi(argv[1])
+        lw $t0, -12($fp)             # -.  m = parse_int(argv[1]);
+        lw $a0, 4($t0)               #  |  argv[1]
+        jal atoi                     #  |
+        sw $v0, -16($fp)             # -'
         # n = parse_int(argv[2]);
-        lw $t0, -12($fp)             # $t0 = argv  (reloaded; atoi may clobber)
-        lw $a0, 8($t0)               # argv[2]
-        jal atoi
-        sw $v0, -20($fp)             # n = atoi(argv[2])
+        lw $t0, -12($fp)             # -.  n = parse_int(argv[2]);
+        lw $a0, 8($t0)               #  |  argv[2]  (argv reloaded: atoi
+        jal atoi                     #  |  may clobber $t0)
+        sw $v0, -20($fp)             # -'
 
 run:
         # for (i = m; i <= n; i++)
-        lw $t0, -16($fp)             # $t0 = m
-        sw $t0, -24($fp)             # i = m
+        lw $t0, -16($fp)             # -.  i = m
+        sw $t0, -24($fp)             # -'
 
 loop:
-        lw $t0, -24($fp)             # $t0 = i
-        lw $t1, -20($fp)             # $t1 = n
-        bgt $t0, $t1, done           # while (i <= n)
+        lw $t0, -24($fp)             # -.  for (...; i <= n; ...)
+        lw $t1, -20($fp)             #  |
+        bgt $t0, $t1, done           # -'  (leave the loop when i > n)
 
         # print_int(i);
-        lw $a0, -24($fp)             # $a0 = i
-        li $v0, 1
-        syscall
+        lw $a0, -24($fp)             # -.  print_int(i);
+        li $v0, 1                    #  |
+        syscall                      # -'
         # print_char('\n');
-        li $a0, '\n'
-        li $v0, 11
-        syscall
+        li $a0, '\n'                 # -.  print_char('\n');
+        li $v0, 11                   #  |
+        syscall                      # -'
 
         # i++;
-        lw $t0, -24($fp)             # $t0 = i
-        addi $t0, $t0, 1
-        sw $t0, -24($fp)             # store the new i back
+        lw $t0, -24($fp)             # -.  i++
+        addi $t0, $t0, 1             #  |
+        sw $t0, -24($fp)             # -'  store the new i back
         j loop
 
 done:
         # ---- epilogue: tear down the frame, return to the runtime --
-        li $v0, 0                    # exit status: __start passes this through syscall 17
-        lw $ra, -4($fp)              # restore $ra
-        lw $fp, -8($fp)              # restore caller's $fp
-        addiu $sp, $sp, 24           # pop the frame
-        jr $ra
+        li $v0, 0                    # -.  return 0;  (exit status for __start)
+        lw $ra, -4($fp)              #  |  restore $ra
+        lw $fp, -8($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 24           #  |  pop the frame
+        jr $ra                       # -'
 
 usage:
-        li $v0, 4
-        la $a0, usageMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
-
+        li $v0, 4                    # -.  print_string(
+        la $a0, usageMsg             #  |    "usage: seq N | seq M N\n");
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;
+        li $v0, 17                   #  |  exit(1)
+        syscall                      # -'
 
 # ---------- atoi subroutine -----------------------------------------
 # Shared leaf helper (string -> signed int), kept register-based: arg
