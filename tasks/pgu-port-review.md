@@ -47,5 +47,5 @@ go-ahead to "use your discretion", William Emerison Six <billsix@gmail.com>,
    `tasks/pgu-docs-makefile-stray-inkscape-line.md`.
 6. **Found by the build, not in the x86 book:** 67 of the worked-examples appendix's 68
    line-range includes had drifted from the code they were written for:
-   `tasks/pgu-examples-appendix-stale-line-ranges.md`; the prose that follows them is
+   `tasks/archive/2026/12/21/pgu-examples-appendix-stale-line-ranges.md`; the prose that follows them is
    `tasks/pgu-examples-appendix-prose-after-asm-sweeps.md` (proposed).
