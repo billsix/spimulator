@@ -152,7 +152,8 @@ Microsoft Windows or the X Window System), then the windowing system
 reads the key press from the kernel, and delivers it to whatever program
 is currently in focus on the user's display.
 
-::
+.. code-block:: none
+   :caption: How the computer processes keyboard signals
 
    Keyboard -> Kernel -> Windowing system -> Application program
 
