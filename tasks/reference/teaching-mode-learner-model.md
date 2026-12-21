@@ -334,6 +334,9 @@ hand for `print1through10` and `fibonacci`).
 - **`watch`** (above), and per-concept golden files beyond the one program.
 - **The ports** refuse the teaching mode's flags and commands:
   `tasks/engine-ports-teaching-mode.md`.
+- **A prediction prompt** in the REPL ("which register changes?") before a step's
+  outcome is shown: an idea from the 2026-12-19 review, not designed and not tasked; it
+  waits for the maintainer's decision.
 
 ## Related
 
