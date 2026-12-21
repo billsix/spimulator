@@ -140,3 +140,15 @@ Facts a porter will trip on:
   size)` at C's buffer sizes. Gates: `port-python` 107 tests pass with the teaching
   cases unskipped (compare 66 cases, REPL 29 sessions), `lint.sh` clean (2074
   doctests).
+- **Rust done (2026-12-21, `37e392a0`).** `port/rust/src/explain_source.rs`,
+  `explain_c.rs`, `explain.rs` and `explain_views.rs`; the session is
+  `Machine::explain`. C's pointer comparisons of routine names are one shared
+  `Rc<[u8]>` per name compared with `Rc::ptr_eq`; categories and the `u`/`i` modifiers
+  compare by content (clang merges C's identical literals, so content is what C
+  compares in effect). Gates: `port-rust` 107 tests pass with the teaching cases
+  unskipped; `cargo fmt --check` and clippy clean; 98 unit and 272 doc tests.
+- **C quirks the Rust porter noted, not fixed (none shows in a test):** `count_run` in
+  `src/explain-views.c` marks an empty slot with address 0, so address 0 is never
+  counted (no instruction is there); a null from `explain_statement_target` is printed
+  with `%s` (glibc prints `(null)`; the ports copy that); `preamble_shown` is indexed by
+  depth 1 to 3 in an array of 4.
