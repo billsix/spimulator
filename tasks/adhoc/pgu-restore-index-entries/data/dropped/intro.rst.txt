@@ -1,6 +1,0 @@
-GNU/Linux
-GNU/Linux
-GNU/Linux
-Knoppix
-GCC
-machine language
