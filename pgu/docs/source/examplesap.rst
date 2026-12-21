@@ -143,7 +143,7 @@ code. In C it is a single call:
 
 .. literalinclude:: ../../../examples/src/intro/exit/exit.c
    :language: c
-   :lines: 45
+   :lines: 66
    :caption: intro/exit/exit.c
 
 .. literalinclude:: ../../../examples/src/intro/exit/exit.asm
@@ -164,12 +164,14 @@ helloworld
 
 .. literalinclude:: ../../../examples/src/intro/helloworld/helloworld.c
    :language: c
-   :lines: 31-34
+   :start-at: __attribute__((noreturn)) void _start(void) {
+   :end-before: // doc-region-end main
    :caption: intro/helloworld/helloworld.c
 
 .. literalinclude:: ../../../examples/src/intro/helloworld/helloworld.asm
    :language: gas
-   :lines: 48-54
+   :start-at: main:
+   :end-at: jr $ra                       # return to the runtime
    :caption: intro/helloworld/helloworld.asm — main
 
 The ``print_string(...)`` call is ``print_string`` syscall 4: ``$v0`` =
@@ -191,12 +193,13 @@ print1through10
 
 .. literalinclude:: ../../../examples/src/intro/print1through10/print1through10.c
    :language: c
-   :lines: 27-39
+   :lines: 48-60
    :caption: intro/print1through10/print1through10.c
 
 .. literalinclude:: ../../../examples/src/intro/print1through10/print1through10.asm
    :language: gas
-   :lines: 49-71
+   :start-at: main:
+   :end-at: jr $ra                       # $ra untouched (we made no `jal`)
    :caption: intro/print1through10/print1through10.asm — main
 
 The C ``while (i <= 10)`` becomes a test-at-the-top loop: ``bgt $t0, 10,
@@ -326,12 +329,13 @@ pre- versus post-increment:
 
 .. literalinclude:: ../../../examples/src/intro/increment-ints/increment-ints.c
    :language: c
-   :lines: 28-40
+   :lines: 49-61
    :caption: intro/increment-ints/increment-ints.c
 
 .. literalinclude:: ../../../examples/src/intro/increment-ints/increment-ints-1.asm
    :language: gas
-   :lines: 53-66
+   :start-at: main:
+   :end-at: # print_string("\n");
    :caption: intro/increment-ints/increment-ints-1.asm — first computation
 
 The C ``++a + 5`` increments ``a`` *first* (to 6) then adds 5, giving
@@ -349,12 +353,13 @@ forever:
 
 .. literalinclude:: ../../../examples/src/intro/yes/yes.c
    :language: c
-   :lines: 34-36
+   :lines: 55-57
    :caption: intro/yes/yes.c
 
 .. literalinclude:: ../../../examples/src/intro/yes/yes.asm
    :language: gas
-   :lines: 53-59
+   :start-at: main:
+   :end-at: j forever                    # ... and again
    :caption: intro/yes/yes.asm — main
 
 The MIPS shows a small optimization the C compiler would also find:
@@ -373,12 +378,12 @@ fizzbuzz
 
 .. literalinclude:: ../../../examples/src/algorithms/fizzbuzz/fizzbuzz.c
    :language: c
-   :lines: 44-65
+   :lines: 65-93
    :caption: algorithms/fizzbuzz/fizzbuzz.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/fizzbuzz/fizzbuzz.asm
    :language: gas
-   :lines: 88-120
+   :lines: 99-135
    :caption: algorithms/fizzbuzz/fizzbuzz.asm — the Fizz/Buzz ladder
 
 The interesting MIPS detail is the modulo test. MIPS has **no remainder
@@ -400,12 +405,13 @@ Eratosthenes:
 
 .. literalinclude:: ../../../examples/src/algorithms/sieve/sieve.c
    :language: c
-   :lines: 50-83
+   :lines: 71-113
    :caption: algorithms/sieve/sieve.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/sieve/sieve.asm
    :language: gas
-   :lines: 89-119
+   :start-at: # sbrk(limit + 1) — returns base of new region in $v0
+   :end-at: j mark_outer
    :caption: algorithms/sieve/sieve.asm — allocate and mark
 
 Two MIPS techniques stand out. First, **dynamic allocation**: ``sbrk``
@@ -427,12 +433,13 @@ and sorts them in place:
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.c
    :language: c
-   :lines: 65-85
+   :lines: 96-126
    :caption: algorithms/bubble-sort/bubble-sort.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.asm
    :language: gas
-   :lines: 78-92
+   :start-at: bne $a0, $t0, usage
+   :end-at: sw $t0, -8($fp)              # n++
    :caption: algorithms/bubble-sort/bubble-sort.asm — reading the input
 
 Reading is the instructive part. ``read_int`` (syscall 5) returns the
@@ -452,12 +459,13 @@ command line and looks for it in a sorted array, both ways:
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.c
    :language: c
-   :lines: 93-102
+   :lines: 117-128
    :caption: algorithms/binary-search/binary-search.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.asm
    :language: gas
-   :lines: 146-161
+   :start-at: sll $t4, $t3, 2
+   :end-at: bs_high:
    :caption: algorithms/binary-search/binary-search.asm — the binary search
 
 The binary search keeps a ``lo`` and ``hi`` index and computes the
@@ -485,12 +493,13 @@ tr
 
 .. literalinclude:: ../../../examples/src/transforms/tr/tr.c
    :language: c
-   :lines: 33-41
+   :lines: 54-62
    :caption: transforms/tr/tr.c
 
 .. literalinclude:: ../../../examples/src/transforms/tr/tr.asm
    :language: gas
-   :lines: 57-81
+   :start-at: main:
+   :end-at: done:
    :caption: transforms/tr/tr.asm
 
 ``read_char`` (syscall 12) returns one byte in ``$v0``, or -1 at end of
@@ -509,12 +518,13 @@ transform — rotate each letter 13 places, wrapping around:
 
 .. literalinclude:: ../../../examples/src/transforms/rot13/rot13.c
    :language: c
-   :lines: 61-71
+   :lines: 82-94
    :caption: transforms/rot13/rot13.c
 
 .. literalinclude:: ../../../examples/src/transforms/rot13/rot13.asm
    :language: gas
-   :lines: 79-119
+   :start-at: main:
+   :end-before: j loop
    :caption: transforms/rot13/rot13.asm
 
 The wraparound is ``(ch - 'a' + 13) % 26``, and the ``% 26`` is again a
@@ -533,12 +543,13 @@ with an ``-n N`` flag:
 
 .. literalinclude:: ../../../examples/src/transforms/head/head.c
    :language: c
-   :lines: 52-91
+   :lines: 75-118
    :caption: transforms/head/head.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/head/head.asm
    :language: gas
-   :lines: 83-118
+   :start-at: main:
+   :end-at: sw $v0, -16($fp)             # n
    :caption: transforms/head/head.asm — the line-counting loop
 
 It parses ``-n N`` from ``argv`` (its own tiny ``atoi``), then copies
@@ -556,12 +567,13 @@ rev
 
 .. literalinclude:: ../../../examples/src/transforms/rev/rev.c
    :language: c
-   :lines: 46-78
+   :lines: 69-116
    :caption: transforms/rev/rev.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/rev/rev.asm
    :language: gas
-   :lines: 75-112
+   :start-at: main:
+   :end-at: beq $t0, '\n', flush_line
    :caption: transforms/rev/rev.asm
 
 Unlike a pure streaming filter, ``rev`` must hold a whole line before it
@@ -580,12 +592,13 @@ columns aligned:
 
 .. literalinclude:: ../../../examples/src/transforms/expand/expand.c
    :language: c
-   :lines: 37-72
+   :lines: 58-110
    :caption: transforms/expand/expand.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/expand/expand.asm
    :language: gas
-   :lines: 67-100
+   :start-at: main:
+   :end-before: blez $v0, read_done          # if (bytes_read <= 0) break
    :caption: transforms/expand/expand.asm
 
 The trick is a *column counter*: a normal byte advances the column by
@@ -600,12 +613,13 @@ uniq
 
 .. literalinclude:: ../../../examples/src/transforms/uniq/uniq.c
    :language: c
-   :lines: 47-76
+   :lines: 75-118
    :caption: transforms/uniq/uniq.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/uniq/uniq.asm
    :language: gas
-   :lines: 32-70
+   :start-at: main:
+   :end-at: jal emit_if_new
    :caption: transforms/uniq/uniq.asm
 
 It keeps the *previous* line in a buffer; each new line is compared to it
@@ -623,12 +637,13 @@ nl
 
 .. literalinclude:: ../../../examples/src/transforms/nl/nl.c
    :language: c
-   :lines: 37-71
+   :lines: 61-111
    :caption: transforms/nl/nl.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/nl/nl.asm
    :language: gas
-   :lines: 28-68
+   :start-at: main:
+   :end-at: li $a0, '\t'
    :caption: transforms/nl/nl.asm
 
 A ``line_started`` flag remembers whether the current line's number has
@@ -643,12 +658,13 @@ base64
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.c
    :language: c
-   :lines: 39-88
+   :lines: 60-124
    :caption: transforms/base64/base64.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.asm
    :language: gas
-   :lines: 28-72
+   :start-at: main:
+   :end-before: # Read byte 1
    :caption: transforms/base64/base64.asm
 
 It reads three input bytes at a time (24 bits) and repacks them as four
@@ -669,12 +685,13 @@ first:
 
 .. literalinclude:: ../../../examples/src/transforms/tac/tac.c
    :language: c
-   :lines: 30-81
+   :lines: 51-128
    :caption: transforms/tac/tac.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/tac/tac.asm
    :language: gas
-   :lines: 41-85
+   :start-at: main:
+   :end-at: li $a0, 4096
    :caption: transforms/tac/tac.asm
 
 Because the input can be any size, ``tac`` grows its buffer with
@@ -699,14 +716,15 @@ paired with a C version, so you can read the two side by side:
 
 .. literalinclude:: ../../../examples/src/transforms/wc/wc.c
    :language: c
-   :lines: 36-70
+   :lines: 57-107
    :caption: transforms/wc/wc.c — my_main
 
 And the hand-written MIPS that implements it:
 
 .. literalinclude:: ../../../examples/src/transforms/wc/wc.asm
    :language: gas
-   :lines: 86-163
+   :start-at: main:
+   :end-at: jr $ra
    :caption: transforms/wc/wc.asm — main
 
 *Choosing the input (lines 86-112).* ``main`` first stashes the
@@ -776,12 +794,13 @@ cat
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.c
    :language: c
-   :lines: 38-61
+   :lines: 59-97
    :caption: fileio/cat/cat.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.asm
    :language: gas
-   :lines: 89-105
+   :start-at: read_loop:
+   :end-before: j read_loop
    :caption: fileio/cat/cat.asm — the copy loop
 
 Where ``wc`` read one byte at a time, ``cat`` reads in **blocks**: each
@@ -801,12 +820,12 @@ loop, but with *two* descriptors:
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.c
    :language: c
-   :lines: 25-55
+   :lines: 46-83
    :caption: fileio/cp/cp.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.asm
    :language: gas
-   :lines: 40-58
+   :lines: 82-103
    :caption: fileio/cp/cp.asm — opening source and destination
 
 The source is opened ``O_RDONLY`` (flag 0) and its descriptor saved in
@@ -824,7 +843,7 @@ cksum
 
 .. literalinclude:: ../../../examples/src/fileio/cksum/cksum.asm
    :language: gas
-   :lines: 155-168
+   :lines: 185-200
    :caption: fileio/cksum/cksum.asm — the CRC update
 
 This is the most arithmetic-heavy file demo. It precomputes a 256-entry
@@ -846,12 +865,13 @@ followed immediately by close:
 
 .. literalinclude:: ../../../examples/src/fileio/touch/touch.c
    :language: c
-   :lines: 38-52
+   :lines: 59-75
    :caption: fileio/touch/touch.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/touch/touch.asm
    :language: gas
-   :lines: 34-50
+   :start-at: main:
+   :end-at: lw $a0, -12($fp)             # fd
    :caption: fileio/touch/touch.asm — main
 
 ``open`` with ``O_WRONLY | O_CREAT`` (flag ``65``) brings the file into
@@ -868,7 +888,7 @@ indent), only in the second (one tab), and common to both (two tabs):
 
 .. literalinclude:: ../../../examples/src/fileio/comm/comm.c
    :language: c
-   :lines: 55-117
+   :lines: 80-148
    :caption: fileio/comm/comm.c — my_main
 
 It keeps two open descriptors and a one-line buffer for each, reading a
@@ -896,12 +916,12 @@ echo
 
 .. literalinclude:: ../../../examples/src/arguments/echo/echo.c
    :language: c
-   :lines: 44-51
+   :lines: 65-76
    :caption: arguments/echo/echo.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/echo/echo.asm
    :language: gas
-   :lines: 83-105
+   :lines: 91-122
    :caption: arguments/echo/echo.asm — the argv loop
 
 This is the clearest look at how ``argv`` is walked. ``argv`` is an
@@ -921,12 +941,13 @@ factorial
 
 .. literalinclude:: ../../../examples/src/arguments/factorial/factorial.c
    :language: c
-   :lines: 55-64
+   :lines: 76-87
    :caption: arguments/factorial/factorial.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/factorial/factorial.asm
    :language: gas
-   :lines: 92-120
+   :start-at: main:
+   :end-before: factorial_done:
    :caption: arguments/factorial/factorial.asm — main
 
 ``main`` parses ``argv[1]`` with an ``atoi`` routine (its result held in
@@ -944,12 +965,13 @@ gcd
 
 .. literalinclude:: ../../../examples/src/arguments/gcd/gcd.c
    :language: c
-   :lines: 55-65
+   :lines: 78-91
    :caption: arguments/gcd/gcd.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/gcd/gcd.asm
    :language: gas
-   :lines: 115-122
+   :start-at: gcd_loop:
+   :end-at: j gcd_loop
    :caption: arguments/gcd/gcd.asm — the Euclid loop
 
 The loop is wonderfully tight: while ``B`` is non-zero, replace the pair
@@ -968,12 +990,13 @@ factor
 
 .. literalinclude:: ../../../examples/src/arguments/factor/factor.c
    :language: c
-   :lines: 23-55
+   :lines: 44-88
    :caption: arguments/factor/factor.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/factor/factor.asm
    :language: gas
-   :lines: 30-68
+   :start-at: main:
+   :end-at: # print_char(' '); print_int(d);
    :caption: arguments/factor/factor.asm — main
 
 Trial division: for each candidate divisor ``d`` from 2 while
@@ -992,12 +1015,13 @@ seq
 
 .. literalinclude:: ../../../examples/src/arguments/seq/seq.c
    :language: c
-   :lines: 39-56
+   :lines: 60-78
    :caption: arguments/seq/seq.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/seq/seq.asm
    :language: gas
-   :lines: 48-85
+   :start-at: main:
+   :end-at: syscall
    :caption: arguments/seq/seq.asm — main
 
 It parses two arguments (``atoi`` twice, the first held across the second
@@ -1016,12 +1040,13 @@ tee
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.c
    :language: c
-   :lines: 55-83
+   :lines: 76-112
    :caption: arguments/tee/tee.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.asm
    :language: gas
-   :lines: 118-160
+   :start-at: main:
+   :end-at: la $a1, buf
    :caption: arguments/tee/tee.asm — main
 
 This shows a *variable* number of file descriptors. First it walks
@@ -1047,7 +1072,8 @@ recursive::
 
 .. literalinclude:: ../../../examples/src/recursion/fibonacci/fibonacci.asm
    :language: gas
-   :lines: 267-303
+   :start-at: fib_rec:
+   :end-before: # ---------- atoi subroutine -----------------------------------------
    :caption: recursion/fibonacci/fibonacci.asm — fib_rec (the recursive function)
 
 Watch one call descend into the next under ``-explain=1`` (run it as
@@ -1088,12 +1114,14 @@ Hanoi. The C is the textbook three-line solution::
 
 .. literalinclude:: ../../../examples/src/recursion/hanoi/hanoi.c
    :language: c
-   :lines: 66-76
+   :start-at: static void hanoi(int n, char src, char dst, char tmp) {
+   :end-before: int my_main(int argc, char** argv) {
    :caption: recursion/hanoi/hanoi.c — the recursive function
 
 .. literalinclude:: ../../../examples/src/recursion/hanoi/hanoi.asm
    :language: gas
-   :lines: 180-234
+   :start-at: hanoi:
+   :end-before: h_done:
    :caption: recursion/hanoi/hanoi.asm — hanoi(n, src, dst, tmp)
 
 This is the cleanest demonstration in the tree of *why* you save
@@ -1122,12 +1150,14 @@ each row::
 
 .. literalinclude:: ../../../examples/src/recursion/queens/queens.c
    :language: c
-   :lines: 68-79
+   :start-at: static void solve(int row) {
+   :end-before: int my_main(int argc, char** argv) {
    :caption: recursion/queens/queens.c — solve(row)
 
 .. literalinclude:: ../../../examples/src/recursion/queens/queens.asm
    :language: gas
-   :lines: 110-160
+   :start-at: solve:
+   :end-at: solve_done:
    :caption: recursion/queens/queens.asm — solve(row), the backtracking core
 
 Backtracking is recursion with a loop inside each frame, and the MIPS
@@ -1210,12 +1240,14 @@ over every printable byte::
 
 .. literalinclude:: ../../../examples/src/lib/libctype-demo/ctype-demo.c
    :language: c
-   :lines: 19-30
+   :start-at: __attribute__((noreturn)) void _start(void) {
+   :end-at: print_int(isdigit(c));
    :caption: lib/libctype-demo/ctype-demo.c — the printing loop (excerpt)
 
 .. literalinclude:: ../../../examples/src/lib/libctype-demo/ctype-demo.asm
    :language: gas
-   :lines: 34-61
+   :start-at: main:
+   :end-before: # ---- " alnum=" + isalnum(c) ----
    :caption: lib/libctype-demo/ctype-demo.asm — main's loop head
 
 The point of this demo is what survives the storm of calls. The loop
@@ -1247,12 +1279,14 @@ calls back::
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib-demo/bsearch-demo.asm
    :language: gas
-   :lines: 37-41
+   :start-at: int_cmp:
+   :end-at: jr      $ra
    :caption: lib/libstdlib-demo/bsearch-demo.asm — the comparator
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib/libstdlib.asm
    :language: gas
-   :lines: 274-296
+   :start-at: bsearch_loop:
+   :end-at: # element_count = element_count / 2  (key < *try, search lower half)
    :caption: lib/libstdlib/libstdlib.asm — bsearch's loop, with the indirect call
 
 The comparator ``int_cmp`` is an ordinary function: load the two ints it
@@ -1281,7 +1315,7 @@ registration::
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib-demo/atexit-demo.c
    :language: c
-   :lines: 18-29
+   :lines: 39-50
    :caption: lib/libstdlib-demo/atexit-demo.c — handlers and _start
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib/libstdlib.asm
