@@ -139,15 +139,16 @@ the maintainer (William Emerison Six <billsix@gmail.com>) and the agent on 2026-
   tested. Its docstring, `tasks/reference/example-c-teaching-style.md` and the example
   template get the new line too. This is the last step of each port's task.
 
-- **The teaching mode is not ported yet** (William Emerison Six <billsix@gmail.com>,
-  2026-11-10). Each port stops after the CLI/REPL milestone; `-explain` waits for
-  `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
+- **The teaching mode was ported last** (William Emerison Six <billsix@gmail.com>,
+  2026-11-10; done 2026-12-21). Each port stopped after the CLI/REPL milestone, and
+  `-explain` waited for `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
   `tasks/archive/2026/12/20/explain-levels-redesign.md` in C, because porting it then
-  would have ported output that was about to change. Both were done by 2026-12-20, so
-  the port (`tasks/engine-ports-teaching-mode.md`) is no longer waiting on C. A port
-  given `-explain`, `-encoding`, `-practice` or `-explain-only`, or the REPL's `explain`
-  or `more`, says the teaching mode is not supported, and the harness excludes the
-  explain cases by name, with that reason.
+  would have ported output that was about to change. Each port mirrors the four C
+  files one module per file (`explain-source.c`, `explain-c.c`, `explain.c`,
+  `explain-views.c`); its narration must match C byte for byte, wrapping counted in
+  bytes, so the ports carry C's UTF-8 text as bytes. Where C compares names by pointer
+  (the routine a step is in), each port keeps one shared value per name and compares
+  identity. Record: `tasks/archive/2026/12/21/engine-ports-teaching-mode.md`.
 
 - **Order of milestones, the same for every port:** machine arithmetic → assembler
   (gate: AST-parity bytes) → executor + syscalls (gate: regression + examples) →
@@ -197,5 +198,5 @@ in `ports`, plus `tools/add_port_lines.py NAME LABEL` for the example headers.
 
 ## What is not ported yet
 
-The teaching mode (`-explain`): `tasks/engine-ports-teaching-mode.md`, blocked on the C
-redesign.
+Nothing: every flag and REPL command of the C engine, the teaching mode's included, is
+in all three ports (2026-12-21).

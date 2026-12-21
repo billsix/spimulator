@@ -343,8 +343,6 @@ hand for `print1through10` and `fibonacci`).
   `buf (.data)` is read as the location `buf(.data)`, which no operand matches, so a
   data label is shown by its own name.
 - **`watch`** has no command-line flag, and watches one name at a time.
-- **The ports** refuse the teaching mode's flags and commands:
-  `tasks/engine-ports-teaching-mode.md`.
 - **A prediction prompt** in the REPL ("which register changes?") before a step's
   outcome is shown: an idea from the 2026-12-19 review, not designed and not tasked; it
   waits for the maintainer's decision.

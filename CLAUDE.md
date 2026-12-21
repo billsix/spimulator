@@ -77,8 +77,8 @@ explains instructions as they execute.
   in-tree launchers). **The C engine is the standard**: every port must give the same
   stdout, stderr and exit status (a float printed with different digits is only a
   warning). `port/meson.build` runs the C engine's own suites against each port, plus
-  `port/harness/` (case-by-case, whole-tree and REPL-transcript comparisons with C). The
-  teaching mode is not ported yet. Rules and decisions: `port/README.md`,
+  `port/harness/` (case-by-case, whole-tree and REPL-transcript comparisons with C), the
+  teaching mode included. Rules and decisions: `port/README.md`,
   `tasks/reference/engine-ports-design.md`. **A C behavior change must be followed in
   every port**, or the port suites fail. The Haskell port follows the shared Haskell
   coding standard: every do-bind and `let`/`where` binding typed, checked by
