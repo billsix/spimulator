@@ -29,11 +29,13 @@
 #
 #  C variable  | memory addr   | register   | C type    | bytes | role / notes
 #  ------------+---------------+------------+-----------+-------+---------------------------
-#  open_file   | (a branch)  | —          | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file   | —           | (a branch) | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  fd          | -12($fp)      | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
 #  argv1       | -16($fp)      | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  filled      | -20($fp)      | $t5 (copy) | int       |   4   | bytes read into the current trio (0..3)
-#  b0,b1,b2    | -24/-28/-32   | $t0..$t2   | int       |   4   | the three input bytes of the group
+#  b0          | -24($fp)      | $t0        | int       |   4   | first input byte of the group
+#  b1          | -28($fp)      | $t1        | int       |   4   | second input byte
+#  b2          | -32($fp)      | $t2        | int       |   4   | third input byte
 #  out_col     | out_col (.data)| $t0 (copy)| int       |   4   | output column (shared with emit_char; wrap at 76)
 #  (saved $ra) | -4($fp)       | —          | code addr |   4   | jal emit_char
 #  (saved $fp) | -8($fp)       | —          | frame ptr |   4   | caller's frame pointer

@@ -32,7 +32,7 @@
 #  key          | -20($fp)     | $t2 (copy) | int       |   4   | *k; its ADDRESS ($fp-20) is bsearch arg 1
 #  result       | -24($fp)     | $v0 (copy) | int *     |   4   | bsearch return (NULL if not found)
 #  cmp (5th arg)| 16($sp)      | —          | fn ptr    |   4   | int_cmp — O32 outgoing-arg slot bsearch reads
-#  data/keys    | data/keys    | —          | int[]     |       | file-scope sorted array / query keys (.data)
+#  data/keys    | .data        | —          | int[]     |       | file-scope sorted array / query keys (data, keys)
 #  (saved $ra)  | -4($fp)      | —          | code addr |   4   | across the jal bsearch calls
 #  (saved $fp)  | -8($fp)      | —          | frame ptr |   4   | caller's frame pointer
 #

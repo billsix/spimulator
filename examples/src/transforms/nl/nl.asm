@@ -27,7 +27,7 @@
 #
 #  C variable    | memory addr | register   | C type    | bytes | role / notes
 #  --------------+-------------+------------+-----------+-------+---------------------------
-#  open_file   | (a branch)  | —          | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file   | —           | (a branch) | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  fd            | -12($fp)    | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
 #  argv1         | -16($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  line_num      | -20($fp)    | $t0 (copy) | int       |   4   | current line number (1-based)

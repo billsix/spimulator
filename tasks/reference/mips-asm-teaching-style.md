@@ -131,6 +131,18 @@ A fixed, aligned, six-column table per routine, placed in the routine's header c
 - **`bytes`** — width of the storage (pointers are 4 bytes under MIPS32; `char` is 1).
 - **`role / notes`** — short; keep it terse.
 
+**The teaching mode reads the table** (`src/explain-source.c`): a load or store whose
+operand matches a row's `memory addr` is narrated with the row's `C variable` name
+(`t0 = n;`). So the table has a checked format, and
+`tools/check_asm_canonical.py --symbol-tables` (meson test `symbol_tables`) fails on a
+block that breaks it: the routine in the marker is a label the file declares `.globl` or
+calls with `jal`; each row has the header's columns; `memory addr` is `—`, `-N($fp)`, a
+label the file defines (`buf`, `buf+4`, `buf (.data)`), or one of the forms the
+narration does not name (a group of labels, `.data` or `line* (.data)`, or an array's
+slots, `-60..-32($fp)`); a variable that is only control flow puts `(a branch)` in the
+`register` column and `—` in `memory addr`; no routine gives one address twice. A row
+whose name is empty continues the one above.
+
 When one scratch register is reused for several variables at different times, note it
 (see `wc`: `fd`/`byte_count`/`line_count` each use `$t0` at different moments).
 

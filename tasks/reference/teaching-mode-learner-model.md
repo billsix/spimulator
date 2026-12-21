@@ -328,9 +328,11 @@ hand for `print1through10` and `fibonacci`).
 
 ## Not built
 
-- **A register-held variable is not named** (see "The C rendering"), and
-  `tools/check_asm_canonical.py` does not yet check the SYMBOL TABLE format the
-  narration parses.
+- **A register-held variable is not named** (see "The C rendering"). The SYMBOL TABLE
+  format the narration parses is checked by
+  `tools/check_asm_canonical.py --symbol-tables` (meson `symbol_tables`); a row written
+  `buf (.data)` is read as the location `buf(.data)`, which no operand matches, so a
+  data label is shown by its own name.
 - **`watch`** (above), and per-concept golden files beyond the one program.
 - **The ports** refuse the teaching mode's flags and commands:
   `tasks/engine-ports-teaching-mode.md`.

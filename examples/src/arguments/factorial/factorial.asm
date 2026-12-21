@@ -203,7 +203,7 @@ atoi_done:
 #  -----------+------------------+----------+--------------+-------+----------------------
 #  (arg) n    | —                | $a0->$t9 | unsigned int |   4   | value, divided down to 0
 #  base       | —                | $t3      | int          |   4   | constant 10
-#  ptr        | &digitsBuf[..]   | $t2      | char *       |   4   | write cursor (into .data)
+#  ptr        | —                | $t2      | char *       |   4   | write cursor (into digitsBuf)
 #  digit      | —                | $t0      | int          |   4   | one remainder, 0..9
 #  digitsBuf  | digitsBuf (.data)|  —       | char[16]     |  16   | ASCII scratch buffer
 #
