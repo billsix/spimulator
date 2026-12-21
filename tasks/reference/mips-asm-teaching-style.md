@@ -31,6 +31,100 @@ simple demos, because seeing values on the stack is the lesson. The register-onl
 is still taught, but only in the exempt deliberate-lesson files (below), as a deliberate
 counter-example.
 
+## One procedure per C function, mirroring the C
+
+Every example `.asm` with a C original mirrors that C one-to-one, so a novice can lay
+the two files side by side (the maintainer's request, William Emerison Six
+<billsix@gmail.com>, 2026-12-21; `tasks/asm-procedure-symbol-tables-and-brackets.md`).
+This holds for **all** example assembly in this project, new demos included.
+
+- **Each C function is its own procedure with the same name.** `bubble_sort` in the C is
+  a `bubble_sort:` label that `main` reaches with `jal bubble_sort`, never code inlined
+  into `main`. `my_main` (and `_start` in the `-nostdlib` demos) is `main`. The
+  procedure's comment block above its label starts with the C signature, then its SYMBOL
+  TABLE.
+- **Each procedure has its own SYMBOL TABLE** (`SYMBOL TABLE (routine: NAME)`, below),
+  listing that procedure's parameters, locals and frame bookkeeping only.
+- **File-scope data has its own table, `SYMBOL TABLE (global)`**, independent of every
+  procedure: one row per `.data` object (a C file-scope variable, a string literal the
+  asm keeps as a label, a scratch buffer). It comes first of the file's tables, in the
+  header. Its rows have the same six columns; `memory addr` is the label
+  (`data (.data)`), `register` is `—`. The teaching mode names a load or store of such a
+  label in every routine (a routine's own row for the same address wins).
+
+```
+#  SYMBOL TABLE (global)
+#
+#  C variable | memory addr  | register | C type | bytes | role / notes
+#  -----------+--------------+----------+--------+-------+--------------------------
+#  data[]     | data (.data) | —        | int[6] |  24   | file-scope array, sorted in place
+```
+
+- **The ASCII bracket: one C statement, several instructions.** When a C statement takes
+  more than one instruction (`n = 1` is `li` then `sw`), a bracket in the comment column
+  joins its instructions, and the statement's comment sits on the **first** one, so the
+  novice reads the group as one unit before reading its parts:
+
+  ```
+          li   $t0, 1                  # -.  n = 1
+          sw   $t0, -8($fp)            # -'
+
+          lw   $t0, -12($fp)           # -.  i++
+          addi $t0, $t0, 1             #  |
+          sw   $t0, -12($fp)           # -'
+  ```
+
+  The first instruction's comment opens with `-.` then the C statement; each middle
+  instruction's comment is `|`, and the last one's is `-'`. A middle or last line may
+  add a short note after its mark (`#  |  j * 4`, `# -'  (store back)`). A full-line
+  comment that continues a note inside a bracket starts with `|` in the same column. The
+  marks stay in one column, the file's comment column. A bracket joins consecutive
+  instruction lines only: a label, a blank line or a full-line statement comment ends
+  it, so a statement that spans a label (a loop's test, reached by a branch) is
+  bracketed from the label down. A statement of one instruction keeps a plain comment,
+  and the full-line statement comments above a group (which the teaching mode reads as
+  headings) stay where they are. The marks are ASCII, like the rest of the code lines.
+
+Before (the statement's comment on its last instruction, one table for everything):
+
+```
+#  SYMBOL TABLE (routine: main)
+#  ...
+#  n           | -8($fp)     | $t9 (copy) | int       |   4   | element count (6)
+#  data[]      | data (.data)| —          | int[6]    |  24   | file-scope array
+...
+main:
+        ...
+        li   $t0, 6
+        sw   $t0, -8($fp)            # n = 6
+        ...                          # (the sort, inlined into main)
+```
+
+After (`examples/src/algorithms/bubble-sort/bubble-sort-1-fixed.asm`):
+
+```
+#  SYMBOL TABLE (global)
+#  ...
+#  data[]      | data (.data) | —          | int[6]    |  24   | file-scope array
+...
+main:
+        ...
+        la   $a0, data               # -.  bubble_sort(data, N);
+        li   $a1, 6                  #  |
+        jal  bubble_sort             # -'
+...
+# static void bubble_sort(int* array, int count)
+#
+#  SYMBOL TABLE (routine: bubble_sort)
+#  ...
+bubble_sort:
+```
+
+`tools/check_asm_canonical.py --symbol-tables` checks this for every example with a C
+original: a label and a SYMBOL TABLE for each C function, a `SYMBOL TABLE (global)`
+naming every `.data` label when the file has any, and well-formed brackets (each `-.`
+closed by a `-'` on a later consecutive instruction line, with only `|` lines between).
+
 ## The stack frame convention
 
 Each routine that has C locals, or makes a `jal`, builds a frame. `$fp` is a **fixed
@@ -101,7 +195,7 @@ self-contained convention. They keep their register implementation and say so in
 table header (`routine: atoi — leaf helper, register-based`); the teaching focus is
 `main`.
 
-## The SYMBOL TABLE (one per routine)
+## The SYMBOL TABLE (one per routine, plus the global one)
 
 A fixed, aligned, six-column table per routine, placed in the routine's header comment
 (this is the 4-layer system's L2, made columnar). Column order groups a variable's
@@ -136,12 +230,12 @@ operand matches a row's `memory addr` is narrated with the row's `C variable` na
 (`t0 = n;`). So the table has a checked format, and
 `tools/check_asm_canonical.py --symbol-tables` (meson test `symbol_tables`) fails on a
 block that breaks it: the routine in the marker is a label the file declares `.globl` or
-calls with `jal`; each row has the header's columns; `memory addr` is `—`, `-N($fp)`, a
-label the file defines (`buf`, `buf+4`, `buf (.data)`), or one of the forms the
-narration does not name (a group of labels, `.data` or `line* (.data)`, or an array's
-slots, `-60..-32($fp)`); a variable that is only control flow puts `(a branch)` in the
-`register` column and `—` in `memory addr`; no routine gives one address twice. A row
-whose name is empty continues the one above.
+calls with `jal` (or the marker is `SYMBOL TABLE (global)`); each row has the header's
+columns; `memory addr` is `—`, `-N($fp)`, a label the file defines (`buf`, `buf+4`,
+`buf (.data)`), or one of the forms the narration does not name (a group of labels,
+`.data` or `line* (.data)`, or an array's slots, `-60..-32($fp)`); a variable that is
+only control flow puts `(a branch)` in the `register` column and `—` in `memory addr`;
+no routine gives one address twice. A row whose name is empty continues the one above.
 
 When one scratch register is reused for several variables at different times, note it
 (see `wc`: `fd`/`byte_count`/`line_count` each use `$t0` at different moments).
