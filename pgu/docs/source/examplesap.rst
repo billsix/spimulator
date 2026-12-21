@@ -202,13 +202,14 @@ print1through10
    :end-at: jr $ra                       # $ra untouched (we made no `jal`)
    :caption: intro/print1through10/print1through10.asm — main
 
-The C ``while (i <= 10)`` becomes a test-at-the-top loop: ``bgt $t0, 10,
-endOfLoop`` leaves when the counter exceeds 10, the body prints ``i``
-(``print_int``, syscall 1) and a newline, ``addi $t0, $t0, 1`` is the
-``i++``, and ``b beginningOfLoop`` jumps back. The counter lives in a
-temporary ``$t0`` because nothing here calls a function, so it never has
-to survive a ``jal``. It actually counts 0 through 10 (the C starts
-``i`` at 0)::
+``main`` builds an 8-byte frame (the caller's ``$fp`` and one slot), and
+``i`` lives in that slot, ``-8($fp)``; ``$t0`` is only a working copy,
+loaded with ``lw`` and stored back with ``sw``. The C
+``while (i <= 10)`` becomes a test-at-the-top loop:
+``bgt $t0, 10, endOfLoop`` leaves when the counter exceeds 10, the body
+prints ``i`` (``print_int``, syscall 1) and a newline,
+``lw``/``addiu``/``sw`` is the ``i++``, and ``b beginningOfLoop`` jumps
+back. It actually counts 0 through 10 (the C starts ``i`` at 0)::
 
    $ spimulator -f .../print1through10.asm
    0 1 2 3 4 5 6 7 8 9 10
@@ -340,10 +341,13 @@ pre- versus post-increment:
 
 The C ``++a + 5`` increments ``a`` *first* (to 6) then adds 5, giving
 11; ``b++ + 5`` uses ``b`` (5) and adds 5, giving 10, *then* increments
-``b``. The MIPS makes the ordering explicit: for ``++a`` it does
-``addiu $t0, $t0, 1`` (the increment) *before* computing ``$t0 + 5``;
-for ``b++`` it computes ``$t1 + 5`` first and only later does
-``addiu $t1, $t1, 1``. The output is ``11 / 6 / 10 / 6``.
+``b``. ``a`` and ``b`` live in the frame slots ``-8($fp)`` and
+``-12($fp)``, each loaded into ``$t0`` to work on. The MIPS makes the
+ordering explicit: for ``++a`` it does ``addiu $t0, $t0, 1`` and stores
+the new ``a`` *before* computing ``addiu $a0, $t0, 5``; for ``b++`` it
+computes ``addiu $a0, $t0, 5`` from the old ``b`` first, prints, and
+only then does ``addiu $t0, $t0, 1`` and stores it back. The output is
+``11 / 6 / 10 / 6``.
 
 yes
 ~~~
@@ -388,11 +392,12 @@ fizzbuzz
 
 The interesting MIPS detail is the modulo test. MIPS has **no remainder
 instruction** — instead, ``div $t0, $t1`` divides and leaves the
-quotient in the ``LO`` register and the **remainder in ``HI``**; ``mfhi
-$t1`` ("move from HI") fetches it. So ``i % 15 == 0`` becomes ``div``,
-``mfhi``, then ``bnez`` (branch if the remainder is non-zero) to the
-next test. The three tests cascade exactly as the C's ``if/else if``
-ladder does::
+quotient in the ``LO`` register and the **remainder in ``HI``**;
+``mfhi $t2`` ("move from HI") fetches it. All three remainders are
+computed up front into ``$t2``, ``$t3`` and ``$t4`` (``i`` itself lives
+at ``-16($fp)``); then ``i % 15 == 0`` is ``bnez $t2, try3`` (branch if
+the remainder is non-zero) to the next test. The three tests cascade
+exactly as the C's ``if/else if`` ladder does::
 
    $ spimulator -f .../fizzbuzz.asm 15
    1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz
@@ -445,9 +450,10 @@ and sorts them in place:
 Reading is the instructive part. ``read_int`` (syscall 5) returns the
 integer in ``$v0`` *and* sets ``$a3`` to 1 at end of file — so
 ``bnez $a3, after_read`` ends the input loop. Each value is stored into
-the ``data`` array at index ``n``: because the elements are words,
-``sll $t0, $s1, 2`` multiplies the index by 4 (shift left by 2) to turn
-it into a byte offset, which is then added to the array's base — the
+the ``data`` array at index ``n`` (whose home is the frame slot
+``-8($fp)``): because the elements are words, ``sll $t1, $t0, 2``
+multiplies the index by 4 (shift left by 2) to turn it into a byte
+offset, which is then added to the array's base — the
 manual index arithmetic MIPS requires (it has no scaled-index mode). The
 sort itself is the textbook nested-loop swap.
 
@@ -468,8 +474,9 @@ command line and looks for it in a sorted array, both ways:
    :end-at: bs_high:
    :caption: algorithms/binary-search/binary-search.asm — the binary search
 
-The binary search keeps a ``lo`` and ``hi`` index and computes the
-midpoint as ``mid = (lo + hi) / 2`` — and "divide by 2" is just
+The binary search keeps a ``lo`` and ``hi`` index in its frame
+(``-8($fp)`` and ``-12($fp)``) and computes the midpoint, a transient in
+``$t3``, as ``mid = (lo + hi) / 2`` — and "divide by 2" is just
 ``srl $t3, $t3, 1`` (shift right by 1), cheaper than a ``div``. The word
 at ``data[mid]`` is reached with the same ``sll ..., 2`` (×4) index
 arithmetic as bubble-sort, then three branches decide the case: equal
@@ -578,8 +585,8 @@ rev
 
 Unlike a pure streaming filter, ``rev`` must hold a whole line before it
 can print it back to front: it reads bytes into a line buffer until a
-newline, then walks a pointer from the end of the buffer to the start,
-printing each character::
+newline (the length ``len`` kept at ``-16($fp)``), then walks an index
+down from ``len - 1`` to 0, printing each character::
 
    $ printf 'abcde\n' | spimulator -f .../rev.asm
    edcba
@@ -601,10 +608,11 @@ columns aligned:
    :end-before: blez $v0, read_done          # if (bytes_read <= 0) break
    :caption: transforms/expand/expand.asm
 
-The trick is a *column counter*: a normal byte advances the column by
-one, a newline resets it to zero, and a tab emits spaces until the column
-reaches the next multiple of the tab width — so the alignment depends on
-position, not a fixed number of spaces.
+The trick is a *column counter*, ``col``, kept in the frame slot
+``-16($fp)``: a normal byte advances the column by one, a newline resets
+it to zero, and a tab emits ``8 - (col & 7)`` spaces, bringing the
+column to the next multiple of the tab width — so the alignment depends
+on position, not a fixed number of spaces.
 
 uniq
 ~~~~
@@ -646,10 +654,11 @@ nl
    :end-at: li $a0, '\t'
    :caption: transforms/nl/nl.asm
 
-A ``line_started`` flag remembers whether the current line's number has
-been printed yet; at the first byte of each line it prints the
-(right-padded) counter, then the text, and bumps the counter at the
-newline.
+A ``line_started`` flag (at ``-24($fp)``) remembers whether the current
+line's number has been printed yet; at the first byte of each line
+``jal print_padded`` prints the counter ``line_num`` right-aligned in a
+6-column field, then a tab and the text, and the counter is bumped at
+the newline.
 
 base64
 ~~~~~~
@@ -727,37 +736,42 @@ And the hand-written MIPS that implements it:
    :end-at: jr $ra
    :caption: transforms/wc/wc.asm — main
 
-*Choosing the input (lines 86-112).* ``main`` first stashes the
-runtime's return address in ``$s0`` (it makes many calls and wants a
-clean ``jr $ra`` at the end) and defaults the file descriptor ``$s1`` to
-0, standard input. It then dispatches on ``argc`` (in ``$a0``): exactly
-one argument means "read stdin"; more than two is a usage error; exactly
-two means a filename — or ``-`` — was given. For two arguments it loads
-``argv[1]`` and peeks at its first byte: a lone ``-`` means stdin, while
-anything else is opened with ``open`` (syscall 13, ``O_RDONLY``), the
-returned descriptor landing in ``$s1``. A negative return means the open
-failed, and it branches to the error path.
+*Choosing the input (lines 99-130).* ``main`` first builds a 24-byte
+frame (it makes no ``jal``, so ``$ra`` stays untouched and needs no
+slot) and gives each C local a home in it: ``fd`` at ``-8($fp)``,
+``byte_count`` at ``-12($fp)``, ``line_count`` at ``-16($fp)``,
+``file_arg`` at ``-20($fp)`` and the byte ``c`` at ``-24($fp)``. It
+defaults ``fd`` to 0, standard input, then dispatches on ``argc`` (in
+``$a0``): exactly one argument means "read stdin"; more than two is a
+usage error; exactly two means a filename — or ``-`` — was given. For
+two arguments it loads ``argv[1]`` and peeks at its first byte: a lone
+``-`` means stdin, while anything else is opened with ``open`` (syscall
+13, ``O_RDONLY``), the returned descriptor stored into ``fd``. A
+negative return means the open failed, and it branches to
+``open_failed``.
 
-*The read loop (lines 118-131).* This is the heart of the program.
-``read`` (syscall 14) is asked for **one byte** into the one-byte buffer
-``oneByte``; it returns the count actually read in ``$v0``, and ``blez``
-(branch if less-than-or-equal zero) leaves the loop at end of file.
-Otherwise the byte counter ``$s2`` is bumped, the byte is loaded with
-``lb``, and if it equals ``'\n'`` the line counter ``$s3`` is bumped as
-well. Two things are worth pausing on. First, the *same* ``read`` works
-whether ``$s1`` is standard input or an opened file — to the program a
-file descriptor is just a number, which is the whole Unix "everything is
-a file" idea. Second, the running state (``fd``, ``byte_count``,
-``line_count``) lives in the **callee-saved** ``$s`` registers precisely
-because every ``syscall`` clobbers the ``$a`` and ``$v`` registers; a
-temporary ``$t`` register would not survive the loop.
+*The read loop (lines 136-153).* This is the heart of the program.
+``read`` (syscall 14) is asked for **one byte** into ``c``'s own stack
+slot (``addiu $a1, $fp, -24`` is ``&c``); it returns the count actually
+read in ``$v0``, and ``blez`` (branch if less-than-or-equal zero) leaves
+the loop at end of file. Otherwise ``byte_count`` is bumped, the byte is
+loaded with ``lb``, and if it equals ``'\n'`` ``line_count`` is bumped
+as well. Two things are worth pausing on. First, the *same* ``read``
+works whether ``fd`` is standard input or an opened file — to the
+program a file descriptor is just a number, which is the whole Unix
+"everything is a file" idea. Second, the running state (``fd``,
+``byte_count``, ``line_count``) lives in the frame, not in registers:
+every ``syscall`` clobbers ``$v0`` (and reading needs ``$a0``–``$a2``),
+so each pass reloads what it needs with ``lw`` and stores a counter
+straight back with ``sw``, using ``$t0`` only as a working copy.
 
-*Reporting (lines 133-163).* At end of file it closes the descriptor
+*Reporting (lines 155-188).* At end of file it closes the descriptor
 (syscall 16), but only if it isn't standard input, then prints the two
 tallies with ``print_int`` (syscall 1) and their labels with
-``print_string`` (syscall 4), and returns 0. The ``open_failed`` and
-``usage`` paths each write a message and exit with status 1 (``exit2``) —
-the robust-program pattern of :ref:`developingrobustprograms`. Run it::
+``print_string`` (syscall 4), pops the frame and returns 0. The
+``open_failed`` and ``usage`` paths each write a message and exit with
+status 1 (``exit2``) — the robust-program pattern of
+:ref:`developingrobustprograms`. Run it::
 
    $ printf 'one two\nthree\n' | spimulator -f .../wc.asm
    14 bytes, 2 lines
@@ -805,10 +819,11 @@ cat
 
 Where ``wc`` read one byte at a time, ``cat`` reads in **blocks**: each
 ``read`` (syscall 14) asks for up to 4096 bytes into ``buf`` and returns
-the number actually read in ``$v0``; that same count is then handed to
-``write`` (syscall 15) so only the bytes that were read are written. The
-loop ends when ``read`` returns 0 (end of file). Block I/O like this is
-how a real tool gets its speed::
+the number actually read in ``$v0``; that count is saved as ``n`` (at
+``-16($fp)``) and then handed to ``write`` (syscall 15) so only the
+bytes that were read are written. ``blez`` ends the loop when ``read``
+returns 0 (end of file) or a negative error. Block I/O like this is how
+a real tool gets its speed::
 
    $ spimulator -f .../cat.asm somefile.txt        # prints the file
 
@@ -829,12 +844,13 @@ loop, but with *two* descriptors:
    :caption: fileio/cp/cp.asm — opening source and destination
 
 The source is opened ``O_RDONLY`` (flag 0) and its descriptor saved in
-``$s1``; the destination is opened ``O_WRONLY | O_CREAT | O_TRUNC``
-(flag ``577`` = ``1 | 0x40 | 0x200``) with mode ``420`` (octal 0644),
-its descriptor in ``$s2``. Then a ``read``-from-``$s1`` /
-``write``-to-``$s2`` loop, identical in shape to ``cat``'s, copies the
-bytes. Both fds live in callee-saved registers because the loop is full
-of syscalls.
+the frame slot ``-12($fp)``; the destination is opened
+``O_WRONLY | O_CREAT | O_TRUNC`` (flag ``577`` = ``1 | 0x40 | 0x200``)
+with mode ``420`` (octal 0644), its descriptor at ``-16($fp)``. Then a
+``read``-from-``src`` / ``write``-to-``dst`` loop, identical in shape to
+``cat``'s, copies the bytes. Both fds live in the frame and are reloaded
+with ``lw`` before each syscall, because every syscall reuses ``$a0``
+and ``$v0``.
 
 cksum
 ~~~~~
@@ -846,13 +862,15 @@ cksum
    :lines: 185-200
    :caption: fileio/cksum/cksum.asm — the CRC update
 
-This is the most arithmetic-heavy file demo. It precomputes a 256-entry
-polynomial table (``crctab`` in ``.data``) and, for each input byte,
-folds it into the running CRC: take the top byte of the CRC
-(``srl ..., 24``), XOR in the data byte, use that as an index into the
-word table (``lbu`` the index, scale by 4), and XOR the table entry back
-in. It is a good study in keeping a running value in a callee-saved
-register across a byte loop, and in indexing a ``.word`` table::
+This is the most arithmetic-heavy file demo. It carries a precomputed
+256-entry polynomial table (``crctab`` in ``.data``) and, for each input
+byte, folds it into the running CRC ``ck``: load the data byte with
+``lbu``, take the top byte of the CRC (``srl $t5, $t0, 24``), XOR in the
+data byte, use that as an index into the word table (scaled by 4 with
+``sll $t6, $t5, 2``), and XOR the table entry into the CRC shifted left
+by 8. It is a good study in keeping a running value in a stack slot
+(``ck`` at ``-20($fp)``, loaded and stored back on every byte) across a
+byte loop, and in indexing a ``.word`` table::
 
    $ printf 'hello\n' | spimulator -f .../cksum.asm
    3015617425 6
@@ -876,8 +894,9 @@ followed immediately by close:
 
 ``open`` with ``O_WRONLY | O_CREAT`` (flag ``65``) brings the file into
 existence if it isn't there; nothing is written, and ``close`` (syscall
-16) finishes. A negative descriptor means the create failed (e.g. a bad
-path), handled by the error branch.
+16) finishes. The descriptor is kept in ``fd``'s slot, ``-12($fp)``. A
+negative descriptor means the create failed (e.g. a bad path), handled
+by the error branch ``open_failed``.
 
 comm
 ~~~~
@@ -925,11 +944,12 @@ echo
    :caption: arguments/echo/echo.asm — the argv loop
 
 This is the clearest look at how ``argv`` is walked. ``argv`` is an
-array of pointers; to reach ``argv[i]`` the loop computes ``i * 4``
-(``sll $t0, $s3, 2`` — pointers are 4 bytes) and adds it to the array
-base, then ``lw`` loads the pointer and ``print_string`` prints it. The
-loop counts ``i`` from 1 (skipping ``argv[0]``, the program name) up to
-``argc``::
+array of pointers; ``main`` homes ``argc``, ``argv`` and ``i`` in its
+frame (``-8($fp)``, ``-12($fp)``, ``-16($fp)``). To reach ``argv[i]``
+the loop loads ``i`` and computes ``i * 4`` (``sll $t0, $t0, 2`` —
+pointers are 4 bytes), adds it to the array base, then ``lw`` loads the
+pointer and ``print_string`` prints it. The loop counts ``i`` from 1
+(skipping ``argv[0]``, the program name) up to ``argc``::
 
    $ spimulator -f .../echo.asm hello world
    hello world
@@ -950,10 +970,12 @@ factorial
    :end-before: factorial_done:
    :caption: arguments/factorial/factorial.asm — main
 
-``main`` parses ``argv[1]`` with an ``atoi`` routine (its result held in
-a callee-saved register across the call), then multiplies down with
-``mult``/``mflo``. Past 12! the product overflows 32 bits and the output
-goes wrong — a worthwhile thing to observe rather than hide::
+``main`` saves ``$ra`` in its frame (it calls ``jal atoi``), parses
+``argv[1]`` and stores the result as ``n`` at ``-12($fp)``, then
+multiplies ``result`` (at ``-16($fp)``) down with ``mult``/``mflo``,
+storing both back to their slots on every pass. Past 12! the product
+overflows 32 bits and the output goes wrong — a worthwhile thing to
+observe rather than hide::
 
    $ spimulator -f .../factorial.asm 5
    120
@@ -976,9 +998,11 @@ gcd
 
 The loop is wonderfully tight: while ``B`` is non-zero, replace the pair
 ``(A, B)`` with ``(B, A mod B)``. The ``mod`` is once again ``div``
-followed by ``mfhi`` (the remainder), and the two ``move`` instructions
-do the swap. Note that ``A`` and ``B`` live in ``$s1``/``$s2`` — they
-must survive the ``jal atoi`` that parsed the second argument::
+followed by ``mfhi`` (the remainder), and two ``sw`` instructions do the
+swap, writing ``b`` into ``a``'s slot and the remainder into ``b``'s.
+Note that ``a`` and ``b`` live in the frame, at ``-16($fp)`` and
+``-20($fp)`` — a stack slot survives the ``jal atoi`` that parsed the
+second argument, where a ``$t`` register would not::
 
    $ spimulator -f .../gcd.asm 48 36
    12
@@ -1024,10 +1048,11 @@ seq
    :end-at: syscall
    :caption: arguments/seq/seq.asm — main
 
-It parses two arguments (``atoi`` twice, the first held across the second
-call) and counts from the first to the second, printing each. It is
-signed-aware: if the start is below the end it counts up, otherwise down,
-and chooses ``print_int`` versus ``print_uint`` accordingly::
+With one argument it counts from 1 to N; with two it parses both
+(``atoi`` twice, ``m`` stored at ``-16($fp)`` before the second call and
+``argv`` reloaded from ``-12($fp)`` after the first) and counts from
+``m`` up to ``n``, printing each with ``print_int``. If the start is
+above the end it prints nothing::
 
    $ spimulator -f .../seq.asm 1 5
    1 2 3 4 5
@@ -1077,9 +1102,10 @@ recursive::
    :caption: recursion/fibonacci/fibonacci.asm — fib_rec (the recursive function)
 
 Watch one call descend into the next under ``-explain=1`` (run it as
-``... fibonacci.asm 10``). Each entry opens a fresh frame and saves
-``$ra`` and ``$a0`` before recursing — then the same prologue appears
-again, one level deeper, the frames nesting on the stack::
+``... fibonacci.asm 10``). Each entry past the base case opens a fresh
+16-byte frame and saves ``$ra``, the caller's ``$fp`` and ``n`` (from
+``$a0``, into ``-12($fp)``) before recursing — then the same prologue
+appears again, one level deeper, the frames nesting on the stack::
 
    fr_recurse:
      250  addiu $sp, $sp, -16        sp = sp - 16;                  sp = an address
@@ -1127,16 +1153,17 @@ Hanoi. The C is the textbook three-line solution::
 This is the cleanest demonstration in the tree of *why* you save
 registers across a call. The function takes four arguments in
 ``$a0``–``$a3`` (``n``, ``src``, ``dst``, ``tmp``) and calls itself
-*twice*. The frame saves all four argument registers plus ``$ra``
-(20 bytes). For the first recursive call, ``hanoi(n-1, src, tmp,
-dst)``, only ``$a2`` and ``$a3`` need to swap, so the code shuffles them
-through ``$t0`` and decrements ``$a0`` in place. But after that call
-returns, ``$a0``–``$a3`` are *gone* — the recursion and the intervening
-``print`` syscalls clobbered them — so the second call,
-``hanoi(n-1, tmp, dst, src)``, reloads every argument from the frame
-(``lw $a1, 16($sp)`` and friends) before ``jal``\ ing again. The frame
-is the only reason ``src``, ``dst``, and ``tmp`` still exist after the
-first descent. Drop the saves and the moves print garbage.
+*twice*. Past the ``beqz $a0, h_done`` base case, the 24-byte frame
+saves ``$ra``, the caller's ``$fp`` and all four arguments, ``n`` to
+``tmp`` at ``-12($fp)`` down to ``-24($fp)``. The first recursive call,
+``hanoi(n-1, src, tmp, dst)``, loads its arguments from those slots in
+the new order (``tmp`` into ``$a2``, ``dst`` into ``$a3``). After that
+call returns, ``$a0``–``$a3`` are *gone* — the recursion and the
+intervening ``print`` syscalls clobbered them — so the print and the
+second call, ``hanoi(n-1, tmp, dst, src)``, reload every value from the
+frame (``lw $a1, -24($fp)`` and friends) before ``jal``\ ing again. The
+frame is the only reason ``src``, ``dst``, and ``tmp`` still exist after
+the first descent. Drop the saves and the moves print garbage.
 
 Backtracking: ``queens``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1161,17 +1188,18 @@ each row::
    :caption: recursion/queens/queens.asm — solve(row), the backtracking core
 
 Backtracking is recursion with a loop inside each frame, and the MIPS
-shows exactly that. ``solve`` saves ``$ra`` and its ``row`` argument,
-plus a third slot at ``8($sp)`` for the loop variable ``col`` — note that
-``col`` lives *in the frame*, not in a register, precisely because the
-recursive ``jal solve`` in the middle of the loop would clobber any
-``$t`` register holding it. Each iteration reloads ``col`` from the
-frame, calls ``safe``, and on success writes ``columns[row] = col``
-(the ``sll $t1, $t0, 2`` is the familiar ×4 for a word index) before
-recursing on ``row + 1``. When ``row == N_global`` the recursion bottoms
-out into ``print_solution`` and returns, and the loop in the parent frame
-simply advances ``col`` and keeps searching — that resumption of the
-*caller's* loop after the *callee* returns is the backtrack.
+shows exactly that. ``solve`` saves ``$ra``, the caller's ``$fp`` and
+its ``row`` argument (at ``-12($fp)``), plus a slot at ``-16($fp)`` for
+the loop variable ``col`` — note that ``col`` lives *in the frame*, not
+in a register, precisely because the recursive ``jal solve`` in the
+middle of the loop would clobber any ``$t`` register holding it. Each
+iteration reloads ``row`` and ``col`` from the frame, calls ``safe``,
+and on success writes ``columns[row] = col`` (the ``sll $t0, $t0, 2`` is
+the familiar ×4 for a word index) before recursing on ``row + 1``. When
+``row == N_global`` the recursion bottoms out into ``print_solution``
+and returns, and the loop in the parent frame simply advances ``col``
+and keeps searching — that resumption of the *caller's* loop after the
+*callee* returns is the backtrack.
 
 A bug on purpose: ``get-char-from-user``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1250,17 +1278,19 @@ over every printable byte::
    :end-before: # ---- " alnum=" + isalnum(c) ----
    :caption: lib/libctype-demo/ctype-demo.asm — main's loop head
 
-The point of this demo is what survives the storm of calls. The loop
-variable ``c`` and the loop bound live in ``$s1`` and ``$s2``, and the
-runtime's return address is parked in ``$s0`` — all **callee-saved**
-registers, chosen deliberately because the body ``jal``\ s perhaps a
-dozen times per iteration (``_ps``, ``_pi``, then ``isalpha``,
-``isalnum``, ``isdigit``, ... each defined in the *other* file). Had
-``c`` lived in a ``$t`` register it would be destroyed by the first
-``jal isalpha``. The ``jal isalpha`` itself is the linking lesson:
-nothing in this file defines ``isalpha``; the symbol is resolved against
-``libctype.asm`` only because both files were passed on the command line,
-exactly as :ref:`linking` describes.
+The point of this demo is what survives the storm of calls. ``main``
+saves the runtime's return address in its frame (at ``-4($fp)``), and
+the loop variable ``c`` lives in the frame slot ``-12($fp)``; before
+each call that needs it, ``lw $a0, -12($fp)`` loads a fresh copy. The
+frame is chosen deliberately because the body ``jal``\ s perhaps a dozen
+times per iteration (``_ps``, ``_pi``, then ``isalpha``, ``isalnum``,
+``isdigit``, ... each defined in the *other* file), and the loop ends
+with ``blt $t0, 127, loop``. Had ``c`` lived only in a ``$t`` or ``$a``
+register it would be destroyed by the first ``jal isalpha``. The
+``jal isalpha`` itself is the linking lesson: nothing in this file
+defines ``isalpha``; the symbol is resolved against ``libctype.asm``
+only because both files were passed on the command line, exactly as
+:ref:`linking` describes.
 
 A function passed as data: ``bsearch-demo``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
