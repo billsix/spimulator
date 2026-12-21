@@ -12,5 +12,4 @@
 
 Upstream's `<example>` "How the computer processes keyboard sigals" became an untitled
 literal block in `pgu/docs/source/intro.rst`. Done means it is a `code-block` with the
-caption "How the computer processes keyboard signals" (typo fixed, as in the x86
-book).
+caption "How the computer processes keyboard signals" (typo fixed, as in the x86 book).

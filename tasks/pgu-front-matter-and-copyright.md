@@ -10,9 +10,9 @@
 
 ## BLUF
 
-The book has none of upstream's `<bookinfo>` notices, and `pgu/docs/source/conf.py`
-says `copyright = "2025, Jonathan Bartlett"`. The GFDL (section 4) requires a
-modified version to keep the copyright and licence notices and to add one for the
-modifications. Done means the root page carries them, with the port's line second
-(the 2026-05-25 decision in `tasks/archive/2026/06/14/port-pgu-worklog.md`, UPDATE 5),
-and `conf.py` matches.
+The book has none of upstream's `<bookinfo>` notices, and `pgu/docs/source/conf.py` says
+`copyright = "2025, Jonathan Bartlett"`. The GFDL (section 4) requires a modified
+version to keep the copyright and licence notices and to add one for the modifications.
+Done means the root page carries them, with the port's line second (the 2026-05-25
+decision in `tasks/archive/2026/06/14/port-pgu-worklog.md`, UPDATE 5), and `conf.py`
+matches.

@@ -12,9 +12,8 @@
 
 Upstream marks 775 index terms; the conversion dropped them all, and the MIPS rewrite
 changed much of the text, so many terms (`movl`, `%eax`, `int`) no longer describe it.
-Done means each upstream term whose words still appear in the block it aligns to is
-an `.. index::` entry there, the others are left out, and the book builds with an
-index.
+Done means each upstream term whose words still appear in the block it aligns to is an
+`.. index::` entry there, the others are left out, and the book builds with an index.
 
 ## Plan
 
