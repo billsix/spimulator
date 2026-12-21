@@ -47,11 +47,17 @@
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
-#  SYMBOL TABLE (routine: main)
+#  SYMBOL TABLE (global)
 #
 #  C variable      | memory addr         | register   | C type  | bytes | role / notes
 #  ----------------+---------------------+------------+---------+-------+---------------------------
-#  "\033[2J\033[H" | clearString (.data) | $a0 (addr) | char[8] |   8   | escape sequence (7 bytes + NUL); address passed to print_string
+#  "\033[2J\033[H" | clearString (.data) | —          | char[8] |   8   | escape sequence (7 bytes + NUL); its address goes to print_string in $a0
+#
+#  SYMBOL TABLE (routine: main)
+#
+#  C variable | memory addr | register | C type | bytes | role / notes
+#  -----------+-------------+----------+--------+-------+---------------------------
+#  (none)     | —           | —        | —      |   —   | no C locals, no frame; _start in the C
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (no args; just before the syscall)
@@ -71,10 +77,11 @@ clearString:
 
         .text
         .globl main
+# void _start(void)
 main:
-        li $v0, 4                    # syscall 4 = print_string
-        la $a0, clearString          # arg = address of the escape sequence
-        syscall                      # ask the OS to print it
+        li $v0, 4                    # -.  print_string("\033[2J\033[H");
+        la $a0, clearString          #  |  arg = address of the escape sequence
+        syscall                      # -'  ask the OS to print it
 
-        li $v0, 0                    # exit status 0
-        jr $ra                       # return to the runtime
+        li $v0, 0                    # -.  os_exit(0);  (exit status 0)
+        jr $ra                       # -'  return to the runtime, which exits

@@ -38,11 +38,17 @@
 #           https://www.doc.ic.ac.uk/lab/secondyear/spim/node8.html)
 #
 # ------------------------------------------------------------------
-#  SYMBOL TABLE (routine: main)
+#  SYMBOL TABLE (global)
 #
 #  C variable      | memory addr        | register   | C type   | bytes | role / notes
 #  ----------------+--------------------+------------+----------+-------+---------------------------
-#  "hello world\n" | helloworld (.data) | $a0 (addr) | char[13] |  13   | string literal (12 bytes + NUL); address passed to print_string
+#  "hello world\n" | helloworld (.data) | —          | char[13] |  13   | string literal (12 bytes + NUL); its address goes to print_string in $a0
+#
+#  SYMBOL TABLE (routine: main)
+#
+#  C variable | memory addr | register | C type | bytes | role / notes
+#  -----------+-------------+----------+--------+-------+---------------------------
+#  (none)     | —           | —        | —      |   —   | no C locals, no frame; _start in the C
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (no args; just before the syscall)
@@ -67,10 +73,11 @@ helloworld:
 
         .text
         .globl main
+# void _start(void)
 main:
-        li $v0, 4                    # syscall 4 = print_string
-        la $a0, helloworld           # arg = address of "hello world\n"
-        syscall                      # ask the OS to print the string
+        li $v0, 4                    # -.  print_string("hello world\n");
+        la $a0, helloworld           #  |  arg = address of "hello world\n"
+        syscall                      # -'  ask the OS to print the string
 
-        li $v0, 0                    # exit status 0
-        jr $ra                       # return to the runtime
+        li $v0, 0                    # -.  os_exit(0);  (exit status 0)
+        jr $ra                       # -'  return to the runtime, which exits

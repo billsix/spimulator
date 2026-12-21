@@ -32,6 +32,12 @@
 #          tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable | memory addr | register | C type  | bytes | role / notes
+#  -----------+-------------+----------+---------+-------+---------------------------
+#  "\n"       | nl (.data)  | —        | char[2] |   2   | string literal; its address goes to print_string in $a0
+#
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
@@ -73,6 +79,7 @@ nl:    .asciiz     "\n"
 
         .text
         .globl main
+# void _start(void)
 main:
         # ---- prologue: build an 8-byte frame (no $ra: no `jal`) ----
         addiu $sp, $sp, -8           # allocate the frame
@@ -80,33 +87,33 @@ main:
         addiu $fp, $sp, 8            # $fp = top of our frame
 
         # int i = 0;
-        li $t0, 0
-        sw $t0, -8($fp)             # i = 0
+        li $t0, 0                    # -.  int i = 0;
+        sw $t0, -8($fp)              # -'
 
 beginningOfLoop:
         # while (i <= 10) { ...
-        lw $t0, -8($fp)             # $t0 = i   (working copy)
-        bgt $t0, 10, endOfLoop
+        lw $t0, -8($fp)              # -.  while (i <= 10)
+        bgt $t0, 10, endOfLoop       # -'  (leave the loop when i > 10)
 
         # print_int(i);
-        lw $a0, -8($fp)             # arg = i
-        li $v0, 1                   # syscall 1 = print_int
-        syscall
+        lw $a0, -8($fp)              # -.  print_int(i);
+        li $v0, 1                    #  |  syscall 1 = print_int
+        syscall                      # -'
 
         # print_string("\n");
-        li $v0, 4                   # syscall 4 = print_string
-        la $a0, nl
-        syscall
+        li $v0, 4                    # -.  print_string("\n");
+        la $a0, nl                   #  |  arg = address of "\n"
+        syscall                      # -'
 
         # i++;
-        lw $t0, -8($fp)             # $t0 = i
-        addiu $t0, $t0, 1           # i + 1
-        sw $t0, -8($fp)             # store the new i back to its slot
+        lw $t0, -8($fp)              # -.  i++;
+        addiu $t0, $t0, 1            #  |  i + 1
+        sw $t0, -8($fp)              # -'  store the new i back to its slot
         b beginningOfLoop            # } end of while
 
 endOfLoop:
         # ---- epilogue: tear down the frame, return to the runtime --
         li $v0, 0                    # exit status 0
-        lw $fp, -4($fp)             # restore caller's $fp
+        lw $fp, -4($fp)              # restore caller's $fp
         addiu $sp, $sp, 8            # pop the frame
         jr $ra                       # $ra untouched (we made no `jal`)
