@@ -1,36 +1,37 @@
 # pgu/ container: catch up with the template
 
-**Status:** in progress (fleet check, William Emerison Six <billsix@gmail.com>,
-2026-12-21: "go ahead with the fleet conformance check")
-
-**Priority:** 4
-
-**Difficulty:** 2
+**Completed:** 2026-12-21, on branch `pgu-container-conformance` (fleet check, William
+Emerison Six <billsix@gmail.com>: "go ahead with the fleet conformance check").
 
 **Source:** github.com/billsix/runClaudeInContainer
 `tasks/review/2026/12/21/fleet-template-conformance.md`, finding 4.
 
-## BLUF
+## What was done
 
-`pgu/`'s container has the drift github.com/billsix/programmingFromTheGroundUp had
-before its 2026-12-21 conformance pass, and shares that repo's image name, so building
-one overwrites the other. Done means `pgu/` matches that repo's container (adapted to
-this folder), under its own image name, and builds the book without a terminal.
+`pgu/`'s container now matches github.com/billsix/programmingFromTheGroundUp's after its
+2026-12-21 conformance pass, adapted to this folder:
 
-## Plan
+- `CONTAINER_NAME = programmingfromthegroundup-mips`: the old name was the x86 book's,
+  so building either image replaced the other.
+- The whole `pgu/` folder is mounted at `REPO_MOUNT = /pgu`, plus the repository's
+  `examples/` read-only at `/examples`, which the worked-examples appendix includes
+  (`../../../examples/...` from `docs/source`). Before, only `docs/` and `src/` were
+  mounted, so those includes failed (65 "Include file … not found" warnings).
+- `shell-exec` with `SHELL_RUN_FLAGS` shared with `shell`, `REQUIRE_IMAGE`, and
+  `shell.sh` ending in `exec bash "$@"`; the default goal is `help`.
+- `html`/`pdf`/`epub` run without `-it`: their scripts call the new
+  `entrypoint/build-book.sh` (inkscape, then `sphinx-build -M`), skipping
+  `docs/Makefile`'s interactive aspell pass, as the top-level `Makefile`'s book targets
+  do. `README.md` says how to run the spell check by hand.
+- `format.sh` formats only `src/` (never `upstreamSource/`) and fails when clang-format
+  does; the Markdown is formatted by the repository's root `format-markdown.sh`.
+- The `Dockerfile` no longer passes `--skip-unavailable`.
 
-1. `CONTAINER_NAME = programmingfromthegroundup-mips`.
-2. Mount the whole `pgu/` folder at `REPO_MOUNT = /pgu`; add `shell-exec` with the
-   shared `SHELL_RUN_FLAGS`; `shell.sh` with `set -e` and `exec bash "$@"`.
-3. `html`/`pdf`/`epub` without `-it`: their scripts call a new
-   `entrypoint/build-book.sh` (inkscape, then `sphinx-build -M`), skipping
-   `docs/Makefile`'s interactive aspell pass, as the top-level `Makefile`'s book targets
-   already do.
-4. `format.sh`: only `src/`, failing if clang-format fails. The Markdown in `pgu/` is
-   formatted by the repository's root `format-markdown.sh`.
-5. No `--skip-unavailable` in the `Dockerfile`.
-6. Build the image; build the HTML without a terminal.
+## Verification
 
-## Open questions
-
-None.
+`make image` built on Fedora 45 without the flag. `make html` with no terminal attached
+(`</dev/null`) succeeded with no Sphinx warnings (inkscape still prints GTK noise).
+`make shell-exec CMD='pwd; ls'` runs in `/pgu`; `format.sh` exits 0 in the container;
+shellcheck is clean on every script changed here (one finding remains in the untouched
+`entrypoint/entrypoint.sh`). The repository's format gate changed nothing else. The PDF
+and EPUB targets were not run; they use the same `build-book.sh` path.
