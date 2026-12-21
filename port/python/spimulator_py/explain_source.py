@@ -228,8 +228,21 @@ def _add_symbol_row(source: _SourceFile, routine: str, line: str) -> None:
         return
     source.rows.insert(
         0,
-        _SymbolRow(routine, location.replace(" ", "").replace("\t", ""), name),
+        _SymbolRow(routine, _without_data_suffix(location), name),
     )
+
+
+def _without_data_suffix(location: str) -> str:
+    """A row's location without spaces, and ``buf (.data)`` as ``buf``.
+
+    The label is the operand a load or store writes.
+
+    Example:
+        >>> _without_data_suffix("buf (.data)"), _without_data_suffix("(.data)")
+        ('buf', '(.data)')
+    """
+    compact: str = location.replace(" ", "").replace("\t", "")
+    return compact.removesuffix("(.data)") if len(compact) > len("(.data)") else compact
 
 
 def _lines(text: str) -> list[tuple[int, int]]:

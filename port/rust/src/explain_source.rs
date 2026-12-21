@@ -189,13 +189,19 @@ fn symbol_row(routine: &[u8], line: &[u8]) -> Option<SymbolRow> {
     if name.is_empty() || is_header || !has_location {
         return None;
     }
+    let mut compact: Vec<u8> = location
+        .iter()
+        .copied()
+        .filter(|c: &u8| *c != b' ' && *c != b'\t')
+        .collect();
+    // `buf (.data)` is the label buf, the operand a load or store writes.
+    const DATA_SUFFIX: &[u8] = b"(.data)";
+    if compact.len() > DATA_SUFFIX.len() && compact.ends_with(DATA_SUFFIX) {
+        compact.truncate(compact.len() - DATA_SUFFIX.len());
+    }
     Some(SymbolRow {
         routine: routine.to_vec(),
-        location: location
-            .iter()
-            .copied()
-            .filter(|c: &u8| *c != b' ' && *c != b'\t')
-            .collect(),
+        location: compact,
         name: Rc::from(name),
     })
 }

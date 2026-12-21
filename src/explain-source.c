@@ -200,6 +200,12 @@ static void add_symbol_row(source_file* file,
     if (location[i] != ' ' && location[i] != '\t')
       compact[kept++] = location[i];
   }
+  /* `buf (.data)` is the label buf, the operand a load or store writes. */
+  static constexpr char DATA_SUFFIX[] = "(.data)";
+  const size_t suffix_length = sizeof(DATA_SUFFIX) - 1;
+  if (kept > suffix_length &&
+      memcmp(compact + kept - suffix_length, DATA_SUFFIX, suffix_length) == 0)
+    kept -= suffix_length;
   compact[kept] = '\0';
   row->location = compact;
   row->next = file->rows;

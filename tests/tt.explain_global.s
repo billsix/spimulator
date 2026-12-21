@@ -11,7 +11,7 @@
 #
 #  C variable  | memory addr | register | C type | bytes | role / notes
 #  ------------+-------------+----------+--------+-------+---------------------
-#  count       | count_word  | —        | int    |   4   | file-scope counter
+#  count       | count_word (.data) | — | int  |   4   | file-scope counter
 
         .data
 count_word: .word 2

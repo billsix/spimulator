@@ -29,7 +29,7 @@ where
 import Control.Applicative ((<|>))
 import Data.Array (bounds, listArray, (!))
 import Data.Char (isAlphaNum, isAscii)
-import Data.List (find, isInfixOf, isPrefixOf)
+import Data.List (find, isInfixOf, isPrefixOf, isSuffixOf)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing)
@@ -172,6 +172,19 @@ tableField line field = case drop field (splitBars line) of
       (piece, _ : rest) -> piece : splitBars rest
       (piece, []) -> [piece]
 
+-- | A row's location with a trailing @(.data)@ dropped: @buf (.data)@ is
+-- the label @buf@, the operand a load or store writes.
+--
+-- >>> (withoutDataSuffix "buf(.data)", withoutDataSuffix "(.data)")
+-- ("buf","(.data)")
+withoutDataSuffix :: String -> String
+withoutDataSuffix location
+  | length location > length suffix && suffix `isSuffixOf` location = take (length location - length suffix) location
+  | otherwise = location
+  where
+    suffix :: String
+    suffix = "(.data)"
+
 -- | The SYMBOL TABLE row on a comment line, for a routine; Nothing for a
 -- header row, a rule, or a row whose variable lives only in a register
 -- (C: @add_symbol_row@).
@@ -183,7 +196,7 @@ tableField line field = case drop field (splitBars line) of
 symbolRow :: String -> String -> Maybe SymbolRow
 symbolRow routine line
   | null name || name == "C variable" || not hasLocation = Nothing
-  | otherwise = Just SymbolRow {symbolRowRoutine = routine, symbolRowLocation = filter (`notElem` " \t") location, symbolRowName = name}
+  | otherwise = Just SymbolRow {symbolRowRoutine = routine, symbolRowLocation = withoutDataSuffix (filter (`notElem` " \t") location), symbolRowName = name}
   where
     name :: String
     name = tableField line 0

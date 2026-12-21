@@ -52,11 +52,10 @@ ladder, with no C to mirror, is outside it.
   procedure: one row per `.data` object (a C file-scope variable, a string literal the
   asm keeps as a label, a scratch buffer). It comes first of the file's tables, in the
   header. Its rows have the same six columns; `memory addr` is the label
-  (`data (.data)`), `register` is `—`. A load or store of a label is narrated by the
-  label's own name; write the bare label (`count_word`, no `(.data)`) when the C name
-  differs and the narration should say the C name. The teaching mode names a load or
-  store of such a label in every routine (a routine's own row for the same address
-  wins).
+  (`data (.data)`), `register` is `—`. The teaching mode reads `data (.data)` as the
+  label `data`, so a load or store of the label is narrated with the row's C name
+  (`t0 = count;` for `lw $t0, count_word`). The teaching mode names a load or store of
+  such a label in every routine (a routine's own row for the same address wins).
 
 ```
 #  SYMBOL TABLE (global)
@@ -180,11 +179,11 @@ produced and consumed immediately** may stay in a scratch register — forcing i
 memory would be noise, and its value lands on the stack as soon as it is assigned to a
 real variable.
 
-Worked example (`gcd`): `a` and `b` survive the whole loop → stack slots. The loop's
-`int t = a % b;` is computed and immediately stored into `b`'s slot (`b = t`), so `t`
-stays in `$t2`. The symbol table lists `t` with `—` in `memory addr` and a "transient
-temporary" note. (This boundary is the maintainer's for the pilot to confirm; if full
-memory-machine spilling is wanted later, `t` too would get a slot.)
+Worked example (`gcd`): `a` and `b` survive the whole loop, so they get stack slots in
+`gcd`'s frame. The loop's `int t = a % b;` is a C local the next two statements read
+(`a = b; b = t;`), so it gets a slot too (`-16($fp)`); the remainder in `$t2` before it
+is stored is the transient temporary. A value the C never names (`j * 4`, an element's
+address) is the kind that stays in a register.
 
 **Named condition steps are transient temporaries too.** When the C splits a compound
 condition into named steps (`example-c-teaching-style.md`, "One operation per step"),
