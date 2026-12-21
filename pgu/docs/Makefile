@@ -29,5 +29,4 @@ spellcheck:
 	inkscape source/_static/memory.svg --export-filename=source/_static/memory.png
 	inkscape source/_static/PGUFrontCover.svg --export-filename=source/_static/PGUFrontCover.png
 	inkscape source/_static/registerdescription.svg --export-filename=source/_static/registerdescription.png
-	inkscape inkscape ndcSpace.svg  --export-filename=inkscape ndcSpace.spng
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
