@@ -21,6 +21,9 @@ import Data.Bits (complement, countLeadingZeros, shiftL, shiftR, testBit, xor, (
 import Data.Int (Int16, Int32, Int64)
 import Data.Set qualified as Set
 import Data.Word (Word32, Word64)
+import Explain (explainBefore, restoreSnapshot, saveSnapshot)
+import ExplainTypes (Snapshot)
+import ExplainViews (explainAfter, explainProgramExit)
 import GHC.Clock (getMonotonicTimeNSec)
 import GHC.Float (castDoubleToWord64, castFloatToWord32, castWord64ToDouble, double2Float, float2Double)
 import InstFormat (instructionToString, printInstruction)
@@ -142,11 +145,13 @@ step s display = do
           text :: String <- instructionToString s programCounter
           runError (printf "Instruction references undefined symbol at 0x%08x\n  %s" programCounter text)
         doDelayedUpdate s
+        explainBefore s i programCounter
         r :: Next <- execute s display i
         case r of
           Return b -> pure (Return b)
           Continue -> do
             modify (registerProgramCounter s) (+ 4)
+            explainAfter s i
             when display $ get (registerProgramCounter s) >>= printInstruction s
             exception' :: Bool <- get (exceptionOccurred s)
             when exception' $ handleException s
@@ -311,10 +316,12 @@ execute s display i = case opcodeOfToken (instructionOpcode i) of
     jump target = do
       delayed :: Bool <- get (optionDelayedBranches s)
       when delayed $ do
+        branchSnapshot :: Snapshot <- saveSnapshot s
         set (runningInDelaySlot s) True
         programCounter :: Word32 <- get (registerProgramCounter s)
         _ <- runSpim s (programCounter + 4) 1 display
         set (runningInDelaySlot s) False
+        restoreSnapshot s branchSnapshot
       set (registerProgramCounter s) (target - 4)
       ok
     -- BRANCH_INST: jump if the test holds; a branch-likely that is not
@@ -600,7 +607,7 @@ execute s display i = case opcodeOfToken (instructionOpcode i) of
       TOKEN_SYNC_OPCODE -> ok
       TOKEN_SYSCALL_OPCODE -> do
         more :: Bool <- doSyscall s
-        pure (if more then Continue else Return False)
+        if more then pure Continue else explainProgramExit s i >> pure (Return False)
       TOKEN_TEQ_OPCODE -> do a :: Int32 <- r sourceRegister; b :: Int32 <- r targetRegister; trapIf (a == b)
       TOKEN_TEQI_OPCODE -> r sourceRegister >>= \a -> trapIf (a == immediateSigned)
       TOKEN_TGE_OPCODE -> do a :: Int32 <- r sourceRegister; b :: Int32 <- r targetRegister; trapIf (a >= b)

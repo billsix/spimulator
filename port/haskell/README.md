@@ -2,8 +2,8 @@
 
 A port of the spimulator engine (the C files in `src/`) to GHC Haskell. It behaves as
 the C engine does: the same stdout, stderr and exit status for the same arguments and
-input. The teaching mode (`-explain`) is not ported; given `-explain` it says so and
-exits with status 2. Rules and status: `tasks/reference/engine-ports-design.md`,
+input, the teaching mode (`-explain`) included. Rules and status:
+`tasks/reference/engine-ports-design.md`,
 `tasks/archive/2026/11/10/engine-port-haskell.md`.
 
 ```
@@ -65,6 +65,11 @@ additions would move every stack address). The default exception handler is
 | `display-utils.c` | `src/DisplayUtils.hs` | register and memory displays |
 | `spim-utils.c` | `src/SpimUtils.hs` | initialization, loading, the run stack |
 | `spim.c` | `src/Main.hs` | the command line and the REPL |
+| `include/explain.h`, `explain-internal.h`, the teaching mode's state | `src/ExplainTypes.hs` | the session state (one record in one `IORef`), a step's facts |
+| `explain-source.c` | `src/ExplainSource.hs` | statement comments, labels, routines and SYMBOL TABLE names read from the source |
+| `explain-c.c` | `src/ExplainC.hs` | an instruction as C (pure) |
+| `explain.c` | `src/Explain.hs` | the snapshot, per-opcode prose, the encoding diagrams |
+| `explain-views.c` | `src/ExplainViews.hs` | a step's facts and the views |
 | (printf of floats, atof) | `src/CFormat.hs` | glibc's float formats and `atof`, exactly |
 
 ## Conventions

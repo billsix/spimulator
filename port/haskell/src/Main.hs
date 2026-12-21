@@ -5,7 +5,8 @@
 --
 -- @spimulator-haskell@ takes the C engine's flags: @-f file@ (repeatable)
 -- assembles files and runs them; with no file it starts the interactive
--- REPL.  The teaching mode (@-explain@) is not part of this port.
+-- REPL.  The teaching mode (@-explain@) narrates each instruction on
+-- stderr (ExplainViews).
 module Main (main) where
 
 import AsmCommon (currentTextLocation)
@@ -24,6 +25,8 @@ import Data.Maybe (fromMaybe, listToMaybe)
 import Data.Word (Word32, Word8)
 import DataSegment (userKernelDataSegment)
 import DisplayUtils
+import ExplainTypes (ExplainEncoding (..), ExplainPractice (..), Teaching (..))
+import ExplainViews (explainMore, explainOnly, explainSetLevel, explainWatch)
 import Foreign.C.Error (Errno (..), getErrno)
 import Foreign.C.String (CString, peekCAString)
 import Foreign.C.Types (CInt (..))
@@ -253,6 +256,8 @@ spimMain s argv listingRef = do
           }
       setB :: (Spim -> IORef Bool) -> Bool -> IO ()
       setB ref v = set (ref s) v
+      setTeaching :: (Teaching -> Teaching) -> IO ()
+      setTeaching = modify (teaching s)
       sizes :: ((Int, Int, Int, Int, Int, Int, Int, Int) -> (Int, Int, Int, Int, Int, Int, Int, Int)) -> IO ()
       sizes f = modify (initialSizes s) f
       -- i is the index in argv of the first argument left, a.
@@ -314,11 +319,27 @@ spimMain s argv listingRef = do
             | is ["-nopseudo", "-np"] -> setB optionAcceptPseudo False >> next o
             | is ["-quiet", "-q"] -> setB optionQuiet True >> next o
             | is ["-noquiet", "-nq"] -> setB optionQuiet False >> next o
-            | is ["-noexplain", "-nx"] -> next o
-            | is ["-explain", "-x", "-encoding", "-practice"]
-                || any (`isPrefixOf` a) ["-explain=", "-x=", "-encoding=", "-practice=", "-explain-only="] -> do
-                writeError "spimulator-haskell: the teaching mode (-explain) is not supported by this port\n"
-                exitSpim 2
+            | is ["-noexplain", "-nx"] -> setTeaching (\t -> t {teachingLevel = 0}) >> next o
+            | any (`isPrefixOf` a) ["-explain=", "-x="] -> case drop 1 (dropWhile (/= '=') a) of
+                [c] | c >= '0' && c <= '4' -> setTeaching (\t -> t {teachingLevel = ord c - ord '0'}) >> next o
+                _ -> do
+                  writeError ("spimulator: " ++ a ++ " requires a level in 0..4\n")
+                  loop (i + 1) more o ld {badUsage = True}
+            | is ["-explain", "-x"] -> case more of
+                [c] : after | c >= '0' && c <= '4' -> setTeaching (\t -> t {teachingLevel = ord c - ord '0'}) >> loop (i + 2) after o ld
+                _ -> setTeaching (\t -> t {teachingLevel = 1}) >> next o
+            | is ["-encoding", "-encoding=box"] -> setTeaching (\t -> t {teachingEncoding = EncodingBox}) >> next o
+            | is ["-encoding=decode"] -> setTeaching (\t -> t {teachingEncoding = EncodingDecode}) >> next o
+            | is ["-encoding=off"] -> setTeaching (\t -> t {teachingEncoding = EncodingOff}) >> next o
+            | "-encoding=" `isPrefixOf` a -> do
+                writeError ("spimulator: " ++ a ++ ": -encoding takes box, decode or off\n")
+                loop (i + 1) more o ld {badUsage = True}
+            | is ["-practice", "-practice=marked"] -> setTeaching (\t -> t {teachingPractice = PracticeMarked}) >> next o
+            | is ["-practice=unmarked"] -> setTeaching (\t -> t {teachingPractice = PracticeUnmarked}) >> next o
+            | "-practice=" `isPrefixOf` a -> do
+                writeError ("spimulator: " ++ a ++ ": -practice takes marked or unmarked\n")
+                loop (i + 1) more o ld {badUsage = True}
+            | "-explain-only=" `isPrefixOf` a && length a > 14 -> explainOnly s (drop 14 a) >> next o
             | is ["-stext", "-st"] -> withValue $ sizes (\(_, b, c, d, e, f, g, h) -> (int, b, c, d, e, f, g, h)) >> skipValue o ld
             | is ["-sdata", "-sd"] -> withValue $ sizes (\(t, _, c, d, e, f, g, h) -> (t, int, c, d, e, f, g, h)) >> skipValue o ld
             | is ["-ldata", "-ld"] -> withValue $ sizes (\(t, b, _, d, e, f, g, h) -> (t, b, int, d, e, f, g, h)) >> skipValue o ld
@@ -595,11 +616,12 @@ data Command
     DisassemblyCommand
   | -- | @args WORD ...@
     ArgumentsCommand
-  | -- | @explain [N]@: the teaching mode's level, which this port lacks
+  | -- | @explain [N]@: the teaching mode's level
     ExplainCommand
-  | -- | @more@: the teaching mode's deeper view, which this port lacks
+  | -- | @more@: the last step in the teaching mode's next deeper view
     MoreCommand
-  | -- | @watch [NAME]@: the teaching mode's filter, which this port lacks
+  | -- | @watch [NAME]@: narrate only the steps that touch a register or a
+    -- C variable
     WatchCommand
   deriving (Eq)
 
@@ -925,6 +947,7 @@ parseSpimCommand s o repl redo = do
       initializeWorld s h (not quiet)
       argv >>= initializeRunStack s
       writeStartupMessage
+      modify (teaching s) (\t -> t {teachingSuggestions = []})
       done NopCommand
     AssembleCommand -> parseFile s >> done AssembleCommand
     RedoCommand -> pure True
@@ -979,9 +1002,25 @@ parseSpimCommand s o repl redo = do
               writeError (printf "usage: %s [ \"filename\" ]\n" (if command == DumpCommand then "dump" else "dumpnative" :: String))
               pure False
             Just f -> dumpCode command f >> done command
-      | command `elem` [ExplainCommand, MoreCommand, WatchCommand] -> do
+      | command == ExplainCommand -> do
+          t :: Token <- readToken s
+          level :: Int32 <- valueInteger s
+          case t of
+            TokenInteger | level >= 0 && level <= 4 -> explainSetLevel s (fromIntegral level) >> flushToNewline s
+            TokenNewline -> get (teaching s) >>= explainSetLevel s . teachingLevel
+            _ -> writeError "explain takes a level from 0 to 4\n" >> flushToNewline s
+          done NopCommand
+      | command == MoreCommand -> do
           flushToNewline s
-          writeError "The teaching mode is not supported by this port\n"
+          explainMore s
+          done NopCommand
+      | command == WatchCommand -> do
+          t :: Token <- readToken s
+          case t of
+            TokenRegister -> valueInteger s >>= \n -> explainWatch s (fromIntegral n) Nothing >> flushToNewline s
+            TokenIdentifier -> valueString s >>= \name -> explainWatch s (-1) (Just name) >> flushToNewline s
+            TokenNewline -> explainWatch s (-1) Nothing
+            _ -> writeError "watch takes a register ($t0) or a C variable\n" >> flushToNewline s
           done NopCommand
       | command == DisassemblyCommand -> do
           printTextListing s

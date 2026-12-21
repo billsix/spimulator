@@ -21,6 +21,7 @@ import Data.Char (ord)
 import Data.Int (Int32)
 import Data.Word (Word32)
 import DataSegment
+import ExplainSource (explainSourceRegister, explainSourceReset, explainSourceSetStartup)
 import Foreign.C.String (CString, peekCAString)
 import Foreign.Marshal.Array (peekArray0)
 import Foreign.Ptr (Ptr, nullPtr)
@@ -70,6 +71,7 @@ initializeWorld s handler printMessage = do
   makeMemory s
   initializeRegisters s
   initializeSymbolTable s
+  explainSourceReset s
   kernelTextBeginsAtPoint s kernelTextBottom
   kernelDataBeginsAtPoint s kernelDataBottom
   dataBeginsAtPoint s dataBottom
@@ -81,8 +83,10 @@ initializeWorld s handler printMessage = do
       oldPseudo :: Bool <- get (optionAcceptPseudo s)
       set (optionBare s) False
       set (optionAcceptPseudo s) True
+      explainSourceSetStartup s True
       case handler of
         DefaultHandler text name -> do
+          explainSourceRegister s text
           assembleText s text name
           when printMessage $ writeError ("Loaded: " ++ name ++ "\n")
         HandlerFiles names ->
@@ -90,6 +94,7 @@ initializeWorld s handler printMessage = do
             okRead :: Bool <- readAssemblyFile s file
             unless okRead $ fatalError ("Cannot read exception handler: " ++ file ++ "\n")
             when printMessage $ writeError ("Loaded: " ++ file ++ "\n")
+      explainSourceSetStartup s False
       set (optionBare s) oldBare
       set (optionAcceptPseudo s) oldPseudo
       unless oldBare $ do
@@ -173,6 +178,7 @@ readAssemblyFile s name = do
       cError ("Cannot open file: `" ++ name ++ "'\n")
       pure False
     Right bytes -> do
+      explainSourceRegister s (B.unpack bytes)
       assembleText s (B.unpack bytes) name
       pure True
 

@@ -34,15 +34,11 @@
 # A port is listed here when its task's harness milestone is done, so the image
 # build (which runs `meson test`) gates it from then on.  Each entry is
 # [name, executable relative to the source root, the regression cases not run
-# against it].
-#
-# The teaching mode's cases, skipped by a port that has not ported it
-# (tasks/engine-ports-teaching-mode.md):
-teaching_tests = ['explain', 'explain_parity', 'explain_branch_targets', 'explain_pseudo',
-                  'explain_views', 'explain_flags']
+# against it (a port that has not caught up with a C feature skips its cases
+# here, with the reason)].
 ports = [
   ['python', 'port/python/spimulator-python', []],
-  ['haskell', 'port/haskell/spimulator-haskell', teaching_tests],
+  ['haskell', 'port/haskell/spimulator-haskell', []],
   ['rust', 'port/rust/spimulator-rust', []],
 ]
 

@@ -21,6 +21,11 @@ executable spimulator-haskell
     CFormat
     DataSegment
     DisplayUtils
+    Explain
+    ExplainC
+    ExplainSource
+    ExplainTypes
+    ExplainViews
     InstFormat
     Instruction
     Memory

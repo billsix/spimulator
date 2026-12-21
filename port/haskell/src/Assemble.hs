@@ -25,18 +25,23 @@ module Assemble
     isZeroImmediate,
     immediateOpcodeToOpcode,
     opcodeToImmediateOpcode,
+    expansionBegin,
+    expansionEnd,
   )
 where
 
 import AsmCommon
 import Control.Monad (unless, when)
+import Data.Array (elems)
 import Data.Bits (shiftL, shiftR, (.&.), (.|.))
 import Data.IORef (IORef, newIORef)
 import Data.Int (Int32)
 import Data.Word (Word32)
 import DataSegment (storeWord)
+import ExplainSource (explainSourceCurrent)
 import Instruction
 import Memory (memoryWriteInstruction)
+import OpcodeTables (NameValueValue (..), nameTable)
 import Opcodes
 import Output
 import State
@@ -173,13 +178,55 @@ storeInstruction s ref = do
         else incrementTextLocation s
       override :: Maybe (Maybe String) <- get (emitSource s)
       source :: Maybe String <- maybe (sourceLine s) pure override
-      modify ref (\i -> i {instructionSource = source})
+      file :: Int <- explainSourceCurrent s
+      line :: Int <- lineNo s
+      modify ref (\i -> i {instructionSource = source, instructionSourceFile = file .&. 0xff, instructionSourceLineNumber = line})
+      modify (expansion s) $ \e ->
+        if expansionDepth e > 0 && length (expansionInstructions e) < 16
+          then e {expansionInstructions = ref : expansionInstructions e}
+          else e
       i :: Instruction <- get ref
       when (instructionEncoding i == 0) $ do
         encoding :: Int32 <- instructionEncodeIO i
         set ref i {instructionEncoding = encoding}
       encoding :: Int32 <- instructionEncoding <$> get ref
       fire s (EventTextInstruction at (fromIntegral encoding))
+
+-- | Start recording the instructions one statement becomes, the
+-- mnemonic written and whether it is a pseudo-instruction; nested calls
+-- record for the outermost (C: @expansion_begin@).
+expansionBegin :: Spim -> String -> Bool -> IO ()
+expansionBegin s mnemonic isPseudo = do
+  e :: Expansion <- get (expansion s)
+  if expansionDepth e > 0
+    then set (expansion s) e {expansionDepth = expansionDepth e + 1}
+    else
+      set
+        (expansion s)
+        Expansion
+          { expansionDepth = 1,
+            expansionMnemonic = if any ((== mnemonic) . nvvName) (elems nameTable) then Just mnemonic else Nothing,
+            expansionIsPseudo = isPseudo,
+            expansionInstructions = []
+          }
+
+-- | Finish the recording: mark each instruction with the mnemonic it came
+-- from, for a pseudo-instruction or a statement that became more than one
+-- instruction (C: @expansion_end@).
+expansionEnd :: Spim -> IO ()
+expansionEnd s = do
+  e :: Expansion <- get (expansion s)
+  if expansionDepth e > 1
+    then set (expansion s) e {expansionDepth = expansionDepth e - 1}
+    else do
+      let recorded :: [InstructionRef]
+          recorded = expansionInstructions e
+      case expansionMnemonic e of
+        Just mnemonic
+          | expansionIsPseudo e || length recorded > 1 ->
+              mapM_ (\ref -> modify ref (\i -> i {instructionExpansionOf = Just mnemonic, instructionExpansionOfPseudo = expansionIsPseudo e})) recorded
+        _ -> pure ()
+      set (expansion s) e {expansionDepth = 0, expansionInstructions = []}
 
 -- | An immediate expression (C: @make_imm_expr@).  Naming a label puts it
 -- in the symbol table.
