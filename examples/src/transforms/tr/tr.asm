@@ -53,6 +53,7 @@
 
         .text
         .globl main
+# void _start(void)
 main:
         addiu $sp, $sp, -8
         sw $fp, 4($sp)               # save caller's $fp -> -4($fp)
@@ -60,27 +61,27 @@ main:
 
 loop:
         # ch = read_char();
-        li $v0, 12
-        syscall
-        sw $v0, -8($fp)              # ch = result
-        lw $t0, -8($fp)
-        bltz $t0, done               # -1 -> EOF
+        li $v0, 12                   # -.  ch = read_char();
+        syscall                      #  |
+        sw $v0, -8($fp)              # -'  ch = result
+        lw $t0, -8($fp)              # -.  while (ch != -1)
+        bltz $t0, done               # -'  -1 -> EOF
 
         # if (ch < 'a' || ch > 'z') pass through; else ch -= 32 (upcase)
-        blt $t0, 'a', write
-        bgt $t0, 'z', write
-        addi $t0, $t0, -32
-        sw $t0, -8($fp)              # store the upcased byte back
+        blt $t0, 'a', write          # -.  if (ch >= 'a' && ch <= 'z')
+        bgt $t0, 'z', write          # -'
+        addi $t0, $t0, -32           # -.  ch = ch - ('a' - 'A');
+        sw $t0, -8($fp)              # -'  store the upcased byte back
 
 write:
         # print_char(ch);
-        lw $a0, -8($fp)
-        li $v0, 11
-        syscall
+        lw $a0, -8($fp)              # -.  print_char((char)ch);
+        li $v0, 11                   #  |
+        syscall                      # -'
         j loop
 
 done:
-        li $v0, 0
-        lw $fp, -4($fp)
-        addiu $sp, $sp, 8
-        jr $ra
+        li $v0, 0                    # -.  os_exit(0);
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 8            #  |  pop the frame
+        jr $ra                       # -'
