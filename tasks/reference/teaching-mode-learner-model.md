@@ -308,10 +308,14 @@ What the `regression` suite checks (`tests/run-test.sh`):
 
 - **A golden file per view** (`explain_views`): `tests/tt.explain_views.s`, a small
   program with statement comments, a SYMBOL TABLE, a loop, a call and a two-instruction
-  pseudo-instruction, at L1, L2, L3 without encoding, and `-practice`
-  (`tests/explain-views.list` names the views; `tests/gen-explain-goldens.sh`
-  regenerates the goldens; read the diff, since the goldens are the views'
-  specification). Run under `env -i` so the environment can't leak into stack addresses.
+  pseudo-instruction, at L1, L2, L3 without encoding, L4 (the decode frames),
+  `-explain-only=total`, `-practice` and `-practice=unmarked`; an exception the handler
+  reports (`tests/tt.explain_parity.s`) at L1 and L2; and delay slots
+  (`tests/tt.explain_branches.s` under `-delayed_branches`) at L2 and L3.
+  `tests/explain-views.list` names each view, its program and its flags;
+  `tests/gen-explain-goldens.sh` regenerates the goldens (read the diff, since the
+  goldens are the views' specification). Run under `env -i` so the environment can't
+  leak into stack addresses. Every port's suite runs the same test.
 - **Flags and REPL** (`explain_flags`): the level each flag gives, `-encoding` in each
   form, `-explain-only`, both practice views, a bad value, `explain N` and `more`.
 - **Properties:**

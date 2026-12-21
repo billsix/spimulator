@@ -1,0 +1,113 @@
+Teaching mode: one block for each instruction. Read the `=>` line first; it says
+what the instruction did. The sections under it are always in the same order, so
+you can skip to the one you want. `new here` explains a term the first time it
+appears. An instruction that runs again prints its `=>` line only; type `more`
+at the (spim) prompt to see a step in more detail.
+
+[startup code: 7 instructions set up argc and argv, then called main]
+line 5    li $t0, 1                    (assembled as: ori $t0, $zero, 1)
+  => t0 = 1
+     in C      t0 = 1;
+     wrote     $t0: 0 -> 1
+     next      line 6 (PC 0x0040002c)
+     new here  PC: the program counter, the address of the instruction that runs
+               next. Addresses are written in hex (0x...).
+               $zero: a register that always holds 0; writing to it changes
+               nothing.
+               pseudo-instruction: shorthand the assembler accepts and rewrites
+               as one or more real instructions; "2 of 2" is the second real
+               instruction the line became.
+               Constant instructions: Build a constant in a register, with no
+               memory access: `lui` sets the upper 16 bits, `ori` the lower 16.
+
+line 7    nop                          (assembled as: sll $zero, $zero, 0)
+  => nothing changed
+     in C      ;
+     wrote     nothing
+     next      decided by the branch or jump just before this line: this is its
+               delay slot
+
+line 6    bne $t0, $zero, fwd
+  => taken: t0 (1) != 0 is true, so line 9 runs next
+     in C      if (t0 != 0) goto fwd;
+     read      $t0 = 1
+     wrote     nothing
+     next      line 9 (PC 0x00400038)
+     new here  label: a name for an address: a place in the program to go to, or
+               a piece of data.
+               Conditional branch instructions: Test a condition; if true,
+               transfer PC to a labeled target.
+
+line 9    li $t1, 2                    (assembled as: ori $t1, $zero, 2)
+  => t1 = 2
+     in C      t1 = 2;
+     wrote     $t1: 0 -> 2
+     next      line 10 (PC 0x0040003c)
+
+line 10   addi $t1, $t1, -1
+  => t1: 2 -> 1
+     in C      t1 = t1 - 1;
+     read      $t1 = 2
+     wrote     $t1: 2 -> 1
+     next      line 11 (PC 0x00400040)
+     new here  Arithmetic instructions: Integer math on registers.
+
+line 12   nop                          (assembled as: sll $zero, $zero, 0)
+  => nothing changed
+     in C      ;
+     wrote     nothing
+     next      decided by the branch or jump just before this line: this is its
+               delay slot
+
+line 11   bgtz $t1, back
+  => taken: t1 (1) > 0 is true, so line 10 runs next
+     in C      if (t1 > 0) goto back;
+     read      $t1 = 1
+     wrote     nothing
+     next      line 10 (PC 0x0040003c)
+
+line 10   addi $t1, $t1, -1            => t1: 1 -> 0   (pass 2)
+line 11   bgtz $t1, back               => not taken: t1 (0) > 0 is false, so line 12 runs next   (pass 2)
+line 12   nop                          => nothing changed   (pass 2)
+line 14   nop                          (assembled as: sll $zero, $zero, 0)
+  => nothing changed
+     in C      ;
+     wrote     nothing
+     next      decided by the branch or jump just before this line: this is its
+               delay slot
+
+line 13   beq $zero, $zero, out
+  => taken: 0 == 0 is true, so line 16 runs next
+     in C      if (0 == 0) goto out;
+     wrote     nothing
+     next      line 16 (PC 0x00400054)
+
+line 16   li $v0, 0                    (assembled as: ori $v0, $zero, 0)
+  => v0 = 0
+     in C      v0 = 0;
+     wrote     $v0: 4 -> 0
+     next      line 17 (PC 0x00400058)
+     new here  $v0: holds a function's return value, and the number of the
+               system call a `syscall` asks for.
+
+line 18   nop                          (assembled as: sll $zero, $zero, 0)
+  => nothing changed
+     in C      ;
+     wrote     nothing
+     next      decided by the branch or jump just before this line: this is its
+               delay slot
+
+line 17   jr $ra
+  => return to the startup code
+     in C      return;
+     read      $ra = 0x0040001c
+     wrote     nothing
+     next      the startup code (PC 0x0040001c)
+     new here  $ra: the return address: `jal` puts the address of the
+               instruction after the call here, and `jr $ra` goes back to it.
+               Unconditional jump instructions: Transfer PC unconditionally —
+               no condition test.
+
+[exit code: 3 instructions passed main's return value to the exit system call]
+
+The program exited with status 0.

@@ -582,12 +582,13 @@ case "$NAME" in
       || fail "the bgt description does not name slti + beq"
     ;;
   explain_views)
-    # Each view, byte for byte, against its golden.  Stack addresses depend
-    # on the environment's size, hence `env -i`; the path-dependent
-    # "Loaded:" line is dropped.  Regenerate with tests/gen-explain-goldens.sh.
-    while read -r view flags; do
+    # Each view, byte for byte, against its golden (explain-views.list: the
+    # view's name, its program, its flags).  Stack addresses depend on the
+    # environment's size, hence `env -i`; the path-dependent "Loaded:" line
+    # is dropped.  Regenerate with tests/gen-explain-goldens.sh.
+    while read -r view program flags; do
       # shellcheck disable=SC2086  # $flags is a list of flags
-      env -i "$SPIM" -exception_file "$EF" $flags -f tt.explain_views.s 2>&1 >/dev/null \
+      env -i "$SPIM" -exception_file "$EF" $flags -f "$program" 2>&1 >/dev/null \
         | grep -v '^Loaded: ' >"$out"
       diff -u "tt.explain_views.$view.expected" "$out" >&2 \
         || fail "the $view view differs from tests/tt.explain_views.$view.expected"
