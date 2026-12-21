@@ -119,34 +119,34 @@ Facts a porter will trip on:
 
 ## Progress
 
-- **Step 1 done (2026-12-21).** `port/meson.build` now gives each port its own skip
-  list (the third element of its `ports` entry; `teaching_tests` names the six cases),
-  so a port is unskipped when it is done. `port/harness/corpus.txt` has 28
-  `explain_*` cases (`tests/tt.explain.s` at each level, encoding and practice view;
-  `tests/tt.explain_views.s` at each level and with `-explain-only`; the parity,
-  branch (both modes) and pseudo programs; the built-in handler; the three usage
-  errors). `port/harness/repl_corpus/explain.in` and `explain_watch.in` drive
-  `explain`, `more` and `watch`. `compare_engines.py` already runs every case with an
-  empty environment, so no `env -i` was needed. These cases fail for each port until
-  it is done, so the port suites are red on the branch until step 5.
-- **Steps 2 to 4** were given to one agent per port, in parallel, each touching only
-  its own port's files (the agent, 2026-12-21: the three ports share no source, and
-  porting 5,700 lines three times in one context does not fit).
-- **Python done (2026-12-21, `a9fc3030`).** `port/python/spimulator_py/explain_source.py`,
-  `explain_c.py`, `explain.py` and `explain_views.py` mirror the C files. Text C
-  writes as UTF-8 goes through `utf8()` into the port's one-character-per-byte strings,
-  so widths and the 80-column wrap count bytes; C's pointer comparisons of routine
-  names are a `str` subclass compared with `is`; C's `snprintf` cuts are `fit(text,
-  size)` at C's buffer sizes. Gates: `port-python` 107 tests pass with the teaching
-  cases unskipped (compare 66 cases, REPL 29 sessions), `lint.sh` clean (2074
-  doctests).
+- **Step 1 done (2026-12-21).** `port/meson.build` now gives each port its own skip list
+  (the third element of its `ports` entry; `teaching_tests` names the six cases), so a
+  port is unskipped when it is done. `port/harness/corpus.txt` has 28 `explain_*` cases
+  (`tests/tt.explain.s` at each level, encoding and practice view;
+  `tests/tt.explain_views.s` at each level and with `-explain-only`; the parity, branch
+  (both modes) and pseudo programs; the built-in handler; the three usage errors).
+  `port/harness/repl_corpus/explain.in` and `explain_watch.in` drive `explain`, `more`
+  and `watch`. `compare_engines.py` already runs every case with an empty environment,
+  so no `env -i` was needed. These cases fail for each port until it is done, so the
+  port suites are red on the branch until step 5.
+- **Steps 2 to 4** were given to one agent per port, in parallel, each touching only its
+  own port's files (the agent, 2026-12-21: the three ports share no source, and porting
+  5,700 lines three times in one context does not fit).
+- **Python done (2026-12-21, `a9fc3030`).**
+  `port/python/spimulator_py/explain_source.py`, `explain_c.py`, `explain.py` and
+  `explain_views.py` mirror the C files. Text C writes as UTF-8 goes through `utf8()`
+  into the port's one-character-per-byte strings, so widths and the 80-column wrap count
+  bytes; C's pointer comparisons of routine names are a `str` subclass compared with
+  `is`; C's `snprintf` cuts are `fit(text, size)` at C's buffer sizes. Gates:
+  `port-python` 107 tests pass with the teaching cases unskipped (compare 66 cases, REPL
+  29 sessions), `lint.sh` clean (2074 doctests).
 - **Rust done (2026-12-21, `37e392a0`).** `port/rust/src/explain_source.rs`,
   `explain_c.rs`, `explain.rs` and `explain_views.rs`; the session is
-  `Machine::explain`. C's pointer comparisons of routine names are one shared
-  `Rc<[u8]>` per name compared with `Rc::ptr_eq`; categories and the `u`/`i` modifiers
-  compare by content (clang merges C's identical literals, so content is what C
-  compares in effect). Gates: `port-rust` 107 tests pass with the teaching cases
-  unskipped; `cargo fmt --check` and clippy clean; 98 unit and 272 doc tests.
+  `Machine::explain`. C's pointer comparisons of routine names are one shared `Rc<[u8]>`
+  per name compared with `Rc::ptr_eq`; categories and the `u`/`i` modifiers compare by
+  content (clang merges C's identical literals, so content is what C compares in
+  effect). Gates: `port-rust` 107 tests pass with the teaching cases unskipped;
+  `cargo fmt --check` and clippy clean; 98 unit and 272 doc tests.
 - **C quirks the Rust porter noted, not fixed (none shows in a test):** `count_run` in
   `src/explain-views.c` marks an empty slot with address 0, so address 0 is never
   counted (no instruction is there); a null from `explain_statement_target` is printed

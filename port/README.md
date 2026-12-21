@@ -49,8 +49,7 @@ fail on a slow or loaded machine
 
 `port/meson.build` registers, for each port in its `ports` list:
 
-- every regression test, every examples demo, and the
-  documented example commands;
+- every regression test, every examples demo, and the documented example commands;
 - `port/harness/compare_engines.py` (its cases are in `port/harness/corpus.txt`),
   `port/harness/compare_all_programs.py` (every `.s`/`.asm` in the repo) and
   `port/harness/compare_repl.py` (the REPL sessions in `port/harness/repl_corpus/`,

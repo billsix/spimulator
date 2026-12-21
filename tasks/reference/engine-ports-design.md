@@ -143,8 +143,8 @@ the maintainer (William Emerison Six <billsix@gmail.com>) and the agent on 2026-
   2026-11-10; done 2026-12-21). Each port stopped after the CLI/REPL milestone, and
   `-explain` waited for `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
   `tasks/archive/2026/12/20/explain-levels-redesign.md` in C, because porting it then
-  would have ported output that was about to change. Each port mirrors the four C
-  files one module per file (`explain-source.c`, `explain-c.c`, `explain.c`,
+  would have ported output that was about to change. Each port mirrors the four C files
+  one module per file (`explain-source.c`, `explain-c.c`, `explain.c`,
   `explain-views.c`); its narration must match C byte for byte, wrapping counted in
   bytes, so the ports carry C's UTF-8 text as bytes. Where C compares names by pointer
   (the routine a step is in), each port keeps one shared value per name and compares
