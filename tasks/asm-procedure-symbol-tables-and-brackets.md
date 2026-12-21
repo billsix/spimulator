@@ -1,7 +1,7 @@
 # Example asm: one procedure per C function, a symbol table each, bracket comments
 
-**Status:** done (William Emerison Six <billsix@gmail.com>, 2026-12-21; away batch, the
-agent's decisions logged below).
+**Completed:** 2026-12-21 (William Emerison Six <billsix@gmail.com>, 2026-12-21; away
+batch, the agent's decisions logged below).
 
 ## What was asked
 
@@ -36,9 +36,9 @@ of instructions. Make it make sense to a novice."
   `.data` label has a row in the global table. In every file it checks that each bracket
   is whole.
 - **The conversions:** all 75 example `.asm` files with a C original were converted.
-  - The worklist and the discovery command are
-    `tasks/adhoc/asm-procedure-symbol-tables-and-brackets/discover.sh` and
-    `data/worklist.tsv`.
+  - The worklist came from a one-shot discovery script under
+    `tasks/adhoc/asm-procedure-symbol-tables-and-brackets/`, removed at archive (it is
+    in the git history).
   - The agent hand-converted bubble-sort-1-fixed.asm. Eight parallel sub-agents
     hand-converted the rest, by directory group, each statement's bracket judged from
     the C. No codemod was used.

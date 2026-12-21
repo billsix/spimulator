@@ -1,8 +1,8 @@
 # Write down the procedure, symbol-table and bracket pattern for all example asm
 
-**Status:** done (William Emerison Six <billsix@gmail.com>, 2026-12-21: "Per the
-previous task, make a reference doc or update claw.md to reflect the fact that all of
-the assembly made in this project for the examples should follow this pattern".)
+**Completed:** 2026-12-21 (William Emerison Six <billsix@gmail.com>, 2026-12-21: "Per
+the previous task, make a reference doc or update claw.md to reflect the fact that all
+of the assembly made in this project for the examples should follow this pattern".)
 
 ## What was done
 
@@ -14,7 +14,8 @@ the assembly made in this project for the examples should follow this pattern".)
 - `CLAUDE.md`'s Conventions paragraph on the asm style says the same in one sentence and
   points at that section.
 - The rule is enforced by `tools/check_asm_canonical.py --symbol-tables` (meson
-  `symbol_tables`); see `tasks/asm-procedure-symbol-tables-and-brackets.md`.
+  `symbol_tables`); see
+  `tasks/archive/2026/12/21/asm-procedure-symbol-tables-and-brackets.md`.
 
 ## Decisions (agent, 2026-12-21, away)
 
