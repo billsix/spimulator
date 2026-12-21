@@ -36,7 +36,10 @@ counter-example.
 Every example `.asm` with a C original mirrors that C one-to-one, so a novice can lay
 the two files side by side (the maintainer's request, William Emerison Six
 <billsix@gmail.com>, 2026-12-21; `tasks/asm-procedure-symbol-tables-and-brackets.md`).
-This holds for **all** example assembly in this project, new demos included.
+This holds for **all** example assembly in this project that has a C original, new demos
+and the exempt deliberate-lesson demos below included (their register or `$sp` lesson
+stays; they get the procedures, tables and brackets around it). Only the asm-only Forth
+ladder, with no C to mirror, is outside it.
 
 - **Each C function is its own procedure with the same name.** `bubble_sort` in the C is
   a `bubble_sort:` label that `main` reaches with `jal bubble_sort`, never code inlined
@@ -49,8 +52,11 @@ This holds for **all** example assembly in this project, new demos included.
   procedure: one row per `.data` object (a C file-scope variable, a string literal the
   asm keeps as a label, a scratch buffer). It comes first of the file's tables, in the
   header. Its rows have the same six columns; `memory addr` is the label
-  (`data (.data)`), `register` is `—`. The teaching mode names a load or store of such a
-  label in every routine (a routine's own row for the same address wins).
+  (`data (.data)`), `register` is `—`. A load or store of a label is narrated by the
+  label's own name; write the bare label (`count_word`, no `(.data)`) when the C name
+  differs and the narration should say the C name. The teaching mode names a load or
+  store of such a label in every routine (a routine's own row for the same address
+  wins).
 
 ```
 #  SYMBOL TABLE (global)
