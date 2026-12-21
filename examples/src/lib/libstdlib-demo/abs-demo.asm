@@ -21,15 +21,25 @@
 # the value-checker; golden-tested via run-demo.sh.
 # Style reference: tasks/reference/mips-asm-teaching-style.md
 #
+#  SYMBOL TABLE (global)
+#
+#  C variable       | memory addr     | register | C type   | bytes | role / notes
+#  -----------------+-----------------+----------+----------+-------+----------------------------
+#  cases[]          | cases (.data)   | —        | int[8]   |   32  | file-scope table of test values
+#  N_CASES          | n_cases (.data) | —        | int      |   4   | the C's #define, kept as a word (8)
+#  "absolute("      | fmt_abs (.data) | —        | char[10] |   10  | string literal
+#  ") = "           | fmt_mid (.data) | —        | char[5]  |   5   | string literal
+#  "    labsolute(" | fmt_lab (.data) | —        | char[15] |   15  | string literal
+#  "\n"             | fmt_nl (.data)  | —        | char[2]  |   2   | print_char('\n') as a string
+#
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr   | register   | C type    | bytes | role / notes
-#  ------------+---------------+------------+-----------+-------+---------------------------
-#  i           | -12($fp)      | $t0 (copy) | int       |   4   | loop index 0..n_cases-1
-#  v           | -16($fp)      | $t0 (copy) | int       |   4   | cases[i]; printed and passed to abs/labs
-#  cases[]     | cases (.data) | —          | int[8]    |  32   | file-scope table of test values
-#  (saved $ra) | -4($fp)       | —          | code addr |   4   | jal _ps / absolute / labsolute / _pi
-#  (saved $fp) | -8($fp)       | —          | frame ptr |   4   | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+----------------------------
+#  i           | -12($fp)    | $t0 (copy) | int       |   4   | loop index 0..n_cases-1
+#  v           | -16($fp)    | $t0 (copy) | int       |   4   | cases[i]; printed and passed to abs/labs
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal _ps / absolute / labsolute / _pi
+#  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 
         .data
 # Inputs as a .word table.  Same set as abs-demo.c.
@@ -53,6 +63,7 @@ fmt_nl:   .asciiz "\n"
 
         .text
         .globl  main
+# void _start(void)
 main:
         # ---- prologue: build main's 16-byte stack frame ------------
         addiu   $sp, $sp, -16
@@ -60,59 +71,59 @@ main:
         sw      $fp, 8($sp)         # -> -8($fp)
         addiu   $fp, $sp, 16
 
-        li      $t0, 0
-        sw      $t0, -12($fp)       # i = 0
+        li      $t0, 0              # -.  i = 0  (for: initialise)
+        sw      $t0, -12($fp)       # -'
 
 loop:
-        lw      $t0, -12($fp)       # i
-        lw      $t1, n_cases
-        bge     $t0, $t1, done
+        lw      $t0, -12($fp)       # -.  for (...; i < N_CASES; ...)
+        lw      $t1, n_cases        #  |  N_CASES
+        bge     $t0, $t1, done      # -'  i >= N_CASES -> done
 
         # v = cases[i];
-        sll     $t2, $t0, 2         # i * 4
-        la      $t1, cases
-        addu    $t1, $t1, $t2
-        lw      $t0, 0($t1)
-        sw      $t0, -16($fp)       # v = cases[i]
+        sll     $t2, $t0, 2         # -.  v = cases[i];
+        la      $t1, cases          #  |  ($t2 = i * 4)
+        addu    $t1, $t1, $t2       #  |  &cases[i]
+        lw      $t0, 0($t1)         #  |  cases[i]
+        sw      $t0, -16($fp)       # -'
 
         # print "absolute("
-        la      $a0, fmt_abs
-        jal     _ps
+        la      $a0, fmt_abs        # -.  print_string("absolute(");
+        jal     _ps                 # -'
         # print v
-        lw      $a0, -16($fp)
-        jal     _pi
+        lw      $a0, -16($fp)       # -.  print_int(cases[i]);  (v)
+        jal     _pi                 # -'
         # print ") = "
-        la      $a0, fmt_mid
-        jal     _ps
+        la      $a0, fmt_mid        # -.  print_string(") = ");
+        jal     _ps                 # -'
         # absolute(v)
-        lw      $a0, -16($fp)
-        jal     absolute
-        move    $a0, $v0
-        jal     _pi
+        lw      $a0, -16($fp)       # -.  print_int(absolute(cases[i]));
+        jal     absolute            #  |  absolute(v) -> $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
 
         # print "    labsolute("
-        la      $a0, fmt_lab
-        jal     _ps
+        la      $a0, fmt_lab        # -.  print_string("    labsolute(");
+        jal     _ps                 # -'
         # print v (same value, as long)
-        lw      $a0, -16($fp)
-        jal     _pi
+        lw      $a0, -16($fp)       # -.  print_int((long)cases[i]);  (v)
+        jal     _pi                 # -'
         # print ") = "
-        la      $a0, fmt_mid
-        jal     _ps
+        la      $a0, fmt_mid        # -.  print_string(") = ");
+        jal     _ps                 # -'
         # labsolute(v)
-        lw      $a0, -16($fp)
-        jal     labsolute
-        move    $a0, $v0
-        jal     _pi
+        lw      $a0, -16($fp)       # -.  print_int((int)labsolute(...));
+        jal     labsolute           #  |  labsolute((long)cases[i]) -> $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
 
         # newline
-        la      $a0, fmt_nl
-        jal     _ps
+        la      $a0, fmt_nl         # -.  print_char('\n');  (as a string)
+        jal     _ps                 # -'
 
         # i++;
-        lw      $t0, -12($fp)
-        addiu   $t0, $t0, 1
-        sw      $t0, -12($fp)
+        lw      $t0, -12($fp)       # -.  i++  (for: update)
+        addiu   $t0, $t0, 1         #  |
+        sw      $t0, -12($fp)       # -'  store the new i back to its slot
         j       loop
 
 done:

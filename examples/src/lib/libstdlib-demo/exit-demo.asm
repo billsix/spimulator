@@ -21,10 +21,16 @@
 # (which loads the library .asm alongside), including its exit status.
 # Style reference: tasks/reference/mips-asm-teaching-style.md
 #
+#  SYMBOL TABLE (global)
+#
+#  C variable            | memory addr | register | C type   | bytes | role / notes
+#  ----------------------+-------------+----------+----------+-------+----------------------------
+#  "calling _Exit(42)\n" | msg (.data) | —        | char[19] |   19  | string literal
+#
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+---------------------------
+#  -----------+-------------+----------+--------+-------+----------------------------
 #  (none)     | —           | —        | —      |   —   | no C locals; prints a string, tail-calls _Exit(42)
 
         .data
@@ -32,17 +38,18 @@ msg:    .asciiz "calling _Exit(42)\n"
 
         .text
         .globl  main
+# void _start(void)
 main:
         # print the message
-        li      $v0, 4              # syscall 4 = print_string
-        la      $a0, msg
-        syscall
+        li      $v0, 4              # -.  print_string("calling _Exit(42)\n");
+        la      $a0, msg            #  |
+        syscall                     # -'
 
         # _Exit(42).  We `jal` for the tail call so anyone reading
         # this can see the call mechanic; the function itself never
         # returns, so the (untouched) $ra is irrelevant.
-        li      $a0, 42
-        jal     _Exit
+        li      $a0, 42             # -.  _Exit(42);
+        jal     _Exit               # -'  never returns
 
         # Unreachable — _Exit's syscall transfers control to the
         # kernel.  If for some reason it did return, we'd fall
