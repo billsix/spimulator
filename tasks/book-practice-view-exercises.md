@@ -1,40 +1,41 @@
 # Exercises on the practice view in the book's appendix
 
-**Status:** in progress (go-ahead 2026-12-21, William Emerison Six <billsix@gmail.com>,
-in the `engine-ports-teaching-mode` batch)
-
-**Priority:** 6
-
-**Difficulty:** 3
-
-**Created:** 2026-12-21 (William Emerison Six <billsix@gmail.com>)
+**Completed:** 2026-12-21, on branch `engine-ports-teaching-mode` (go-ahead William
+Emerison Six <billsix@gmail.com>, 2026-12-21).
 
 **Source:** "Not done" in `tasks/archive/2026/12/20/explain-levels-redesign.md` ("The
 book chapter's exercises on the practice view are not written").
 
-## BLUF
+The appendix described the practice view (`-practice`, `-practice=unmarked`) but set no
+questions on it, though the design's third goal (knowing what to ignore) is what the
+view is for.
 
-The practice view (`-practice`, `-practice=unmarked`) is the teaching mode's last stage:
-a debugger's register display, first with the changed values marked, then with nothing
-marked. Its purpose is the third goal of the design (knowing what to ignore), and the
-design says the book can set questions on it ("which register holds `i` here?", "which
-line ran next?"). The book's appendix describes the view but sets no questions. Done
-means the appendix has a short set of exercises on a real trace, with answers, and the
-trace in the book is what the simulator prints.
+## What was done
 
-## Context
+- `pgu/docs/source/examplesap.rst` gained "Practice: the register display", after the
+  `-explain=1` trace in the `print1through10` section: the marked display for the second
+  pass through `i++` (lines 102 to 105, then line 88), four questions on it, the
+  unmarked display for lines 92 and 93 of the third pass, two questions on that, and the
+  answers. "Reading `-explain` output" points to it.
+- The questions ask what a debugger asks of the reader: why a written register is not
+  starred (it already held the value), where `i` lives (the `*memory` line, and
+  `-8($fp)` worked out from `fp`), what `i` is after the store, which line the `pc`
+  points at, which register changed with nothing marking it, and what the next
+  `syscall` prints.
 
-- The book: `pgu/docs/source/examplesap.rst`, section "Reading -explain output" (the
-  reading method, the skip table and the practice view's description).
-- The view: `tasks/reference/teaching-mode-learner-model.md`, "The practice view"; the
-  golden `tests/tt.explain_views.practice.expected`.
+## Decisions (the agent, 2026-12-21)
 
-## Plan
+- **`print1through10`**: the appendix already traces it at `-explain=1`, its loop is
+  short, and its variable lives in a stack slot, so the display shows both a register and
+  a store.
+- **The traces are cut**: the four rows that hold 0 throughout (`t4` to `k1`) are shown
+  as `...`, with a sentence saying so, and trailing spaces are dropped. Every other
+  character is what `env -i spimulator -practice -f print1through10.asm` printed on
+  2026-12-21 (and `-practice=unmarked`), run in the image.
 
-1. Pick a demo the appendix already traces, capture `-practice` and `-practice=unmarked`
-   output for a few steps.
-2. Write five or six questions (which register changed, which holds a variable, which
-   line ran next, the value stored), first on the marked display, then the unmarked,
-   with answers after them.
-3. Build the book (`make docs` needs `BUILD_DOCS`; otherwise check the reST with the
-   image's docutils) and check the trace against a fresh run.
+## Verification
+
+Each displayed row was copied from a fresh run, and the answers were checked against
+it. The file parses with docutils with no errors beyond the Sphinx-only roles and
+directives (`ref`, `literalinclude`) it already used. The book was not built
+(`BUILD_DOCS` is off in the working image).

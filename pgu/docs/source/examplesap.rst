@@ -123,7 +123,8 @@ Knowing what to pass over is the skill a debugger will demand of you,
 because a debugger shows every register after every step and marks
 nothing. ``-practice`` is that display with the changes starred;
 ``-practice=unmarked`` is the same with no stars. When you can follow a
-loop there, you no longer need the narration.
+loop there, you no longer need the narration; exercises on both follow
+``print1through10`` below.
 
 Start low to follow control flow; raise the level to dissect one
 instruction (at the prompt, ``more`` does that for the step just run).
@@ -218,6 +219,104 @@ recur as ``i`` climbs by one each pass::
      104  sw $t0, -8($fp)            i = t0;                        i: 0 -> 1
      105  b beginningOfLoop          goto beginningOfLoop;          go to beginningOfLoop (line 88)
    pass 2 of the loop at beginningOfLoop
+
+Practice: the register display
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Before you move on, read the same loop the way a debugger shows it.
+``-practice`` prints, after each step, the line that ran, the PC of the
+next instruction, ``hi`` and ``lo``, and all 32 registers; a ``*``
+marks each register that changed, and a ``*memory`` line gives a word
+of memory that a store changed. These are the steps of the second pass
+through ``i++`` (lines 102 to 105), and the line that runs after them::
+
+   $ spimulator -practice -f .../print1through10.asm
+
+   line 102  lw $t0, -8($fp)
+     pc 0x00400064   hi 0   lo 0
+     zero 0             at 1               v0 4               v1 0
+     a0 0x10010000      a1 0x7fffffd8      a2 0x7fffffe0      a3 0
+     t0 1               t1 0               t2 0               t3 0
+     ...
+     gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400018
+
+   line 103  addiu $t0, $t0, 1
+     pc 0x00400068   hi 0   lo 0
+     zero 0             at 1               v0 4               v1 0
+     a0 0x10010000      a1 0x7fffffd8      a2 0x7fffffe0      a3 0
+    *t0 2               t1 0               t2 0               t3 0
+     ...
+     gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400018
+
+   line 104  sw $t0, -8($fp)
+     pc 0x0040006c   hi 0   lo 0
+     zero 0             at 1               v0 4               v1 0
+     a0 0x10010000      a1 0x7fffffd8      a2 0x7fffffe0      a3 0
+     t0 2               t1 0               t2 0               t3 0
+     ...
+     gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400018
+     *memory 0x7fffffcc: 1 -> 2
+
+   line 105  b beginningOfLoop            (assembled as: bgez $zero, beginningOfLoop)
+     pc 0x0040003c   hi 0   lo 0
+     ...
+
+   line 88   lw $t0, -8($fp)
+     pc 0x00400040   hi 0   lo 0
+     ...
+
+(The ``...`` stands for the four rows of registers that hold 0 the
+whole time, ``t4`` to ``k1``; the simulator prints them.)
+
+1. Line 102 loads ``i`` into ``$t0``, yet ``t0`` carries no star. Why?
+2. Which address holds the C variable ``i``? Name two places in the
+   display that tell you.
+3. What is ``i`` after line 104, and which line of the display says so?
+4. After line 105, the PC is ``0x0040003c``. Which source line is at
+   that address?
+
+Now the same display with no stars, ``-practice=unmarked``, as a
+debugger shows it. These are lines 92 and 93 of the third pass::
+
+   line 92   lw $a0, -8($fp)
+     pc 0x0040004c   hi 0   lo 0
+     zero 0             at 1               v0 4               v1 0
+     a0 2               a1 0x7fffffd8      a2 0x7fffffe0      a3 0
+     t0 2               t1 0               t2 0               t3 0
+     ...
+     gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400018
+
+   line 93   li $v0, 1                    (assembled as: ori $v0, $zero, 1)
+     pc 0x00400050   hi 0   lo 0
+     zero 0             at 1               v0 1               v1 0
+     a0 2               a1 0x7fffffd8      a2 0x7fffffe0      a3 0
+     t0 2               t1 0               t2 0               t3 0
+     ...
+     gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400018
+
+5. Which register did line 93 change, and from what to what? (Compare
+   it with the step before; nothing marks it.)
+6. What will the ``syscall`` on line 94 print?
+
+**Answers.**
+
+1. ``$t0`` already held 1: line 88, at the top of this pass, loaded
+   ``i`` into it, and nothing changed it since. A star marks a change,
+   not a write.
+2. ``0x7fffffcc``. The ``*memory`` line under line 104 names it, and
+   ``-8($fp)`` with ``fp 0x7fffffd4`` is ``0x7fffffd4 - 8``. (It is
+   also ``sp``: ``main``'s frame is 8 bytes, and ``i`` is its lowest
+   word.)
+3. 2: the line ``*memory 0x7fffffcc: 1 -> 2``. ``$t0`` holds 2 as well,
+   but only the store makes it ``i``.
+4. Line 88, ``lw $t0, -8($fp)`` at ``beginningOfLoop``: the next step
+   shown is line 88. The ``pc`` under a step is the address of the
+   instruction that runs next.
+5. ``v0``, from 4 to 1: line 97 had set it to 4 for ``print_string``.
+   This is the reading a debugger asks of you: look for the value that
+   differs from the step before.
+6. ``2``: ``$v0`` is 1, which asks for ``print_int``, and ``$a0`` holds
+   2, which line 92 loaded from ``i``.
 
 increment-ints
 ~~~~~~~~~~~~~~
