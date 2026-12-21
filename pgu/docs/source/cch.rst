@@ -1,3 +1,7 @@
+:orphan:
+
+.. Not in the book's table of contents: a draft chapter (upstreamSource/CCh.xml) that the upstream book never includes.
+
 ..
    Copyright 2002 Jonathan Bartlett
 

@@ -7,7 +7,7 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = "Programming From The Ground Up"
-copyright = "2025, Jonathan Bartlett"
+copyright = "2004, Jonathan Bartlett; 2026, William Emerison Six"
 author = "Jonathan Bartlett"
 release = "0.0.1"
 version = release  # required non-empty for EPUB3 builds
@@ -53,6 +53,22 @@ latex_elements = {
 \DeclareUnicodeCharacter{2534}{+}
 """,
 }
+
+# The appendices, in upstream's order less the dropped GUI appendix, with the
+# port's worked-examples appendix after the GDB one; the LaTeX builder letters
+# them.  index.rst lists them in an HTML-only toctree, so the PDF does not
+# also number them as chapters.
+latex_appendices = [
+    "instructionsap",
+    "syscallap",
+    "asciiap",
+    "ctranslationap",
+    "gdbap",
+    "examplesap",
+    "historyap",
+    "fdlap",
+    "dedicationap",
+]
 
 
 # -- Options for HTML output -------------------------------------------------

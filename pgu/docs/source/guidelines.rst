@@ -1,3 +1,7 @@
+:orphan:
+
+.. Not in the book's table of contents: an empty stub upstream (upstreamSource/GuidelinesCh.xml).
+
 ..
    Copyright 2002 Jonathan Bartlett
 
