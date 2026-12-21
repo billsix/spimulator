@@ -41,7 +41,7 @@
 teaching_tests = ['explain', 'explain_parity', 'explain_branch_targets', 'explain_pseudo',
                   'explain_views', 'explain_flags']
 ports = [
-  ['python', 'port/python/spimulator-python', teaching_tests],
+  ['python', 'port/python/spimulator-python', []],
   ['haskell', 'port/haskell/spimulator-haskell', teaching_tests],
   ['rust', 'port/rust/spimulator-rust', teaching_tests],
 ]

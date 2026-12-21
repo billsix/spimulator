@@ -6,8 +6,8 @@ ExceptionCode, 1 for undefined symbols, 2 for a parse error), dumps it
 (``-dump``), prints its tree (``-print-ast``), or, with no program, starts
 the REPL, which reads one command per line from stdin.
 
-The teaching mode (``-explain``, src/explain.c) is not part of this port:
-given it, the port says so and exits with status 2.
+With ``-explain``, ``-encoding``, ``-practice`` or ``-explain-only`` the
+teaching mode (explain_views.py) narrates each instruction on stderr.
 
 Example:
     The REPL's command words are matched by prefix:
@@ -31,6 +31,7 @@ from . import (
     console,
     data,
     display,
+    explain_views,
     machine,
     memory,
     opcodes,
@@ -101,12 +102,6 @@ USAGE: str = (
     "\t-show-expansion\t\tParse to AST, print just the pseudo-op wrappers + their expansion, and exit\n"
     "\t-dump\t\t\tWrite user data and text segments into files\n"
     "\t-full_dump\t\tWrite user and kernel data and text into files.\n"
-)
-
-TEACHING_COMMAND_UNSUPPORTED: str = "The teaching mode is not supported by this port\n"
-
-EXPLAIN_UNSUPPORTED: str = (
-    "spimulator-python: the teaching mode (-explain) is not supported by this port\n"
 )
 
 _VALUE_FLAGS: frozenset[str] = frozenset(
@@ -230,8 +225,7 @@ def main(arguments: list[str]) -> int:
     Returns:
         int: the exit status.
 
-    The flags are the C engine's (``USAGE`` lists them).  A flag of the
-    teaching mode prints ``EXPLAIN_UNSUPPORTED`` and gives 2.
+    The flags are the C engine's (``USAGE`` lists them).
     """
     # Python ignores SIGPIPE; C does not, so `spimulator ... | head` ends the
     # simulator when head exits.  Restore the default.
@@ -329,23 +323,50 @@ def _main(argv: list[str]) -> int:
             case "-noquiet" | "-nq":
                 options.quiet = False
             case "-noexplain" | "-nx":
-                pass  # the teaching mode is off: there is none
-            case _ if argument in (
-                "-explain",
-                "-x",
-                "-encoding",
-                "-practice",
-            ) or argument.startswith(
-                (
-                    "-explain=",
-                    "-x=",
-                    "-encoding=",
-                    "-practice=",
-                    "-explain-only=",
-                ),
-            ):
-                console.error(EXPLAIN_UNSUPPORTED)
-                return 2
+                explain_views.level = 0
+            case _ if argument.startswith(("-explain=", "-x=")):
+                # -explain=N / -x=N: N must be a single digit 0..4.
+                value: str = argument[argument.index("=") + 1 :]
+                if len(value) == 1 and "0" <= value <= "4":
+                    explain_views.level = int(value)
+                else:
+                    console.error(f"spimulator: {argument} requires a level in 0..4\n")
+                    print_usage = True
+            case "-explain" | "-x":
+                # Bare -explain / -x is level 1, the view for a beginner.  An
+                # optional next argument sets another level: `-explain 2`.
+                following: str | None = next_argument(i + 1)
+                if (
+                    following is not None
+                    and len(following) == 1
+                    and "0" <= following <= "4"
+                ):
+                    explain_views.level = int(following)
+                    i += 1
+                else:
+                    explain_views.level = 1
+            case "-encoding" | "-encoding=box":
+                explain_views.encoding = explain_views.Encoding.BOX
+            case "-encoding=decode":
+                explain_views.encoding = explain_views.Encoding.DECODE
+            case "-encoding=off":
+                explain_views.encoding = explain_views.Encoding.OFF
+            case _ if argument.startswith("-encoding="):
+                console.error(
+                    f"spimulator: {argument}: -encoding takes box, decode or off\n",
+                )
+                print_usage = True
+            case "-practice" | "-practice=marked":
+                explain_views.practice = explain_views.Practice.MARKED
+            case "-practice=unmarked":
+                explain_views.practice = explain_views.Practice.UNMARKED
+            case _ if argument.startswith("-practice="):
+                console.error(
+                    f"spimulator: {argument}: -practice takes marked or unmarked\n",
+                )
+                print_usage = True
+            case _ if argument.startswith("-explain-only=") and len(argument) > 14:
+                explain_views.explain_only(argument[14:])
             case "-stext" | "-st":
                 i += 1
                 options.initial_text_size = _c_atoi(next_argument(i))
@@ -1138,10 +1159,34 @@ def parse_spim_command(redo: bool) -> bool:
             _previous_command = Command.LIST_BREAKPOINT
         case Command.DUMP | Command.DUMP_NATIVE:
             _dump_command(command, _previous_token if redo else _read_token())
-        case Command.EXPLAIN | Command.MORE | Command.WATCH:
-            # The teaching mode's commands: this port has no teaching mode.
+        case Command.EXPLAIN:
+            token = _read_token()
+            if token == opcodes.TOKEN_INTEGER and 0 <= _value_integer() <= 4:
+                explain_views.explain_set_level(_value_integer())
+                _flush_to_newline()
+            elif token == opcodes.TOKEN_NEWLINE:
+                explain_views.explain_set_level(explain_views.level)
+            else:
+                console.message("explain takes a level from 0 to 4\n")
+                _flush_to_newline()
+            _previous_command = Command.NOP
+        case Command.MORE:
             _flush_to_newline()
-            console.message(TEACHING_COMMAND_UNSUPPORTED)
+            explain_views.explain_more()
+            _previous_command = Command.NOP
+        case Command.WATCH:
+            match _read_token():
+                case opcodes.TOKEN_REGISTER:
+                    explain_views.explain_watch(_value_integer(), None)
+                    _flush_to_newline()
+                case opcodes.TOKEN_IDENTIFIER:
+                    explain_views.explain_watch(-1, _value_string())
+                    _flush_to_newline()
+                case opcodes.TOKEN_NEWLINE:
+                    explain_views.explain_watch(-1, None)
+                case _:
+                    console.message("watch takes a register ($t0) or a C variable\n")
+                    _flush_to_newline()
             _previous_command = Command.NOP
         case Command.DISASSEMBLY:
             display.print_text_listing()

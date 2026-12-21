@@ -26,6 +26,7 @@ from . import (
     assembler_event,
     console,
     data,
+    explain_source,
     machine,
     memory,
     opcodes,
@@ -386,6 +387,66 @@ def emit_source_clear() -> None:
     _emit_source_text = None
 
 
+# The instructions stored for the source instruction being emitted, for
+# expansion_end.  An expansion longer than EXPANSION_MAX (none is) is still
+# recorded for its first EXPANSION_MAX instructions.
+EXPANSION_MAX: int = 16
+_expansion_depth: int = 0
+_expansion_mnemonic: str | None = None
+_expansion_is_pseudo: bool = False
+_expansion_instructions: list[Instruction] = []
+
+
+def expansion_begin(mnemonic: str, is_pseudo: bool) -> None:
+    """Start recording the instructions one source instruction becomes.
+
+    Nested calls are counted, and only the outermost records.
+
+    Args:
+        mnemonic: the mnemonic written in the source.
+        is_pseudo: it is a pseudo-op.
+    """
+    global _expansion_depth, _expansion_mnemonic, _expansion_is_pseudo
+    _expansion_depth += 1
+    if _expansion_depth > 1:
+        return
+    # The opcode table's name, or None for a name it does not hold.
+    _expansion_mnemonic = (
+        mnemonic if opcodes.keyword_token(mnemonic) is not None else None
+    )
+    _expansion_is_pseudo = is_pseudo
+    _expansion_instructions.clear()
+
+
+def expansion_end() -> None:
+    """Mark the instructions recorded since expansion_begin with its mnemonic.
+
+    Only a pseudo-op, or a real instruction that became more than one, is
+    marked: an instruction written as itself keeps no expansion record.
+
+    Example:
+        >>> spim_utils.initialize_world(None, False)
+        >>> expansion_begin("move", True)
+        >>> r_type(Tok.ADDU_OPCODE, 8, 0, 9)
+        >>> expansion_end()
+        >>> memory.text_segment[0].expansion_of, memory.text_segment[0].expansion_of_pseudo
+        ('move', True)
+    """
+    global _expansion_depth
+    _expansion_depth -= 1
+    if _expansion_depth > 0:
+        return
+    if _expansion_mnemonic is not None and (
+        _expansion_is_pseudo or len(_expansion_instructions) > 1
+    ):
+        for instruction in _expansion_instructions:
+            instruction.expansion_of = _expansion_mnemonic
+            instruction.expansion_of_pseudo = _expansion_is_pseudo
+    else:
+        pass  # written as itself: the instruction keeps no expansion record
+    _expansion_instructions.clear()
+
+
 def _store_instruction(instruction: Instruction) -> None:
     """Store instruction at the next text address, or as a word of data.
 
@@ -417,6 +478,10 @@ def _store_instruction(instruction: Instruction) -> None:
         )
         if instruction.encoding == 0:
             instruction.set_encoding(instruction_encode(instruction))
+        instruction.source_file = explain_source.current() & 0xFF
+        instruction.source_line_number = scanner.line_no
+        if _expansion_depth > 0 and len(_expansion_instructions) < EXPANSION_MAX:
+            _expansion_instructions.append(instruction)
         assembler_event.text_instruction(at, machine.u32(instruction.encoding))
     else:
         # Never reached: the parser always sets data_directive and text_directive as a pair, one true.
