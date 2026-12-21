@@ -8,7 +8,8 @@ scanned once, line by line.  A line is blank, a full-line comment, or code;
 code may define labels and may hold an instruction (anything that is not a
 directive).  The scan keeps, for each line, the heading, label and routine an
 instruction on that line would have, and it collects the rows of every SYMBOL
-TABLE block.
+TABLE block: a routine's (``SYMBOL TABLE (routine: NAME``) and the file-scope
+data's (``SYMBOL TABLE (global)``).
 
 The C engine compares the label and routine strings it returns by address:
 two lines of one routine share one string, and the same name in two files
@@ -94,6 +95,10 @@ _files: list[_SourceFile] = []
 _registering_startup: bool = False
 
 _TABLE_MARK: str = "SYMBOL TABLE (routine:"
+_GLOBAL_MARK: str = "SYMBOL TABLE (global)"
+# The routine of a global table's rows: the file-scope data, named in every
+# routine.  No label has parentheses, so it is never a routine's name.
+_GLOBAL_TABLE: str = "(global)"
 _MARKER: str = "doc-region-"
 _SPACES: str = " \t\r"
 
@@ -331,9 +336,16 @@ def register(text: str) -> None:
                 if len(body) >= len(_TABLE_MARK)
                 else -1
             )
+            global_mark: int = (
+                text.find(_GLOBAL_MARK, body_start, end)
+                if len(body) >= len(_GLOBAL_MARK)
+                else -1
+            )
             if mark >= 0:
                 name: int = _skip_spaces(text, mark + len(_TABLE_MARK), end)
                 table_routine = text[name : _name_end(text, name, end)]
+            elif global_mark >= 0:
+                table_routine = _GLOBAL_TABLE
             elif table_routine is not None and "|" in text[start:end]:
                 _add_symbol_row(source, table_routine, text[start:end])
             elif table_routine is not None and body == "" and end - start > 20:
@@ -470,19 +482,37 @@ def routine(file: int, line: int) -> SourceName | None:
 
 
 def variable(file: int, line: int, operand: str) -> str | None:
-    """The C variable the SYMBOL TABLE of line's routine gives for operand.
+    r"""The C variable the SYMBOL TABLE of line's routine gives for operand.
 
-    Operand (``-8($fp)``, a data label) is compared without spaces.
+    Operand (``-8($fp)``, a data label) is compared without spaces.  A row
+    of the routine's own table wins over a row of the file's
+    ``SYMBOL TABLE (global)``.
 
     Returns:
-        str | None: None when the routine has no table or no row for it.
+        str | None: None when neither table has a row for it.
+
+    Example:
+        >>> reset()
+        >>> register("\t.globl main\n# SYMBOL TABLE (global)\n"
+        ...          "#  total | total | int\n#  n | n | int\n\n"
+        ...          "# SYMBOL TABLE (routine: main)\n#  m | n | int\n\n"
+        ...          "main:\tlw $t0, total\n\tlw $t0, n\n")
+        >>> variable(1, 9, "total"), variable(1, 10, "n")
+        ('total', 'm')
     """
-    routine_name: SourceName | None = routine(file, line)
-    if routine_name is None:
+    if _record_of(file, line) is None:
         return None
+    routine_name: SourceName | None = routine(file, line)
     # C copies the operand into a 64-byte buffer.
     compact: str = operand.replace(" ", "").replace("\t", "")[:63]
+    global_name: str | None = None
     for row in _files[file - 1].rows:
-        if row.routine == routine_name and row.location == compact:
+        if row.location != compact:
+            pass  # another variable's storage
+        elif routine_name is not None and row.routine == routine_name:
             return row.name
-    return None
+        elif global_name is None and row.routine == _GLOBAL_TABLE:
+            global_name = row.name
+        else:
+            pass  # another routine's variable at the same place
+    return global_name
