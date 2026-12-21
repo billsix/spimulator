@@ -132,3 +132,11 @@ Facts a porter will trip on:
 - **Steps 2 to 4** were given to one agent per port, in parallel, each touching only
   its own port's files (the agent, 2026-12-21: the three ports share no source, and
   porting 5,700 lines three times in one context does not fit).
+- **Python done (2026-12-21, `a9fc3030`).** `port/python/spimulator_py/explain_source.py`,
+  `explain_c.py`, `explain.py` and `explain_views.py` mirror the C files. Text C
+  writes as UTF-8 goes through `utf8()` into the port's one-character-per-byte strings,
+  so widths and the 80-column wrap count bytes; C's pointer comparisons of routine
+  names are a `str` subclass compared with `is`; C's `snprintf` cuts are `fit(text,
+  size)` at C's buffer sizes. Gates: `port-python` 107 tests pass with the teaching
+  cases unskipped (compare 66 cases, REPL 29 sessions), `lint.sh` clean (2074
+  doctests).
