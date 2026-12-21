@@ -1,6 +1,6 @@
 # pgu book: bring the worked-examples prose up to the stack-visible asm
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead William Emerison Six <billsix@gmail.com>, 2026-12-21)
 
 **Priority:** 4
 
@@ -37,7 +37,7 @@ For each example section: read its listing and the code's own header comment, li
 prose claims about registers, frames and control flow, and rewrite the ones the code no
 longer bears out, in the appendix's existing voice. Build and read the PDF.
 
-## Open questions
+## Decisions
 
-1. Rewrite the prose to match the stack-visible code (recommended; the stack homes are
-   the teaching point of the sweeps), or show the register-only versions instead?
+1. Rewrite the prose to match the stack-visible code (William Emerison Six
+   <billsix@gmail.com>, 2026-12-21: "yes rewrite the appendix prose").
