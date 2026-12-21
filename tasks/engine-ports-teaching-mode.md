@@ -117,5 +117,18 @@ Facts a porter will trip on:
    `port/` paragraph.
 6. `make ci-local`.
 
-`port_skipped_tests` is one list for all ports today; step 2 needs it per port, or the
-Python cases run through `port/harness/` until step 5.
+## Progress
+
+- **Step 1 done (2026-12-21).** `port/meson.build` now gives each port its own skip
+  list (the third element of its `ports` entry; `teaching_tests` names the six cases),
+  so a port is unskipped when it is done. `port/harness/corpus.txt` has 28
+  `explain_*` cases (`tests/tt.explain.s` at each level, encoding and practice view;
+  `tests/tt.explain_views.s` at each level and with `-explain-only`; the parity,
+  branch (both modes) and pseudo programs; the built-in handler; the three usage
+  errors). `port/harness/repl_corpus/explain.in` and `explain_watch.in` drive
+  `explain`, `more` and `watch`. `compare_engines.py` already runs every case with an
+  empty environment, so no `env -i` was needed. These cases fail for each port until
+  it is done, so the port suites are red on the branch until step 5.
+- **Steps 2 to 4** were given to one agent per port, in parallel, each touching only
+  its own port's files (the agent, 2026-12-21: the three ports share no source, and
+  porting 5,700 lines three times in one context does not fit).

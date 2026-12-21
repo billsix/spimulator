@@ -1,0 +1,22 @@
+load "tt.explain_views.s"
+more
+explain 2
+step 3
+more
+more
+more
+more
+more
+explain 1
+step 20
+watch sum
+run
+watch
+watch $zero
+watch 5
+explain 0
+watch $t0
+step
+explain 9
+explain
+exit

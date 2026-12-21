@@ -10,9 +10,9 @@
 #        exception file.  A case whose ARGS contain `-dump` also compares the
 #        text.asm and data.asm files the engine writes.
 #
-# Not here, on purpose: the teaching mode (-explain), which the ports do not
-# implement yet (tasks/engine-ports-teaching-mode.md); REPL sessions, which
-# compare_repl.py compares (port/harness/repl_corpus/).
+# Not here, on purpose: REPL sessions, which compare_repl.py compares
+# (port/harness/repl_corpus/).  The engine runs with an empty environment, so
+# the teaching mode's stack addresses are the same in every engine.
 core           | file:tt.in        | -exception_file EF -f tt.core.s
 core_builtin   | file:tt.in        | -f tt.core.s
 core_dump      | -                 | -exception_file EF -dump -f tt.core.s
@@ -51,3 +51,33 @@ small_ktext    | -                 | -sktext 0 -exception_file EF -f tt.le.s
 small_text     | -                 | -stext 0 -exception_file EF -f tt.le.s
 stack_overflow | -                 | -lstack 65536 -exception_file EF -f tt.stack_overflow.s
 kernel_trip    | -                 | -exception_file EF -f tt.kernel_round_trip.s
+
+# The teaching mode (narration on stderr).
+explain_l1        | - | -exception_file EF -explain=1 -f tt.explain.s
+explain_l2        | - | -exception_file EF -explain=2 -f tt.explain.s
+explain_l3        | - | -exception_file EF -explain=3 -f tt.explain.s
+explain_l4        | - | -exception_file EF -explain=4 -f tt.explain.s
+explain_bare      | - | -exception_file EF -explain -f tt.explain.s
+explain_box       | - | -exception_file EF -explain=2 -encoding -f tt.explain.s
+explain_decode    | - | -exception_file EF -explain=1 -encoding=decode -f tt.explain.s
+explain_noencode  | - | -exception_file EF -explain=4 -encoding=off -f tt.explain.s
+explain_practice  | - | -exception_file EF -practice -f tt.explain.s
+explain_unmarked  | - | -exception_file EF -practice=unmarked -f tt.explain.s
+explain_views_l1  | - | -exception_file EF -explain=1 -f tt.explain_views.s
+explain_views_l2  | - | -exception_file EF -explain=2 -f tt.explain_views.s
+explain_views_l3  | - | -exception_file EF -explain=3 -f tt.explain_views.s
+explain_views_l4  | - | -exception_file EF -explain=4 -f tt.explain_views.s
+explain_only      | - | -exception_file EF -explain=2 -explain-only=total -f tt.explain_views.s
+explain_only_main | - | -exception_file EF -explain=1 -explain-only=main,total -f tt.explain_views.s
+explain_only_pr   | - | -exception_file EF -practice -explain-only=total -f tt.explain_views.s
+explain_parity_l1 | - | -exception_file EF -explain=1 -f tt.explain_parity.s
+explain_parity_l3 | - | -exception_file EF -explain=3 -f tt.explain_parity.s
+explain_branch_l2 | - | -exception_file EF -explain=2 -f tt.explain_branches.s
+explain_branch_d2 | - | -exception_file EF -delayed_branches -explain=2 -f tt.explain_branches.s
+explain_branch_d4 | - | -exception_file EF -delayed_branches -explain=4 -f tt.explain_branches.s
+explain_pseudo_l1 | - | -exception_file EF -explain=1 -f tt.explain_pseudo.s
+explain_pseudo_l3 | - | -exception_file EF -explain=3 -f tt.explain_pseudo.s
+explain_builtin   | - | -explain=2 -f tt.explain_views.s
+explain_bad_level | - | -explain=7 -f tt.explain_views.s
+explain_bad_enc   | - | -encoding=nope -f tt.explain_views.s
+explain_bad_prac  | - | -practice=nope -f tt.explain_views.s
