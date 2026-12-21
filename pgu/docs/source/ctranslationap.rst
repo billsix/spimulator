@@ -24,6 +24,11 @@ spimulator.
 If Statement
 ------------
 
+.. index::
+   single: condition
+   single: true branch
+   single: false branch
+
 In C an ``if`` has a condition, a true branch, and a false branch:
 
 ::
@@ -78,6 +83,9 @@ becomes
        li   $a0, 7            # first argument
        jal  square            # call; sets $ra, returns into $v0
        move $t0, $v0          # n = the return value
+
+.. index::
+   single: call
 
 A function that itself makes calls must save ``$ra`` (and any
 callee-saved ``$s`` registers it uses) across them — see
@@ -137,6 +145,9 @@ load/store architecture again.
 Loops
 -----
 
+.. index::
+   single: loops
+
 Loops are built from branches, just like ``if``. A C ``while``:
 
 ::
@@ -160,6 +171,9 @@ becomes
 
    loop_end:
        # finished looping
+
+.. index::
+   single: loop
 
 A ``for`` loop is the same with an initialization before the loop and an
 increment at the bottom. To run a body 100 times:
@@ -197,6 +211,9 @@ A struct is just a description of a block of memory. In C:
        int age;
    };
 
+.. index::
+   single: .equ
+
 That is 84 bytes laid out at fixed offsets. With no ``.equ``, we record
 the offsets as named numbers in a comment and use them as literal
 constants:
@@ -226,6 +243,9 @@ true here since ``$sp`` is always word-aligned. See :ref:`records`.)
 
 Pointers
 --------
+
+.. index::
+   single: address
 
 A pointer is just an address held in a register or memory. Taking the
 address of a global is exactly what ``la`` does:
@@ -274,6 +294,10 @@ compute it from ``$sp``:
 
        addi $sp, $sp, 8
        jr   $ra
+
+.. index::
+   single: leal
+   single: effective address
 
 Where the i386 used ``leal`` ("load effective address") to compute an
 address into a register, MIPS uses ``la`` for a labelled address and

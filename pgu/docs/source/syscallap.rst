@@ -116,6 +116,9 @@ input, 1 is standard output, 2 is standard error. ``print_string``
 and ``print_char`` write to standard output; to write to standard
 error, use ``write`` (syscall 15) with ``$a0`` = 2.
 
+.. index::
+   single: open
+
 The ``open`` syscall passes its flags (``$a1``) and mode (``$a2``)
 straight through to the *host* operating system's ``open()`` call, so
 the flag numbers are the host's, not spimulator's own. The values below

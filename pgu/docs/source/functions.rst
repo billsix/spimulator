@@ -20,6 +20,12 @@ All About Functions
 Dealing with Complexity
 -----------------------
 
+.. index::
+   single: functions
+   single: parameters
+   single: primitive functions
+   single: system calls
+
 In :ref:`firstprogs` our programs were a single run of instructions. Real
 programs cannot be written that way — they would be impossible to
 understand, test, or share among several people. Programmers break a
@@ -44,6 +50,11 @@ How Functions Work on MIPS
 
 spimulator follows the standard MIPS **o32** calling convention. Its
 rules are few:
+
+.. index::
+   single: call
+   single: return value
+   single: stack
 
 -  The first four arguments are passed in ``$a0``, ``$a1``, ``$a2``,
    ``$a3``. (Further arguments go on the stack; we will not need that
@@ -74,6 +85,16 @@ calls it makes, or it will not be able to return.
 The Stack
 ~~~~~~~~~
 
+.. index::
+   single: stack pointer
+   single: stack frame
+   single: registers
+   single: stack
+   single: call
+   single: pointer
+   single: register
+   single: recursive
+
 The *stack* is a region of memory used as scratch space, managed
 through the stack pointer ``$sp``. It grows downward: to allocate
 ``n`` bytes you *subtract* ``n`` from ``$sp``; to free them you add it
@@ -86,6 +107,9 @@ storage.
 
 Writing a Function: power
 -------------------------
+
+.. index::
+   single: call
 
 Our first function computes ``base`` raised to a power. ``main`` calls
 it twice — to compute ``2^3`` and ``5^2`` — and returns their sum as the

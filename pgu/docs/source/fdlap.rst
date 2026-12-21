@@ -413,7 +413,7 @@ To use this License in a document you have written, include a copy of
 the License in the document and put the following copyright and license
 notices just after the title page:
 
-   Copyright YEAR YOUR NAME.
+   Copyright © YEAR YOUR NAME.
 
    Permission is granted to copy, distribute and/or modify this document
    under the terms of the GNU Free Documentation License, Version 1.1 or

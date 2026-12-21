@@ -160,9 +160,8 @@ check-format: format ## (CI) run format, then fail if it changed any tracked fil
 # the host (via the /spimulator mount).  We invoke sphinx-build
 # directly rather than `make -C pgu/docs`, because the copied
 # pgu/docs/Makefile routes every target through an INTERACTIVE
-# `aspell check` (would hang a build) and a known-buggy inkscape line;
-# that Makefile gets adapted in a later phase of the port (see
-# tasks/port-pgu.md).  Requires the image built with BUILD_DOCS=1.
+# `aspell check` (would hang a build).  Requires the image built with
+# BUILD_DOCS=1.
 # ---------------------------------------------------------------------------
 DOCS_SRC   = /spimulator/pgu/docs/source
 DOCS_BUILD = /spimulator/pgu/docs/build
