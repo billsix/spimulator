@@ -44,6 +44,10 @@ personally try to learn a new language every few months.
 Compiled and Interpreted Languages
 ----------------------------------
 
+.. index::
+   single: assembly language
+   single: compilers
+
 Many languages are *compiled* languages. When you write assembly
 language, each instruction you write is translated into exactly one
 machine instruction for processing. With compilers, a statement can
@@ -51,6 +55,9 @@ translate into one or hundreds of machine instructions. In fact,
 depending on how advanced your compiler is, it might even restructure
 parts of your code to make it faster. In assembly language what you
 write is what you get.
+
+.. index::
+   single: interpreter
 
 There are also languages that are *interpreted* languages. These
 languages require that the user run a program called an *interpreter*
@@ -78,6 +85,9 @@ interpreted. In fact many languages have options for either one.
 High-level languages, whether compiled or interpreted, are oriented
 around you, the programmer, instead of around the machine. This opens
 them up to a wide variety of features, which can include the following:
+
+.. index::
+   single: flow control
 
 -  Being able to group multiple operations into a single expression
 
@@ -148,6 +158,10 @@ Comments in C are started with ``/*`` and ended with ``*/``. Comments
 can span multiple lines, but many people prefer to start and end
 comments on the same line so they don't get confused.
 
+.. index::
+   single: stdio.h
+   single: preprocessor
+
 ``#include <stdio.h>`` is the first part of the
 program. This is a *preprocessor directive*. C compiling is split into
 two stages - the preprocessor and the main compiler. This directive
@@ -157,6 +171,10 @@ the text of the program. This includes sticking different files
 together, running macros on your program text, etc. After the text is
 put together, the preprocessor is done and the main compiler goes to
 work.
+
+.. index::
+   single: /usr/include
+   single: /usr/local/include
 
 Now, everything in ``stdio.h`` is now in your program just as if you
 typed it there yourself. The angle brackets around the filename tell the
@@ -201,6 +219,9 @@ syscall), but in C we just use the ``return`` command and it takes care
 of that for us. The return value of
 the ``main`` function is what is used as the exit code for the program.
 
+.. index::
+   single: high-level languages
+
 As you can see, using high-level languages makes life much easier. It
 also allows our programs to run on multiple platforms more easily. In
 assembly language, your program is tied to both the operating system and
@@ -236,6 +257,9 @@ run in with the following command:
 
    perl Hello-World.pl
 
+.. index::
+   single: Perl
+
 As you can see, the Perl version is even shorter than the C version.
 With Perl you don't have to declare any functions or program entry
 points. You can just start typing commands and the interpreter will run
@@ -268,6 +292,9 @@ at manipulating text.
 
 Python
 ------
+
+.. index::
+   single: Python
 
 The Python version of the program looks almost exactly like the Perl
 one. However, Python is really a very different language than Perl, even

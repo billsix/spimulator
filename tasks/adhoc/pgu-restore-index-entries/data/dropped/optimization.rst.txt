@@ -1,0 +1,6 @@
+immediate mode addressing
+direct addressing mode
+base pointer addressing mode
+indexed indirect addressing mode
+aligned memory
+global optimizations

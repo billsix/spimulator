@@ -13,6 +13,10 @@
 Developing Robust Programs
 ==========================
 
+.. index::
+   single: robust
+   single: error conditions
+
 This chapter deals with developing programs that are *robust*. Robust
 programs are able to handle error conditions gracefully. They are
 programs that do not crash no matter what the user does. Building robust
@@ -45,11 +49,17 @@ reasons for this problem, including:
 -  Programmers often underestimate the amount of time it takes to get a
    program fully robust.
 
+.. index::
+   single: robust
+
 The last item is the one we are interested in here. *It takes a lot of
 time and effort to develop robust programs.* More so than people usually
 guess, including experienced programmers. Programmers get so focused on
 simply solving the problem at hand that they fail to look at the
 possible side issues.
+
+.. index::
+   single: status code
 
 In the ``toupper`` program, we do not have any course of action if the
 file the user selects does not exist. The program will go ahead and try
@@ -61,6 +71,10 @@ fails. The operating system is returning a status code to us in
 occurs, the user is totally unaware. This program is definitely not
 robust. As you can see, even in a simple program there are a lot of
 things that can go wrong that a programmer must contend with.
+
+.. index::
+   single: error conditions
+   single: robust
 
 In a large program, it gets much more problematic. There are usually
 many more possible error conditions than possible successful conditions.
@@ -76,6 +90,9 @@ Some Tips for Developing Robust Programs
 
 User Testing
 ~~~~~~~~~~~~
+
+.. index::
+   single: testing
 
 Testing is one of the most essential things a programmer does. If you
 haven't tested something, you should assume it doesn't work. However,
@@ -100,6 +117,10 @@ even if it seems okay to you, it needs to be fixed. If the user doesn't
 know how to use your program correctly, that should be treated as a bug
 that needs to be fixed.
 
+.. index::
+   single: testing
+   single: robust
+
 You will find that users find a lot more bugs in your program than you
 ever could. The reason is that users don't know what the computer
 expects. You know what kinds of data the computer expects, and therefore
@@ -110,6 +131,10 @@ accurate results as to how robust your program truly is.
 
 Data Testing
 ~~~~~~~~~~~~
+
+.. index::
+   single: corner cases
+   single: edge cases
 
 When designing programs, each of your functions needs to be very
 specific about the type and range of data that it will or won't accept.
@@ -147,6 +172,9 @@ any turning points you have. For example, if you have different code to
 handle people under and over age 30, for example, you would need to test
 it on people of ages 29, 30, and 31 at least.
 
+.. index::
+   single: assert
+
 There will be some internal functions that you assume get good data
 because you have checked for errors before this point. However, while in
 development you often need to check for errors anyway, as your other
@@ -169,6 +197,9 @@ individual pieces of your program. As you develop your program, you
 should test individual functions by providing it with data you create to
 make sure it responds appropriately.
 
+.. index::
+   single: drivers
+
 In order to do this effectively, you have to develop functions whose
 sole purpose is to call functions for testing. These are called
 *drivers* (not to be confused with hardware drivers) . They simply load
@@ -176,6 +207,9 @@ your function, supply it with data, and check the results. This is
 especially useful if you are working on pieces of an unfinished program.
 Since you can't test all of the pieces together, you can create a driver
 program that will test each function individually.
+
+.. index::
+   single: stub
 
 Also, the code you are testing may make calls to functions not developed
 yet. In order to overcome this problem, you can write a small function
@@ -198,6 +232,9 @@ to know what to do when an error is detected.
 Have an Error Code for Everything
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. index::
+   single: error code
+
 Truly robust software has a unique error code for every possible
 contingency. By simply knowing the error code, you should be able to
 find the location in your code where that error was signaled.
@@ -205,6 +242,9 @@ find the location in your code where that error was signaled.
 This is important because the error code is usually all the user has to
 go on when reporting errors. Therefore, it needs to be as useful as
 possible.
+
+.. index::
+   single: error messages
 
 Error codes should also be accompanied by descriptive error messages.
 However, only in rare circumstances should the error message try to
@@ -238,11 +278,17 @@ point* for that problem. This way you greatly reduce the number of
 error-handling mechanism you need for your program, because error
 recovery is done on a much more general level.
 
+.. index::
+   single: error messages
+
 Note that even with recovery points, your error messages need to be
 specific as to what the problem was. Recovery points are basic units for
 error recovery, not for error detection. Error detection still needs to
 be extremely exact, and the error reports need exact error codes and
 messages.
+
+.. index::
+   single: recovery points
 
 When using recovery points, you often need to include cleanup code to
 handle different contingencies. For example, in our configuration file
@@ -252,6 +298,9 @@ error occurred, the file may have been left open. The recovery function
 needs to check for this condition, and any other condition that might
 lead to system instability, and return the program to a consistent
 state.
+
+.. index::
+   single: recovery points
 
 The simplest way to handle recovery points is to wrap the whole program
 into a single recovery point. You would just have a simple
@@ -318,6 +367,12 @@ to check it for an error.
 So, after the system call, we check whether it failed by testing whether
 its result is negative (``bgez`` branches when ``$v0`` is zero or
 greater). If it failed, we call our error-reporting-and-exit routine.
+
+.. index::
+   single: system call
+   single: function call
+   single: instruction
+   single: error checking
 
 After every system call, function call, or instruction which can have
 erroneous results you should add error checking and handling code.

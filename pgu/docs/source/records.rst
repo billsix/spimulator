@@ -22,6 +22,14 @@
 Reading and Writing Simple Records
 ==================================
 
+.. index::
+   single: persistent
+   single: unstructured data
+   single: structured data
+   single: fields
+   single: records
+   single: database
+
 As mentioned in :ref:`filesch`, many applications deal with data that is
 *persistent* — it lives longer than the program by being stored on disk.
 There are two basic kinds of persistent data: structured and
@@ -31,6 +39,9 @@ Structured data, on the other hand, is divided into fixed-length
 *records* and fixed-format *fields*, which a program can interpret
 directly. Structured data can contain variable-length fields, but at
 that point you are usually better off with a database. [1]_
+
+.. index::
+   single: records
 
 This chapter reads and writes simple fixed-length records. Say we want
 to store basic information about people we know, in this fixed-length
@@ -75,6 +86,11 @@ to every age.
 
 Writing Records
 ---------------
+
+.. index::
+   single: .rept
+   single: padding
+   single: .data
 
 This program writes three hardcoded records to disk. It opens the file,
 writes three records, and closes it. The records live in the ``.data``
@@ -121,6 +137,9 @@ show them sensibly — which is why we need the next program to read them.
 Reading Records
 ---------------
 
+.. index::
+   single: strlen
+
 This program reads each record and prints its first name. The i386
 original needed a ``count_chars`` (``strlen``) helper to find the length
 of each name before writing it. Under spimulator we lean on
@@ -156,6 +175,9 @@ It prints::
    Fredrick
    Marilyn
    Derrick
+
+.. index::
+   single: address
 
 Printing the firstname is just ``print_string`` on the buffer's start
 address — offset 0 is the firstname field, so no arithmetic is needed

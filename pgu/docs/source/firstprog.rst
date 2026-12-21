@@ -54,11 +54,18 @@ running it. In :ref:`assemblyoutline` we describe how it works.
    :lineno-match:
    :caption: src/exit.asm
 
+.. index::
+   single: source code
+
 What you typed in is the *source code* — the human-readable form of a
 program. To run it, we hand it to spimulator.
 
 Assembling and Running It
 -------------------------
+
+.. index::
+   single: assemble
+   single: link
 
 On a real machine you would *assemble* the source into machine code
 and then *link* it into an executable file, using two separate tools.
@@ -66,6 +73,11 @@ spimulator folds those steps together: it reads your assembly source,
 assembles it in memory, and runs it, all in one command::
 
    spimulator -f exit.asm
+
+.. index::
+   single: source file
+   single: object file
+   single: linker
 
 ``spimulator`` is the simulator, and ``-f exit.asm`` tells it which
 source file to load and run. There is no separate object file and no
@@ -79,6 +91,9 @@ return to the next shell prompt. That is because the program does
 nothing but exit. However, immediately after it runs, type::
 
    echo $?
+
+.. index::
+   single: exit status code
 
 It will print ``0``. Every program, when it exits, hands the operating
 system an *exit status code* that says whether everything went all
@@ -99,6 +114,9 @@ what each part of the program does.
 Outline of an Assembly-Language Program
 ---------------------------------------
 
+.. index::
+   single: comments
+
 Take another look at ``exit.asm``. At the top are many lines beginning
 with a hash (``#``). These are *comments*. The assembler ignores them
 entirely; they exist only for humans. Get into the habit of writing
@@ -112,10 +130,17 @@ After the comments come the two *sections* of the program:
 
        .data
 
+.. index::
+   single: .section
+   single: data section
+
 The ``.data`` section is where you declare storage that is set up
 before the program runs — initialized constants and reserved buffers.
 The ``exit`` program has nothing to store, so its data section is
 empty (or absent).
+
+.. index::
+   single: .text
 
 ::
 
@@ -128,6 +153,9 @@ code.) Everything the CPU executes is here.
 ::
 
        .globl main
+
+.. index::
+   single: symbol
 
 This tells the assembler that ``main`` is a name worth remembering —
 specifically, that it is the entry point where execution should begin.
@@ -194,6 +222,9 @@ Here are the three instructions that make up the body of the program:
 register. ``li $a0, 0`` puts 0 into ``$a0``, and ``li $v0, 17`` puts 17
 into ``$v0``.
 
+.. index::
+   single: system call
+
 Why those two registers and those two numbers? Because of how a
 *system call* works. When a program needs the operating system to do
 something it cannot do for itself — such as ending the process — it
@@ -223,6 +254,9 @@ out. The status code is yours to choose.
 
 A word about ``jr $ra``
 ~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. index::
+   single: status code
 
 There is a second way to end a program. ``main`` may simply *return*,
 with ``jr $ra`` ("jump to the return address"). spimulator's startup code
@@ -289,6 +323,9 @@ default — the largest seen so far. From there we repeat:
    becomes the new maximum.
 #. Advance the position to the next element.
 #. Repeat.
+
+.. index::
+   single: flow control
 
 The "if"s are *flow control*: they tell the CPU which steps to take.
 MIPS expresses them with **branch** instructions (``beq``, ``bne``,

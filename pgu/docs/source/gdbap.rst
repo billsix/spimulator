@@ -50,6 +50,9 @@ at the first iterations::
 
    spimulator -explain -f maximum.asm 2>&1 | head -60
 
+.. index::
+   single: run
+
 After a short note explaining the output format, each line of the
 program that runs prints one line: its line number, the instruction as
 you wrote it, the same thing as a C statement, and what changed::
@@ -140,6 +143,9 @@ Review
 Know the Concepts
 ~~~~~~~~~~~~~~~~~
 
+.. index::
+   single: loop
+
 -  Why does a separate debugger like GDB not apply to a spimulator
    program?
 -  Which spimulator flag is the analogue of single-stepping, and what
@@ -150,6 +156,11 @@ Know the Concepts
 
 Use the Concepts
 ~~~~~~~~~~~~~~~~
+
+.. index::
+   single: run
+   single: show
+   single: down
 
 -  Introduce a deliberate bug into one of your programs (swap two
    registers, drop an increment) and find it using ``-explain``.

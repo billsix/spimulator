@@ -1,0 +1,99 @@
+assembly language
+as
+link
+ld
+./
+echo
+$?
+assembler directives
+pseudo-operations
+text section
+_start
+.globl
+_start
+_start
+labels
+symbol
+assembler
+operands
+movl
+addl
+subl
+imull
+idivl
+general-purpose registers
+special-purpose registers
+movl
+immediate mode addressing
+direct addressing mode
+exit
+system calls
+parameters
+registers
+exit
+exit status code
+int
+interrupts
+0x80
+hexadecimal
+interrupts
+Linux
+Larry-Boy
+system calls
+echo
+$?
+conditional jump
+unconditional jump
+loops
+infinite loop
+data section
+labels
+.long
+.long
+.byte
+.int
+.long
+.ascii
+\0
+\n
+newline
+\t
+tab
+.globl
+_start
+exit status code
+variables
+registers
+index
+index
+movl
+indexed addressing mode
+index register
+multiplier
+movl
+movl
+loop
+cmpl
+status register
+flow control
+_start
+.globl
+index
+incl
+system call
+exit status code
+addressing modes
+memory address
+direct addressing mode
+indexed addressing mode
+multiplier
+index register
+indirect addressing mode
+base pointer addressing mode
+immediate mode addressing
+register addressing mode
+destination operand
+source operand
+word
+bytes
+movb

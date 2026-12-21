@@ -1,0 +1,9 @@
+bytes
+immediate mode addressing
+register addressing mode
+direct addressing mode
+indexed addressing mode
+index register
+multiplier
+indirect addressing mode
+base pointer addressing mode

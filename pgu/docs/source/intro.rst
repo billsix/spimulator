@@ -13,6 +13,9 @@ Introduction
 Welcome to Programming
 ----------------------
 
+.. index::
+   single: programming
+
 I love programming. I enjoy the challenge to not only make a working
 program, but to do so with style. Programming is like poetry. It conveys
 a message, not only to the computer, but to those who modify and use
@@ -130,6 +133,11 @@ transferable. The way a program asks the operating system for a service,
 manages a stack, lays out records in memory, and hands a status back to
 the shell is the same idea on every system — only the spellings change.
 
+.. index::
+   single: GNU/Linux
+   single: Linux
+   single: kernel
+
 Assembly programming lives right at the boundary between a program and
 the operating system, so it helps to know what an operating system is.
 At its core is the *kernel*. The kernel is the core part of an operating
@@ -157,6 +165,9 @@ is currently in focus on the user's display.
 
    Keyboard -> Kernel -> Windowing system -> Application program
 
+.. index::
+   single: kernel
+
 The kernel also controls the flow of information between programs. The
 kernel is a program's gate to the world around it. Every time that data
 moves between processes, the kernel controls the messaging. In our
@@ -168,6 +179,10 @@ each other's data and from accessing files and devices that they don't
 have permission to. It limits the amount of damage a poorly-written
 program can do to other running programs.
 
+.. index::
+   single: kernel
+   single: Linux
+
 In our case, the role of the kernel is played by spimulator, which
 provides the same kinds of services — reading input, writing output,
 opening files, ending the program with a status — through its
@@ -178,6 +193,10 @@ system underneath you.
 
 For the most part, this book will be using the computer's low-level
 assembly language. There are essentially three kinds of languages:
+
+.. index::
+   single: high-level languages
+   single: Assembly Language
 
 Machine Language
    This is what the computer actually sees and deals with. Every command

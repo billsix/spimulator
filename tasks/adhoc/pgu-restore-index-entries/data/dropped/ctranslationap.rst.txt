@@ -1,0 +1,23 @@
+C programming language
+if statement
+block structured language
+case statement
+function call
+global variables
+static variables
+local variables
+direct addressing mode
+base pointer addressing mode
+physical memory
+volatile
+while loop
+rep
+structs
+base pointer addressing mode
+pointers
+immediate mode addressing
+local variables
+indirect addressing mode
+GCC
+ret
+leave

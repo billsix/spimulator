@@ -44,6 +44,12 @@ Pointer
 The Memory Layout of a Program
 ------------------------------
 
+.. index::
+   single: .section
+   single: .text
+   single: .data
+   single: system break
+
 When your program is loaded, each section goes into its own region of
 memory. The instructions (``.text``) sit at a low address; the data
 (``.data``) sits above them. The **stack** sits at a high address and
@@ -65,6 +71,11 @@ and ``sw`` the register there; to "pop", ``lw`` it back and add 4 to
 
 Every Memory Address Is (on a Real Machine) a Lie
 -------------------------------------------------
+
+.. index::
+   single: virtual memory
+   single: physical memory
+   single: virtual address
 
 On a real operating system, the address your program uses is not the
 physical location in the RAM chips. Each program runs in its own
@@ -103,6 +114,11 @@ absolute address. spimulator provides **``sbrk``** (syscall 9), which
    the address of the **start of the new region** (the old top). The
    result comes back in ``$v0``.
 
+.. index::
+   single: memory manager
+   single: dynamic memory allocation
+   single: heap
+
 The problem with calling ``sbrk`` directly for everything is keeping
 track of it all. Allocate room for one file, then another, then free the
 first — now you have a hole you are not reusing, and if you keep growing
@@ -127,6 +143,9 @@ the bytes *after* the header — so the caller never sees the bookkeeping::
 (Available = 1 means free; 0 means in use. spimulator's assembler has no
 ``.equ``, so these offsets — avail at 0, size at 4, header size 8 — are
 written as literal numbers, with a comment, in ``alloc.asm``.)
+
+.. index::
+   single: heap
 
 Initialization records where the heap starts, by asking ``sbrk`` for the
 current top:

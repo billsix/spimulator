@@ -57,6 +57,9 @@ multiplies by nine. In base nine, 500 is only nine times as large as 50.
 Counting Like a Computer
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. index::
+   single: base two
+
 The question is, how many fingers does the computer have to count with?
 The computer only has two fingers. So that means all of the groups are
 groups of two. So, let's count in binary - 0 (zero), 1 (one), 10 (two -
@@ -118,6 +121,13 @@ Now, let's multiply them:
 Conversions Between Binary and Decimal
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+.. index::
+   single: binary
+   single: base two
+   single: decimal
+   single: base ten
+   single: digit
+
 Let's learn how to convert numbers from binary (base two) to decimal
 (base ten). This is actually a rather simple process. If you remember,
 each digit stands for some grouping of two. So, we just need to add up
@@ -172,6 +182,10 @@ Now, if you've been paying attention, you have noticed that the numbers
 we just converted are the same ones we used to multiply with earlier.
 So, let's check our results: 101 * 149 = 15049. It worked!
 
+.. index::
+   single: decimal
+   single: binary
+
 Now let's look at going from decimal back to binary. In order to do the
 conversion, you have to *divide* the number into groups of two. So,
 let's say you had the number 17. If you divide it by two, you get 8 with
@@ -211,6 +225,11 @@ Then, we put the remaining numbers back together, and we have the
 original number! Remember the first division remainder goes to the far
 right, so from the bottom up you have 11101011001001.
 
+.. index::
+   single: bits
+   single: binary digit
+   single: bytes
+
 Each digit in a binary number is called a *bit*, which stands for
 *binary digit*. Remember, computers divide up their memory into storage
 locations called bytes. Each storage location on a MIPS processor (and
@@ -242,6 +261,10 @@ numbers (32 bits), because that's the size of a register.
 
 Truth, Falsehood, and Binary Numbers
 ------------------------------------
+
+.. index::
+   single: bits
+   single: switches
 
 Now we've seen that the computer stores everything as sequences of 1's
 and 0's. Let's look at some other uses of this. What if, instead of
@@ -287,9 +310,19 @@ sees numbers, but programmers can use these numbers to represent
 anything their imaginations can come up with. They just sometimes have
 to be creative when figuring out the best representation.
 
+.. index::
+   single: binary operations
+   single: logical operations
+
 Not only can you do regular arithmetic with binary numbers, they also
 have a few operations of their own, called *binary* or *logical
 operations*. The standard binary operations are
+
+.. index::
+   single: AND
+   single: OR
+   single: NOT
+   single: XOR
 
 -  AND
 
@@ -313,6 +346,9 @@ NOT only takes one bit and returns its opposite. NOT 1 is 0 and NOT 0 is
 
 Finally, XOR is like OR, except it returns 0 if both bits are 1.
 
+.. index::
+   single: AND
+
 Computers can do these operations on whole registers at a time. For
 example, if a register has 10100010101010010101101100101010 and another
 one has 10001000010101010101010101111010, you can run any of these
@@ -327,6 +363,9 @@ operation on that bit in both registers. In this case:
    --------------------------------
    10000000000000010101000100101010
 
+.. index::
+   single: OR
+
 You'll see that the resulting set of bits only has a one where *both*
 numbers had a one, and in every other position it has a zero. Let's look
 at what an OR looks like:
@@ -338,6 +377,9 @@ at what an OR looks like:
    --------------------------------
    10101010111111010101111101111010
 
+.. index::
+   single: NOT
+
 In this case, the resulting number has a 1 where either number has a 1
 in the given position. Let's look at the NOT operation:
 
@@ -346,6 +388,9 @@ in the given position. Let's look at the NOT operation:
    NOT 10100010101010010101101100101010
    ------------------------------------
        01011101010101101010010011010101
+
+.. index::
+   single: XOR
 
 This just reverses each digit. Finally, we have XOR, which is like an
 OR, except if *both* digits are 1, it returns 0.
@@ -374,6 +419,10 @@ These operations are useful for two reasons:
 
 -  You can use them to compare many truth values at the same time
 
+.. index::
+   single: XOR
+   single: register
+
 You may not have known that different instructions execute at different
 speeds. It's true, they do. And these operations are the fastest on most
 processors. For example, you saw that XORing a number with itself
@@ -390,6 +439,10 @@ is often replaced by
 ::
 
        xor  $t0, $t0, $t0
+
+.. index::
+   single: true
+   single: false
 
 We'll discuss speed more in :ref:`optimizationch`, but I want you to
 see how programmers often do tricky things, especially with these binary
@@ -442,6 +495,9 @@ Now, if we just memorize which position each of these are in, we have
    Dad
    1011
 
+.. index::
+   single: AND
+
 Now, let's see we want to get a list of things both my Dad and I like.
 You would use the AND operation. So
 
@@ -462,6 +518,9 @@ Which translates to
    Wearing Dressy Clothes: no
    Football: yes
 
+.. index::
+   single: XOR
+
 Remember, the computer has no idea what the ones and zeroes represent.
 That's your job and your program's job. If you wrote a program around
 this representation your program would at some point examine each bit
@@ -480,10 +539,19 @@ the other is 1, but not both. So
 
 And I'll let you translate that back out.
 
+.. index::
+   single: boolean operators
+   single: boolean algebra
+
 The previous operations: AND, OR, NOT, and XOR are called *boolean
 operators* because they were first studied by George Boole. So, if
 someone mentions boolean operators or boolean algebra, you now know
 what they are talking about.
+
+.. index::
+   single: binary operators
+   single: shift
+   single: rotate
 
 In addition to the boolean operations, there are also two binary
 operators that aren't boolean, shift and rotate. Shifts and rotates each
@@ -509,6 +577,11 @@ stored in a register (32 bits). It would look like this:
 ::
 
    00000000000000000000000000001011
+
+.. index::
+   single: shifting
+   single: masking
+   single: AND
 
 Now, as we said previously, this doesn't work as program output. So, in
 order to do output, we would need to do shifting and *masking*. Masking
@@ -558,6 +631,9 @@ the results. The code would look like this:
 
        j    no_he_doesnt_like_dressy_clothes
 
+.. index::
+   single: binary number
+
 And then we would have two labels which printed something about whether
 or not he likes dressy clothes and then exits. The ``0b`` notation means
 that what follows is a binary number. In this case it wasn't needed,
@@ -565,12 +641,24 @@ because 1 is the same in any numbering system, but I put it there for
 clarity. We also didn't need the 31 zeroes, but I put them in to make a
 point that the number you are using is 32 bits.
 
+.. index::
+   single: system call
+   single: flags
+   single: open
+
 When a number represents a set of options for a function or system call,
 the individual true/false elements are called *flags*. Many system calls
 have numerous options that are all set in the same register using a
 mechanism like we've described. The ``open`` system call, for
 example, has as its second parameter a list of flags to tell the
 operating system how to open the file. Some of the flags include:
+
+.. index::
+   single: O_WRONLY
+   single: O_RDWR
+   single: O_CREAT
+   single: O_TRUNC
+   single: O_APPEND
 
 ``O_WRONLY``
    This flag is ``0b00000000000000000000000000000001`` in binary, or
@@ -597,6 +685,9 @@ operating system how to open the file. Some of the flags include:
    ``02000`` in octal. It means to start writing at the end of the file
    rather than at the beginning.
 
+.. index::
+   single: OR
+
 To use these flags, you simply OR them together in the combination that
 you want. For example, to open a file in write-only mode, and have it
 create the file if it doesn't exist, I would use ``O_WRONLY`` (01) and
@@ -612,6 +703,9 @@ represented by a single bit.
 
 The Program Status Register
 ---------------------------
+
+.. index::
+   single: program status register
 
 We've seen how bits on a register can be used to give the answers of
 yes/no and true/false statements. The i386 processor this book started
@@ -664,6 +758,12 @@ decimal points, because computers can only store fixed-size, finite
 values. Decimal numbers can be any length, including infinite length
 (think of a repeating decimal, like the result of 1 / 3).
 
+.. index::
+   single: precision
+   single: exponent
+   single: mantissa
+   single: floating point
+
 The way a computer handles decimals is by storing them at a fixed
 precision (number of significant bits). A computer stores decimal
 numbers in two parts - the *exponent* and the *mantissa*. The mantissa
@@ -699,6 +799,10 @@ programs that really need speed, integers are mostly used.
 Negative Numbers
 ~~~~~~~~~~~~~~~~
 
+.. index::
+   single: negative numbers
+   single: sign
+
 How would you think that negative numbers on a computer might be
 represented? One thought might be to use the first digit of a number as
 the sign, so ``00000000000000000000000000000001`` would represent the
@@ -712,14 +816,23 @@ leads to a lot of questions, like "should negative zero be equal to
 positive zero?", and "What should the sign of zero be in various
 circumstances?".
 
+.. index::
+   single: two's complement
+
 These problems were overcome by using a representation of negative
 numbers called *two's complement* representation. To get the negative
 representation of a number in two's complement form, you must perform
 the following steps:
 
+.. index::
+   single: NOT
+
 1. Perform a NOT operation on the number
 
 2. Add one to the resulting number
+
+.. index::
+   single: sign
 
 So, to get the negative of ``00000000000000000000000000000001``, you
 would first do a NOT operation, which gives
@@ -739,6 +852,11 @@ the values is split to allow for both positive and negative numbers. For
 example, a byte can normally have values up to 255. A signed byte,
 however, can store values from -128 to 127.
 
+.. index::
+   single: two's complement
+   single: signed numbers
+   single: sign extension
+
 One thing to note about the two's complement representation of signed
 numbers is that, unlike unsigned quantities, if you increase the number
 of bits, you can't just add zeroes to the left of the number. For
@@ -754,6 +872,10 @@ digits with a 1. If we extend a positive number by 4 digits, we should
 fill the new digits with a 0. So, the extension of -3 from four to eight
 bits will yield ``11111101``.
 
+.. index::
+   single: signed
+   single: unsigned
+
 MIPS has different instructions depending on whether a quantity is to be
 treated as signed or unsigned. These are listed in
 :ref:`instructionsappendix`. For example, MIPS has both a
@@ -765,6 +887,12 @@ shift-right that fills with zeros, ``srl`` ("shift right logical").
 
 Octal and Hexadecimal Numbers
 -----------------------------
+
+.. index::
+   single: decimal
+   single: binary
+   single: octal
+   single: hexadecimal
 
 The numbering systems discussed so far have been decimal and binary.
 However, two others are used common in computing - octal and
@@ -792,6 +920,9 @@ else. So, ``0751`` means that the owner of the file can read, write, and
 execute the file, the group members can read and execute the file, and
 everyone else can only execute the file.
 
+.. index::
+   single: octal
+
 Anyway, as you can see, octal is used to group bits (binary digits) into
 threes. The way the assembler knows that a number is octal is because
 octal numbers are prefixed with a zero. For example 010 means 10 in
@@ -799,6 +930,10 @@ octal, which is 8 in decimal. If you just write 10 that means 10 in
 decimal. The beginning zero is what differentiates the two. So, *be
 careful not to put any leading zeroes in front of decimal numbers, or
 they will be interpreted as octal numbers*!
+
+.. index::
+   single: hexadecimal
+   single: word
 
 Hexadecimal numbers (also called just "hex") use the numbers 1-15 for
 each digit. however, since 10-15 don't have their own numbers,
@@ -823,8 +958,14 @@ Which is considerably easier and less error-prone than writing
 
        li   $t0, 0b11111111111111111111111111111111
 
+.. index::
+   single: hexadecimal
+
 Note also that hexadecimal numbers are prefixed with ``0x``. So, when we
 do
+
+.. index::
+   single: int
 
 ::
 
@@ -841,6 +982,12 @@ decimal, and octal.
 Order of Bytes in a Word
 ------------------------
 
+.. index::
+   single: bits
+   single: bytes
+   single: registers
+   single: memory
+
 One thing that confuses many people when dealing with bits and bytes on
 a low level is that, when bytes are written from registers to memory,
 their bytes are written out least-significant-portion-first. [1]_ What
@@ -852,6 +999,9 @@ In memory the bytes would be ``0xee ef 23 5d``. The bytes are written in
 reverse order from what they would appear conceptually, but the bits
 within the bytes are ordered normally.
 
+.. index::
+   single: little-endian
+
 This is the behavior you will see under spimulator on a typical host.
 spimulator stores words in the host computer's byte order, and the
 common desktop processors (x86-64, and most ARM configurations) are
@@ -861,11 +1011,17 @@ spimulator simply follows whatever host it runs on.)
 
 |Register-to-memory transfers on little-endian systems|
 
+.. index::
+   single: big-endian
+
 Other processors are *big-endian* processors, which means that they
 store the "big end", or most significant byte, of their words first, the
 way we would naturally read a number.
 
 |Register-to-memory transfers on big-endian systems|
+
+.. index::
+   single: register
 
 This difference is not normally a problem (although it has sparked many
 technical controversies throughout the years). Because the bytes are

@@ -26,6 +26,9 @@ By now you realize the computer does a lot of work even for simple
 tasks, and that you do a lot of work to write the code for it. We need
 ways to make this easier. Several help:
 
+.. index::
+   single: functions
+
 -  write in a high-level language instead of assembly (see
    :ref:`highlevellanguages`);
 -  keep pre-written code you can paste into your programs;
@@ -121,6 +124,10 @@ the same address space at once.
 
 You have already been doing this
 --------------------------------
+
+.. index::
+   single: dynamic libraries
+   single: ...
 
 The deeper point of this chapter is not the mechanics but the *idea*:
 write a routine once, and call it from wherever you need it. You have

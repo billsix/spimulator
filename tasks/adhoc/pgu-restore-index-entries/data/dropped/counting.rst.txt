@@ -1,0 +1,12 @@
+registers
+functions
+carry flag
+cmpl
+conditional jump
+jmp
+unconditional jump
+bytes
+sarl
+shrl
+permissions
+bytes

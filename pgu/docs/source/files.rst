@@ -20,6 +20,9 @@
 Dealing with Files
 ==================
 
+.. index::
+   single: files
+
 A lot of programming deals with files. After a reboot, the only things
 that remain from previous sessions are what was written to disk. Data
 stored in files is called *persistent* data, because it persists after
@@ -38,6 +41,12 @@ when you are done you *close* it, after which the descriptor is no longer
 valid.
 
 In our programs we deal with files like this:
+
+.. index::
+   single: open
+   single: read
+   single: write
+   single: close
 
 #. **Open** the file by name, saying how you want it opened (read, write,
    create-if-absent, and so on). On spimulator this is ``syscall`` 13:
@@ -61,6 +70,9 @@ In our programs we deal with files like this:
 
 Buffers and reserved storage
 ----------------------------
+
+.. index::
+   single: buffers
 
 A *buffer* is a contiguous block of bytes used for bulk data transfer.
 When you ask to read a file, the operating system needs somewhere to put
@@ -92,8 +104,19 @@ full table of numbers lives in :ref:`syscallap`.)
 Standard and Special Files
 --------------------------
 
+.. index::
+   single: file descriptors
+
 A program does not start with no files open. By convention three file
 descriptors are already open when ``main`` begins:
+
+.. index::
+   single: STDIN
+   single: standard input
+   single: STDOUT
+   single: standard output
+   single: STDERR
+   single: standard error
 
 STDIN
    *standard input*, file descriptor **0** — usually the keyboard. [3]_
@@ -105,6 +128,10 @@ STDOUT
 STDERR
    *standard error*, file descriptor **2** — also the screen, but kept
    separate so error messages can be redirected away from normal output.
+
+.. index::
+   single: files
+   single: pipes
 
 Any of these can be redirected to or from a real file by the shell,
 without the program knowing. And many "files" are not files at all:
@@ -149,6 +176,13 @@ For each byte, if it is between ``'a'`` and ``'z'`` we subtract 32
 else is left alone. The bytes are touched with ``lb`` (load byte) and
 ``sb`` (store byte) — there is no alignment requirement for single
 bytes, unlike the word access in :ref:`records`.
+
+.. index::
+   single: buffer
+   single: open
+   single: argv
+   single: read
+   single: write
 
 Around that, ``main`` opens ``argv[1]`` for reading and ``argv[2]`` for
 writing (creating and truncating it), then loops: ``read`` a block into

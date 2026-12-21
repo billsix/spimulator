@@ -1,0 +1,20 @@
+%eax
+%ebx
+%ecx
+%edx
+exit
+read
+write
+close
+chdir
+lseek
+getpid
+mkdir
+rmdir
+dup
+pipe
+brk
+ioctl
+UNIX manual
+C programming language
+system calls

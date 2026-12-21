@@ -17,6 +17,11 @@ Before learning how to program, you need to first understand how a
 computer interprets programs. You don't need a degree in electrical
 engineering, but you need to understand some basics.
 
+.. index::
+   single: computer architecture
+   single: Von Neumann architecture
+   single: CPU
+
 Modern computer architecture is based off of an architecture called the
 Von Neumann architecture, named after its creator. The Von Neumann
 architecture divides the computer up into two main parts - the CPU (for
@@ -26,6 +31,9 @@ mainframes, and even cell phones.
 
 Structure of Computer Memory
 ----------------------------
+
+.. index::
+   single: memory
 
 To understand how the computer views memory, imagine your local post
 office. They usually have a room filled with PO Boxes. These boxes are
@@ -46,6 +54,9 @@ simple to implement. If the computer were composed of a lot of
 differently-sized locations, or if you could store different kinds of
 data in them, it would be difficult and expensive to implement.
 
+.. index::
+   single: memory
+
 The computer's memory is used for a number of different things. All of
 the results of any calculations are stored in memory. In fact,
 everything that is "stored" is stored in memory. Think of your computer
@@ -65,6 +76,9 @@ at home, and imagine what all is stored in your computer's memory.
 
 -  The list goes on and on...
 
+.. index::
+   single: Von Neumann architecture
+
 In addition to all of this, the Von Neumann architecture specifies that
 not only computer data should live in memory, but the programs that
 control the computer's operation should live there, too. In fact, in a
@@ -75,13 +89,26 @@ the same way.
 The CPU
 -------
 
+.. index::
+   single: CPU
+
 So how does the computer function? Obviously, simply storing data
 doesn't do much help - you need to be able to access, manipulate, and
 move it. That's where the CPU comes in.
 
+.. index::
+   single: fetch-execute cycle
+
 The CPU reads in instructions from memory one at a time and executes
 them. This is known as the *fetch-execute cycle*. The CPU contains the
 following elements to accomplish this:
+
+.. index::
+   single: program counter
+   single: instruction decoder
+   single: data bus
+   single: general-purpose registers
+   single: arithmetic and logic unit
 
 -  Program Counter
 
@@ -92,6 +119,9 @@ following elements to accomplish this:
 -  General-purpose registers
 
 -  Arithmetic and logic unit
+
+.. index::
+   single: instruction decoder
 
 The *program counter* is used to tell the computer where to fetch the
 next instruction from. We mentioned earlier that there is no difference
@@ -107,11 +137,19 @@ this process. Computer instructions usually consist of both the actual
 instruction and the list of memory locations that are used to carry it
 out.
 
+.. index::
+   single: data bus
+
 Now the computer uses the *data bus* to fetch the memory locations to be
 used in the calculation. The data bus is the connection between the CPU
 and memory. It is the actual wire that connects them. If you look at the
 motherboard of the computer, the wires that go out from the memory are
 your data bus.
+
+.. index::
+   single: registers
+   single: general-purpose registers
+   single: special-purpose registers
 
 In addition to the memory on the outside of the processor, the processor
 itself has some special, high-speed memory locations called registers.
@@ -126,12 +164,25 @@ memory when the processing is completed. *special-purpose registers* are
 registers which have very specific purposes. We will discuss these as we
 come to them.
 
+.. index::
+   single: arithmetic and logic unit
+   single: data bus
+
 Now that the CPU has retrieved all of the data it needs, it passes on
 the data and the decoded instruction to the *arithmetic and logic unit*
 for further processing. Here the instruction is actually executed. After
 the results of the computation have been calculated, the results are
 then placed on the data bus and sent to the appropriate location in
 memory or in a register, as specified by the instruction.
+
+.. index::
+   single: cache hierarchies
+   single: superscalar processors
+   single: pipelining
+   single: branch prediction
+   single: out-of-order execution
+   single: microcode translation
+   single: coprocessors
 
 This is a very simplified explanation. Processors have advanced quite a
 bit in recent years, and are now much more complex. Although the basic
@@ -145,10 +196,17 @@ about the CPU.
 Some Terms
 ----------
 
+.. index::
+   single: computer memory
+   single: address
+
 Computer memory is a numbered sequence of fixed-size storage locations.
 The number attached to each storage location is called its *address*.
 The size of a single storage location is called a *byte*. On MIPS, like
 most processors, a byte is a number between 0 and 255.
+
+.. index::
+   single: ASCII
 
 You may be wondering how computers can display and use text, graphics,
 and even large numbers when all they can do is store numbers between 0
@@ -163,6 +221,9 @@ actually give the computer the sequence of numbers 72, 69, 76, 76, 79.
 To print out the number 100, you would give the computer the sequence of
 numbers 49, 48, 48. A list of ASCII characters and their numeric codes
 is found in :ref:`asciilisting`.
+
+.. index::
+   single: ASCII
 
 In addition to using numbers to represent ASCII characters, you as the
 programmer get to make the numbers mean anything you want them to, as
@@ -181,6 +242,9 @@ of your numbers, and requires a bit of math. Luckily, the computer will
 do it for us for numbers up to 4 bytes long. In fact, four-byte numbers
 are what we will work with by default.
 
+.. index::
+   single: registers
+
 We mentioned earlier that in addition to the regular memory that the
 computer has, it also has special-purpose storage locations called
 *registers*. Registers are what the computer uses for computation. Think
@@ -189,6 +253,9 @@ currently working on. You may have lots of information tucked away in
 folders and drawers, but the stuff you are working on right now is on
 the desk. Registers keep the contents of numbers that you are currently
 manipulating.
+
+.. index::
+   single: word
 
 On the computers we are using, registers are each four bytes long. The
 size of a typical register is called a computer's *word* size. MIPS
@@ -207,9 +274,16 @@ attempt to display it. A number becomes an address when you try to look
 up the byte it points to. Take a moment to think about this, because it
 is crucial to understanding how computer programs work.
 
+.. index::
+   single: pointers
+
 Addresses which are stored in memory are also called *pointers*, because
 instead of having a regular value in them, they point you to a different
 location in memory.
+
+.. index::
+   single: special-purpose register
+   single: instruction pointer
 
 As we've mentioned, computer instructions are also stored in memory. In
 fact, they are stored exactly the same way that other data is stored.
@@ -263,6 +337,9 @@ This way, given the address of a customer record, you know where the
 rest of the data lies. However, it does limit the customer's name and
 address to only 50 ASCII characters each.
 
+.. index::
+   single: pointers
+
 What if we didn't want to specify a limit? Another way to do this would
 be to have in our record pointers to this information. For example,
 instead of the customer's name, we would have a pointer to their name.
@@ -291,6 +368,9 @@ record.
 Data Accessing Methods
 ----------------------
 
+.. index::
+   single: addressing modes
+
 Processors have several ways of accessing data, called *addressing
 modes*. MIPS keeps the set small and regular.
 
@@ -313,6 +393,9 @@ constant offset, and the instruction accesses ``offset + base``:
 
 This single form covers what other processors split into several
 separate modes:
+
+.. index::
+   single: offset
 
 -  with an offset of 0, it is plain *indirect* addressing — just follow
    the pointer held in the register (``lw $t0, 0($t1)``);

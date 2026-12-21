@@ -1,0 +1,16 @@
+.bss
+current break
+physical address
+mapping
+pages
+swapping
+memory pages
+swap death
+resident set size
+virtual memory
+brk
+current break
+brk
+kernel mode
+user mode
+context switch
