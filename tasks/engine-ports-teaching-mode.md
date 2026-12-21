@@ -1,7 +1,8 @@
 # Port the teaching mode (`-explain`) to the Python, Haskell and Rust engines
 
-**Status:** in progress (go-ahead 2026-12-20, on branch
-`explain-teach-focus-and-c-anchor`)
+**Status:** in progress (go-ahead 2026-12-20; started 2026-12-21 on branch
+`engine-ports-teaching-mode`, after an earlier attempt's uncommitted partial work was
+discarded)
 
 **Depends on:** the C teaching mode's correctness fixes and redesign, both done:
 `tasks/archive/2026/11/11/explain-mode-correctness-bugs.md` and
