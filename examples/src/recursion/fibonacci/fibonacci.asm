@@ -47,7 +47,21 @@
 #            saved $ra, and the fib(n-1) intermediate all live in THIS
 #            call's own frame at fixed -N($fp) offsets.  Each recursive
 #            entry gets an independent frame.
+#
+#          ONE PROCEDURE PER C FUNCTION: fib_iter and fib_rec are procedures
+#          of the same names, each with its SYMBOL TABLE above its label; the
+#          C's my_main is main.  A bracket in the comment column (-. | -')
+#          joins the instructions of one C statement, its C on the first line.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
+#
+# ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr      | register | C type | bytes | role / notes
+#  ------------+------------------+----------+--------+-------+---------------------------
+#  iterMsg     | iterMsg (.data)  | —        | char[] |   7   | "iter: "
+#  recMsg      | recMsg (.data)   | —        | char[] |   7   | "rec:  "
+#  usageMsg    | usageMsg (.data) | —        | char[] |  20   | "usage: fibonacci N\n"
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
@@ -59,29 +73,6 @@
 #  n           | -12($fp)    | $a0 (copy) | int       |   4   | parsed N; passed to both fib_iter and fib_rec
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal atoi / fib_iter / fib_rec
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
-#
-# ------------------------------------------------------------------
-#  SYMBOL TABLE (routine: fib_iter — iterative; no jal)
-#
-#  C variable  | memory addr | register   | C type | bytes | role / notes
-#  ------------+-------------+------------+--------+-------+---------------------------
-#  (arg) n     | —           | $a0        | int    |   4   | loop bound; never clobbered (no jal)
-#  a           | -8($fp)     | $t0 (copy) | int    |   4   | fib(i-1) -> fib(i)
-#  b           | -12($fp)    | $t1 (copy) | int    |   4   | fib(i)   -> fib(i+1)
-#  i           | -16($fp)    | $t0 (copy) | int    |   4   | loop counter 0..n-1
-#  t           | —           | $t2        | int    |   4   | transient a + b (consumed at once)
-#  (saved $fp) | -4($fp)     | —          | frame ptr |  4  | caller's frame pointer
-#
-# ------------------------------------------------------------------
-#  SYMBOL TABLE (routine: fib_rec — recursive; one frame PER call)
-#
-#  C variable     | memory addr | register   | C type    | bytes | role / notes
-#  ---------------+-------------+------------+-----------+-------+------------------------
-#  (arg) n        | -12($fp)    | $a0 (copy) | int       |   4   | saved so the 2nd call can reload n-2
-#  fib(n-1)       | -16($fp)    | $t0 (copy) | int       |   4   | 1st call's result, held across 2nd call
-#  return value   | —           | $v0        | int       |   4   | n (base) or fib(n-1)+fib(n-2)
-#  (saved $ra)    | -4($fp)     | —          | code addr |   4   | return into THIS frame's caller
-#  (saved $fp)    | -8($fp)     | —          | frame ptr |   4   | caller fib_rec frame's $fp
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (input: fibonacci 4; the recursion has descended to
@@ -127,6 +118,7 @@ usageMsg:   .asciiz "usage: fibonacci N\n"
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 16-byte stack frame ------------
         addiu $sp, $sp, -16
@@ -135,65 +127,77 @@ main:
         addiu $fp, $sp, 16
 
         # if (argc != 2) usage;   (argc arrives in $a0)
-        li $t0, 2
-        bne $a0, $t0, usage
+        li $t0, 2                    # -.  if (argc != 2)
+        bne $a0, $t0, usage          # -'
 
         # n = atoi(argv[1]);      (argv arrives in $a1)
-        lw $a0, 4($a1)               # argv[1]
-        jal atoi
-        sw $v0, -12($fp)             # n = atoi(argv[1])
+        lw $a0, 4($a1)               # -.  n = parse_int(argv[1]);
+        jal atoi                     #  |  argv[1] in $a0
+        sw $v0, -12($fp)             # -'  n = atoi(argv[1])
 
         # print_string("iter: ");
-        li $v0, 4
-        la $a0, iterMsg
-        syscall
+        li $v0, 4                    # -.  print_string("iter: ");
+        la $a0, iterMsg              #  |
+        syscall                      # -'
 
         # print_int(fib_iter(n));
-        lw $a0, -12($fp)             # $a0 = n
-        jal fib_iter
-        move $a0, $v0
-        li $v0, 1
-        syscall
+        lw $a0, -12($fp)             # -.  print_int(fib_iter(n));
+        jal fib_iter                 #  |  $a0 = n
+        move $a0, $v0                #  |
+        li $v0, 1                    #  |
+        syscall                      # -'
 
         # print_char('\n');
-        li $v0, 11
-        li $a0, '\n'
-        syscall
+        li $v0, 11                   # -.  print_char('\n');
+        li $a0, '\n'                 #  |
+        syscall                      # -'
 
         # print_string("rec:  ");
-        li $v0, 4
-        la $a0, recMsg
-        syscall
+        li $v0, 4                    # -.  print_string("rec:  ");
+        la $a0, recMsg               #  |
+        syscall                      # -'
 
         # print_int(fib_rec(n));
-        lw $a0, -12($fp)             # $a0 = n (reloaded; unchanged)
-        jal fib_rec
-        move $a0, $v0
-        li $v0, 1
-        syscall
+        lw $a0, -12($fp)             # -.  print_int(fib_rec(n));
+        jal fib_rec                  #  |  $a0 = n (reloaded; unchanged)
+        move $a0, $v0                #  |
+        li $v0, 1                    #  |
+        syscall                      # -'
 
         # print_char('\n');
-        li $v0, 11
-        li $a0, '\n'
-        syscall
+        li $v0, 11                   # -.  print_char('\n');
+        li $a0, '\n'                 #  |
+        syscall                      # -'
 
         # ---- epilogue ----------------------------------------------
-        li $v0, 0                    # exit status: __start passes this through syscall 17
-        lw $ra, -4($fp)
-        lw $fp, -8($fp)
-        addiu $sp, $sp, 16
-        jr $ra
+        li $v0, 0                    # -.  return 0;
+        lw $ra, -4($fp)              #  |  restore $ra
+        lw $fp, -8($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr $ra                       # -'
 
 usage:
-        li $v0, 4
-        la $a0, usageMsg
-        syscall
-        li $a0, 1
-        li $v0, 17                   # exit2(1)
-        syscall
+        li $v0, 4                    # -.  print_string("usage: fibonacci N\n");
+        la $a0, usageMsg             #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;
+        li $v0, 17                   #  |  exit2(1)
+        syscall                      # -'
 
 
-# ---------- int fib_iter(int n) --------------------------------------
+# static int fib_iter(int n)
+#
+#  SYMBOL TABLE (routine: fib_iter)
+#
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  n           | —           | $a0        | int       |   4   | loop bound; never clobbered (no jal)
+#  a           | -8($fp)     | $t0 (copy) | int       |   4   | fib(i-1) -> fib(i)
+#  b           | -12($fp)    | $t1 (copy) | int       |   4   | fib(i)   -> fib(i+1)
+#  i           | -16($fp)    | $t0 (copy) | int       |   4   | loop counter 0..n-1
+#  t           | —           | $t2        | int       |   4   | transient a + b (consumed at once)
+#  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#
 # Iterative Fibonacci.  No jal -> saves $fp but not $ra.  a, b, i live
 # in the frame; the sum t = a + b is a transient kept in a register.
 # Input:  $a0 = n    Output: $v0 = fib(n)
@@ -203,48 +207,59 @@ fib_iter:
         addiu $fp, $sp, 16
 
         # a = 0; b = 1; i = 0;
-        li $t0, 0
-        sw $t0, -8($fp)              # a = 0
-        li $t0, 1
-        sw $t0, -12($fp)             # b = 1
-        li $t0, 0
-        sw $t0, -16($fp)             # i = 0
+        li $t0, 0                    # -.  a = 0
+        sw $t0, -8($fp)              # -'
+        li $t0, 1                    # -.  b = 1
+        sw $t0, -12($fp)             # -'
+        li $t0, 0                    # -.  i = 0
+        sw $t0, -16($fp)             # -'
 
 fi_loop:
-        lw $t0, -16($fp)             # $t0 = i
-        bge $t0, $a0, fi_done        # while (i < n)
+        lw $t0, -16($fp)             # -.  for (...; i < n; ...)
+        bge $t0, $a0, fi_done        # -'  (leave the loop when i >= n)
 
         # t = a + b;  a = b;  b = t;
-        lw $t0, -8($fp)              # $t0 = a
-        lw $t1, -12($fp)             # $t1 = b
-        add $t2, $t0, $t1            # t = a + b  (transient)
-        sw $t1, -8($fp)              # a = b
-        sw $t2, -12($fp)             # b = t
+        lw $t0, -8($fp)              # -.  t = a + b;
+        lw $t1, -12($fp)             #  |
+        add $t2, $t0, $t1            # -'  (transient)
+        sw $t1, -8($fp)              # a = b;  ($t1 holds b)
+        sw $t2, -12($fp)             # b = t;  ($t2 holds t)
 
         # i++;
-        lw $t0, -16($fp)             # $t0 = i
-        addi $t0, $t0, 1
-        sw $t0, -16($fp)
+        lw $t0, -16($fp)             # -.  i++
+        addi $t0, $t0, 1             #  |
+        sw $t0, -16($fp)             # -'
         j fi_loop
 
 fi_done:
-        lw $v0, -8($fp)              # return a
-        lw $fp, -4($fp)
-        addiu $sp, $sp, 16
-        jr $ra
+        lw $v0, -8($fp)              # -.  return a;
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr $ra                       # -'
 
 
-# ---------- int fib_rec(int n) ---------------------------------------
-# Recursive Fibonacci.  Calls itself, so every live value lives in
-# THIS call's own 16-byte frame: saved $ra, saved $fp, n, and the
-# fib(n-1) intermediate held across the second recursive call.
+# static int fib_rec(int n)
+#
+#  SYMBOL TABLE (routine: fib_rec)
+#
+#  C variable     | memory addr | register   | C type    | bytes | role / notes
+#  ---------------+-------------+------------+-----------+-------+------------------------
+#  n              | -12($fp)    | $a0 (copy) | int       |   4   | saved so the 2nd call can reload n-2
+#  fib(n-1)       | -16($fp)    | $t0 (copy) | int       |   4   | 1st call's result, held across 2nd call
+#  return value   | —           | $v0        | int       |   4   | n (base) or fib(n-1)+fib(n-2)
+#  (saved $ra)    | -4($fp)     | —          | code addr |   4   | return into THIS frame's caller
+#  (saved $fp)    | -8($fp)     | —          | frame ptr |   4   | caller fib_rec frame's $fp
+#
+# Recursive Fibonacci; one frame PER call.  Calls itself, so every live
+# value lives in THIS call's own 16-byte frame: saved $ra, saved $fp, n,
+# and the fib(n-1) intermediate held across the second recursive call.
 # Input:  $a0 = n    Output: $v0 = fib(n)
 fib_rec:
         # if (n < 2) return n;   (base case: no frame needed)
-        li $t0, 2
-        bge $a0, $t0, fr_recurse
-        move $v0, $a0
-        jr $ra
+        li $t0, 2                    # -.  if (n < 2)
+        bge $a0, $t0, fr_recurse     # -'
+        move $v0, $a0                # -.  return n;
+        jr $ra                       # -'
 
 fr_recurse:
         addiu $sp, $sp, -16
@@ -254,25 +269,23 @@ fr_recurse:
         sw $a0, -12($fp)             # save n (the 1st call clobbers $a0)
 
         # fib_rec(n - 1)
-        lw $a0, -12($fp)             # $a0 = n
-        addi $a0, $a0, -1            # n - 1
-        jal fib_rec
-        sw $v0, -16($fp)             # fib(n-1)  (held across the 2nd call)
+        lw $a0, -12($fp)             # -.  fib_rec(n - 1)
+        addi $a0, $a0, -1            #  |  n - 1
+        jal fib_rec                  #  |
+        sw $v0, -16($fp)             # -'  fib(n-1)  (held across the 2nd call)
 
         # fib_rec(n - 2)
-        lw $a0, -12($fp)             # reload n
-        addi $a0, $a0, -2            # n - 2
-        jal fib_rec
-        # $v0 = fib(n-2)
+        lw $a0, -12($fp)             # -.  fib_rec(n - 2)
+        addi $a0, $a0, -2            #  |  n - 2
+        jal fib_rec                  # -'  $v0 = fib(n-2)
 
         # return fib(n-1) + fib(n-2);
-        lw $t0, -16($fp)             # $t0 = fib(n-1)
-        add $v0, $v0, $t0            # fib(n-2) + fib(n-1)
-
-        lw $ra, -4($fp)
-        lw $fp, -8($fp)
-        addiu $sp, $sp, 16
-        jr $ra
+        lw $t0, -16($fp)             # -.  return fib_rec(n - 1) +
+        add $v0, $v0, $t0            #  |         fib_rec(n - 2);
+        lw $ra, -4($fp)              #  |  restore $ra
+        lw $fp, -8($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr $ra                       # -'
 
 
 # ---------- atoi subroutine -----------------------------------------
