@@ -642,6 +642,33 @@ case "$NAME" in
       'explain takes a level from 0 to 4'; do
       grep -qF -- "$want" "$out" || fail "REPL: missing '$want'"
     done
+    # REPL: `watch` narrates only the steps that touch a register or a
+    # SYMBOL TABLE variable, and summarizes each kind of code it skips.
+    printf 'load "tt.explain_views.s"\nexplain 2\nwatch sum\nrun\nexit\n' \
+      | env -i "$SPIM" -exception_file "$EF" >"$out" 2>&1; rc=$?
+    expect_exit 0 "$rc"
+    grep -qF 'Narrating only the steps that read or write the variable sum.' "$out" \
+      || fail "watch sum: no answer"
+    [ "$(grep -c '^line [0-9]* *[a-z]*[^=]*$' "$out")" = 4 ] || fail "watch sum: not four full blocks (lines 65, 72, 74, 82)"
+    grep -q '^line 74 .*=> sum: 2 -> 3   (pass 2)$' "$out" || fail "watch sum: no repeat of line 74"
+    grep -q '^line 73 ' "$out" && fail "watch sum: narrates line 73, which does not touch sum"
+    grep -qF '[startup code: 6 instructions set up argc and argv, then called main]' "$out" \
+      || fail "watch sum: the startup code is not summarized on its own"
+    grep -qF '[main ran 6 instructions, not narrated]' "$out" || fail "watch sum: main is not summarized"
+    printf 'load "tt.explain_views.s"\nexplain 1\nwatch $a0\nrun\nwatch\nwatch $zero\nwatch 5\nexplain 0\nwatch $t0\nexit\n' \
+      | env -i "$SPIM" -exception_file "$EF" >"$out" 2>&1; rc=$?
+    expect_exit 0 "$rc"
+    for want in \
+      'Narrating only the steps that read or write $a0.' \
+      '   77  addi $a0, $a0, -1          a0 = a0 - 1;                   a0: 2 -> 1' \
+      'Narrating every step.' \
+      '$zero always holds 0, so no step writes it; watch another register.' \
+      'watch takes a register ($t0) or a C variable' \
+      'The teaching mode is off; `explain 1` turns it on.'; do
+      grep -qF -- "$want" "$out" || fail "REPL watch: missing '$want'"
+    done
+    grep -q '^   73 ' "$out" || fail "watch \$a0: line 73 (add \$t0, \$t0, \$a0 reads \$a0) not narrated"
+    grep -q '^   72 ' "$out" && fail "watch \$a0: narrates line 72, which does not touch \$a0"
     ;;
   repl_step_exception)
     # REPL `step` shows each instruction it runs; showing one must not hide

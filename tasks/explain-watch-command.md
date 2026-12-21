@@ -1,53 +1,55 @@
 # The REPL's `watch`: narrate only the steps that touch one register or variable
 
-**Status:** in progress (go-ahead 2026-12-21, William Emerison Six <billsix@gmail.com>,
-in the `engine-ports-teaching-mode` batch)
-
-**Priority:** 5
-
-**Difficulty:** 4
-
-**Created:** 2026-12-21 (William Emerison Six <billsix@gmail.com>)
+**Completed:** 2026-12-21, on branch `engine-ports-teaching-mode` (go-ahead William
+Emerison Six <billsix@gmail.com>, 2026-12-21).
 
 **Source:** decision 7 of `tasks/archive/2026/12/20/explain-teach-focus-and-c-anchor.md`
-("the REPL `watch` is left to a later task");
-`tasks/reference/teaching-mode-learner-model.md`, "Detail on demand, and narrowing".
+("the REPL `watch` is left to a later task").
 
-## BLUF
+The design named a REPL `watch $t0` / `watch i` for a learner following one value
+through a run, and left it unbuilt. The C engine has it now; the ports print its help
+line and refuse it with the rest of the teaching mode until
+`tasks/engine-ports-teaching-mode.md` ports it.
 
-The design names a REPL `watch $t0` / `watch i` that narrates only the steps that read
-or write the register or C variable, for a learner following one value through a run; it
-was not designed in detail or built. Done means the C engine has the command, with a
-test, the man page and help text describe it, and the ports follow (the port task,
-`tasks/engine-ports-teaching-mode.md`, ports it with the rest of the teaching mode).
+## What was built
 
-## Context
+- `watch NAME` (`src/spim.c`, `WATCH_COMMAND`; `explain_watch` in `src/explain-views.c`)
+  narrates only the steps that read or write the register (`$t0`, `$8`), or whose load
+  or store names the C variable: the SYMBOL TABLE name of the real instruction's memory
+  operand, else of the source line's, else the source line's data label. `watch` alone
+  turns it off. It answers in one line, and adds a second when the teaching mode is off.
+  `$zero` is refused (no step writes it); any other argument gets
+  `watch takes a register ($t0) or a C variable`.
+- The filter sits in `is_narrated`, beside `-explain-only`, so skipped steps are
+  summarized the same way and both filters apply together. The unmarked practice view,
+  which shows every step, ignores it as it ignores `-explain-only`.
+- Help text, man page (`Documentation/spimulator.1`), `CLAUDE.md` and
+  `tasks/reference/teaching-mode-learner-model.md` describe it. The three ports print
+  the help line and answer `watch` with "The teaching mode is not supported by this
+  port".
 
-- The filter that already exists: `-explain-only=LABELS` (`is_narrated`, `note_skipped`
-  and `flush_skipped` in `src/explain-views.c`): a step that is not narrated is counted,
-  and the run of such steps is summarized in one line before the next narrated step.
-- A step's facts (`step_facts`): `reads` (registers read), `writes` (registers written),
-  the memory operand (`real.operands[1]` of a load or store), which
-  `explain_source_variable` maps to a SYMBOL TABLE name.
-- The REPL commands are in `src/spim.c` (`EXPLAIN_COMMAND`, `MORE_COMMAND`, the command
-  table and the help text).
+## Decisions (the agent, 2026-12-21; the design doc had left them open)
 
-## Design (the agent, 2026-12-21; the design doc left these open)
+- **One name at a time**, replaced by the next `watch`, and **no command-line flag**:
+  the design asked only for the REPL command.
+- **A variable is matched by the name the narration prints** for a load or store's
+  memory, so `watch i` follows `lw $t0, -8($fp)` in the routine whose table names
+  `-8($fp)` `i`, and `watch count` follows a load from the data label `count`. An access
+  through a pointer is not matched.
+- **A run of skipped steps is now one kind of code.** Testing `watch` showed that a
+  skipped stretch from the startup code into `main` was summarized as
+  `[startup code: 15 instructions ...]`, counting `main`'s instructions as startup. The
+  design's example (`[main ran 9 instructions, not narrated]`) expects a line per
+  routine, so a step of another kind (startup code, exception handler, another routine)
+  now ends the run (`ends_skipped_run`, flushed by `narrate` after the preamble). This
+  changes `-explain-only` output the same way; no golden recorded the old lines.
 
-- `watch NAME` narrows the narration to the steps that touch NAME; `watch` with no
-  argument turns the filter off. One name at a time: a new `watch` replaces the old.
-- NAME is a register (`$t0`, `$8`, `$zero`) or a C variable a SYMBOL TABLE names.
-- A step touches a register when it reads it or writes it (the `read` and `wrote`
-  sections); it touches a variable when its load or store names the variable's memory
-  (the variable the narration prints for it).
-- Skipped steps are summarized as `-explain-only` summarizes them, and the two filters
-  combine: a step is narrated only when both pass.
-- The command answers with one line saying what it now narrates. With the teaching mode
-  off, it still sets the filter and says that the teaching mode is off.
+## Verification
 
-## Plan
-
-1. `src/explain-views.c`: the filter, `explain_watch(const char*)`; `include/explain.h`.
-2. `src/spim.c`: `WATCH_COMMAND`, the help line; the man page.
-3. Tests: `explain_flags` (REPL transcript checks).
-4. Docs: `tasks/reference/teaching-mode-learner-model.md`, `CLAUDE.md`.
+- `explain_flags` checks `watch sum` (four full blocks, the repeat of line 74, separate
+  summaries for the startup code and `main`), `watch $a0` (line 73 narrated, line 72
+  not), `watch`, `watch $zero`, `watch 5` and `watch` with the teaching mode off. The
+  regression suite (62 cases, `dispatch_check` and `man_page_coverage` among them)
+  passes.
+- `port/harness/compare_repl.py`: 27 sessions pass against each port; the Python and
+  Rust lint gates pass.

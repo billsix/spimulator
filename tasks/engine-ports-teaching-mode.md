@@ -21,11 +21,11 @@ discarded)
 The three ports (`port/python/`, `port/haskell/`, `port/rust/`) implement everything the
 C engine does except the teaching mode: given `-explain`, `-encoding`, `-practice` or
 `-explain-only`, each says the teaching mode is not supported and exits 2, and the REPL
-commands `explain` and `more` say the same. The C teaching mode was rebuilt on
+commands `explain`, `more` and `watch` say the same. The C teaching mode was rebuilt on
 2026-12-20 and its output is now stable enough to port. Done means each port produces
 narration byte-identical to C in every view (levels 1 to 4, both encoding views, both
-practice views, `-explain-only`, `explain N` and `more`), the six teaching-mode cases
-leave `port_skipped_tests` in `port/meson.build`, and `make ci-local` passes.
+practice views, `-explain-only`, `explain N`, `more` and `watch`), the six teaching-mode
+cases leave `port_skipped_tests` in `port/meson.build`, and `make ci-local` passes.
 
 ## Context
 

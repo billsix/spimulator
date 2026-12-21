@@ -177,6 +177,11 @@ Set the teaching mode's level, 0 (off) to 4; with no \fIN\fP, say what it is.
 .IP "\fBmore\fP" 8
 Narrate the step just run one view deeper: the instruction view, the
 machine view, the bit-field diagram, then the decoder walkthrough.
+.IP "\fBwatch\fP [\fB$\fP\fIN\fP | \fIvariable\fP]" 8
+Narrate only the steps that read or write integer register \fIN\fP, or
+whose load or store names the C \fIvariable\fP (as the routine's SYMBOL
+TABLE comment, or a data label, names it); the others are counted in one
+line.  With no argument, narrate every step again.
 .IP "\fBprint\fP \fB$\fP\fIN\fP | \fB$f\fP\fIN\fP | \fIaddress\fP" 8
 Print general-purpose register \fIN\fP, floating-point register \fIN\fP, or
 the memory at \fIaddress\fP.

@@ -724,6 +724,7 @@ class Command(enum.IntEnum):
     ARGUMENTS = 20
     EXPLAIN = 21
     MORE = 22
+    WATCH = 23
 
 
 _previous_command: Command = Command.NOP
@@ -827,6 +828,7 @@ def _string_prefix(text: str, command: str, min_match: int) -> bool:
 _COMMANDS: list[tuple[str, int, Command]] = [
     ("explain", 3, Command.EXPLAIN),
     ("more", 1, Command.MORE),
+    ("watch", 1, Command.WATCH),
     ("exit", 2, Command.EXIT),
     ("quit", 2, Command.EXIT),
     ("print", 1, Command.PRINT),
@@ -896,6 +898,8 @@ HELP_TEXT: str = (
     "step <N> -- Step the program for N instructions (default 1)\n"
     "explain <N> -- Set the teaching mode's level (0 to 4; 0 is off)\n"
     "more -- Show the step just narrated in more detail\n"
+    "watch <NAME> -- Narrate only the steps that touch register or variable NAME\n"
+    "                (no NAME: every step)\n"
     "continue -- Continue program execution without stepping\n"
     "print $N -- Print register N\n"
     "print $fN -- Print floating point register N\n"
@@ -1134,7 +1138,7 @@ def parse_spim_command(redo: bool) -> bool:
             _previous_command = Command.LIST_BREAKPOINT
         case Command.DUMP | Command.DUMP_NATIVE:
             _dump_command(command, _previous_token if redo else _read_token())
-        case Command.EXPLAIN | Command.MORE:
+        case Command.EXPLAIN | Command.MORE | Command.WATCH:
             # The teaching mode's commands: this port has no teaching mode.
             _flush_to_newline()
             console.message(TEACHING_COMMAND_UNSUPPORTED)

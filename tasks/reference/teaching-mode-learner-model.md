@@ -243,11 +243,16 @@ line 89   bgt $t0, 10, endOfLoop       (2 of 2: beq $at, $zero, endOfLoop)
   rendered from it, which is also what a GUI needs
   (`tasks/gui-and-cli-parity-investigation.md`).
 - **`-explain-only=LABEL[,LABEL]`** narrates only the named routines and prints one line
-  for each run of anything else (`[main ran 9 instructions, not narrated]`, named for
-  the routine the run started in). A routine runs from its label to the next label that
-  is `.globl` or the target of a `jal`.
-- A REPL `watch $t0` / `watch i`, narrating only the steps that read or write it, is not
-  designed yet (left to a later task, 2026-12-20).
+  for each run of anything else (`[main ran 9 instructions, not narrated]`). A run is
+  one kind of code: the startup code, the exception handler, or one routine, so a
+  skipped stretch that crosses from one to the next gets a line for each. A routine runs
+  from its label to the next label that is `.globl` or the target of a `jal`.
+- **`watch $t0`** / **`watch i`** (REPL) narrates only the steps that read or write the
+  register, or whose load or store names the C variable (the name the narration prints
+  for the memory: a SYMBOL TABLE row, or a data label); skipped steps are summarized as
+  for `-explain-only`, and the two filters combine. `watch` alone narrates every step
+  again; one name is watched at a time. `$zero` is refused, since no step writes it. The
+  unmarked practice view ignores both filters, as it shows every step.
 
 ### The practice view
 
@@ -333,7 +338,7 @@ hand for `print1through10` and `fibonacci`).
   `tools/check_asm_canonical.py --symbol-tables` (meson `symbol_tables`); a row written
   `buf (.data)` is read as the location `buf(.data)`, which no operand matches, so a
   data label is shown by its own name.
-- **`watch`** (above), and per-concept golden files beyond the one program.
+- **`watch`** has no command-line flag, and watches one name at a time.
 - **The ports** refuse the teaching mode's flags and commands:
   `tasks/engine-ports-teaching-mode.md`.
 - **A prediction prompt** in the REPL ("which register changes?") before a step's

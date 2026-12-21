@@ -121,6 +121,8 @@ enum Command {
     Explain,
     /// `more`: the teaching mode's deeper view, which this port lacks.
     More,
+    /// `watch [NAME]`: the teaching mode's filter, which this port lacks.
+    Watch,
     /// `continue`: go on after a breakpoint.
     Continue,
     /// `breakpoint ADDR`: set a breakpoint.
@@ -328,9 +330,10 @@ impl Engine {
             return Command::Unknown;
         }
         let word: Vec<u8> = self.machine.scanner.scan_value.text();
-        let table: [(&str, usize, Command); 21] = [
+        let table: [(&str, usize, Command); 22] = [
             ("explain", 3, Command::Explain),
             ("more", 1, Command::More),
+            ("watch", 1, Command::Watch),
             ("exit", 2, Command::Exit),
             ("quit", 2, Command::Exit),
             ("print", 1, Command::Print),
@@ -550,7 +553,7 @@ impl Engine {
                 self.previous_command = Command::ListBreakpoints;
             }
             Command::Dump | Command::DumpNative => self.dump_command(command, redo),
-            Command::Explain | Command::More => {
+            Command::Explain | Command::More | Command::Watch => {
                 self.flush_to_newline();
                 error("The teaching mode is not supported by this port\n");
                 self.previous_command = Command::Nop;
@@ -965,6 +968,8 @@ args <ARG ...> -- Set the args the next `run` will pass to the program;
 step <N> -- Step the program for N instructions (default 1)
 explain <N> -- Set the teaching mode's level (0 to 4; 0 is off)
 more -- Show the step just narrated in more detail
+watch <NAME> -- Narrate only the steps that touch register or variable NAME
+                (no NAME: every step)
 continue -- Continue program execution without stepping
 print $N -- Print register N
 print $fN -- Print floating point register N

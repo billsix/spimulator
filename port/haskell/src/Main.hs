@@ -599,6 +599,8 @@ data Command
     ExplainCommand
   | -- | @more@: the teaching mode's deeper view, which this port lacks
     MoreCommand
+  | -- | @watch [NAME]@: the teaching mode's filter, which this port lacks
+    WatchCommand
   deriving (Eq)
 
 -- | The read-eval-print loop (C: @top_level@).  On a terminal, lines are
@@ -753,6 +755,7 @@ readAssemblyCommand s = do
         _
           | stringPrefix w "explain" 3 -> ExplainCommand
           | stringPrefix w "more" 1 -> MoreCommand
+          | stringPrefix w "watch" 1 -> WatchCommand
           | stringPrefix w "exit" 2 -> ExitCommand
           | stringPrefix w "quit" 2 -> ExitCommand
           | stringPrefix w "print" 1 -> PrintCommand
@@ -976,7 +979,7 @@ parseSpimCommand s o repl redo = do
               writeError (printf "usage: %s [ \"filename\" ]\n" (if command == DumpCommand then "dump" else "dumpnative" :: String))
               pure False
             Just f -> dumpCode command f >> done command
-      | command == ExplainCommand || command == MoreCommand -> do
+      | command `elem` [ExplainCommand, MoreCommand, WatchCommand] -> do
           flushToNewline s
           writeError "The teaching mode is not supported by this port\n"
           done NopCommand
@@ -1062,6 +1065,8 @@ helpText =
   \step <N> -- Step the program for N instructions (default 1)\n\
   \explain <N> -- Set the teaching mode's level (0 to 4; 0 is off)\n\
   \more -- Show the step just narrated in more detail\n\
+  \watch <NAME> -- Narrate only the steps that touch register or variable NAME\n\
+  \                (no NAME: every step)\n\
   \continue -- Continue program execution without stepping\n\
   \print $N -- Print register N\n\
   \print $fN -- Print floating point register N\n\

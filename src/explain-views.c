@@ -165,6 +165,12 @@ static bool pass_announced = false;
 
 static bool preamble_shown[4];
 
+/* `watch`: the register (WATCH_NONE for none) or the C variable whose
+   steps alone are narrated; "" for none. */
+constexpr int WATCH_NONE = -1;
+static int watch_register = WATCH_NONE;
+static char watch_variable[OPERAND_TEXT_SIZE] = "";
+
 /* -explain-only: the routines to narrate; none means every routine of the
    user's files. */
 constexpr int ONLY_MAX = 16;
@@ -1152,18 +1158,66 @@ static const char* routine_of(const step_facts* facts) {
                           : nullptr;
 }
 
-/* True when the step is narrated in full: in a routine -explain-only
-   names, or with no such list, anywhere outside the startup files. */
-static bool is_narrated(const step_facts* facts) {
-  if (only_count == 0) return !explain_source_is_startup(facts->file);
-  const char* const routine = routine_of(facts);
-  for (int i = 0; i < only_count; i++) {
-    if (routine != nullptr && strcmp(routine, only_routines[i]) == 0)
-      return true;
+/* True when the step touches what `watch` names (or nothing is watched):
+   it reads or writes the register, or its load or store names the
+   variable, as the SYMBOL TABLE or a data label gives it. */
+static bool touches_watch(const step_facts* facts) {
+  if (watch_register != WATCH_NONE) {
+    for (int i = 0; i < facts->read_count; i++) {
+      if (facts->reads[i].number == watch_register) return true;
+    }
+    for (int i = 0; i < facts->write_count; i++) {
+      if (facts->writes[i].number == watch_register) return true;
+    }
+    return false;
+  } else if (watch_variable[0] != '\0') {
+    if (facts->memory_width == 0) return false;
+    const char* name =
+        facts->has_real ? explain_source_variable(facts->file,
+                                                  facts->line,
+                                                  facts->real.operands[1].text)
+                        : nullptr;
+    const operand* const memory =
+        facts->has_source ? memory_operand(&facts->source) : nullptr;
+    if (name == nullptr && memory != nullptr) {
+      name = explain_source_variable(facts->file, facts->line, memory->text);
+      if (name == nullptr && memory->kind == OPERAND_LABEL) name = memory->text;
+    }
+    return name != nullptr && strcmp(name, watch_variable) == 0;
+  } else {
+    return true;
   }
-  return false;
 }
 
+/* True when the step is narrated in full: it touches what `watch` names,
+   and it is in a routine -explain-only names, or with no such list,
+   anywhere outside the startup files. */
+static bool is_narrated(const step_facts* facts) {
+  if (!touches_watch(facts)) {
+    return false;
+  } else if (only_count == 0) {
+    return !explain_source_is_startup(facts->file);
+  } else {
+    const char* const routine = routine_of(facts);
+    for (int i = 0; i < only_count; i++) {
+      if (routine != nullptr && strcmp(routine, only_routines[i]) == 0)
+        return true;
+    }
+    return false;
+  }
+}
+
+/* True when FACTS' step, not narrated, is another kind of code than the
+   run of skipped steps before it (the startup code, the exception
+   handler, or one routine), so that run is to be summarized first. */
+static bool ends_skipped_run(const step_facts* facts) {
+  return skipped_count > 0 &&
+         (explain_source_is_startup(facts->file) != skipped_startup ||
+          (facts->program_counter >= KERNEL_TEXT_BOTTOM) != skipped_kernel ||
+          routine_of(facts) != skipped_routine);
+}
+
+/* Count a step that is not narrated. */
 static void note_skipped(const step_facts* facts) {
   if (skipped_count == 0) {
     skipped_startup = explain_source_is_startup(facts->file);
@@ -1171,6 +1225,7 @@ static void note_skipped(const step_facts* facts) {
     skipped_routine = routine_of(facts);
   }
   skipped_count++;
+  if (!skipped_startup && !skipped_kernel) user_code_has_run = true;
 }
 
 /* Say in one line what ran without narration.  AT_EXIT says the program
@@ -1931,6 +1986,10 @@ static void narrate(step_facts* facts, bool at_exit) {
 
   /* The unmarked practice view shows every step, as a debugger does. */
   if (!unmarked_practice && !is_narrated(facts)) {
+    if (ends_skipped_run(facts)) {
+      if (!marked_practice) say_preamble(depth);
+      flush_skipped(false);
+    }
     note_skipped(facts);
     if (at_exit) flush_skipped(true);
     return;
@@ -1975,6 +2034,29 @@ void explain_set_level(int level) {
     say("Teaching mode is off.\n");
   else
     say("Teaching mode is at level %d.\n", level);
+}
+
+void explain_watch(int register_number, const char* variable) {
+  if (register_number == 0) {
+    say("$zero always holds 0, so no step writes it; watch another "
+        "register.\n");
+    return;
+  }
+  watch_register = register_number >= 0 ? register_number : WATCH_NONE;
+  snprintf(watch_variable,
+           sizeof watch_variable,
+           "%s",
+           register_number < 0 && variable != nullptr ? variable : "");
+  if (watch_register != WATCH_NONE)
+    say("Narrating only the steps that read or write $%s.\n",
+        explain_register_name(watch_register));
+  else if (watch_variable[0] != '\0')
+    say("Narrating only the steps that read or write the variable %s.\n",
+        watch_variable);
+  else
+    say("Narrating every step.\n");
+  if (!explain_active())
+    say("The teaching mode is off; `explain 1` turns it on.\n");
 }
 
 void explain_more(void) {
