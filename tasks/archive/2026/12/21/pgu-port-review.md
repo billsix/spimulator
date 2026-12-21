@@ -28,7 +28,7 @@ its own.
    drifted from their code; repointed,
    `tasks/archive/2026/12/21/pgu-examples-appendix-stale-line-ranges.md`. The prose
    around the asm listings still describes the pre-sweep code:
-   `tasks/pgu-examples-appendix-prose-after-asm-sweeps.md` (proposed, needs go-ahead).
+   `tasks/archive/2026/12/21/pgu-examples-appendix-prose-after-asm-sweeps.md` (done).
 
 ## How it was checked
 

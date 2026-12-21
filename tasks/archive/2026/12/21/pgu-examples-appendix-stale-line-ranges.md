@@ -35,7 +35,7 @@ prose that explains it.
 The prose around the asm listings still describes the code before the stack-visible
 sweeps (for example "The counter lives in a temporary `$t0`" in print1through10, where
 the counter now lives at `-8($fp)`). That needs each section reread against its code:
-`tasks/pgu-examples-appendix-prose-after-asm-sweeps.md`.
+`tasks/archive/2026/12/21/pgu-examples-appendix-prose-after-asm-sweeps.md`.
 
 ## Verification
 
