@@ -93,6 +93,7 @@ static const char* const spim_commands[] = {"args",
                                             "reinitialize",
                                             "run",
                                             "step",
+                                            "watch",
                                             nullptr};
 
 static char* command_generator(const char* text, int state) {
@@ -1087,7 +1088,8 @@ enum {
   DISASSEMBLY_COMMAND,
   ARGUMENTS_COMMAND,
   EXPLAIN_COMMAND,
-  MORE_COMMAND
+  MORE_COMMAND,
+  WATCH_COMMAND
 };
 
 /* Parse a SPIM command from the currently open file and execute it.
@@ -1189,6 +1191,29 @@ static bool parse_spim_command(bool redo) {
       explain_more();
       previous_command = NOP_COMMAND;
       return (0);
+
+    case WATCH_COMMAND: {
+      switch (read_token()) {
+        case TOKEN_REGISTER:
+          explain_watch(scan_value.integer, nullptr);
+          flush_to_newline();
+          break;
+        case TOKEN_IDENTIFIER:
+          explain_watch(-1, (char*)scan_value.pointer);
+          flush_to_newline();
+          break;
+        case TOKEN_NEWLINE:
+          explain_watch(-1, nullptr);
+          break;
+        default:
+          write_output(message_out,
+                       "watch takes a register ($t0) or a C variable\n");
+          flush_to_newline();
+          break;
+      }
+      previous_command = NOP_COMMAND;
+      return (0);
+    }
 
     case STEP_COMMAND: {
       static int steps;
@@ -1426,6 +1451,10 @@ static bool parse_spim_command(bool redo) {
       write_output(message_out,
                    "more -- Show the step just narrated in more detail\n");
       write_output(message_out,
+                   "watch <NAME> -- Narrate only the steps that touch register "
+                   "or variable NAME\n"
+                   "                (no NAME: every step)\n");
+      write_output(message_out,
                    "continue -- Continue program execution without stepping\n");
       write_output(message_out, "print $N -- Print register N\n");
       write_output(message_out,
@@ -1574,6 +1603,8 @@ static int read_assembly_command(void) {
     return (EXPLAIN_COMMAND);
   else if (string_prefix((char*)scan_value.pointer, "more", 1))
     return (MORE_COMMAND);
+  else if (string_prefix((char*)scan_value.pointer, "watch", 1))
+    return (WATCH_COMMAND);
   else if (string_prefix((char*)scan_value.pointer, "exit", 2))
     return (EXIT_COMMAND);
   else if (string_prefix((char*)scan_value.pointer, "quit", 2))

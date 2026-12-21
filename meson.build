@@ -207,6 +207,12 @@ test('man_page_coverage', find_program('python3'),
 test('generated_opcode_tables', find_program('python3'),
      args: [meson.current_source_dir() / 'tools' / 'gen_opcodes.py', '--check'],
      suite: 'regression')
+# Every SYMBOL TABLE comment block in the repo's assembly has the shape the
+# teaching mode reads (src/explain-source.c): tools/check_asm_canonical.py.
+test('symbol_tables', find_program('python3'),
+     args: [meson.current_source_dir() / 'tools' / 'check_asm_canonical.py',
+            '--symbol-tables'],
+     suite: 'regression')
 
 # The C coding standard's dispatch rules (every switch has a default, every
 # if/else-if chain an else, one chain per decision): tools/c_dispatch_check.py

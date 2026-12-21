@@ -1,4 +1,11 @@
-l1 -explain=1
-l2 -explain=2
-l3 -explain=3 -encoding=off
-practice -practice
+l1 tt.explain_views.s -explain=1
+l2 tt.explain_views.s -explain=2
+l3 tt.explain_views.s -explain=3 -encoding=off
+practice tt.explain_views.s -practice
+l4 tt.explain_views.s -explain=4
+only tt.explain_views.s -explain=2 -explain-only=total
+unmarked tt.explain_views.s -practice=unmarked
+exception_l1 tt.explain_parity.s -explain=1
+exception_l2 tt.explain_parity.s -explain=2
+delay_l2 tt.explain_branches.s -delayed_branches -explain=2
+delay_l3 tt.explain_branches.s -delayed_branches -explain=3 -encoding=off

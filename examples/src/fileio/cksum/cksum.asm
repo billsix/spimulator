@@ -49,7 +49,7 @@
 #
 #  C variable  | memory addr    | register   | C type       | bytes | role / notes
 #  ------------+----------------+------------+--------------+-------+---------------------------
-#  open_file   | (a branch)  | —          | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file   | —           | (a branch) | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  argc        | —              | $a0        | int          |    4  | entry only; selects stdin/file mode
 #  argv        | —              | $a1        | char **      |    4  | entry only; argv[1] inspected
 #  fd          | -12($fp)       | $t0 (copy) | int          |    4  | STDIN (0) or opened file descriptor

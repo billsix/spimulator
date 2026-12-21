@@ -12,8 +12,9 @@ difference allowed; it is reported as a warning. Rules, ordering and decisions:
 | GHC Haskell | `port/haskell/` | `spimulator-haskell` | `tasks/archive/2026/11/10/engine-port-haskell.md` |
 | Rust | `port/rust/` | `spimulator-rust` | `tasks/archive/2026/11/10/engine-port-rust.md` |
 
-Each port takes the C engine's flags and arguments. The teaching mode (`-explain`) is
-not ported yet.
+Each port takes the C engine's flags and arguments, the teaching mode's included
+(`-explain`, `-encoding`, `-practice`, `-explain-only`, and the REPL's `explain`, `more`
+and `watch`).
 
 In the container all three commands are on the `PATH` beside the C `spimulator` (in
 `/usr/local/bin`), so `spimulator-rust -f helloworld.asm` works from any directory. They
@@ -48,8 +49,7 @@ fail on a slow or loaded machine
 
 `port/meson.build` registers, for each port in its `ports` list:
 
-- every regression test except the teaching mode, every examples demo, and the
-  documented example commands;
+- every regression test, every examples demo, and the documented example commands;
 - `port/harness/compare_engines.py` (its cases are in `port/harness/corpus.txt`),
   `port/harness/compare_all_programs.py` (every `.s`/`.asm` in the repo) and
   `port/harness/compare_repl.py` (the REPL sessions in `port/harness/repl_corpus/`,

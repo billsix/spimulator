@@ -63,6 +63,12 @@ void explain_set_level(int level);
 /* The REPL's `more`: narrate the step just shown one view deeper. */
 void explain_more(void);
 
+/* The REPL's `watch`: narrate only the steps that read or write integer
+   register REGISTER_NUMBER, or (with REGISTER_NUMBER -1) the steps whose
+   load or store names the C variable VARIABLE.  Neither (-1 and null)
+   narrates every step again. */
+void explain_watch(int register_number, const char* variable);
+
 /* The state explain_before records for explain_after.  With delayed
    branches the delay-slot instruction runs (and is narrated) between a
    branch's explain_before and explain_after, so run.c saves the branch's

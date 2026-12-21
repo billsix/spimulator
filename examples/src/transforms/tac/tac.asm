@@ -34,7 +34,7 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  open_file   | (a branch)  | —          | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file   | —           | (a branch) | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  fd          | -8($fp)     | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
 #  buf         | -12($fp)    | $t8 (copy) | char *    |   4   | sbrk buffer base (bytes live in the heap)
 #  total       | -16($fp)    | $t2 (copy) | int       |   4   | bytes read so far

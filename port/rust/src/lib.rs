@@ -20,6 +20,10 @@
 //! | [`syscall`]     | `syscall.c`                       | system calls, exception messages |
 //! | [`spim_utils`]  | `spim-utils.c`                    | set-up, stack, breakpoints       |
 //! | [`display`]     | `display-utils.c`                 | register and memory dumps        |
+//! | [`explain`]     | `explain.c`                       | teaching mode: state, prose      |
+//! | [`explain_views`]| `explain-views.c`                | teaching mode: the views         |
+//! | [`explain_c`]   | `explain-c.c`                     | teaching mode: an instruction as C |
+//! | [`explain_source`]| `explain-source.c`              | teaching mode: the source text   |
 //! | [`registers`]   | `registers.h`                     | the register file                |
 //! | [`opcodes`]     | `opcodes.tsv`, `tokens.h`         | the opcode table                 |
 //! | [`listing`]     | `assembler-event.c`               | the `-listing` trace             |
@@ -27,8 +31,6 @@
 //! | [`cformat`]     | (glibc `printf`)                  | C's float formatting             |
 //! | [`arith`]       | (C conversions)                   | where Rust and C differ          |
 //! | [`machine`]     | (the globals)                     | the machine; error reporting     |
-//!
-//! The teaching mode (`-explain`, `explain.c`) is not ported.
 
 pub mod arith;
 pub mod ast;
@@ -37,6 +39,10 @@ pub mod cli;
 pub mod console;
 pub mod data;
 pub mod display;
+pub mod explain;
+pub mod explain_c;
+pub mod explain_source;
+pub mod explain_views;
 pub mod instruction;
 pub mod listing;
 pub mod machine;

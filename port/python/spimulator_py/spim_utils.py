@@ -26,6 +26,7 @@ from typing import BinaryIO
 from . import (
     console,
     data,
+    explain_source,
     machine,
     memory,
     options,
@@ -108,6 +109,7 @@ def initialize_world(exception_files: str | None, print_message: bool) -> None:
     )
     initialize_registers()
     symbol_table.initialize_symbol_table()
+    explain_source.reset()
     instruction_module.kernel_text_begins_at_point(layout.KERNEL_TEXT_BOTTOM)
     data.kernel_data_begins_at_point(layout.KERNEL_DATA_BOTTOM)
     data.data_begins_at_point(layout.DATA_BOTTOM)
@@ -117,8 +119,11 @@ def initialize_world(exception_files: str | None, print_message: bool) -> None:
         old_accept: bool = options.accept_pseudo_instructions
         options.bare_machine = False  # the handler is written for the extended machine
         options.accept_pseudo_instructions = True
+        explain_source.set_startup(True)
         if exception_files == DEFAULT_EXCEPTIONS:
-            _assemble(io.BytesIO(EXCEPTIONS_FILE.read_bytes()), DEFAULT_EXCEPTIONS)
+            handler: bytes = EXCEPTIONS_FILE.read_bytes()
+            explain_source.register(console.from_bytes(handler))
+            _assemble(io.BytesIO(handler), DEFAULT_EXCEPTIONS)
             if print_message:
                 console.message(f"Loaded: {DEFAULT_EXCEPTIONS}\n")
         else:
@@ -129,6 +134,7 @@ def initialize_world(exception_files: str | None, print_message: bool) -> None:
                     )
                 if print_message:
                     console.message(f"Loaded: {name}\n")
+        explain_source.set_startup(False)
         options.bare_machine = old_bare
         options.accept_pseudo_instructions = old_accept
         if not options.bare_machine:
@@ -234,6 +240,7 @@ def read_assembly_file(name: str) -> bool:
     except OSError:
         console.error(f"Cannot open file: `{name}'\n")
         return False
+    explain_source.register_file(name)
     with source:
         _assemble(source, name)
     return True

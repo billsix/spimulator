@@ -1,0 +1,111 @@
+Teaching mode: one block for each instruction. Read the `=>` line first; it says
+what the instruction did. The sections under it are always in the same order, so
+you can skip to the one you want. `new here` explains a term the first time it
+appears. An instruction that runs again prints its `=>` line only; type `more`
+at the (spim) prompt to see a step in more detail.
+
+[startup code: 6 instructions set up argc and argv, then called main]
+line 8    li $v0, 1                    (assembled as: ori $v0, $zero, 1)
+  => v0 = 1
+     in C      v0 = 1;
+     wrote     $v0: 4 -> 1
+     next      line 9 (PC 0x0040002c)
+     new here  PC: the program counter, the address of the instruction that runs
+               next. Addresses are written in hex (0x...).
+               $zero: a register that always holds 0; writing to it changes
+               nothing.
+               $v0: holds a function's return value, and the number of the
+               system call a `syscall` asks for.
+               pseudo-instruction: shorthand the assembler accepts and rewrites
+               as one or more real instructions; "2 of 2" is the second real
+               instruction the line became.
+               Constant instructions: Build a constant in a register, with no
+               memory access: `lui` sets the upper 16 bits, `ori` the lower 16.
+
+line 9    li $a0, 7                    (assembled as: ori $a0, $zero, 7)
+  => a0 = 7
+     in C      a0 = 7;
+     wrote     $a0: 1 -> 7
+     next      line 10 (PC 0x00400030)
+     new here  $a0: $a0 to $a3 carry the arguments of a function call or a
+               system call.
+
+line 10   syscall
+  => printed "7"
+     in C      print_int(a0);
+     wrote     nothing
+     next      line 11 (PC 0x00400034)
+     new here  syscall: asks the operating system for a service (print, read,
+               exit); $v0 says which one.
+               System / coprocessor instructions: Operating-system services and
+               miscellaneous control.
+
+line 11   li $t0, 0x10010001           (1 of 2: lui $at, 0x1001)
+  => at = 0x10010000
+     in C      at = 0x1001 << 16;
+     wrote     $at: 0 -> 0x10010000
+     next      line 11 (PC 0x00400038)
+     new here  $at: the assembler's scratch register. It appears in the
+               instructions the assembler writes for you; you never write to it.
+
+line 11   li $t0, 0x10010001           (2 of 2: ori $t0, $at, 1)
+  => t0 = 0x10010001
+     in C      t0 = at | 1;
+     read      $at = 0x10010000
+     wrote     $t0: 0 -> 0x10010001
+     next      line 12 (PC 0x0040003c)
+
+line 12   lw $t1, 0($t0)
+  => exception 4 (an address error on a load): the instruction did not finish
+     in C      t1 = *(int *)t0;
+     read      $t0 = 0x10010001
+     wrote     nothing
+     next      the exception handler
+     new here  N($reg): base + offset addressing: the memory at the address in
+               the register plus N bytes.
+               Data transfer instructions: Move data between registers and
+               memory. MIPS is load/store — math never operates on memory
+               directly.
+     try       print 0($t0)
+
+Exception occurred at PC=0x0040003c
+  Unaligned address in instruction/data fetch: 0x10010001
+[the exception handler ran 44 instructions]
+line 13   li $v0, 4                    (assembled as: ori $v0, $zero, 4)
+  => v0 = 4
+     in C      v0 = 4;
+     wrote     $v0: 1 -> 4
+     next      line 14 (PC 0x00400044)
+
+line 14   la $a0, done                 (assembled as: lui $a0, 0x1001)
+  => a0 = 0x10010000
+     in C      a0 = done;
+     wrote     $a0: 7 -> 0x10010000
+     next      line 15 (PC 0x00400048)
+
+line 15   syscall
+  => printed "done\n"
+     in C      print_string(a0);
+     wrote     nothing
+     next      line 16 (PC 0x0040004c)
+
+line 16   li $v0, 0                    (assembled as: ori $v0, $zero, 0)
+  => v0 = 0
+     in C      v0 = 0;
+     wrote     $v0: 4 -> 0
+     next      line 17 (PC 0x00400050)
+
+line 17   jr $ra
+  => return to the startup code
+     in C      return;
+     read      $ra = 0x00400018
+     wrote     nothing
+     next      the startup code (PC 0x00400018)
+     new here  $ra: the return address: `jal` puts the address of the
+               instruction after the call here, and `jr $ra` goes back to it.
+               Unconditional jump instructions: Transfer PC unconditionally —
+               no condition test.
+
+[exit code: 4 instructions passed main's return value to the exit system call]
+
+The program exited with status 132 (128 + exception code 4: an exception occurred earlier in the run).

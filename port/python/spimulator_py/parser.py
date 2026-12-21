@@ -2533,7 +2533,37 @@ def _emit_data_integers(node: Node, store: Callable[[int], None], width: int) ->
 
 
 def _emit_one(node: Node) -> None:
-    """Store one node: the action the C engine's emit_one takes for its kind.
+    """Store one node, recording what a pseudo-op or an expanded instruction became.
+
+    The C engine's emit_one: a pseudo-op, or a real I-type instruction the
+    assembler may have to expand (a label or a wide immediate), is bracketed by
+    ``expansion_begin`` and ``expansion_end``, so the teaching mode can name
+    the line each stored instruction came from.
+
+    Example:
+        >>> from spimulator_py import memory, spim_utils
+        >>> spim_utils.initialize_world(None, False)
+        >>> pseudo: Node = Node(Kind.PSEUDO, mnemonic="nop")
+        >>> pseudo.children = [Node(Kind.INSTRUCTION_R, opcode=Tok.SLL_OPCODE)]
+        >>> _emit_one(pseudo)
+        >>> memory.text_segment[0].expansion_of
+        'nop'
+    """
+    match node.kind:
+        case Kind.PSEUDO:
+            instruction_module.expansion_begin(node.mnemonic or "", True)
+            _emit_node(node)
+            instruction_module.expansion_end()
+        case Kind.INSTRUCTION_I:
+            instruction_module.expansion_begin(opcodes.name_of(node.opcode), False)
+            _emit_node(node)
+            instruction_module.expansion_end()
+        case _:
+            _emit_node(node)
+
+
+def _emit_node(node: Node) -> None:
+    """Store one node: the action the C engine's emit_node takes for its kind.
 
     A PSEUDO node's children are stored in order.
 

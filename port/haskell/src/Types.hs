@@ -86,7 +86,18 @@ data Instruction = Instruction
     -- | the symbolic immediate, if any
     instructionExpression :: Maybe ImmediateExpression,
     -- | the source line it came from, for listings
-    instructionSource :: Maybe String
+    instructionSource :: Maybe String,
+    -- | the teaching mode's index of the file it was assembled from; 0 for
+    -- none (C: @source_file@)
+    instructionSourceFile :: Int,
+    -- | the line of that file it came from; 0 for none
+    -- (C: @source_line_number@)
+    instructionSourceLineNumber :: Int,
+    -- | the mnemonic written when the assembler expanded it from a
+    -- pseudo-instruction or a wide operand (C: @expansion_of@)
+    instructionExpansionOf :: Maybe String,
+    -- | that mnemonic is a pseudo-instruction (C: @expansion_of_pseudo@)
+    instructionExpansionOfPseudo :: Bool
   }
 
 -- | A shared, changeable instruction: the text segment holds these, and a
@@ -106,7 +117,11 @@ emptyInstruction op =
       instructionFields = 0,
       instructionEncoding = 0,
       instructionExpression = Nothing,
-      instructionSource = Nothing
+      instructionSource = Nothing,
+      instructionSourceFile = 0,
+      instructionSourceLineNumber = 0,
+      instructionExpansionOf = Nothing,
+      instructionExpansionOfPseudo = False
     }
 
 -- | Byte @n@ of a word, counting from the low end.

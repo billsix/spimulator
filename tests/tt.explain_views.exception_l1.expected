@@ -1,0 +1,24 @@
+Teaching mode, level 1. Each group is one statement of the C program (the
+comment that heads it in the assembly file), then the instructions that carry it
+out: the line number, the instruction as written, the same thing in C, and what
+changed. A register ($t0, $a0, ...) is a variable the machine provides; the C
+drops its `$`.
+
+[startup code: 6 instructions set up argc and argv, then called main]
+main:
+    8  li $v0, 1                  v0 = 1;                        v0 = 1
+    9  li $a0, 7                  a0 = 7;                        a0 = 7
+   10  syscall                    print_int(a0);                 printed "7"
+   11  li $t0, 0x10010001         t0 = 0x10010001;               t0 = an address
+   12  lw $t1, 0($t0)             t1 = *(int *)t0;               exception 4 (an address error on a load): the instruction did not finish
+Exception occurred at PC=0x0040003c
+  Unaligned address in instruction/data fetch: 0x10010001
+[the exception handler ran 44 instructions]
+   13  li $v0, 4                  v0 = 4;                        v0 = 4
+   14  la $a0, done               a0 = done;                     a0 = an address
+   15  syscall                    print_string(a0);              printed "done\n"
+   16  li $v0, 0                  v0 = 0;                        v0 = 0
+   17  jr $ra                     return;                        return to the startup code
+[exit code: 4 instructions passed main's return value to the exit system call]
+
+The program exited with status 132 (128 + exception code 4: an exception occurred earlier in the run).

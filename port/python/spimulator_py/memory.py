@@ -370,6 +370,51 @@ def peek_instruction(address: int) -> tuple[bool, Instruction | None]:
         return (False, None)
 
 
+def peek(address: int, mask: int) -> int:
+    """The value at address, without side effects (C ``memory_peek``).
+
+    For code that only shows memory, such as the teaching mode: it raises no
+    exception and grows no segment.
+
+    Args:
+        address: an unsigned 32-bit address.
+        mask: 0, 1 or 3 for a byte, a half or a word.
+
+    Returns:
+        int: the value as the matching read returns it, or 0 for a misaligned
+        address or one outside every segment.
+
+    Example:
+        >>> make_memory(4096, 65536, 65536, 4096, 8192, 4096, 4096, 4096)
+        >>> write_word(layout.DATA_BOTTOM, -2)
+        >>> peek(layout.DATA_BOTTOM, 3), peek(layout.DATA_BOTTOM + 1, 1), peek(0, 3)
+        (-2, 0, 0)
+    """
+    if address & mask:
+        return 0
+    elif (
+        layout.DATA_BOTTOM <= address < data_top
+        or stack_bottom <= address < layout.STACK_TOP
+        or layout.KERNEL_DATA_BOTTOM <= address < kernel_data_top
+    ):
+        # In range and aligned, so the reader takes its plain path.
+        match mask:
+            case 0:
+                return read_byte(address)
+            case 1:
+                return read_half(address)
+            case 3:
+                return read_word(address)
+            case _:
+                return 0
+    elif layout.TEXT_BOTTOM <= address < text_top:
+        # The text branch of the slow read has no side effects for an aligned
+        # address.
+        return _bad_read(address, mask)
+    else:
+        return 0
+
+
 def read_byte(address: int) -> int:
     """The signed byte at address (C ``mem_read_byte``).
 

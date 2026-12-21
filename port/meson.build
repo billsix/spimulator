@@ -33,24 +33,20 @@
 #
 # A port is listed here when its task's harness milestone is done, so the image
 # build (which runs `meson test`) gates it from then on.  Each entry is
-# [name, executable relative to the source root].
+# [name, executable relative to the source root, the regression cases not run
+# against it (a port that has not caught up with a C feature skips its cases
+# here, with the reason)].
 ports = [
-  ['python', 'port/python/spimulator-python'],
-  ['haskell', 'port/haskell/spimulator-haskell'],
-  ['rust', 'port/rust/spimulator-rust'],
+  ['python', 'port/python/spimulator-python', []],
+  ['haskell', 'port/haskell/spimulator-haskell', []],
+  ['rust', 'port/rust/spimulator-rust', []],
 ]
-
-# Not run against ports, with the reason:
-#   explain, explain_parity, explain_branch_targets, explain_pseudo,
-#   explain_views, explain_flags
-#             the teaching mode is not ported yet (tasks/reference/engine-ports-design.md)
-port_skipped_tests = ['explain', 'explain_parity', 'explain_branch_targets', 'explain_pseudo',
-                      'explain_views', 'explain_flags']
 
 foreach port : ports
   port_name = port[0]
   port_exe = meson.project_source_root() / port[1]
   port_suite = 'port-' + port_name
+  port_skipped_tests = port[2]
 
   foreach name : regression_tests
     if not port_skipped_tests.contains(name)

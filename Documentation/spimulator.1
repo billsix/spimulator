@@ -91,8 +91,7 @@ With no argument, \fB-explain\fP is level 1.  The level may also be given
 with an equals sign: \fB-explain=2\fP.  Short form: \fB-x\fP (\fB-x 1\fP,
 \fB-x=2\fP, etc.); \fB-explain=0\fP turns it off.  At the prompt,
 \fBexplain\fP \fIN\fP changes the level and \fBmore\fP shows the last step one
-view deeper.  The ports (below) do not have the teaching mode yet, and
-reject these options.
+view deeper.
 .IP "\fB\-encoding\fP[\fB=box\fP|\fB=decode\fP|\fB=off\fP]" 10
 Choose the encoding view shown after each instruction's block, whatever
 the level: \fB\-encoding\fP or \fB\-encoding=box\fP the bit-field diagram,
@@ -177,6 +176,11 @@ Set the teaching mode's level, 0 (off) to 4; with no \fIN\fP, say what it is.
 .IP "\fBmore\fP" 8
 Narrate the step just run one view deeper: the instruction view, the
 machine view, the bit-field diagram, then the decoder walkthrough.
+.IP "\fBwatch\fP [\fB$\fP\fIN\fP | \fIvariable\fP]" 8
+Narrate only the steps that read or write integer register \fIN\fP, or
+whose load or store names the C \fIvariable\fP (as the routine's SYMBOL
+TABLE comment, or a data label, names it); the others are counted in one
+line.  With no argument, narrate every step again.
 .IP "\fBprint\fP \fB$\fP\fIN\fP | \fB$f\fP\fIN\fP | \fIaddress\fP" 8
 Print general-purpose register \fIN\fP, floating-point register \fIN\fP, or
 the memory at \fIaddress\fP.

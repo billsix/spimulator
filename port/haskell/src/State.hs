@@ -19,6 +19,7 @@ module State
     PositionedItem (..),
     LoadDest (..),
     AssemblerEvent (..),
+    Expansion (..),
     newSpim,
     initialScanState,
     get,
@@ -34,6 +35,7 @@ import Data.Array.IO (IOArray, IOUArray, newArray)
 import Data.IORef (IORef, modifyIORef', newIORef, readIORef, writeIORef)
 import Data.Int (Int32)
 import Data.Word (Word32, Word8)
+import ExplainTypes (Teaching, initialTeaching)
 import Opcodes (Opcode)
 import Types
 
@@ -215,6 +217,20 @@ data AssemblerEvent
     -- label's value
     EventForwardResolved Word32 String Int32
 
+-- | The source instruction being emitted and the instructions it became,
+-- for 'Assemble.expansionEnd' (C: the @expansion_*@ statics of
+-- instruction.c).
+data Expansion = Expansion
+  { -- | how deeply 'Assemble.expansionBegin' calls are nested
+    expansionDepth :: Int,
+    -- | the mnemonic written, when the opcode table knows it
+    expansionMnemonic :: Maybe String,
+    -- | the mnemonic is a pseudo-instruction
+    expansionIsPseudo :: Bool,
+    -- | the instructions stored for it, the last one first; at most 16
+    expansionInstructions :: [InstructionRef]
+  }
+
 -- | The whole machine.
 data Spim = Spim
   { -- spim.c: command-line options
@@ -344,6 +360,8 @@ data Spim = Spim
     cachedBreakInstruction :: IORef (Maybe InstructionRef),
     -- | Nothing: inactive; Just text: the source annotation for emitted code
     emitSource :: IORef (Maybe (Maybe String)),
+    -- | the pseudo-instruction or expanded instruction being emitted
+    expansion :: IORef Expansion,
     -- symbol-table.c
 
     -- | 8191 hash buckets, newest first
@@ -403,7 +421,11 @@ data Spim = Spim
     -- assembler-event.c: the -listing observer
 
     -- | the @-listing@ callback: an event and its source line
-    assemblerObserver :: IORef (Maybe (AssemblerEvent -> Int -> IO ()))
+    assemblerObserver :: IORef (Maybe (AssemblerEvent -> Int -> IO ())),
+    -- explain.c, explain-views.c and explain-source.c: the teaching mode
+
+    -- | the teaching mode's flags, scanned files and session
+    teaching :: IORef Teaching
   }
 
 -- | A fresh machine, before @initialize_world@.
@@ -475,6 +497,7 @@ newSpim = do
   nextKernelTextLocation :: IORef Word32 <- newIORef 0
   cachedBreakInstruction :: IORef (Maybe InstructionRef) <- newIORef Nothing
   emitSource :: IORef (Maybe (Maybe String)) <- newIORef Nothing
+  expansion :: IORef Expansion <- newIORef Expansion {expansionDepth = 0, expansionMnemonic = Nothing, expansionIsPseudo = False, expansionInstructions = []}
   -- symbol-table.c
   labelTable :: IOArray Int [Label] <- newArray (0, 8190) []
   localLabels :: IORef [Label] <- newIORef []
@@ -503,4 +526,6 @@ newSpim = do
   printAstJsonFlag :: IORef Bool <- newIORef False
   -- assembler-event.c: the -listing observer
   assemblerObserver :: IORef (Maybe (AssemblerEvent -> Int -> IO ())) <- newIORef Nothing
+  -- explain.c, explain-views.c and explain-source.c: the teaching mode
+  teaching :: IORef Teaching <- newIORef initialTeaching
   pure Spim {..}

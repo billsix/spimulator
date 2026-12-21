@@ -1,0 +1,178 @@
+Teaching mode: one block for each instruction. Read the `=>` line first; it says
+what the instruction did. The sections under it are always in the same order, so
+you can skip to the one you want. `new here` explains a term the first time it
+appears. An instruction that runs again prints its `=>` line only; type `more`
+at the (spim) prompt to see a step in more detail.
+
+[startup code: 7 instructions set up argc and argv, then called main]
+line 5    li $t0, 1                    (assembled as: ori $t0, $zero, 1)
+  => t0 = 1
+     in C      t0 = 1;
+     wrote     $t0: 0 -> 1 (0x00000001)
+     next      line 6 (PC 0x0040002c)
+     new here  PC: the program counter, the address of the instruction that runs
+               next. Addresses are written in hex (0x...).
+               $zero: a register that always holds 0; writing to it changes
+               nothing.
+               pseudo-instruction: shorthand the assembler accepts and rewrites
+               as one or more real instructions; "2 of 2" is the second real
+               instruction the line became.
+               Constant instructions: Build a constant in a register, with no
+               memory access: `lui` sets the upper 16 bits, `ori` the lower 16.
+               (COD §2.10.)
+     machine   `li`: Load Immediate — set $rd to a 32-bit constant. One that
+               fits in 16 unsigned bits is one `ori $rd, $0, imm`; any other
+               expands to `lui` + `ori`, or just the `lui` when the low 16 bits
+               are 0.
+               OR Immediate — computed $zero OR zero-extended immediate; the
+               result was placed in $t0.
+
+line 7    nop                          (assembled as: sll $zero, $zero, 0)
+  => nothing changed
+     in C      ;
+     wrote     nothing
+     next      decided by the branch or jump just before this line: this is its
+               delay slot
+     machine   `nop`: No Operation — do nothing for one cycle. Encoded as `sll
+               $0, $0, 0` (a shift writing to $zero, which is hardwired to 0 and
+               discards the result).
+               No Operation. The processor took one cycle and did nothing.
+               (Encoded as `sll $0, $0, 0` — a shift of $zero with no
+               destination.)
+
+line 6    bne $t0, $zero, fwd
+  => taken: t0 (1) != 0 is true, so line 9 runs next
+     in C      if (t0 != 0) goto fwd;
+     read      $t0 = 1 (0x00000001)
+     wrote     nothing
+     next      line 9 (PC 0x00400038)
+     new here  label: a name for an address: a place in the program to go to, or
+               a piece of data.
+               delay slot: with -delayed_branches the instruction after a branch
+               or jump runs before control transfers.
+               Conditional branch instructions: Test a condition; if true,
+               transfer PC to a labeled target. (COD §2.7.)
+     machine   Branch if Not Equal — would transfer to 0x00400038 if ($t0 !=
+               $zero). Comparison: 1 != 0 → true → branch was taken
+
+line 9    li $t1, 2                    (assembled as: ori $t1, $zero, 2)
+  => t1 = 2
+     in C      t1 = 2;
+     wrote     $t1: 0 -> 2 (0x00000002)
+     next      line 10 (PC 0x0040003c)
+     machine   `li`: Load Immediate — set $rd to a 32-bit constant. One that
+               fits in 16 unsigned bits is one `ori $rd, $0, imm`; any other
+               expands to `lui` + `ori`, or just the `lui` when the low 16 bits
+               are 0.
+               OR Immediate — computed $zero OR zero-extended immediate; the
+               result was placed in $t1.
+
+line 10   addi $t1, $t1, -1
+  => t1: 2 -> 1
+     in C      t1 = t1 - 1;
+     read      $t1 = 2 (0x00000002)
+     wrote     $t1: 2 -> 1 (0x00000001)
+     next      line 11 (PC 0x00400040)
+     new here  sign extension: a 16-bit immediate or an 8- or 16-bit load is
+               widened to 32 bits by copying its top bit, so a negative number
+               stays negative; zero extension fills with 0 instead.
+               overflow trap: add, addi and sub raise an exception when the
+               signed result does not fit in 32 bits; the `u` forms wrap around
+               instead.
+               Arithmetic instructions: Integer math on registers. (COD §2.2.)
+               `i` in `addi`: immediate form: one operand is a 16-bit constant
+               baked into the instruction word, not a register. Lets small
+               constants be supplied without a separate load.
+     machine   Add Immediate — computed $t1 + immediate; trapped on overflow;
+               the result was placed in $t1.
+
+line 12   nop                          (assembled as: sll $zero, $zero, 0)
+  => nothing changed
+     in C      ;
+     wrote     nothing
+     next      decided by the branch or jump just before this line: this is its
+               delay slot
+     machine   `nop`: No Operation — do nothing for one cycle. Encoded as `sll
+               $0, $0, 0` (a shift writing to $zero, which is hardwired to 0 and
+               discards the result).
+               No Operation. The processor took one cycle and did nothing.
+               (Encoded as `sll $0, $0, 0` — a shift of $zero with no
+               destination.)
+
+line 11   bgtz $t1, back
+  => taken: t1 (1) > 0 is true, so line 10 runs next
+     in C      if (t1 > 0) goto back;
+     read      $t1 = 1 (0x00000001)
+     wrote     nothing
+     next      line 10 (PC 0x0040003c)
+     machine   Branch if Greater Than Zero — would transfer to 0x0040003c if
+               ($t1 > 0). Comparison: 1 > 0 → true → branch was taken
+
+line 10   addi $t1, $t1, -1            => t1: 1 -> 0   (pass 2)
+line 11   bgtz $t1, back               => not taken: t1 (0) > 0 is false, so line 12 runs next   (pass 2)
+line 12   nop                          => nothing changed   (pass 2)
+line 14   nop                          (assembled as: sll $zero, $zero, 0)
+  => nothing changed
+     in C      ;
+     wrote     nothing
+     next      decided by the branch or jump just before this line: this is its
+               delay slot
+     machine   `nop`: No Operation — do nothing for one cycle. Encoded as `sll
+               $0, $0, 0` (a shift writing to $zero, which is hardwired to 0 and
+               discards the result).
+               No Operation. The processor took one cycle and did nothing.
+               (Encoded as `sll $0, $0, 0` — a shift of $zero with no
+               destination.)
+
+line 13   beq $zero, $zero, out
+  => taken: 0 == 0 is true, so line 16 runs next
+     in C      if (0 == 0) goto out;
+     wrote     nothing
+     next      line 16 (PC 0x00400054)
+     machine   Branch if Equal — would transfer to 0x00400054 if ($zero ==
+               $zero). Comparison: 0 == 0 → true → branch was taken
+
+line 16   li $v0, 0                    (assembled as: ori $v0, $zero, 0)
+  => v0 = 0
+     in C      v0 = 0;
+     wrote     $v0: 4 -> 0 (0x00000000)
+     next      line 17 (PC 0x00400058)
+     new here  $v0: holds a function's return value, and the number of the
+               system call a `syscall` asks for.
+     machine   `li`: Load Immediate — set $rd to a 32-bit constant. One that
+               fits in 16 unsigned bits is one `ori $rd, $0, imm`; any other
+               expands to `lui` + `ori`, or just the `lui` when the low 16 bits
+               are 0.
+               OR Immediate — computed $zero OR zero-extended immediate; the
+               result was placed in $v0.
+
+line 18   nop                          (assembled as: sll $zero, $zero, 0)
+  => nothing changed
+     in C      ;
+     wrote     nothing
+     next      decided by the branch or jump just before this line: this is its
+               delay slot
+     machine   `nop`: No Operation — do nothing for one cycle. Encoded as `sll
+               $0, $0, 0` (a shift writing to $zero, which is hardwired to 0 and
+               discards the result).
+               No Operation. The processor took one cycle and did nothing.
+               (Encoded as `sll $0, $0, 0` — a shift of $zero with no
+               destination.)
+
+line 17   jr $ra
+  => return to the startup code
+     in C      return;
+     read      $ra = 0x0040001c
+     wrote     nothing
+     next      the startup code (PC 0x0040001c)
+     new here  $ra: the return address: `jal` puts the address of the
+               instruction after the call here, and `jr $ra` goes back to it.
+               Unconditional jump instructions: Transfer PC unconditionally —
+               no condition test. (COD §2.8.)
+     machine   Jump Register — jumped to the address held in $ra. (Used to
+               return from a subroutine when $rs == $ra.) Destination =
+               0x0040001c.
+
+[exit code: 3 instructions passed main's return value to the exit system call]
+
+The program exited with status 0.

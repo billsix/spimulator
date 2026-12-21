@@ -113,6 +113,13 @@ class Instruction:
         expression: the immediate's symbolic expression, if any.
         source: the source line ("NNN: text") it was assembled from, if any.
         exec_cache: the executor's decoded form, built on first execution.
+        expansion_of: the mnemonic written in the source, when the assembler
+            emitted this instruction for a pseudo-op or for a real instruction
+            it had to expand into more than one; else None.
+        expansion_of_pseudo: that mnemonic is a pseudo-op.
+        source_file: which registered source file (explain_source.py) it came
+            from; 0 for none.
+        source_line_number: the line in that file; 0 for none.
 
     Example:
         >>> inst: Instruction = Instruction(7)
@@ -134,6 +141,10 @@ class Instruction:
         "expression",
         "source",
         "exec_cache",
+        "expansion_of",
+        "expansion_of_pseudo",
+        "source_file",
+        "source_line_number",
     )
 
     def __init__(self, opcode: int = 0) -> None:
@@ -153,6 +164,10 @@ class Instruction:
         self.expression: ImmediateExpression | None = None
         self.source: str | None = None
         self.exec_cache: Callable[[], bool | None] | None = None
+        self.expansion_of: str | None = None
+        self.expansion_of_pseudo: bool = False
+        self.source_file: int = 0
+        self.source_line_number: int = 0
 
     def _bytes_changed(self) -> None:
         """Recompute the overlapping views from the four bytes.
@@ -324,4 +339,8 @@ class Instruction:
             self.expression.copy() if self.expression is not None else None
         )
         other.source = self.source
+        other.expansion_of = self.expansion_of
+        other.expansion_of_pseudo = self.expansion_of_pseudo
+        other.source_file = self.source_file
+        other.source_line_number = self.source_line_number
         return other

@@ -360,10 +360,12 @@ impl Machine {
             }
         }
         self.do_delayed_update();
+        self.explain_before(&instruction, self.registers.program_counter);
         if let Flow::Return(can_continue) = self.execute(&instruction, display) {
             return Flow::Return(can_continue);
         }
         self.registers.program_counter = self.registers.program_counter.wrapping_add(4);
+        self.explain_after(&instruction);
         if display {
             let program_counter: u32 = self.registers.program_counter;
             self.print_instruction(program_counter);
@@ -426,9 +428,13 @@ impl Machine {
     /// adds 4 after every instruction.
     fn jump(&mut self, target: u32, display: bool) {
         if self.options.delayed_branches {
+            // The delay slot is narrated before the jump, so the jump's
+            // snapshot is kept around it.
+            let branch_snapshot: crate::explain::Snapshot = self.explain.snapshot;
             self.run.running_in_delay_slot = true;
             let _ = self.run_spim(self.registers.program_counter.wrapping_add(4), 1, display);
             self.run.running_in_delay_slot = false;
+            self.explain.snapshot = branch_snapshot;
         }
         // The run loop adds 4 after this instruction.
         self.registers.program_counter = target.wrapping_sub(4);
@@ -916,6 +922,7 @@ impl Machine {
             }
             TOKEN_SYSCALL_OPCODE => {
                 if !self.do_syscall() {
+                    self.explain_program_exit(instruction);
                     return Flow::Return(false);
                 }
             }

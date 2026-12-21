@@ -182,6 +182,15 @@ pub struct AssemblerState {
     pub parse_error_occurred: bool,
     /// Errors in the file so far.
     pub parse_errors_seen: i32,
+    /// How deep the source instructions being emitted nest
+    /// (`expansion_depth`): a pseudo-instruction may emit others.
+    pub expansion_depth: i32,
+    /// The mnemonic of the outermost one, from the opcode table.
+    pub expansion_mnemonic: Option<&'static str>,
+    /// The outermost one is a pseudo-instruction.
+    pub expansion_is_pseudo: bool,
+    /// The real instructions it has become so far.
+    pub expansion_instructions: Vec<InstRef>,
 }
 
 /// Where a delayed load will write (`-delayed_loads`).
@@ -272,6 +281,8 @@ pub struct Machine {
     pub return_value: i32,
     /// `-listing FILE`: the assembly event trace.
     pub listing: Option<Box<dyn Write>>,
+    /// The teaching mode's settings and state (`-explain`).
+    pub explain: crate::explain::Explain,
 }
 
 impl Default for Machine {
@@ -317,6 +328,7 @@ impl Machine {
             breakpoints: Vec::new(),
             return_value: 0,
             listing: None,
+            explain: crate::explain::Explain::default(),
         }
     }
 }

@@ -32,7 +32,17 @@ import math
 import time
 from collections.abc import Callable
 
-from . import console, machine, memory, opcodes, options, syscall, traps
+from . import (
+    console,
+    explain,
+    explain_views,
+    machine,
+    memory,
+    opcodes,
+    options,
+    syscall,
+    traps,
+)
 from . import instruction as instruction_module
 from . import memory_layout as layout
 from . import registers as regs
@@ -147,6 +157,8 @@ def run_spim(initial_program_counter: int, steps_to_run: int, display: bool) -> 
         chunk: int = layout.IO_INTERVAL if mapped else steps_to_run
         _start_coprocessor_0_timer()
         delayed_loads: bool = options.delayed_loads
+        # The teaching mode's flags change only between runs.
+        explaining: bool = explain_views.explain_active()
         text_segment: list[Instruction | None] = memory.text_segment
         text_top: int = memory.text_top
         text_bottom: int = layout.TEXT_BOTTOM
@@ -214,11 +226,15 @@ def run_spim(initial_program_counter: int, steps_to_run: int, display: bool) -> 
                 if step is None:
                     step = _compile(instruction)
                     instruction.exec_cache = step
+                if explaining:
+                    explain.explain_before(instruction, program_counter)
                 traps.exception_occurred = False
                 stop: bool | None = step()
                 if stop is not None:
                     return stop
                 cpu.program_counter = (cpu.program_counter + 4) & M32
+                if explaining:
+                    explain_views.explain_after(instruction)
                 if display:
                     instruction_module.print_instruction(cpu.program_counter)
                 if traps.exception_occurred:
@@ -311,9 +327,13 @@ def _jump(target: int) -> None:
         >>> options.delayed_branches = saved
     """
     if options.delayed_branches:
+        # The delay-slot instruction is narrated before the jump is, so the
+        # jump's snapshot is kept around it.
+        branch_snapshot: explain.Snapshot = explain.save_snapshot()
         traps.running_in_delay_slot = True
         run_spim((cpu.program_counter + 4) & M32, 1, _display)
         traps.running_in_delay_slot = False
+        explain.restore_snapshot(branch_snapshot)
     cpu.program_counter = (target - 4) & M32  # the main loop adds 4
 
 
@@ -1937,7 +1957,10 @@ def _syscall(instruction: Instruction) -> Step:
 
     def step() -> bool | None:
         """Do the syscall; return False to stop when the program exits."""
-        return None if syscall.do_syscall() else False
+        if syscall.do_syscall():
+            return None
+        explain_views.explain_program_exit(instruction)
+        return False
 
     return step
 

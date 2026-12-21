@@ -1804,7 +1804,14 @@ emitList s = mapM_ $ \n -> do
 -- >>> memoryReadWord machine 0x10010000
 -- 7
 emitOne :: Spim -> Node -> IO ()
-emitOne s node = do
+emitOne s node = case nodeKind node of
+  Pseudo mnemonic _ -> expansionBegin s mnemonic True >> emitNode s node >> expansionEnd s
+  InstructionI op _ _ _ -> expansionBegin s (opcodeTokenName op) False >> emitNode s node >> expansionEnd s
+  _ -> emitNode s node
+
+-- | Commit one statement, without recording its expansion (C: @emit_node@).
+emitNode :: Spim -> Node -> IO ()
+emitNode s node = do
   setLineNo s (nodeLine node)
   set (emitSource s) (Just (nodeSource node))
   case nodeKind node of

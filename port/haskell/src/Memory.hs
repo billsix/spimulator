@@ -19,6 +19,7 @@ module Memory
   ( makeMemory,
     memoryReadInstruction,
     memoryPeekInstruction,
+    memoryPeek,
     memoryWriteInstruction,
     memoryReadByte,
     memoryReadHalf,
@@ -640,6 +641,33 @@ badMemoryRead s address mask = do
               if address >= memoryMappedIOBottom
                 then readMemoryMappedIO s address
                 else raiseAt s address exceptionDataBusError >> pure 0
+
+-- | Memory as the teaching mode reads it: a load of the mask's width (0,
+-- 1 or 3) that raises no exception and grows no segment.  A misaligned
+-- address, or one outside the data, stack and kernel data segments and the
+-- text segment, reads as 0 (C: @memory_peek@).
+--
+-- >>> memoryWriteWord machine (dataBottom + 12) 0x01020304
+-- >>> memoryPeek machine (dataBottom + 12) 3
+-- 16909060
+-- >>> memoryPeek machine (dataBottom + 13) 1
+-- 0
+-- >>> memoryPeek machine 0x20000000 3
+-- 0
+memoryPeek :: Spim -> Word32 -> Word32 -> IO Int32
+memoryPeek s address mask = do
+  segment :: Maybe SegmentRef <- byteSegment s address
+  ttop :: Word32 <- get (textTop s)
+  if address .&. mask /= 0
+    then pure 0
+    else case segment of
+      Just _ -> case mask of
+        0 -> memoryReadByte s address
+        1 -> memoryReadHalf s address
+        _ -> memoryReadWord s address
+      Nothing
+        | address >= textBottom && address < ttop -> badMemoryRead s address mask
+        | otherwise -> pure 0
 
 -- | Raise an exception for a bad access to an address, recording the address
 -- in BadVAddr.

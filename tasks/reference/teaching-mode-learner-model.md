@@ -243,11 +243,16 @@ line 89   bgt $t0, 10, endOfLoop       (2 of 2: beq $at, $zero, endOfLoop)
   rendered from it, which is also what a GUI needs
   (`tasks/gui-and-cli-parity-investigation.md`).
 - **`-explain-only=LABEL[,LABEL]`** narrates only the named routines and prints one line
-  for each run of anything else (`[main ran 9 instructions, not narrated]`, named for
-  the routine the run started in). A routine runs from its label to the next label that
-  is `.globl` or the target of a `jal`.
-- A REPL `watch $t0` / `watch i`, narrating only the steps that read or write it, is not
-  designed yet (left to a later task, 2026-12-20).
+  for each run of anything else (`[main ran 9 instructions, not narrated]`). A run is
+  one kind of code: the startup code, the exception handler, or one routine, so a
+  skipped stretch that crosses from one to the next gets a line for each. A routine runs
+  from its label to the next label that is `.globl` or the target of a `jal`.
+- **`watch $t0`** / **`watch i`** (REPL) narrates only the steps that read or write the
+  register, or whose load or store names the C variable (the name the narration prints
+  for the memory: a SYMBOL TABLE row, or a data label); skipped steps are summarized as
+  for `-explain-only`, and the two filters combine. `watch` alone narrates every step
+  again; one name is watched at a time. `$zero` is refused, since no step writes it. The
+  unmarked practice view ignores both filters, as it shows every step.
 
 ### The practice view
 
@@ -303,10 +308,14 @@ What the `regression` suite checks (`tests/run-test.sh`):
 
 - **A golden file per view** (`explain_views`): `tests/tt.explain_views.s`, a small
   program with statement comments, a SYMBOL TABLE, a loop, a call and a two-instruction
-  pseudo-instruction, at L1, L2, L3 without encoding, and `-practice`
-  (`tests/explain-views.list` names the views; `tests/gen-explain-goldens.sh`
-  regenerates the goldens; read the diff, since the goldens are the views'
-  specification). Run under `env -i` so the environment can't leak into stack addresses.
+  pseudo-instruction, at L1, L2, L3 without encoding, L4 (the decode frames),
+  `-explain-only=total`, `-practice` and `-practice=unmarked`; an exception the handler
+  reports (`tests/tt.explain_parity.s`) at L1 and L2; and delay slots
+  (`tests/tt.explain_branches.s` under `-delayed_branches`) at L2 and L3.
+  `tests/explain-views.list` names each view, its program and its flags;
+  `tests/gen-explain-goldens.sh` regenerates the goldens (read the diff, since the
+  goldens are the views' specification). Run under `env -i` so the environment can't
+  leak into stack addresses. Every port's suite runs the same test.
 - **Flags and REPL** (`explain_flags`): the level each flag gives, `-encoding` in each
   form, `-explain-only`, both practice views, a bad value, `explain N` and `more`.
 - **Properties:**
@@ -328,12 +337,15 @@ hand for `print1through10` and `fibonacci`).
 
 ## Not built
 
-- **A register-held variable is not named** (see "The C rendering"), and
-  `tools/check_asm_canonical.py` does not yet check the SYMBOL TABLE format the
-  narration parses.
-- **`watch`** (above), and per-concept golden files beyond the one program.
-- **The ports** refuse the teaching mode's flags and commands:
-  `tasks/engine-ports-teaching-mode.md`.
+- **A register-held variable is not named** (see "The C rendering"). The SYMBOL TABLE
+  format the narration parses is checked by
+  `tools/check_asm_canonical.py --symbol-tables` (meson `symbol_tables`); a row written
+  `buf (.data)` is read as the location `buf(.data)`, which no operand matches, so a
+  data label is shown by its own name.
+- **`watch`** has no command-line flag, and watches one name at a time.
+- **A prediction prompt** in the REPL ("which register changes?") before a step's
+  outcome is shown: an idea from the 2026-12-19 review, not designed and not tasked; it
+  waits for the maintainer's decision.
 
 ## Related
 

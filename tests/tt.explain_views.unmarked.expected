@@ -1,0 +1,563 @@
+
+line 183  lw $a0, 0($sp)
+  pc 0x00400004   hi 0   lo 0
+  zero 0             at 0               v0 0               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0               a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0             
+
+line 184  addiu $a1, $sp, 4
+  pc 0x00400008   hi 0   lo 0
+  zero 0             at 0               v0 0               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0               a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0             
+
+line 185  addiu $a2, $a1, 4
+  pc 0x0040000c   hi 0   lo 0
+  zero 0             at 0               v0 0               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe4      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0             
+
+line 186  sll $v0, $a0, 2
+  pc 0x00400010   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe4      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0             
+
+line 187  addu $a2, $a2, $v0
+  pc 0x00400014   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0             
+
+line 188  jal main
+  pc 0x00400028   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0x00400018    
+
+line 25   addiu $sp, $sp, -8
+  pc 0x0040002c   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0               ra 0x00400018    
+
+line 26   sw $ra, 4($sp)
+  pc 0x00400030   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0               ra 0x00400018    
+
+line 27   sw $fp, 0($sp)
+  pc 0x00400034   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0               ra 0x00400018    
+
+line 28   addiu $fp, $sp, 8
+  pc 0x00400038   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400018    
+
+line 31   li $a0, 2                    (assembled as: ori $a0, $zero, 2)
+  pc 0x0040003c   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400018    
+
+line 32   jal total
+  pc 0x0040006c   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 60   addiu $sp, $sp, -8
+  pc 0x00400070   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffdc      ra 0x00400040    
+
+line 61   sw $fp, 0($sp)
+  pc 0x00400074   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffdc      ra 0x00400040    
+
+line 62   addiu $fp, $sp, 8
+  pc 0x00400078   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 65   sw $zero, -4($fp)
+  pc 0x0040007c   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 69   ble $a0, 0, finish           (1 of 2: slti $at, $a0, 1)
+  pc 0x00400080   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 69   ble $a0, 0, finish           (2 of 2: bne $at, $zero, finish)
+  pc 0x00400084   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 72   lw $t0, -4($fp)
+  pc 0x00400088   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 0               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 73   add $t0, $t0, $a0
+  pc 0x0040008c   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 2               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 74   sw $t0, -4($fp)
+  pc 0x00400090   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 2               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 2               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 77   addi $a0, $a0, -1
+  pc 0x00400094   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 2               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 78   b again                      (assembled as: bgez $zero, again)
+  pc 0x0040007c   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 2               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 69   ble $a0, 0, finish           (1 of 2: slti $at, $a0, 1)
+  pc 0x00400080   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 2               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 69   ble $a0, 0, finish           (2 of 2: bne $at, $zero, finish)
+  pc 0x00400084   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 2               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 72   lw $t0, -4($fp)
+  pc 0x00400088   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 2               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 73   add $t0, $t0, $a0
+  pc 0x0040008c   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 74   sw $t0, -4($fp)
+  pc 0x00400090   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 1               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 77   addi $a0, $a0, -1
+  pc 0x00400094   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 78   b again                      (assembled as: bgez $zero, again)
+  pc 0x0040007c   hi 0   lo 0
+  zero 0             at 0               v0 4               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 69   ble $a0, 0, finish           (1 of 2: slti $at, $a0, 1)
+  pc 0x00400080   hi 0   lo 0
+  zero 0             at 1               v0 4               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 69   ble $a0, 0, finish           (2 of 2: bne $at, $zero, finish)
+  pc 0x00400098   hi 0   lo 0
+  zero 0             at 1               v0 4               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 82   lw $v0, -4($fp)
+  pc 0x0040009c   hi 0   lo 0
+  zero 0             at 1               v0 3               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffd4      ra 0x00400040    
+
+line 83   lw $fp, -8($fp)
+  pc 0x004000a0   hi 0   lo 0
+  zero 0             at 1               v0 3               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffcc      fp 0x7fffffdc      ra 0x00400040    
+
+line 84   addiu $sp, $sp, 8
+  pc 0x004000a4   hi 0   lo 0
+  zero 0             at 1               v0 3               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 85   jr $ra
+  pc 0x00400040   hi 0   lo 0
+  zero 0             at 1               v0 3               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 33   move $a0, $v0                (assembled as: addu $a0, $zero, $v0)
+  pc 0x00400044   hi 0   lo 0
+  zero 0             at 1               v0 3               v1 0             
+  a0 3               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 34   li $v0, 1                    (assembled as: ori $v0, $zero, 1)
+  pc 0x00400048   hi 0   lo 0
+  zero 0             at 1               v0 1               v1 0             
+  a0 3               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 35   syscall
+  pc 0x0040004c   hi 0   lo 0
+  zero 0             at 1               v0 1               v1 0             
+  a0 3               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 38   li $v0, 4                    (assembled as: ori $v0, $zero, 4)
+  pc 0x00400050   hi 0   lo 0
+  zero 0             at 1               v0 4               v1 0             
+  a0 3               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 39   la $a0, nl                   (assembled as: lui $a0, 0x1001)
+  pc 0x00400054   hi 0   lo 0
+  zero 0             at 1               v0 4               v1 0             
+  a0 0x10010000      a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 40   syscall
+  pc 0x00400058   hi 0   lo 0
+  zero 0             at 1               v0 4               v1 0             
+  a0 0x10010000      a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 43   li $v0, 0                    (assembled as: ori $v0, $zero, 0)
+  pc 0x0040005c   hi 0   lo 0
+  zero 0             at 1               v0 0               v1 0             
+  a0 0x10010000      a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400040    
+
+line 44   lw $ra, -4($fp)
+  pc 0x00400060   hi 0   lo 0
+  zero 0             at 1               v0 0               v1 0             
+  a0 0x10010000      a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0x7fffffdc      ra 0x00400018    
+
+line 45   lw $fp, -8($fp)
+  pc 0x00400064   hi 0   lo 0
+  zero 0             at 1               v0 0               v1 0             
+  a0 0x10010000      a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffd4      fp 0               ra 0x00400018    
+
+line 46   addiu $sp, $sp, 8
+  pc 0x00400068   hi 0   lo 0
+  zero 0             at 1               v0 0               v1 0             
+  a0 0x10010000      a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0x00400018    
+
+line 47   jr $ra
+  pc 0x00400018   hi 0   lo 0
+  zero 0             at 1               v0 0               v1 0             
+  a0 0x10010000      a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0x00400018    
+
+line 189  nop                          (assembled as: sll $zero, $zero, 0)
+  pc 0x0040001c   hi 0   lo 0
+  zero 0             at 1               v0 0               v1 0             
+  a0 0x10010000      a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0x00400018    
+
+line 191  move $a0, $v0                (assembled as: addu $a0, $zero, $v0)
+  pc 0x00400020   hi 0   lo 0
+  zero 0             at 1               v0 0               v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0x00400018    
+
+line 192  li $v0, 17                   (assembled as: ori $v0, $zero, 17)
+  pc 0x00400024   hi 0   lo 0
+  zero 0             at 1               v0 17              v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0x00400018    
+
+line 193  syscall
+  pc 0x00400024   hi 0   lo 0
+  zero 0             at 1               v0 17              v1 0             
+  a0 0               a1 0x7fffffe0      a2 0x7fffffe8      a3 0             
+  t0 3               t1 0               t2 0               t3 0             
+  t4 0               t5 0               t6 0               t7 0             
+  s0 0               s1 0               s2 0               s3 0             
+  s4 0               s5 0               s6 0               s7 0             
+  t8 0               t9 0               k0 0               k1 0             
+  gp 0x10008000      sp 0x7fffffdc      fp 0               ra 0x00400018    
+
+The program exited with status 0.

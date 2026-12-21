@@ -38,9 +38,6 @@ Most open tasks are independent. The ones that aren't:
 
 **Chains (do left before right):**
 
-- `engine-ports-teaching-mode` has its C prerequisites: the teaching mode was rebuilt on
-  2026-12-20 (`tasks/archive/2026/12/20/explain-levels-redesign.md`) to the design in
-  `tasks/reference/teaching-mode-learner-model.md`.
 - `examples-c-debug-build-via-meson` decides the fate of `examples-build-matrix`,
   `container-cross-env` and `pgu-build-matrix` (its open questions 1-3).
 - `mini-c-compiler` (capstone) after the shared asm library work in `multi-file-load`;
