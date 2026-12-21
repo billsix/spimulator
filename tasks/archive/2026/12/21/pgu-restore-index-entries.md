@@ -3,7 +3,7 @@
 **Completed:** 2026-12-21, on branch `pgu-port-review-2026-12-21` (go-ahead William
 Emerison Six <billsix@gmail.com>, 2026-12-21).
 
-**Source:** `tasks/pgu-port-review.md`, finding 4.
+**Source:** `tasks/archive/2026/12/21/pgu-port-review.md`, finding 4.
 
 Upstream marks 775 index terms; the x86 port's conversion dropped them all, so the pgu
 book, rewritten from it, had no index.

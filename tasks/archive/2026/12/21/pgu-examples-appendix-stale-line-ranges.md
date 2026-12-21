@@ -3,7 +3,8 @@
 **Completed:** 2026-12-21, on branch `pgu-port-review-2026-12-21` (go-ahead William
 Emerison Six <billsix@gmail.com>, 2026-12-21: "use your discretion").
 
-**Source:** `tasks/pgu-port-review.md`, finding 6 (found by the review's build).
+**Source:** `tasks/archive/2026/12/21/pgu-port-review.md`, finding 6 (found by the
+review's build).
 
 `pgu/docs/source/examplesap.rst` shows its examples with 68 `literalinclude`s that pick
 `:lines:` out of `examples/src/`. All 68 were written at `23fa3110` (2026-05-24); the

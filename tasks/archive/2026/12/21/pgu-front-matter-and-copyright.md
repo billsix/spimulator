@@ -3,7 +3,7 @@
 **Completed:** 2026-12-21, on branch `pgu-port-review-2026-12-21` (go-ahead William
 Emerison Six <billsix@gmail.com>, 2026-12-21).
 
-**Source:** `tasks/pgu-port-review.md`, finding 3.
+**Source:** `tasks/archive/2026/12/21/pgu-port-review.md`, finding 3.
 
 The book had none of upstream's `<bookinfo>` notices, and `pgu/docs/source/conf.py` said
 `copyright = "2025, Jonathan Bartlett"`. The GFDL (section 4) asks a modified version to
