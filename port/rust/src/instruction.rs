@@ -19,6 +19,10 @@ use crate::opcodes::*;
 use crate::registers::{GLOBAL_POINTER_REGISTER, REGISTER_NAMES};
 use crate::symbol_table::{Label, LabelId};
 
+/// The most real instructions one source instruction's expansion records
+/// (`EXPANSION_MAX`); a longer expansion (none is) is still stored.
+const EXPANSION_MAX: usize = 16;
+
 /// Append `format!` output to a byte buffer.
 macro_rules! bprint {
     ($buffer:expr, $($argument:tt)*) => {
@@ -168,6 +172,18 @@ pub struct Instruction {
     pub expr: Option<ImmediateExpression>,
     /// The source line, as `"12: add $t0, $t1, $t2"`, for listings.
     pub source: Option<Rc<[u8]>>,
+    /// The mnemonic of the source instruction this one is part of, when
+    /// the assembler wrote it for a pseudo-instruction, or as one of
+    /// several for an instruction whose operand does not fit; the
+    /// teaching mode reads it.
+    pub expansion_of: Option<&'static str>,
+    /// The source instruction is a pseudo-instruction.
+    pub expansion_of_pseudo: bool,
+    /// The teaching mode's number of the file the instruction came from
+    /// (0 for none).
+    pub source_file: u8,
+    /// The line of that file it came from.
+    pub source_line_number: i32,
 }
 
 impl Instruction {
@@ -1225,11 +1241,60 @@ impl Machine {
 
     // ----- Building instructions -----
 
+    /// Start emitting the real instructions of the source instruction
+    /// `mnemonic` (`expansion_begin`); `is_pseudo` says it is a
+    /// pseudo-instruction.  Nested calls count, and only the outermost
+    /// records.  The example of [`Machine::expansion_end`] shows it.
+    pub fn expansion_begin(&mut self, mnemonic: &str, is_pseudo: bool) {
+        self.asm.expansion_depth += 1;
+        if self.asm.expansion_depth > 1 {
+            return;
+        }
+        // The opcode table's copy of the name outlives the AST.
+        self.asm.expansion_mnemonic =
+            crate::opcodes::keyword_row(mnemonic.as_bytes()).map(|row: &OpcodeRow| row.name);
+        self.asm.expansion_is_pseudo = is_pseudo;
+        self.asm.expansion_instructions.clear();
+    }
+
+    /// Finish the source instruction [`Machine::expansion_begin`] started
+    /// (`expansion_end`): when it was a pseudo-instruction or became more
+    /// than one real instruction, each of them records what it is part of.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    ///
+    /// let mut machine: Machine = Machine::new();
+    /// machine.expansion_begin("li", true);
+    /// machine.expansion_end();
+    /// assert_eq!(machine.asm.expansion_depth, 0);
+    /// assert!(machine.asm.expansion_instructions.is_empty());
+    /// ```
+    pub fn expansion_end(&mut self) {
+        self.asm.expansion_depth -= 1;
+        if self.asm.expansion_depth > 0 {
+            return;
+        }
+        let instructions: Vec<InstRef> = std::mem::take(&mut self.asm.expansion_instructions);
+        if let Some(mnemonic) = self.asm.expansion_mnemonic {
+            if self.asm.expansion_is_pseudo || instructions.len() > 1 {
+                for instruction in &instructions {
+                    let mut instruction: RefMut<'_, Instruction> = instruction.borrow_mut();
+                    instruction.expansion_of = Some(mnemonic);
+                    instruction.expansion_of_pseudo = self.asm.expansion_is_pseudo;
+                }
+            }
+        }
+    }
+
     /// Store an instruction at the next text address (`store_instruction`).
     /// In the data segment, an instruction is stored as its encoding.
     ///
     /// In the text segment the instruction also gets its source line and, if
-    /// it has none yet, its encoding, and the `-listing` trace records it.
+    /// it has none yet, its encoding, the teaching mode's file and line, and the `-listing`
+    /// trace records it.
     ///
     /// # Panics
     ///
@@ -1257,8 +1322,14 @@ impl Machine {
                 if instruction.encoding == 0 {
                     instruction.encoding = instruction.encode();
                 }
+                instruction.source_file = self.explain.sources.current() as u8;
+                instruction.source_line_number = self.scanner.line_no();
                 instruction.encoding
             };
+            if self.asm.expansion_depth > 0 && self.asm.expansion_instructions.len() < EXPANSION_MAX
+            {
+                self.asm.expansion_instructions.push(instruction.clone());
+            }
             self.listing_text_instruction(at, encoding as u32);
         } else {
             // Never reached: the parser always sets data_dir and text_directive as a pair, one true.

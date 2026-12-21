@@ -22,6 +22,7 @@
 
 use std::io::Write;
 
+use crate::explain::{Encoding, Practice};
 use crate::machine::{catch_run_error, error, error_bytes, install_panic_hook};
 use crate::machine::{Machine, Options};
 use crate::memory::{DATA_BOTTOM, KERNEL_TEXT_BOTTOM, TEXT_BOTTOM};
@@ -117,11 +118,12 @@ enum Command {
     Nop,
     /// `help`, `?`: list the commands.
     Help,
-    /// `explain [N]`: the teaching mode's level, which this port lacks.
+    /// `explain [N]`: set the teaching mode's level.
     Explain,
-    /// `more`: the teaching mode's deeper view, which this port lacks.
+    /// `more`: show the step just narrated one view deeper.
     More,
-    /// `watch [NAME]`: the teaching mode's filter, which this port lacks.
+    /// `watch [NAME]`: narrate only the steps that touch a register or a
+    /// C variable.
     Watch,
     /// `continue`: go on after a breakpoint.
     Continue,
@@ -496,6 +498,8 @@ impl Engine {
                 self.initialize_world();
                 self.initialize_run_stack();
                 self.machine.write_startup_message();
+                // Suggestions name addresses of the program just dropped.
+                self.machine.explain.suggestions.clear();
                 self.previous_command = Command::Nop;
             }
             Command::Asm => {
@@ -553,9 +557,44 @@ impl Engine {
                 self.previous_command = Command::ListBreakpoints;
             }
             Command::Dump | Command::DumpNative => self.dump_command(command, redo),
-            Command::Explain | Command::More | Command::Watch => {
+            Command::Explain => {
+                let token: i32 = self.read_token();
+                let value: i32 = self.machine.scanner.scan_value.int();
+                if token == TOKEN_INTEGER && (0..=4).contains(&value) {
+                    self.machine.explain_set_level(value);
+                    self.flush_to_newline();
+                } else if token == TOKEN_NEWLINE {
+                    let level: i32 = self.machine.explain.level;
+                    self.machine.explain_set_level(level);
+                } else {
+                    error("explain takes a level from 0 to 4\n");
+                    self.flush_to_newline();
+                }
+                self.previous_command = Command::Nop;
+            }
+            Command::More => {
                 self.flush_to_newline();
-                error("The teaching mode is not supported by this port\n");
+                self.machine.explain_more();
+                self.previous_command = Command::Nop;
+            }
+            Command::Watch => {
+                match self.read_token() {
+                    TOKEN_REGISTER => {
+                        let register: i32 = self.machine.scanner.scan_value.int();
+                        self.machine.explain_watch(register, None);
+                        self.flush_to_newline();
+                    }
+                    TOKEN_IDENTIFIER => {
+                        let name: Vec<u8> = self.machine.scanner.scan_value.text();
+                        self.machine.explain_watch(-1, Some(&name));
+                        self.flush_to_newline();
+                    }
+                    TOKEN_NEWLINE => self.machine.explain_watch(-1, None),
+                    _ => {
+                        error("watch takes a register ($t0) or a C variable\n");
+                        self.flush_to_newline();
+                    }
+                }
                 self.previous_command = Command::Nop;
             }
             Command::Disassembly => {
@@ -1051,13 +1090,6 @@ fn flag_value_missing(arguments: &[Vec<u8>], i: usize) -> bool {
     true
 }
 
-/// Refuse the teaching mode, which this port does not have: a message
-/// on stderr, then exit with status 2.
-fn explain_not_supported() -> ! {
-    error("spimulator-rust: the teaching mode (-explain) is not supported by this port\n");
-    std::process::exit(2)
-}
-
 /// The engine's `main`: parse the flags, load the files, then run the
 /// program (or the REPL).
 ///
@@ -1133,22 +1165,13 @@ pub fn main() -> i32 {
         } else if is("-noquiet", "-nq") {
             options.quiet = false;
         } else if is("-noexplain", "-nx") {
-            // The teaching mode is off already.
-        } else if argument == b"-encoding"
-            || argument == b"-practice"
-            || argument.starts_with(b"-encoding=")
-            || argument.starts_with(b"-practice=")
-            || argument.starts_with(b"-explain-only=")
-        {
-            // The teaching mode's other flags.
-            explain_not_supported();
+            engine.machine.explain.level = 0;
         } else if argument.starts_with(b"-explain=") || argument.starts_with(b"-x=") {
+            // -explain=N / -x=N: N is a single digit 0..4.
             let position: usize = argument.iter().position(|b: &u8| *b == b'=').unwrap_or(0);
             let level: &[u8] = &argument[position + 1..];
             if level.len() == 1 && (b'0'..=b'4').contains(&level[0]) {
-                if level[0] != b'0' {
-                    explain_not_supported();
-                }
+                engine.machine.explain.level = i32::from(level[0] - b'0');
             } else {
                 let mut message: Vec<u8> = b"spimulator: ".to_vec();
                 message.extend_from_slice(argument);
@@ -1157,16 +1180,39 @@ pub fn main() -> i32 {
                 print_usage = true;
             }
         } else if is("-explain", "-x") {
-            let next: Option<&Vec<u8>> = arguments.get(i + 1);
-            match next {
+            // Bare -explain is level 1; an optional next argument sets
+            // another level: `-explain 2`.
+            match arguments.get(i + 1) {
                 Some(level) if level.len() == 1 && (b'0'..=b'4').contains(&level[0]) => {
+                    engine.machine.explain.level = i32::from(level[0] - b'0');
                     i += 1;
-                    if level[0] != b'0' {
-                        explain_not_supported();
-                    }
                 }
-                _ => explain_not_supported(),
+                _ => engine.machine.explain.level = 1,
             }
+        } else if argument == b"-encoding" || argument == b"-encoding=box" {
+            engine.machine.explain.encoding = Encoding::Box;
+        } else if argument == b"-encoding=decode" {
+            engine.machine.explain.encoding = Encoding::Decode;
+        } else if argument == b"-encoding=off" {
+            engine.machine.explain.encoding = Encoding::Off;
+        } else if argument.starts_with(b"-encoding=") {
+            let mut message: Vec<u8> = b"spimulator: ".to_vec();
+            message.extend_from_slice(argument);
+            message.extend_from_slice(b": -encoding takes box, decode or off\n");
+            error_bytes(&message);
+            print_usage = true;
+        } else if argument == b"-practice" || argument == b"-practice=marked" {
+            engine.machine.explain.practice = Practice::Marked;
+        } else if argument == b"-practice=unmarked" {
+            engine.machine.explain.practice = Practice::Unmarked;
+        } else if argument.starts_with(b"-practice=") {
+            let mut message: Vec<u8> = b"spimulator: ".to_vec();
+            message.extend_from_slice(argument);
+            message.extend_from_slice(b": -practice takes marked or unmarked\n");
+            error_bytes(&message);
+            print_usage = true;
+        } else if argument.starts_with(b"-explain-only=") && argument.len() > 14 {
+            engine.machine.explain.session.only(&argument[14..]);
         } else if let Some(field) = size_flag(argument) {
             // -stext N, -sdata N, ...: a size or limit (C's atoi).
             if flag_value_missing(&arguments, i) {

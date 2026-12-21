@@ -2334,10 +2334,30 @@ impl Machine {
         }
     }
 
-    /// Emit one node (`emit_one`): store an instruction or a datum at the
+    /// Emit one node (`emit_one`), recording which real instructions a
+    /// pseudo-instruction, or a real instruction the assembler has to
+    /// expand, became ([`Machine::expansion_begin`]).
+    fn emit_one(&mut self, node: &AstNode) {
+        match &node.kind {
+            AstKind::Pseudo { mnemonic, .. } => {
+                self.expansion_begin(mnemonic, true);
+                self.emit_ast_node(node);
+                self.expansion_end();
+            }
+            AstKind::InstructionI { op, .. } => {
+                // The one kind i_type may expand (a label or wide immediate).
+                self.expansion_begin(token_name(*op), false);
+                self.emit_ast_node(node);
+                self.expansion_end();
+            }
+            _ => self.emit_ast_node(node),
+        }
+    }
+
+    /// Emit one node (`emit_node`): store an instruction or a datum at the
     /// current location, define a label there, or carry out a directive.
     /// A pseudo-instruction emits its children.
-    fn emit_one(&mut self, node: &AstNode) {
+    fn emit_ast_node(&mut self, node: &AstNode) {
         // Replay the node's line, for messages and listings.
         self.scanner.set_line_no(node.source_line);
         self.asm.emit_source_active = true;

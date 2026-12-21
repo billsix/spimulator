@@ -43,7 +43,7 @@ teaching_tests = ['explain', 'explain_parity', 'explain_branch_targets', 'explai
 ports = [
   ['python', 'port/python/spimulator-python', []],
   ['haskell', 'port/haskell/spimulator-haskell', teaching_tests],
-  ['rust', 'port/rust/spimulator-rust', teaching_tests],
+  ['rust', 'port/rust/spimulator-rust', []],
 ]
 
 foreach port : ports

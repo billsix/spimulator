@@ -101,6 +101,7 @@ impl Machine {
         );
         self.initialize_registers();
         self.symbols.clear();
+        self.explain.sources.reset();
         self.kernel_text_begins_at_point(KERNEL_TEXT_BOTTOM);
         self.kernel_data_begins_at_point(KERNEL_DATA_BOTTOM);
         self.data_begins_at_point(DATA_BOTTOM);
@@ -111,8 +112,10 @@ impl Machine {
             let old_accept: bool = self.options.accept_pseudo_instructions;
             self.options.bare_machine = false;
             self.options.accept_pseudo_instructions = true;
+            self.explain.sources.set_startup(true);
             match handler {
                 ExceptionHandler::Embedded => {
+                    self.explain.sources.register(EMBEDDED_EXCEPTIONS);
                     self.parser_initialize(EMBEDDED_EXCEPTIONS.to_vec(), EMBEDDED_EXCEPTIONS_NAME);
                     let _ = self.parse_file();
                     self.flush_local_labels(!self.asm.parse_error_occurred);
@@ -143,6 +146,7 @@ impl Machine {
                     }
                 }
             }
+            self.explain.sources.set_startup(false);
             self.options.bare_machine = old_bare;
             self.options.accept_pseudo_instructions = old_accept;
             if !self.options.bare_machine {
@@ -235,6 +239,7 @@ impl Machine {
         if std::io::Read::read_to_end(&mut file, &mut contents).is_err() {
             contents.clear();
         }
+        self.explain.sources.register(&contents);
         self.parser_initialize(contents, name);
         let _ = self.parse_file();
         self.flush_local_labels(!self.asm.parse_error_occurred);
