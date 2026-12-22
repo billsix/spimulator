@@ -18,26 +18,27 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-/* PURPOSE: Search a hardcoded sorted 10-element int array for a
- *          target value (read from argv[1]) two ways:
+/* PURPOSE: Read a sorted array of up to 256 ints from stdin, then
+ *          search it for a target value (read from argv[1]) two ways:
  *
  *             - linear_search: walk from index 0, O(N)
  *             - binary_search: divide and conquer, O(log N)
  *
  *          Print each result on its own line:
  *
- *              linear: 6
- *              binary: 6
+ *              linear: 2
+ *              binary: 2
  *
  *          On a "not found" result, prints "not found" instead
- *          of the index.
+ *          of the index.  The array must be sorted for
+ *          binary_search to find what linear_search finds.
  *
  *          Third demo from PLAN-cs-demos.md.  Introduces two
  *          ideas on the asm side that haven't shown up yet:
  *
- *             - **`.data` arrays via `.word`** — the directive
- *               that lays out N 32-bit cells contiguously and
- *               gives them a single label.
+ *             - **`.data` arrays via `.space`** — the directive
+ *               that reserves N bytes contiguously and gives them
+ *               a single label (256 ints = 1024 bytes).
  *             - **strided indexed access** — `&array[i]` becomes
  *               `base + i * 4` on a 32-bit-int array, which is
  *               `sll $t, $i, 2` then `add` on MIPS.
@@ -50,49 +51,49 @@
  *          CPU has built in" moment.
  *
  *          Invocation:
- *              spimulator -f binary-search.asm 41   # found at index 6
- *              spimulator -f binary-search.asm 50   # not found
- *              ./binary-search-1 41                 # on Linux
+ *              spimulator -f binary-search.asm 5 < binary-search.input
+ *              ./binary-search 5 < binary-search.input   # on Linux
  */
 
 /* clang-format off */
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o binary-search binary-search.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../count-chars.c
- *     $ ./binary-search 5
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o binary-search binary-search.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../count-chars.c ../../read-int.c ../../read-char.c
+ *     $ ./binary-search 5 < binary-search.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f binary-search.asm 5
+ *     $ spimulator -f binary-search.asm 5 < binary-search.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f binary-search.asm 5
+ *     $ spimulator-python -f binary-search.asm 5 < binary-search.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f binary-search.asm 5
+ *     $ spimulator-haskell -f binary-search.asm 5 < binary-search.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f binary-search.asm 5
+ *     $ spimulator-rust -f binary-search.asm 5 < binary-search.input
  */
 /* clang-format on */
 
 #include "io.h"
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
-static const int data[] = {3, 7, 11, 19, 23, 31, 41, 53, 67, 71};
-#define DATA_LEN ((int)(sizeof(data) / sizeof(data[0])))
+#define MAX_N 256
 
-static int linear_search(int target) {
+static int data[MAX_N];
+
+static int linear_search(int target, int n) {
   int i;
 
-  for (i = 0; i < DATA_LEN; i++) {
+  for (i = 0; i < n; i++) {
     if (data[i] == target) return i;
   }
   return -1;
 }
 
-static int binary_search(int target) {
-  int lo = 0, hi = DATA_LEN - 1;
+static int binary_search(int target, int n) {
+  int lo = 0, hi = n - 1;
   int mid;
   while (lo <= hi) {
     mid = (lo + hi) / 2;
@@ -116,13 +117,26 @@ static void print_result(const char* prefix, int index) {
 
 int my_main(int argc, char** argv) {
   int target;
+  int n;
+  int value;
+  int status;
 
   if (argc != 2) {
-    print_string("usage: binary-search TARGET\n");
+    print_string("usage: binary-search TARGET   (sorted ints from stdin)\n");
     return 1;
   }
   target = parse_int(argv[1]);
-  print_result("linear: ", linear_search(target));
-  print_result("binary: ", binary_search(target));
+
+  /* Read the sorted ints from stdin into data[], counting n. */
+  n = 0;
+  while (n < MAX_N) {
+    status = read_int_from_stdin(&value);
+    if (status != 0) break; /* end of input */
+    data[n] = value;
+    n++;
+  }
+
+  print_result("linear: ", linear_search(target, n));
+  print_result("binary: ", binary_search(target, n));
   return 0;
 }
