@@ -98,5 +98,9 @@ moves the routines the demos each carried a private copy of into one shared file
   the pgu HTML build had no warnings. clang-format (by name), ruff and mdformat ran on
   the changed files: in a worktree the container cannot run git, so `make format` would
   skip files.
-- The scripts (`dedup.py`, `strcmp_switch.py`, `print_double_c.py`) were each run twice;
-  the second run changed nothing.
+- The scripts (`dedup.py`, `strcmp_switch.py`, `print_double_c.py`) were each run twice.
+  The second run of `strcmp_switch.py` was not a no-op on `tail.asm`, whose `dashStr`
+  had been moved by hand to the end of `.data`: it inserted a second one, and the work
+  commit shipped with `tail.asm` failing to assemble. `check_asm_canonical --all` caught
+  it in the next gate run, and commit d409d60b removed the copy (the meson `examples`
+  suite runs only `tail-dynamic`, not `tail`).
