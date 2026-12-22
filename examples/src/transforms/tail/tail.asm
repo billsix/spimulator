@@ -84,7 +84,6 @@ badNMsg:    .asciiz "tail: N must be 1..64\n"
 errMsg:     .asciiz "tail: cannot open "
 nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
-dashStr:    .asciiz "-"
 ring:       .space 65536            # 64 lines * 1024 bytes
 ringLen:    .space 256              # 64 ints
 oneByte:    .space 1
