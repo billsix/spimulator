@@ -51,7 +51,8 @@
  *          CPU has built in" moment.
  *
  *          Invocation:
- *              spimulator -f ../../string-to-int.asm -f binary-search.asm 5 < binary-search.input
+ *              spimulator -f ../../string-to-int.asm -f binary-search.asm 5 \
+ *                < binary-search.input
  *              ./binary-search 5 < binary-search.input   # on Linux
  */
 
