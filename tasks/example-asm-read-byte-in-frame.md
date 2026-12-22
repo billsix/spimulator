@@ -1,6 +1,6 @@
 # Example asm: give the C's read byte `c` a stack slot
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22)
 
 **Priority:** 7
 
@@ -30,7 +30,6 @@ unchanged.
   need the new slot. Verify with before/after output equivalence, the `#CANONICAL`
   checker and `--symbol-tables`.
 
-## Open questions
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-22)
 
-1. Convert all eleven (recommended), or leave `oneByte` in `.data` as a deliberate
-   simplification and say so in each header?
+1. Convert all eleven: `c` becomes a stack slot in `main`'s frame, as in `wc.asm`.
