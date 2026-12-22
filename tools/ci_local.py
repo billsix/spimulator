@@ -77,6 +77,8 @@ GITLAB_RESERVED_KEYS: frozenset[str] = frozenset(
     }
 )
 
+# A workflow `if:` that only compares the runner's OS, e.g.
+# "runner.os == 'Linux'": group 1 is the operator, group 2 the OS name.
 OS_CONDITION: re.Pattern[str] = re.compile(
     r"""^\s*runner\.os\s*(==|!=)\s*'(\w+)'\s*$"""
 )
@@ -201,6 +203,7 @@ def command_not_run_reason(command: str) -> str | None:
     if "${{" in command:
         return "uses a workflow expression"
     lines: list[str] = [line.strip() for line in command.splitlines() if line.strip()]
+    # Every line is a `make` command ("make" alone or followed by a space).
     if lines and all(re.match(r"make(\s|$)", line) for line in lines):
         return None
     return "not a make command"
@@ -530,6 +533,8 @@ def run_job(
             print(f"    not run: {step.name} ({step.not_run_reason})", flush=True)
             continue
         log: pathlib.Path = log_dir / (
+            # Each run of characters other than letters, digits, '_', '.' and '-'
+            # becomes one '_', so the log name is a safe file name.
             re.sub(r"[^\w.-]+", "_", f"{job.source}-{job.name}-{index}") + ".log"
         )
         print(f"    run: {step.command}  (in {step.directory}, log {log})", flush=True)

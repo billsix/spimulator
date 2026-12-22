@@ -486,6 +486,9 @@ case "$NAME" in
       || fail "missing label def for b1"
     grep -q "label  main .*defined at .*(global)" "$lst" \
       || fail "missing global label def for main"
+    # One data event per directive, e.g. "data ...  byte    0x42": the event kind,
+    # any text, then the directive and its value; for the string, "len=2 (+\0)" with
+    # the parentheses, "+" and backslash escaped.
     grep -qE "data .*  byte    0x42" "$lst" \
       || fail "missing byte event for b1"
     grep -qE "data .*  half    0x1234" "$lst" \
@@ -692,12 +695,16 @@ case "$NAME" in
       # Level 1 prints the program's own statement comments as headings;
       # those are the student's words, so only the other lines are checked.
       if [ "$level" = 1 ]; then
+        # The narration lines: a numbered source line ("  12  "), a "[" line, or a line
+        # starting "Teaching", "pass ", "in " or "The program".
         grep -E '^( +[0-9]+  |\[|Teaching|pass |in |The program)' "$out" >"$narration"
       else
         cp "$out" "$narration"
       fi
       while IFS=$'\t' read -r lowest pattern; do
         case "$lowest" in ''|'#'*) continue ;; *) ;; esac
+        # The glossary pattern (an extended regular expression from the TSV) finds a
+        # term above this level.
         if [ "$level" -lt "$lowest" ] && grep -qE -- "$pattern" "$narration"; then
           fail "-explain=$level uses a level-$lowest term: $(grep -m1 -E -- "$pattern" "$narration")"
         fi

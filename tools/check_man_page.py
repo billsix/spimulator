@@ -24,6 +24,13 @@ import pathlib
 import re
 import sys
 
+# OPTION: an exact-match option test in spim.c, e.g.
+# 'strings_equal(argv[i], "-quiet")': group 1 is the option.
+# PREFIX_OPTION: a prefix test, e.g. 'strncmp(argv[i], "-explain=", 9)'.
+# COMMAND_TABLE: the spim_commands[] initializer up to its nullptr (group
+# "body"). STRING: a quoted string (group 1 the text inside). SYSCALL: a
+# "#define NAME_SYSCALL 4" line (group 1 is NAME). ROFF_FONT: a roff font
+# change, "\fB", "\fI", "\fR" or "\fP".
 OPTION: re.Pattern[str] = re.compile(r'strings_equal\(argv\[i\], "(-[^"]+)"\)')
 PREFIX_OPTION: re.Pattern[str] = re.compile(r'strncmp\(argv\[i\], "(-[^"]+)=", \d+\)')
 COMMAND_TABLE: re.Pattern[str] = re.compile(
@@ -51,6 +58,7 @@ def missing_names(root: pathlib.Path) -> list[str]:
     spim_c: str = (root / "src" / "spim.c").read_text()
     syscalls: str = (root / "include" / "spim-syscall.h").read_text()
     page: str = page_text((root / "Documentation" / "spimulator.1").read_text())
+    # Every word of the page: runs of letters, digits, "_" and "-".
     words: set[str] = set(re.findall(r"[-\w]+", page))
 
     table: re.Match[str] | None = COMMAND_TABLE.search(spim_c)

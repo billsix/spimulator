@@ -87,6 +87,10 @@ GLOBAL_MARK: str = "SYMBOL TABLE (global)"
 GLOBAL_TABLE: str = "(global)"
 # A label as the scanner reads one (src/explain-source.c, is_name_character).
 NAME_PATTERN: str = r"[A-Za-z0-9_.$]+"
+# BASE_OFFSET: a base-plus-offset operand, e.g. "-8($fp)" or "0x10($sp)" (the
+# offset optional). LABEL_PLUS: a label with an optional "+N" and "(.data)",
+# e.g. "buf+4(.data)". GROUP: a row that stands for several locations: ".data",
+# a glob with "*" or "/" plus "(.data)", or a range like "-8..-4($fp)".
 BASE_OFFSET: re.Pattern[str] = re.compile(r"-?(\d+|0x[0-9a-fA-F]+)?\(\$\w+\)")
 LABEL_PLUS: re.Pattern[str] = re.compile(
     rf"({NAME_PATTERN})(\+\d+)?(\(\.data\))?",
@@ -100,7 +104,8 @@ GROUP: re.Pattern[str] = re.compile(
 C_FUNCTION: re.Pattern[str] = re.compile(
     r"^(?:__attribute__\(\([^)]*\)\)\s*)?(?!typedef\b)[A-Za-z_][\w \t*]*?\b(\w+)\s*\(",
 )
-# A character or string literal on a line of assembly.
+# A character or string literal on a line of assembly: a 'c' character literal
+# or a "..." string literal, backslash escapes allowed.
 LITERAL: re.Pattern[str] = re.compile(r"'(?:\\.|[^'\\])'|\"(?:\\.|[^\"\\])*\"")
 # The assembly directives that switch to a data segment, and to a text one.
 DATA_SEGMENTS: frozenset[str] = frozenset({".data", ".rdata", ".sdata", ".kdata"})
@@ -138,6 +143,8 @@ def symbol_table_problems(path: Path) -> list[str]:
     nowhere is not a dash, base + offset or a label the file defines
     """
     lines: list[str] = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    # defined: every label definition, "name:" at a line start;
+    # routines: every name after ".globl" or "jal", after any labels on the line.
     defined: set[str] = set(
         re.findall(rf"^\s*({NAME_PATTERN}):", "\n".join(lines), re.MULTILINE)
     )
@@ -167,6 +174,7 @@ def symbol_table_problems(path: Path) -> list[str]:
             columns = 0
             tables.setdefault(GLOBAL_TABLE, [])
         elif TABLE_MARK in body:
+            # The routine's name, at the start of the text after the table mark.
             name_match: re.Match[str] | None = re.match(
                 NAME_PATTERN,
                 body.split(TABLE_MARK, 1)[1].strip(),
@@ -308,6 +316,7 @@ def mirror_problems(
     if not (path.is_relative_to(SRC_DIR) and c_file.is_file()):
         return []
     where: str = problem_place(path, 1)
+    # Every label definition, "name:" at a line start.
     labels: set[str] = set(
         re.findall(rf"^\s*({NAME_PATTERN}):", "\n".join(lines), re.MULTILINE),
     )
@@ -316,6 +325,7 @@ def mirror_problems(
     in_data: bool = False
     for line in lines:
         code: str = line.split("#", 1)[0].strip()
+        # A label definition at the start of the line (group 1 the name), then blanks.
         label_match: re.Match[str] | None = re.match(rf"({NAME_PATTERN}):\s*", code)
         # The first word after any label: an opcode or a directive.
         words: list[str] = code[label_match.end() if label_match else 0 :].split()
@@ -331,6 +341,8 @@ def mirror_problems(
 
     def covered(label: str) -> bool:
         """True when a row of the global table names the .data label LABEL."""
+        # A location covers the label when it is ".data", or is the label with any "+N"
+        # offset removed (re.sub drops a trailing "+digits"), or a glob matching it.
         return any(
             location == ".data"
             or re.sub(r"\+\d+$", "", location.removesuffix("(.data)")) == label
@@ -425,6 +437,8 @@ def bracket_problems(path: Path, lines: list[str]) -> list[str]:
     for number, line in enumerate(lines, start=1):
         text: str = line.strip()
         is_comment: bool = text.startswith("#")
+        # An instruction: what is left after removing the leading "name:" labels does
+        # not start a comment ("#") or a directive (".").
         is_instruction: bool = (
             text != ""
             and not is_comment
@@ -441,6 +455,7 @@ def bracket_problems(path: Path, lines: list[str]) -> list[str]:
             (mark for mark in ("-.", "|", "-'") if comment.startswith(mark)),
             "",
         )
+        # The line starts with a label definition, "name:".
         has_label: bool = re.match(rf"{NAME_PATTERN}:", text) is not None
         if opened is not None and (
             (is_comment and mark != "|")
