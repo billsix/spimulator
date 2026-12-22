@@ -8,12 +8,12 @@ RUN --mount=type=cache,target=/var/cache/libdnf5 \
     sed -i -e "s@tsflags=nodocs@#tsflags=nodocs@g" /etc/dnf/dnf.conf && \
     echo "keepcache=True" >> /etc/dnf/dnf.conf && \
     dnf upgrade -y && \
-    dnf install -y --skip-unavailable \
+    dnf install -y \
                 glibc-devel.i686 \
                 glibc.i686 \
                 libgcc.i686 \
                 libatomic.i686 && \
-    dnf install -y --skip-unavailable \
+    dnf install -y \
                    clang \
                    clang-tools-extra \
                    emacs \

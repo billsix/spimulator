@@ -1,4 +1,4 @@
-.DEFAULT_GOAL := shell
+.DEFAULT_GOAL := help
 
 BUILD_DOCS ?= 1
 USE_GRAPHICS ?= 1
@@ -9,7 +9,9 @@ TMUX_MOUNT := $(shell if [ -f $(TMUX_REAL_PATH) ]; then echo "-v $(TMUX_REAL_PAT
 
 
 CONTAINER_CMD ?= $(shell command -v podman >/dev/null 2>&1 && echo podman || echo docker)
-CONTAINER_NAME = programmingfromthegroundup
+# Not plain programmingfromthegroundup: github.com/billsix/programmingFromTheGroundUp
+# (the x86 book) builds an image of that name.
+CONTAINER_NAME = programmingfromthegroundup-mips
 
 # Extra flags for every container `run`. Auto-set when running nested inside a
 # runClaudeInContainer/runCrushInContainer sandbox (which exports NESTED_PODMAN=1,
@@ -19,13 +21,18 @@ CONTAINER_NAME = programmingfromthegroundup
 # On `run` lines only, never `build` (podman build rejects --cgroups). Convention:
 # runClaudeInContainer tasks/reference/nested-podman-design.md.
 PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),--cgroups=disabled)
-FILES_TO_MOUNT = -v ./docs:/pgu/docs:Z \
-                 -v ./src:/pgu/src:Z \
+# In-container mount path of this folder (pgu/ of the spimulator repository).
+REPO_MOUNT = /pgu
+# The worked-examples appendix includes ../../../examples/... from docs/source, which
+# is /examples in the container: the spimulator repository's examples/, read-only.
+FILES_TO_MOUNT = -v $(shell pwd):$(REPO_MOUNT)/:Z \
+                 -v $(abspath ../examples):/examples/:ro,z \
                  -v ./entrypoint/shell.sh:/usr/local/bin/shell.sh:Z \
                  -v ./entrypoint/format.sh:/usr/local/bin/format.sh:Z \
                  -v ./entrypoint/pdf.sh:/usr/local/bin/pdf.sh:Z \
                  -v ./entrypoint/epub.sh:/usr/local/bin/epub.sh:Z \
                  -v ./entrypoint/html.sh:/usr/local/bin/html.sh:Z \
+                 -v ./entrypoint/build-book.sh:/usr/local/bin/build-book.sh:Z \
                  -v ./entrypoint/dotfiles/.extrabashrc:/root/.extrabashrc:Z \
                  $(TMUX_MOUNT)
 
@@ -38,6 +45,20 @@ USE_X = -e DISPLAY=$(DISPLAY) \
 WAYLAND_FLAGS_FOR_CONTAINER = -e "WAYLAND_DISPLAY=${WAYLAND_DISPLAY}" \
                               -e "XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR}" \
                               -v "${XDG_RUNTIME_DIR}:${XDG_RUNTIME_DIR}"
+
+# One set of run flags for `shell` and `shell-exec`, so the two cannot drift.
+SHELL_RUN_FLAGS = \
+		--entrypoint /bin/bash \
+		$(FILES_TO_MOUNT) \
+		$(OUTPUT_DIR_TO_MOUNT) \
+		$(USE_X) \
+		$(WAYLAND_FLAGS_FOR_CONTAINER)
+
+# shell-exec payload: cd to the folder's mount (independent of shell.sh's own cd), then
+# run the inline CMD, else the folder-relative SCRIPT. Prefers CMD when both are set.
+SHELL_EXEC_ARGS = -c 'cd $(REPO_MOUNT) && $(if $(CMD),$(CMD),exec bash $(SCRIPT))'
+REQUIRE_IMAGE = @$(CONTAINER_CMD) image exists $(CONTAINER_NAME) || \
+	{ echo "no '$(CONTAINER_NAME)' image: run 'make image' first"; exit 2; }
 
 
 
@@ -56,14 +77,13 @@ image: ## Build podman image to run the examples
 
 .PHONY: shell
 shell: format  ## Get Shell into a ephermeral container made from the image
-	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) -it --rm \
-		--entrypoint /bin/bash \
-		$(FILES_TO_MOUNT) \
-		$(OUTPUT_DIR_TO_MOUNT) \
-		$(USE_X) \
-		$(WAYLAND_FLAGS_FOR_CONTAINER) \
-		$(CONTAINER_NAME) \
-		/usr/local/bin/shell.sh
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) -it --rm $(SHELL_RUN_FLAGS) $(CONTAINER_NAME) /usr/local/bin/shell.sh
+
+.PHONY: shell-exec
+shell-exec: ## Run a script/command in the container env (no TTY): make shell-exec SCRIPT=path | CMD='...'
+	$(if $(strip $(SCRIPT)$(CMD)),,$(error usage: make shell-exec SCRIPT=<folder-relative path> | CMD="..."))
+	$(REQUIRE_IMAGE)
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm $(SHELL_RUN_FLAGS) $(CONTAINER_NAME) /usr/local/bin/shell.sh $(SHELL_EXEC_ARGS)
 
 
 .PHONY: format
@@ -76,16 +96,12 @@ format: image ## Format the C code
 		$(CONTAINER_NAME) \
 		/usr/local/bin/format.sh
 
-# html/pdf/epub keep `-it`: their scripts run `make` in pgu/docs, whose catch-all
-# rule depends on `spellcheck`, an interactive `aspell check` of every .rst, so they
-# need a terminal. The top-level Makefile's book targets call sphinx-build directly
-# and skip aspell, so they run without one.
 .PHONY: docs
 docs: html pdf epub ## Build the book in HTML, PDF, and EPUB form
 
 .PHONY: html
 html: image ## Build the book in HTML form
-	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) -it --rm \
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm \
 		--entrypoint /bin/bash \
 		$(FILES_TO_MOUNT) \
 		$(OUTPUT_DIR_TO_MOUNT) \
@@ -94,7 +110,7 @@ html: image ## Build the book in HTML form
 
 .PHONY: pdf
 pdf: image  ## Build the book in PDF form
-	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) -it --rm \
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm \
 		--entrypoint /bin/bash \
 		$(FILES_TO_MOUNT) \
 		$(OUTPUT_DIR_TO_MOUNT) \
@@ -103,7 +119,7 @@ pdf: image  ## Build the book in PDF form
 
 .PHONY: epub
 epub: image  ## Build the book in EPUB form
-	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) -it --rm \
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm \
 		--entrypoint /bin/bash \
 		$(FILES_TO_MOUNT) \
 		$(OUTPUT_DIR_TO_MOUNT) \

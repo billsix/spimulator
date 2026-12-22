@@ -1,9 +1,8 @@
 #!/bin/env bash
 
 # build the PDF
-cd /pgu/docs
-make latexpdf
+/usr/local/bin/build-book.sh latexpdf || exit 1
 
 # copy the output to the host OS
 mkdir -p /output/pgu/pdf/
-cp -r build/latex/*pdf /output/pgu/pdf/
+cp -r /pgu/docs/build/latex/*pdf /output/pgu/pdf/
