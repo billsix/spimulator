@@ -1,6 +1,7 @@
 # Mini C compiler for the example programs (capstone)
 
-**Status:** proposed — investigate first, then plan, then build
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22,
+overnight batch)
 
 **Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch: a
 multi-session project (investigate, plan, build), too large to finish unattended in one
@@ -243,3 +244,30 @@ compiler compiles the demo set with identical output to stage 1.
   becomes a nice performance lesson once both exist.
 - `pgu/` — the book builds up exactly the C→asm mental model the student needs before
   attempting this; this task is the capstone after it.
+
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-22)
+
+The construct inventory above is from 2026-07-07 and is stale (for example,
+`for (int …)` declarations are down from 37 sites to 1); it is refreshed first.
+
+0. Route B: the compiler is written in SpimC first, verified natively with clang, then
+   hand-translated to asm.
+1. `++`/`--` in statement position only.
+2. Compound assignment (`+=` family) is supported; ternaries are rewritten to if/else.
+3. `unsigned int` is supported (cksum's CRC): one flag on the symbol choosing
+   `srl`/`sltu`.
+4. v1 compiles the stdin demos; the `argv` demos come in v2.
+5. It lives in `examples/src/lang/spimcc/`, next to `calc` and `forth`.
+6. Codegen: everything on the stack, one fixed template per construct, no register
+   allocation.
+7. The compiler's output follows the teaching style of
+   `tasks/reference/mips-asm-teaching-style.md`: a SYMBOL TABLE per procedure, the
+   SYMBOL TABLE (global) block, and a `-.`/`|`/`-'` bracket around each C statement's
+   instructions, so it can be compared line by line with the hand-written demos.
+8. Tonight's scope: refresh the inventory, write the SpimC subset definition, the
+   subset-conformance pass over the example C (one demo per commit, goldens proving
+   behaviour unchanged), then build the compiler through as many demos as the night
+   allows, in curriculum order. Stage 2 (self-hosting) is a later session.
+9. The maintainer's note: while working, look at all of the examples to decide on ways
+   of writing the example C that make the compiler easier to write; the conformance pass
+   is where those choices are applied, each recorded in the SpimC definition.
