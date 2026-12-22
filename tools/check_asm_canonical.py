@@ -14,6 +14,8 @@ the intermediate register/slot values themselves.
 Block grammar (comment lines; leading '#' then spaces are stripped):
 
     #CANONICAL (...free text...)
+    #  load: ../../string-to-int.asm   # optional: shared .asm files loaded
+                                       # first, relative to the demo's folder
     #  args: 5 7            # whitespace-split argv; omit / blank for none
     #  stdin: path/rel/to/examples/src   # optional
     #  status: 1            # the expected exit status; omit for 0
@@ -242,7 +244,9 @@ def symbol_table_problems(path: Path) -> list[str]:
             routine = None  # a full-width rule ends the table
         else:
             pass  # prose inside the table, or a short blank comment
-    return problems + mirror_problems(path, lines, tables) + bracket_problems(path, lines)
+    return (
+        problems + mirror_problems(path, lines, tables) + bracket_problems(path, lines)
+    )
 
 
 def problem_place(path: Path, number: int) -> str:
@@ -527,10 +531,11 @@ def main(argv: list[str]) -> int:
 
         def run_demo(
             asm: Path,
+            loads: list[str],
             args: list[str],
             stdin_file: str | None,
         ) -> tuple[str, int]:
-            """Run `spim -f asm args` (optional stdin); return stdout and the exit status.
+            """Run `spim -f LOAD... -f asm args` (optional stdin); return stdout and status.
 
             stderr is dropped.
             """
@@ -540,7 +545,17 @@ def main(argv: list[str]) -> int:
                 env: str | None = os.environ.get("SPIM")
                 return Path(env) if env else REPO_ROOT / "builddir" / "spimulator"
 
-            cmd: list[str] = [str(spim_path()), "-f", str(asm), *args]
+            cmd: list[str] = [
+                str(spim_path()),
+                *[
+                    option
+                    for load in loads
+                    for option in ("-f", str(asm.parent / load))
+                ],
+                "-f",
+                str(asm),
+                *args,
+            ]
             stdin_bytes: bytes = b""
             if stdin_file:
                 stdin_bytes = (SRC_DIR / stdin_file).read_bytes()
@@ -574,6 +589,7 @@ def main(argv: list[str]) -> int:
                 return None
 
             args: list[str] = []
+            loads: list[str] = []
             stdin_file: str | None = None
             status: int = 0
             expected: list[str] = []
@@ -593,6 +609,9 @@ def main(argv: list[str]) -> int:
                     if content.startswith("args:"):
                         args = content[len("args:") :].split()
                         in_stdout = False
+                    elif content.startswith("load:"):
+                        loads = content[len("load:") :].split()
+                        in_stdout = False
                     elif content.startswith("stdin:"):
                         stdin_file = content[len("stdin:") :].strip()
                         in_stdout = False
@@ -605,6 +624,7 @@ def main(argv: list[str]) -> int:
                         break
             return {
                 "args": args,
+                "loads": loads,
                 "stdin_file": stdin_file,
                 "status": status,
                 "expected": expected,
@@ -614,12 +634,13 @@ def main(argv: list[str]) -> int:
         if block is None:
             return None
         args: list[str] = block["args"]  # type: ignore[assignment]
+        loads: list[str] = block["loads"]  # type: ignore[assignment]
         stdin_file: str | None = block["stdin_file"]  # type: ignore[assignment]
         expected_lines: list[str] = block["expected"]  # type: ignore[assignment]
         expected_status: int = block["status"]  # type: ignore[assignment]
         actual: str
         status: int
-        actual, status = run_demo(asm, args, stdin_file)
+        actual, status = run_demo(asm, loads, args, stdin_file)
         actual_lines: list[str] = actual.splitlines()
         rel: str = asm.relative_to(REPO_ROOT).as_posix()
         if actual_lines == expected_lines and status == expected_status:
