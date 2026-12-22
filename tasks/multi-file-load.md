@@ -1,8 +1,6 @@
 # Shared library .asm files for the demos (multi-file load follow-on)
 
-**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22,
-overnight batch); re-scoped 2026-07-07 — the loading mechanism turned out to already be
-shipped; what remains is the library work built on top of it.
+**Completed:** 2026-12-22 (William Emerison Six <billsix@gmail.com>, overnight batch)
 
 **Priority:** 5
 
@@ -10,89 +8,94 @@ shipped; what remains is the library work built on top of it.
 
 **Created:** 2026-07-07
 
-## BLUF
+## What it was
 
-Multi-file loading already works; what remains is a shared library of `.asm` routines
-the demos load with `-f lib.s -f main.s`, and de-duplicating the demos onto it. Done
-means the remaining libraries below exist and the demos use them.
-
-## Context
-
-- Done so far: `tasks/archive/2026/09/02/libstr.md`. The regression test of the loading
-  mechanism is `tests/tt.multifile.s`.
-
-## Original question — resolved: multi-file loading already works
-
-The maintainer asked whether spimulator can load two assembly files into one program
-(one library, one main), and if not, whether to add it via preprocessor, runtime
-support, or a fake-"linker" tool.
-
-**It already works, both ways, and is regression-tested:**
-
-- Repeated CLI flags: `spimulator -f lib.s -f main.s` assembles both into the shared
-  segments; a `jal` from `main.s` into a label defined in `lib.s` resolves and runs
-  (verified 2026-07-07 with a two-file probe; exit path and output correct).
-- Sequential REPL `load "lib.s"` then `load "main.s"` behaves the same (additive;
-  `reinitialize` is the reset).
-- `tests/tt.multifile.s` + `tests/tt.multifile.helper.s` pin the behavior in the
-  regression suite.
-
-So no preprocessor, runtime change, or fake-linker tool is needed. (A fake-linker could
-still exist someday as a *teaching* artifact — making "the linker" a visible step — but
-nothing functional depends on it; dropped from scope.)
-
-## Remaining scope: a real library file the demos share
-
-With loading in place (William Emerison Six <billsix@gmail.com>, 2026-07-07): port the
-standard musl libc functions **not already implemented** as one large library `.asm` (+
-paired C), and **extract the patterns already duplicated in existing demos** so demos
-`jal` into the shared library instead of carrying private copies.
-
-- Already done: `examples/src/lib/libctype`, `libstdlib` (musl-adapted, C side).
-- First tranche, already specced: `tasks/archive/2026/09/02/libstr.md` (since done) — 10
-  string/memory functions. **DONE 2026-09-02** — `libstr` + `str-demo` landed and are
-  golden-tested (full suite 34/34); the two-file invocation
-  (`spimulator -f libstr.asm -f str-demo.asm`) works. See the archived
-  [`tasks/archive/2026/09/02/libstr.md`](archive/2026/09/02/libstr.md).
-- **Pending here (deferred from the libstr port):** consolidate
-  `examples/src/count-chars.c`'s `count_chars` into a shared `strlen`. This is a
-  shared-IO change, not a libstr-local one — `count_chars` lives in `io_lib` and is
-  called by `print-string.c`, which backs `print_string` in **every** demo, so
-  renaming/removing it must happen as part of this de-duplication sweep (and carefully:
-  `print_string`'s length count is exactly what rebinds).
-- Then: survey what the demos reinvent
-  (`grep -rn '^atoi:\|^str_eq:\|^print_uint:' examples/src --include='*.asm'`), promote
-  those routines into the library, and de-duplicate the demos to `jal` the shared
-  copies.
-- Constraints as ever: spim's 17-syscall surface (nothing malloc-dependent unless built
-  on sbrk), naive readable implementations over musl's optimized ones, and don't regress
-  the demos' teaching value — a demo whose whole lesson *is* the subroutine (e.g.
-  factorial's atoi walkthrough) may keep its private copy deliberately; decide per demo.
-
-## Ordering
-
-1. `tasks/archive/2026/09/02/libstr.md` (done; library #2 of the libctype → libstr →
-   libstdlib sequence) — the port itself.
-2. The duplication survey + de-dup sweep across existing demos.
-3. Any further musl tranches (strstr/strspn family, etc.) as wanted.
+The maintainer asked (2026-07-07) whether spimulator can load a library file and a main
+file into one program. It already could: `spimulator -f lib.s -f main.s` (and two REPL
+`load`s) assemble into shared segments and a `jal` resolves across the files;
+`tests/tt.multifile.s` pins it. What remained was the library work on top of it: the
+musl-derived `lib/libstr` (`tasks/archive/2026/09/02/libstr.md`), then a sweep that
+moves the routines the demos each carried a private copy of into one shared file.
 
 ## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-22)
 
-Since 2026-12-21 every example's asm mirrors its C one procedure per C function
-(`tasks/reference/mips-asm-teaching-style.md`), which shapes the de-duplication.
-
 1. De-duplicate both sides together: the demo's C calls the shared library function and
-   its asm `jal`s the shared `.asm`. A demo whose lesson is the routine itself (e.g.
-   factorial's `atoi`) keeps its private copy, decided per demo and recorded.
-2. Fold `count_chars` into a shared `strlen` (it backs `print_string` in every demo;
-   every change proven by the goldens).
+   its asm `jal`s the shared `.asm`. A demo whose lesson is the routine itself keeps a
+   private copy, decided per demo and recorded.
+2. Fold `count_chars` into a shared `strlen`.
 3. `.globl` visibility: not now; a proposed task only if the sweep hits a real label
    collision.
 4. No library search path: each demo's documented commands list its `-f` files.
-5. Further musl tranches: only those the mini C compiler (`tasks/mini-c-compiler.md`,
-   written in SpimC) needs and the library lacks (e.g. `strcmp`, `strncmp`, `strchr`,
-   `memcpy`, `isalpha`/`isdigit`/`isspace`, `atoi`), each adapted from musl 1.2.6 (the
-   version `tasks/static-musl-binary.md` pins) with a `LICENSE-musl`, paired C and
-   golden tests. Nothing beyond what the compiler uses.
-6. Done before the compiler step of `tasks/mini-c-compiler.md`, so the compiler has one
-   runtime to link against.
+5. Further musl tranches: only those the mini C compiler needs and the library lacks.
+6. Done before the compiler step of `tasks/mini-c-compiler.md`.
+
+## What was done
+
+- **`count_chars` folded into `strlen`.** `examples/src/count-chars.c` is gone;
+  `print_string` counts with `lib/libstr`'s `strlen`, `io_lib` links `libstr` in
+  `examples/src/meson.build` (the Makefile's link line already had `libstr.a` after
+  `libio.a`), and every documented gcc line compiles `../../lib/libstr/libstr.c` in its
+  place (61 demos). The asm side was unaffected: its `print_string` is syscall 4.
+- **`parse_int`** — `examples/src/string-to-int.asm`, the asm half of `string-to-int.c`.
+  The 13 demos with a private `atoi:` (binary-search, fizzbuzz, pascals-triangle, sieve,
+  factor, gcd, seq, fibonacci, hanoi, queens, head, tail, tail-dynamic) load it and
+  `jal parse_int`, the C's name.
+- **`print_uint`** — `examples/src/print-uint.asm` (cksum-1-stdin, cksum, cksum-core,
+  cksum-core-test, factorial). Its buffer is 17 bytes: the private copies stored the NUL
+  that syscall 4 needs one byte past their 16-byte `digitsBuf`.
+- **`strcmp`** — head, tail and tail-dynamic call `lib/libstr`'s `strcmp` in C and asm
+  in place of their private `str_eq` and `is_dash` (`strcmp(argv[1], "-n") == 0`,
+  `strcmp(file_arg, "-") != 0`); comm's `line_cmp` was musl's `strcmp` already and is
+  now the library's. The comparison of a call's result with 0 stays inline (one branch
+  on `$v0`, the shape `str_eq` had). tail.asm's new `"-"` string sits at the end of its
+  `.data`, so `ringLen` stays word-aligned.
+- **`print_double`** — `examples/src/print-double.c`, `.h` and `.asm`, used by rpn,
+  rpn-eval, rpn-eval-test, calc-sdt, calc-tree, calc-eval and calc-eval-test. Its own
+  header, not `io.h`, because the rungs that keep a private `static` copy would clash
+  with a declaration in `io.h`. calc-sdt's copy was a stack-visible version; it now uses
+  the register-based shared one.
+- **Kept private, on purpose:** `arguments/factorial`'s `atoi` (walking through it is
+  that demo's lesson); `algorithms/rpn/rpn-3-float` and `lang/calc/calc-6-float`'s
+  `print_double` (the rungs that introduce it); `extras/testStringsForEquality`'s
+  `str_eq`/`streq` (string equality is its subject); the calc and rpn ladders'
+  `advance`, `skip_blanks` and `is_operator` (each rung's tokenizer works on that rung's
+  own globals and grows with the ladder); uniq's `lines_equal` (it compares
+  length-counted buffers, not NUL-terminated strings).
+- **Loading.** Each converted demo names its shared files in its documented commands, in
+  the example invocations of its `.asm` header, in its `run-demo.sh` case and in a new
+  `load:` line of its `#CANONICAL` block, which `tools/check_asm_canonical.py` now reads
+  (paths relative to the demo's folder). A shared file's internal labels start with its
+  routine's name, so no label collided and decision 3 needed no task.
+- **tail-dynamic's golden run.** With a shared file loaded first, every file is named
+  with `-f`, and spim then warns about the program's `-n` on stderr
+  (`tasks/spim-warns-on-program-flags-after-dash-f.md`); a bare last file is taken as
+  the program name, not loaded. Its `run-demo.sh` case keeps spim's stderr out of the
+  compared output.
+- **Musl tranches (decision 5): none added.** The compiler's runtime needs, as
+  `tasks/mini-c-compiler.md` plans it (string compare and copy, character classes,
+  number parsing, memory fill), are already in `libstr`, `libctype` and `libstdlib`.
+  Anything its build turns up goes in with that work.
+- Docs: `tasks/reference/mips-asm-teaching-style.md` ("Shared leaf helpers", the `load:`
+  key), `tasks/reference/example-c-teaching-style.md`, `examples/READING-ORDER.md`
+  (fizzbuzz is now the first demo that loads a second `.asm`), `CLAUDE.md` and the pgu
+  appendix (`pgu/docs/source/examplesap.rst`: head's `my_main` range, the commands and
+  the `atoi` prose).
+
+## Verification
+
+- `tasks/adhoc/multi-file-load/capture.sh` ran 103 cases (`cases.txt`: each converted
+  demo on its canonical input, edge cases, error paths and extra calculator inputs with
+  nan, inf and negatives) on the asm under spim and on the native C binary, once against
+  a snapshot of the tree and binaries taken before the edits and once after. The two
+  captures were identical, stdout and exit status.
+- `tools/check_asm_canonical.py --all` (50 PASS) and `--symbol-tables` (225 files, no
+  problems); meson suites `examples` and `regression` (108 OK, `documented-commands`
+  included); the port suites' demo and documented-command tests all passed (the only
+  failures were 7 regression cases per port timing out at 10 s, the cold-start race
+  `CLAUDE.md` describes for a run without the image's prebuilt port binaries; the
+  image-build gate covers them); `make -C examples/src` (the Makefile build) succeeded;
+  the pgu HTML build had no warnings. clang-format (by name), ruff and mdformat ran on
+  the changed files: in a worktree the container cannot run git, so `make format` would
+  skip files.
+- The scripts (`dedup.py`, `strcmp_switch.py`, `print_double_c.py`) were each run twice;
+  the second run changed nothing.

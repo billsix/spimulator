@@ -37,9 +37,10 @@ missing the length check.
 | Site | Verdict |
 | -- | -- |
 | `testStringsForEquality.{c,-1.asm}` `str_eq`/`strings_equal` | **correct** both sides (`bne` differ-check precedes the NUL check). NB: returns **0 on equal / 1 on differ** — deliberately inverted, documented in the header. |
-| `transforms/head/head.{c,asm}` `str_eq` (`-n` flag) | correct both sides (returns 1 on equal) |
+| `transforms/head/head.{c,asm}` `str_eq` (`-n` flag) | correct both sides (returns 1 on equal). Since 2026-12-22 head, tail, tail-dynamic and comm call `lib/libstr`'s `strcmp` in place of their private copies (`tasks/archive/2026/12/22/multi-file-load.md`). |
 | `transforms/tail/tail.{c,asm}` `str_eq` | correct both sides |
 | `fileio/comm/comm.{c,asm}` `line_cmp` | correct both sides (strcmp shape; NUL handled after differ-check) |
+| `lib/libstr/libstr.{c,asm}` `strcmp` | correct both sides: the asm tests `bne` (differ) before `beqz` (NUL) |
 | `transforms/uniq/uniq.{c,asm}` `lines_equal`/`emit_if_new` | correct both sides — the length-counted case; **both check `prevLen == curLen` before comparing bytes** |
 | every other demo (`seq`, `factor`, `cp`, `touch`, `base64`, `nl`, `od`, `cut`, `cat`, recursion/algorithms sets) | no string-equality code (grep-swept for comparison loops; hits were comments or numeric compares) |
 | `pgu/` (book + asm ports) | no string-equality listings (swept `src/`, `upstreamSource/`, `docs/source/*.rst`) |
