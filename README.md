@@ -59,6 +59,8 @@ spimulator is built with [Meson](https://mesonbuild.com/) and
   / `pdf` / `epub` to build the **pgu** book (needs the image built with `BUILD_DOCS=1`,
   which `make image` passes unless `MINIMAL_IMAGE=1`).
 - [HOST] `make format`: format the C engine and the three ports.
+- [HOST] `make static`: after `make image`, copy a statically linked (musl) `spimulator`
+  with line editing to `output/spimulator-static`; it runs on any x86-64 Linux.
 - CI (`.github/workflows/checks.yml`) runs `make check-format MINIMAL_IMAGE=1` and
   `make image MINIMAL_IMAGE=1` on every push; run either locally to reproduce it.
 

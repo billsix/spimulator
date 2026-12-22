@@ -136,6 +136,24 @@ update-libedit: ## Re-vendor libedit into deps/libedit: make update-libedit LIBE
 	@[ -n "$(LIBEDIT_REF)" ] || { echo 'usage: make update-libedit LIBEDIT_REF=<version, e.g. 20260512-3.1>'; exit 2; }
 	bash tools/update-libedit.sh "$(LIBEDIT_REF)"
 
+# The image builds spimulator a second time, statically against musl, and gates on the
+# regression suite passing against it (Dockerfile, "Static musl build"). This copies that
+# binary out to output/spimulator-static (gitignored). Like shell-exec, it runs on the
+# existing image and does not build it.
+.PHONY: static
+static: ## Copy the image's static musl spimulator to output/spimulator-static (run make image first)
+	$(REQUIRE_IMAGE)
+	mkdir -p output
+	$(CONTAINER_CMD) run $(PODMAN_RUN_FLAGS) --rm \
+		--entrypoint /bin/bash \
+		$(FILES_TO_MOUNT) \
+		$(CONTAINER_NAME) \
+		-c 'cp $(STATIC_BINARY) $(REPO_MOUNT)/output/spimulator-static'
+	@echo "Wrote output/spimulator-static"
+
+# Where the image installs the static binary (Dockerfile, SPIM_PREFIX/bin).
+STATIC_BINARY = /usr/local/bin/spimulator-static
+
 
 .PHONY: generate
 # Runs on the EXISTING image, deliberately not `generate: image`: the image build checks
