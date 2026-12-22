@@ -225,7 +225,11 @@ with `-Dsoftware_alu=true` and runs the regression and `alu` suites against them
   checks the SYMBOL TABLE format the teaching mode reads); deliberate register/idiom/bug
   demos are exempt. Guide: `tasks/reference/mips-asm-teaching-style.md` (the living
   reference). Every non-exempt demo follows it; a new demo must too (the conversion
-  record is `tasks/archive/2026/10/31/asm-simplification-sweep*.md`).
+  record is `tasks/archive/2026/10/31/asm-simplification-sweep*.md`). **All example
+  assembly with a C original, the exempt demos included, mirrors its C**: one procedure
+  per C function (same name), a SYMBOL TABLE per procedure plus a
+  `SYMBOL TABLE (global)`, and an ASCII bracket over each multi-instruction C statement
+  (the guide's "One procedure per C function").
 
 ## Continuous integration
 

@@ -7,7 +7,9 @@
 //! full-line comment, or code; code may define labels and may hold an
 //! instruction (anything that is not a directive).  The scan keeps, for
 //! each line, the heading, label and routine an instruction on that line
-//! would have, and it collects the rows of every SYMBOL TABLE block.
+//! would have, and it collects the rows of every SYMBOL TABLE block: a
+//! routine's (`SYMBOL TABLE (routine: NAME`) and the file-scope data's
+//! (`SYMBOL TABLE (global)`).
 //!
 //! A label and a routine are shared strings ([`Name`]): the C engine
 //! compares routines by the address of the string the scan kept, so two
@@ -27,6 +29,11 @@
 //! ```
 
 use std::rc::Rc;
+
+/// The routine of a `SYMBOL TABLE (global)` block's rows: the file-scope
+/// data, named in every routine.  No label has parentheses, so it is never
+/// a routine's name.
+const GLOBAL_TABLE: &[u8] = b"(global)";
 
 /// A string the scan kept: a label, a routine, a heading or a variable.
 pub type Name = Rc<[u8]>;
@@ -182,13 +189,19 @@ fn symbol_row(routine: &[u8], line: &[u8]) -> Option<SymbolRow> {
     if name.is_empty() || is_header || !has_location {
         return None;
     }
+    let mut compact: Vec<u8> = location
+        .iter()
+        .copied()
+        .filter(|c: &u8| *c != b' ' && *c != b'\t')
+        .collect();
+    // `buf (.data)` is the label buf, the operand a load or store writes.
+    const DATA_SUFFIX: &[u8] = b"(.data)";
+    if compact.len() > DATA_SUFFIX.len() && compact.ends_with(DATA_SUFFIX) {
+        compact.truncate(compact.len() - DATA_SUFFIX.len());
+    }
     Some(SymbolRow {
         routine: routine.to_vec(),
-        location: location
-            .iter()
-            .copied()
-            .filter(|c: &u8| *c != b' ' && *c != b'\t')
-            .collect(),
+        location: compact,
         name: Rc::from(name),
     })
 }
@@ -362,6 +375,7 @@ impl SourceFiles {
                 let (body_start, body_end): (usize, usize) = comment_body(&text, start, end);
                 let body: &[u8] = &text[body_start..body_end];
                 const TABLE_MARK: &[u8] = b"SYMBOL TABLE (routine:";
+                const GLOBAL_MARK: &[u8] = b"SYMBOL TABLE (global)";
                 let mark: Option<usize> = if body.len() >= TABLE_MARK.len() {
                     text[body_start..end]
                         .windows(TABLE_MARK.len())
@@ -370,10 +384,16 @@ impl SourceFiles {
                 } else {
                     None
                 };
+                let is_global: bool = body.len() >= GLOBAL_MARK.len()
+                    && text[body_start..end]
+                        .windows(GLOBAL_MARK.len())
+                        .any(|window: &[u8]| window == GLOBAL_MARK);
                 if let Some(mark) = mark {
                     let name: usize = skip_spaces(&text, mark + TABLE_MARK.len(), end);
                     let stop: usize = name_end(&text, name, end);
                     table_routine = Some(text[name..stop].to_vec());
+                } else if is_global {
+                    table_routine = Some(GLOBAL_TABLE.to_vec());
                 } else if table_routine.is_some() && text[start..end].contains(&b'|') {
                     let routine_name: &[u8] = table_routine.as_deref().unwrap_or_default();
                     if let Some(row) = symbol_row(routine_name, &text[start..end]) {
@@ -519,7 +539,8 @@ impl SourceFiles {
     }
 
     /// The C variable the SYMBOL TABLE of `line`'s routine gives for
-    /// `operand` (`-8($fp)`, a data label), compared without spaces
+    /// `operand` (`-8($fp)`, a data label), compared without spaces, else
+    /// the one the file's `SYMBOL TABLE (global)` gives
     /// (`explain_source_variable`).
     ///
     /// # Examples
@@ -538,9 +559,24 @@ impl SourceFiles {
     /// ).as_bytes());
     /// assert_eq!(sources.variable(1, 6, b"-8( $fp)").as_deref(), Some(&b"sum"[..]));
     /// assert_eq!(sources.variable(1, 6, b"-4($fp)"), None);
+    ///
+    /// sources.register(concat!(
+    ///     "        .globl main\n",
+    ///     "# SYMBOL TABLE (global)\n",
+    ///     "# total | total\n",
+    ///     "# n     | n\n",
+    ///     "\n",
+    ///     "# SYMBOL TABLE (routine: main)\n",
+    ///     "# m     | n\n",
+    ///     "\n",
+    ///     "main:   lw $t0, total\n",
+    /// ).as_bytes());
+    /// assert_eq!(sources.variable(2, 9, b"total").as_deref(), Some(&b"total"[..]));
+    /// assert_eq!(sources.variable(2, 9, b"n").as_deref(), Some(&b"m"[..]));
     /// ```
     pub fn variable(&self, file: i32, line: i32, operand: &[u8]) -> Option<Name> {
-        let routine: Name = self.routine(file, line)?;
+        let (source, record): (&SourceFile, &LineRecord) = self.record(file, line)?;
+        let routine: Option<Name> = record.routine.clone();
         let compact: Vec<u8> = operand
             .iter()
             .copied()
@@ -548,12 +584,18 @@ impl SourceFiles {
             .filter(|c: &u8| *c != b' ' && *c != b'\t')
             .take(63)
             .collect();
-        // The newest row wins, as the C engine's list keeps the newest first.
-        self.file(file)?
-            .rows
-            .iter()
-            .rev()
-            .find(|row: &&SymbolRow| row.routine[..] == routine[..] && row.location == compact)
-            .map(|row: &SymbolRow| row.name.clone())
+        // The newest row wins, as the C engine's list keeps the newest
+        // first; a row of the routine's own table wins over a global one.
+        fn row_name(rows: &[SymbolRow], table: &[u8], compact: &[u8]) -> Option<Name> {
+            rows.iter()
+                .rev()
+                .find(|row: &&SymbolRow| {
+                    row.routine[..] == table[..] && row.location[..] == compact[..]
+                })
+                .map(|row: &SymbolRow| row.name.clone())
+        }
+        routine
+            .and_then(|routine: Name| row_name(&source.rows, &routine, &compact))
+            .or_else(|| row_name(&source.rows, GLOBAL_TABLE, &compact))
     }
 }

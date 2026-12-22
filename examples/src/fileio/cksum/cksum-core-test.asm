@@ -39,6 +39,22 @@
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr             | register | C type         | bytes | role / notes
+#  ------------+-------------------------+----------+----------------+-------+---------------------------
+#  labels[]    | lptrs (.data)           | —        | const char*[5] |   20  | static: each case's printed label
+#  datas[]     | dptrs (.data)           | —        | uchar*[5]      |   20  | static: each case's bytes
+#  lens[]      | lens (.data)            | —        | uint[5]        |   20  | static: each case's byte count
+#  (labels)    | l0/l1/l2/l3/l4 (.data)  | —        | char[]         |       | the label strings lptrs points at
+#  (data)      | d0/d1/d2/d3/d4 (.data)  | —        | char[]         |       | the data strings dptrs points at
+#  crctab      | crctab (.data)          | —        | uint[256]      | 1024  | static const CRC polynomial table
+#  arrow       | arrow (.data)           | —        | char[]         |    5  | " => " (a string literal in C)
+#  space       | space (.data)           | —        | char[]         |    2  | " " (print_char(' ') as a string)
+#  newline     | newline (.data)         | —        | char[]         |    2  | "\n" (print_char('\n') as a string)
+#  digitsBuf   | digitsBuf (.data)       | —        | char[16]       |   16  | print_uint's digit scratch
+#
+# ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr   | register   | C type       | bytes | role / notes
@@ -46,10 +62,11 @@
 #  i           | -12($fp)      | $t0 (copy) | int          |    4  | case index 0..4
 #  ck          | -16($fp)      | $v0 (copy) | unsigned int |    4  | this case's crc (from cksum_of)
 #  len         | -20($fp)      | $a1 (copy) | unsigned int |    4  | this case's byte count
-#  dptrs/lens/ | *ptrs (.data) | —          | tables       |       | static case fixtures
-#   lptrs      |               |            |              |       |
 #  (saved $ra) | -4($fp)       | —          | code addr    |    4  | jal cksum_of / jal print_uint
 #  (saved $fp) | -8($fp)       | —          | frame ptr    |    4  | caller's frame pointer
+#
+#  case_count is the constant 5 (li $t1, 5).  cksum_of's SYMBOL TABLE is
+#  above its label, below main.
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (no args; case i = 3 — label "hello"+LF, data "hello\n",
@@ -137,6 +154,7 @@ crctab:
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 20-byte stack frame ------------
         addiu $sp, $sp, -20
@@ -144,127 +162,139 @@ main:
         sw $fp, 12($sp)              # save caller's $fp -> -8($fp)
         addiu $fp, $sp, 20
 
-        li   $t0, 0
-        sw   $t0, -12($fp)           # i = 0
+        li   $t0, 0                  # -.  i = 0
+        sw   $t0, -12($fp)           # -'
 
 mt_loop:
-        lw   $t0, -12($fp)           # i
-        li   $t1, 5
-        bge  $t0, $t1, mt_done       # while (i < 5)
+        lw   $t0, -12($fp)           # -.  for (i = 0; i < case_count; i++)
+        li   $t1, 5                  #  |  case_count
+        bge  $t0, $t1, mt_done       # -'  i >= case_count: done
 
         # ck = cksum_of(dptrs[i], lens[i]);
-        sll  $t2, $t0, 2             # i * 4
-        la   $t1, dptrs
-        add  $t1, $t1, $t2
-        lw   $a0, 0($t1)             # datas[i]
-        la   $t1, lens
-        add  $t1, $t1, $t2
-        lw   $a1, 0($t1)             # lens[i]
-        sw   $a1, -20($fp)           # len = lens[i]  (save for printing)
-        jal  cksum_of
-        sw   $v0, -16($fp)           # ck = result
+        sll  $t2, $t0, 2             # -.  ck = cksum_of(datas[i], lens[i]);
+        la   $t1, dptrs              #  |
+        add  $t1, $t1, $t2           #  |
+        lw   $a0, 0($t1)             #  |  datas[i]
+        la   $t1, lens               #  |
+        add  $t1, $t1, $t2           #  |
+        lw   $a1, 0($t1)             #  |  lens[i]
+        sw   $a1, -20($fp)           #  |  len = lens[i]  (saved for printing)
+        jal  cksum_of                #  |
+        sw   $v0, -16($fp)           # -'  ck = result
 
         # print the label: dptrs[i] -> lptrs[i]
-        lw   $t0, -12($fp)           # i
-        sll  $t2, $t0, 2
-        la   $t1, lptrs
-        add  $t1, $t1, $t2
-        lw   $a0, 0($t1)
-        li   $v0, 4
-        syscall
+        lw   $t0, -12($fp)           # -.  print_string(labels[i]);
+        sll  $t2, $t0, 2             #  |  i * 4
+        la   $t1, lptrs              #  |
+        add  $t1, $t1, $t2           #  |
+        lw   $a0, 0($t1)             #  |  labels[i]
+        li   $v0, 4                  #  |
+        syscall                      # -'
         # print " => "
-        la   $a0, arrow
-        li   $v0, 4
-        syscall
+        la   $a0, arrow              # -.  print_string(" => ");
+        li   $v0, 4                  #  |
+        syscall                      # -'
         # print_uint(ck)
-        lw   $a0, -16($fp)
-        jal  print_uint
+        lw   $a0, -16($fp)           # -.  print_uint(ck);
+        jal  print_uint              # -'
         # print " "
-        la   $a0, space
-        li   $v0, 4
-        syscall
+        la   $a0, space              # -.  print_char(' ');
+        li   $v0, 4                  #  |
+        syscall                      # -'
         # print_uint(len)
-        lw   $a0, -20($fp)
-        jal  print_uint
+        lw   $a0, -20($fp)           # -.  print_uint(lens[i]);
+        jal  print_uint              # -'  (len, saved above)
         # print "\n"
-        la   $a0, newline
-        li   $v0, 4
-        syscall
+        la   $a0, newline            # -.  print_char('\n');
+        li   $v0, 4                  #  |
+        syscall                      # -'
 
         # i++;
-        lw   $t0, -12($fp)
-        addi $t0, $t0, 1
-        sw   $t0, -12($fp)
+        lw   $t0, -12($fp)           # -.  i++
+        addi $t0, $t0, 1             #  |
+        sw   $t0, -12($fp)           # -'
         j    mt_loop
 
 mt_done:
         # ---- epilogue ----------------------------------------------
-        li   $v0, 0
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 20
-        jr   $ra
+        li   $v0, 0                  # -.  return 0;
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 20           #  |  pop the frame
+        jr   $ra                     # -'
 
 
 # ======== cores — cksum-core.asm's routines, verbatim ========
 
-# ---------- unsigned int cksum_of(const uchar *data, unsigned int length) ------
-# The PURE core (no I/O).  Leaf (no jal) -> saves $fp but not $ra; ck and i
-# live in this frame, data/length stay in $a0/$a1.
+# unsigned int cksum_of(const unsigned char* data, unsigned int length)
+#
+# The PURE core (no I/O): POSIX CRC32 of a byte buffer.  Leaf (no jal) -> saves
+# $fp but not $ra.  ck and i live in this frame; data/length stay in $a0/$a1.
+#
+#  SYMBOL TABLE (routine: cksum_of — the pure core; leaf, no jal)
+#
+#  C variable   | memory addr    | register   | C type        | bytes | role / notes
+#  -------------+----------------+------------+---------------+-------+---------------------------
+#  (arg) data   | —              | $a0        | const uchar * |    4  | buffer base; read-only
+#  (arg) length | —              | $a1        | unsigned int  |    4  | buffer length; read-only
+#  ck           | -8($fp)        | $t0 (copy) | unsigned int  |    4  | running CRC32
+#  i            | -12($fp)       | $t1 (copy) | unsigned int  |    4  | byte index 0..length-1
+#  n            | —              | $t4        | unsigned int  |    4  | the fold loop's length, shifted down a byte a pass
+#  (saved $fp)  | -4($fp)        | —          | frame ptr     |    4  | caller's frame pointer
 cksum_of:
         addiu $sp, $sp, -12
         sw $fp, 8($sp)               # save caller's $fp -> -4($fp)
         addiu $fp, $sp, 12
-        li   $t0, 0
-        sw   $t0, -8($fp)            # ck = 0
-        li   $t0, 0
-        sw   $t0, -12($fp)           # i = 0
+        li   $t0, 0                  # -.  unsigned int ck = 0;
+        sw   $t0, -8($fp)            # -'
+        li   $t0, 0                  # -.  i = 0
+        sw   $t0, -12($fp)           # -'
 
 co_loop:
-        lw   $t1, -12($fp)           # i
-        bge  $t1, $a1, co_fold       # while (i < length)
-        lw   $t0, -8($fp)            # ck
-        add  $t2, $a0, $t1           # &data[i]
-        lbu  $t4, 0($t2)             # data[i]
-        srl  $t5, $t0, 24
-        xor  $t5, $t5, $t4
-        sll  $t6, $t5, 2
-        la   $t7, crctab
-        add  $t6, $t7, $t6
-        lw   $t7, 0($t6)
-        sll  $t8, $t0, 8
-        xor  $t0, $t8, $t7
-        sw   $t0, -8($fp)            # ck
-        lw   $t1, -12($fp)           # i
-        addi $t1, $t1, 1
-        sw   $t1, -12($fp)           # i++
+        lw   $t1, -12($fp)           # -.  for (i = 0; i < length; i++)
+        bge  $t1, $a1, co_fold       # -'  i >= length: leave the loop
+        lw   $t0, -8($fp)            # -.  ck = (ck<<8) ^ crctab[...];
+        add  $t2, $a0, $t1           #  |  &data[i]
+        lbu  $t4, 0($t2)             #  |  data[i]
+        srl  $t5, $t0, 24            #  |
+        xor  $t5, $t5, $t4           #  |  (ck >> 24) ^ byte
+        sll  $t6, $t5, 2             #  |
+        la   $t7, crctab             #  |
+        add  $t6, $t7, $t6           #  |
+        lw   $t7, 0($t6)             #  |  crctab[...]
+        sll  $t8, $t0, 8             #  |
+        xor  $t0, $t8, $t7           #  |  (ck << 8) ^ crctab[...]
+        sw   $t0, -8($fp)            # -'  store ck
+        lw   $t1, -12($fp)           # -.  i++
+        addi $t1, $t1, 1             #  |
+        sw   $t1, -12($fp)           # -'
         j    co_loop
 
 co_fold:
-        move $t4, $a1                # n = length (transient fold copy)
+        move $t4, $a1                # n = length;  (transient fold copy)
 cf_loop:
-        beq  $t4, $0, cf_done
-        lw   $t0, -8($fp)            # ck
-        andi $t5, $t4, 0xff
-        srl  $t6, $t0, 24
-        xor  $t5, $t6, $t5
-        sll  $t6, $t5, 2
-        la   $t7, crctab
-        add  $t6, $t7, $t6
-        lw   $t7, 0($t6)
-        sll  $t8, $t0, 8
-        xor  $t0, $t8, $t7
-        sw   $t0, -8($fp)            # ck
-        srl  $t4, $t4, 8
+        beq  $t4, $0, cf_done        # while (n != 0)
+        lw   $t0, -8($fp)            # -.  ck = (ck<<8) ^ crctab[...];
+        andi $t5, $t4, 0xff          #  |  n & 0xff
+        srl  $t6, $t0, 24            #  |
+        xor  $t5, $t6, $t5           #  |  (ck >> 24) ^ (n & 0xff)
+        sll  $t6, $t5, 2             #  |
+        la   $t7, crctab             #  |
+        add  $t6, $t7, $t6           #  |
+        lw   $t7, 0($t6)             #  |  crctab[...]
+        sll  $t8, $t0, 8             #  |
+        xor  $t0, $t8, $t7           #  |
+        sw   $t0, -8($fp)            # -'  ck
+        srl  $t4, $t4, 8             # n = n >> 8;
         j    cf_loop
 
 cf_done:
-        lw   $t0, -8($fp)
-        nor  $t0, $t0, $0            # ck = ~ck
-        move $v0, $t0
-        lw   $fp, -4($fp)
-        addiu $sp, $sp, 12
-        jr   $ra
+        lw   $t0, -8($fp)            # -.  return ~ck;
+        nor  $t0, $t0, $0            #  |  ~ck
+        move $v0, $t0                #  |  the result in $v0
+        lw   $fp, -4($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 12           #  |  pop the frame
+        jr   $ra                     # -'
 
 
 # ---------- print_uint($a0) — hand-format an unsigned 32-bit value ----------

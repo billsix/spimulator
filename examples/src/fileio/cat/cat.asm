@@ -42,6 +42,16 @@
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr      | register | C type     | bytes | role / notes
+#  ------------+------------------+----------+------------+-------+---------------------------
+#  usageMsg    | usageMsg (.data) | —        | char[]     |   21  | "usage: cat [FILE|-]\n"
+#  errMsg      | errMsg (.data)   | —        | char[]     |   18  | "cat: cannot open "
+#  nlMsg       | nlMsg (.data)    | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
+#  buf         | buf (.data)      | —        | char[4096] | 4096  | static read buffer (C `static` -> .data)
+#
+# ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type     | bytes | role / notes
@@ -50,7 +60,6 @@
 #  fd          | -8($fp)     | $t0 (copy) | int        |    4  | STDIN (0) or the opened file descriptor
 #  argv1       | -12($fp)    | $t0 (copy) | char *     |    4  | argv[1]; "-"/FILE, kept for error msg
 #  n           | -16($fp)    | $v0 (copy) | int        |    4  | bytes read this chunk
-#  buf         | buf (.data) | —          | char[4096] | 4096  | static read buffer (C `static` -> .data)
 #  (saved $fp) | -4($fp)     | —          | frame ptr  |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -82,6 +91,7 @@ buf:        .space 4096
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build a 16-byte frame (no $ra: no `jal`) ----
         addiu $sp, $sp, -16
@@ -89,86 +99,86 @@ main:
         addiu $fp, $sp, 16
 
         # fd = STDIN;  argv1 = NULL;
-        li $t0, 0
-        sw $t0, -8($fp)              # fd = 0 (STDIN)
+        li $t0, 0                    # -.  fd = STDIN
+        sw $t0, -8($fp)              # -'  fd = 0 (STDIN)
         sw $zero, -12($fp)           # argv1 = 0
 
         # argc dispatch   (argc arrives in $a0)
-        li $t0, 1
-        beq $a0, $t0, read_loop      # argc == 1 -> read stdin
-        li $t0, 2
-        bgt $a0, $t0, usage          # argc > 2 -> usage
+        li $t0, 1                    # -.  if (argc == 2) ...
+        beq $a0, $t0, read_loop      # -'  argc == 1: read stdin
+        li $t0, 2                    # -.  if (argc > 2)
+        bgt $a0, $t0, usage          # -'  -> usage
 
         # argc == 2: argv1 = argv[1];   (argv arrives in $a1)
-        lw $t0, 4($a1)
-        sw $t0, -12($fp)             # argv1 = argv[1]
+        lw $t0, 4($a1)               # -.  argv1 = argv[1]
+        sw $t0, -12($fp)             # -'
 
         # if (argv[1][0] == '-') { if (argv[1][1] == 0) open_file = 0; }  -> stdin
-        lb $t1, 0($t0)
-        bne $t1, '-', do_open        # if (argv[1][0] == '-'): else open_file stays 1
-        lb $t1, 1($t0)
-        beq $t1, $zero, read_loop    # if (argv[1][1] == 0) open_file = 0: stdin
+        lb $t1, 0($t0)               # -.  if (argv[1][0] == '-')
+        bne $t1, '-', do_open        # -'  else open_file stays 1
+        lb $t1, 1($t0)               # -.  if (argv[1][1] == 0) open_file = 0;
+        beq $t1, $zero, read_loop    # -'  stdin
 
 do_open:
         # fd = open(argv1, O_RDONLY, 0);
-        lw $a0, -12($fp)             # argv1
-        li $v0, 13
-        li $a1, 0
-        li $a2, 0
-        syscall
-        bltz $v0, open_failed
-        sw $v0, -8($fp)              # fd
+        lw $a0, -12($fp)             # -.  fd = os_open(argv[1], O_RDONLY, 0);
+        li $v0, 13                   #  |  open
+        li $a1, 0                    #  |
+        li $a2, 0                    #  |
+        syscall                      #  |
+        bltz $v0, open_failed        #  |  if (fd < 0), tested before the store
+        sw $v0, -8($fp)              # -'  fd
 
 read_loop:
         # n = read(fd, buf, 4096);
-        li $v0, 14
-        lw $a0, -8($fp)              # fd
-        la $a1, buf
-        li $a2, 4096
-        syscall
-        blez $v0, close_and_exit     # if (n <= 0) break: 0 = EOF, < 0 = error
-        sw $v0, -16($fp)             # n
+        li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
+        lw $a0, -8($fp)              #  |  fd
+        la $a1, buf                  #  |
+        li $a2, 4096                 #  |
+        syscall                      #  |
+        blez $v0, close_and_exit     #  |  if (n <= 0) break;  (0 EOF, <0 error)
+        sw $v0, -16($fp)             # -'  n
 
         # write(STDOUT, buf, n);
-        li $v0, 15
-        li $a0, 1
-        la $a1, buf
-        lw $a2, -16($fp)             # n
-        syscall
+        li $v0, 15                   # -.  os_write(STDOUT, buf, n);
+        li $a0, 1                    #  |
+        la $a1, buf                  #  |
+        lw $a2, -16($fp)             #  |  n
+        syscall                      # -'
 
         j read_loop
 
 close_and_exit:
-        lw $t0, -8($fp)              # fd
-        beqz $t0, exit_ok            # STDIN -> nothing to close
-        li $v0, 16
-        lw $a0, -8($fp)              # fd
-        syscall
+        lw $t0, -8($fp)              # -.  if (fd != STDIN)
+        beqz $t0, exit_ok            # -'  STDIN -> nothing to close
+        li $v0, 16                   # -.  os_close(fd);
+        lw $a0, -8($fp)              #  |  fd
+        syscall                      # -'
 exit_ok:
-        # ---- epilogue (success, exit 0) ----------------------------
-        li $v0, 0
-        lw $fp, -4($fp)
-        addiu $sp, $sp, 16
-        jr $ra
+        # ---- epilogue (exit 0) -------------------------------------
+        li $v0, 0                    # -.  return n < 0 ? 1 : 0;
+        lw $fp, -4($fp)              #  |  (0 even when n < 0); restore $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr $ra                       # -'
 
 open_failed:
-        li $v0, 4
-        la $a0, errMsg
-        syscall
-        lw $a0, -12($fp)             # argv1
-        li $v0, 4
-        syscall
-        li $v0, 4
-        la $a0, nlMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  print_string("cat: cannot open ");
+        la $a0, errMsg               #  |
+        syscall                      # -'
+        lw $a0, -12($fp)             # -.  print_string(argv[1]);  (argv1)
+        li $v0, 4                    #  |
+        syscall                      # -'
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, nlMsg                #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'
 
 usage:
-        li $v0, 4
-        la $a0, usageMsg
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  print_string("usage: cat [FILE|-]\n")
+        la $a0, usageMsg             #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit status 1)
+        li $v0, 17                   #  |
+        syscall                      # -'

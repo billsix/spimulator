@@ -41,6 +41,14 @@
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable   | memory addr        | register | C type | bytes | role / notes
+#  -------------+--------------------+----------+--------+-------+---------------------------
+#  commasText   | commasText (.data) | —        | char[] |  10   | " commas, " (a string literal in C)
+#  stopsText    | stopsText (.data)  | —        | char[] |   8   | " stops\n" (a string literal in C)
+#
+# ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable   | memory addr | register   | C type    | bytes | role / notes
@@ -76,6 +84,7 @@ stopsText:    .asciiz     " stops\n"
 
         .text
         .globl main
+# __attribute__((noreturn)) void _start(void)
 main:
         # ---- prologue: build a 16-byte frame (no $ra: no `jal`) ----
         addiu $sp, $sp, -16
@@ -83,66 +92,66 @@ main:
         addiu $fp, $sp, 16
 
         # comma_count = 0; period_count = 0;
-        li $t0, 0
-        sw $t0, -8($fp)              # comma_count = 0
-        sw $t0, -12($fp)             # period_count = 0
+        li $t0, 0                    # -.  comma_count = 0
+        sw $t0, -8($fp)              # -'
+        sw $t0, -12($fp)             # period_count = 0  ($t0 still 0)
 
         # this_char = read_char();
-        li $v0, 12                   # syscall 12 = read_char
-        syscall
-        sw $v0, -16($fp)             # this_char = result
+        li $v0, 12                   # -.  this_char = read_char();
+        syscall                      #  |  syscall 12 = read_char
+        sw $v0, -16($fp)             # -'  this_char = result
 
 loopBegin:
         # while (this_char != -1) { ...    -- -1 is the EOF signal
-        lw $t0, -16($fp)             # $t0 = this_char
-        bltz $t0, loopEnd
+        lw $t0, -16($fp)             # -.  while (this_char != -1)
+        bltz $t0, loopEnd            # -'  $t0 = this_char
 
         # if (this_char == '.') period_count++;
-        lw $t0, -16($fp)
-        bne $t0, '.', notAPeriod
-        lw $t1, -12($fp)             # period_count
-        addi $t1, $t1, 1
-        sw $t1, -12($fp)             # store back
+        lw $t0, -16($fp)             # -.  if (this_char == '.')
+        bne $t0, '.', notAPeriod     #  |      period_count = period_count + 1;
+        lw $t1, -12($fp)             #  |  period_count
+        addi $t1, $t1, 1             #  |
+        sw $t1, -12($fp)             # -'  store back
 notAPeriod:
 
         # if (this_char == ',') comma_count++;
-        lw $t0, -16($fp)
-        bne $t0, ',', notAComma
-        lw $t1, -8($fp)              # comma_count
-        addi $t1, $t1, 1
-        sw $t1, -8($fp)              # store back
+        lw $t0, -16($fp)             # -.  if (this_char == ',')
+        bne $t0, ',', notAComma      #  |      comma_count = comma_count + 1;
+        lw $t1, -8($fp)              #  |  comma_count
+        addi $t1, $t1, 1             #  |
+        sw $t1, -8($fp)              # -'  store back
 notAComma:
 
         # this_char = read_char();
-        li $v0, 12
-        syscall
-        sw $v0, -16($fp)             # this_char = result
+        li $v0, 12                   # -.  this_char = read_char();
+        syscall                      #  |
+        sw $v0, -16($fp)             # -'  this_char = result
 
         j loopBegin                  # } end of while
 
 loopEnd:
         # print_int(comma_count);
-        lw $a0, -8($fp)
-        li $v0, 1
-        syscall
+        lw $a0, -8($fp)              # -.  print_int(comma_count);
+        li $v0, 1                    #  |
+        syscall                      # -'
 
         # print_string(" commas, ");
-        li $v0, 4
-        la $a0, commasText
-        syscall
+        li $v0, 4                    # -.  print_string(" commas, ");
+        la $a0, commasText           #  |
+        syscall                      # -'
 
         # print_int(period_count);
-        lw $a0, -12($fp)
-        li $v0, 1
-        syscall
+        lw $a0, -12($fp)             # -.  print_int(period_count);
+        li $v0, 1                    #  |
+        syscall                      # -'
 
         # print_string(" stops\n");
-        li $v0, 4
-        la $a0, stopsText
-        syscall
+        li $v0, 4                    # -.  print_string(" stops\n");
+        la $a0, stopsText            #  |
+        syscall                      # -'
 
         # ---- epilogue ----------------------------------------------
-        li $v0, 0                    # exit status 0
-        lw $fp, -4($fp)              # restore caller's $fp
-        addiu $sp, $sp, 16           # pop the frame
-        jr $ra                       # $ra untouched (we made no `jal`)
+        li $v0, 0                    # -.  os_exit(0);  (exit status 0)
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr $ra                       # -'  $ra untouched (we made no `jal`)

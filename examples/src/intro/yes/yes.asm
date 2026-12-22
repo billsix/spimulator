@@ -44,11 +44,17 @@
 #          tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
-#  SYMBOL TABLE (routine: main)
+#  SYMBOL TABLE (global)
 #
 #  C variable | memory addr       | register   | C type  | bytes | role / notes
 #  -----------+-------------------+------------+---------+-------+---------------------------
-#  "y\n"      | yesString (.data) | $a0 (addr) | char[3] |   3   | string literal (2 bytes + NUL); address pinned in $a0, printed forever
+#  "y\n"      | yesString (.data) | —          | char[3] |   3   | string literal (2 bytes + NUL); its address is pinned in $a0, printed forever
+#
+#  SYMBOL TABLE (routine: main)
+#
+#  C variable | memory addr | register | C type | bytes | role / notes
+#  -----------+-------------+----------+--------+-------+---------------------------
+#  (none)     | —           | —        | —      |   —   | no C locals, no frame; _start in the C
 
         .data
 yesString:
@@ -56,10 +62,11 @@ yesString:
 
         .text
         .globl main
+# void _start(void)
 main:
         li $v0, 4                    # syscall 4 = print_string (set ONCE)
         la $a0, yesString            # arg = address of "y\n"  (set ONCE)
 
 forever:
-        syscall                      # print "y\n"
-        j forever                    # ... and again
+        syscall                      # -.  while (true) print_string("y\n");
+        j forever                    # -'  ... and again

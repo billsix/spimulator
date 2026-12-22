@@ -33,6 +33,10 @@
 #           constant (immediate) and the byte `c` is a transient (read, echoed,
 #           tested within one iteration).  This demo makes NO `jal` (only
 #           syscalls, which preserve $ra), so it saves $fp but not $ra.
+#           The C's my_main is main; read_char and print_char are io.h
+#           calls, made here as syscalls.  A bracket in the comment column
+#           (-. | -') joins the instructions of one C statement, its C on the
+#           first line.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (routine: main)
@@ -59,32 +63,33 @@
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         addiu $sp, $sp, -8
         sw   $fp, 4($sp)             # save caller's $fp -> -4($fp)
         addiu $fp, $sp, 8
 
-        li   $t2, 0
-        sw   $t2, -8($fp)            # line_count = 0
+        li   $t2, 0                  # -.  line_count = 0;
+        sw   $t2, -8($fp)            # -'
 hc_loop:
-        lw   $t2, -8($fp)            # line_count
-        li   $t3, 10                 # N = 10
-        bge  $t2, $t3, hc_done       # while (line_count < N ...)
-        li   $v0, 12                 # ... && (c = read_char()) != EOF
-        syscall
-        li   $t0, -1
-        beq  $v0, $t0, hc_done
-        move $a0, $v0                # print_char(c)
-        li   $v0, 11
-        syscall
-        li   $t0, 10                 # if (c == '\n') line_count++
-        bne  $a0, $t0, hc_loop
-        lw   $t2, -8($fp)
-        addi $t2, $t2, 1
-        sw   $t2, -8($fp)
+        lw   $t2, -8($fp)            # -.  while (line_count < N)
+        li   $t3, 10                 #  |  N = 10
+        bge  $t2, $t3, hc_done       # -'
+        li   $v0, 12                 # -.  c = read_char();
+        syscall                      # -'
+        li   $t0, -1                 # -.  if (c == -1) break;
+        beq  $v0, $t0, hc_done       # -'
+        move $a0, $v0                # -.  print_char((char)c);
+        li   $v0, 11                 #  |
+        syscall                      # -'
+        li   $t0, 10                 # -.  if (c == '\n')
+        bne  $a0, $t0, hc_loop       # -'
+        lw   $t2, -8($fp)            # -.  line_count++;
+        addi $t2, $t2, 1             #  |
+        sw   $t2, -8($fp)            # -'
         j    hc_loop
 hc_done:
-        li   $v0, 0
-        lw   $fp, -4($fp)
-        addiu $sp, $sp, 8
-        jr   $ra
+        li   $v0, 0                  # -.  return 0;
+        lw   $fp, -4($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 8            #  |  pop the frame
+        jr   $ra                     # -'

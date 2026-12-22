@@ -45,14 +45,21 @@
 #          Gated by before/after output equivalence in a fixed env.
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr        | register | C type    | bytes | role / notes
+#  ------------+--------------------+----------+-----------+-------+---------------------------
+#  path        | path (.data)       | —        | char[]    |   17  | "/etc/nologin.txt" (a string literal in C)
+#  alt[]       | altMessage (.data) | —        | char[]    |   39  | static fallback message
+#  buf         | buf (.data)        | —        | char[256] |  256  | static read buffer (C `static` -> .data)
+#
+# ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr  | register   | C type     | bytes | role / notes
 #  ------------+--------------+------------+------------+-------+---------------------------
 #  fd          | -8($fp)      | $v0 (copy) | int        |    4  | open() result; used by read and close
 #  n           | -12($fp)     | $v0 (copy) | int        |    4  | bytes read; passed to write
-#  buf         | buf (.data)  | —          | char[256]  |  256  | static read buffer (C `static` -> .data)
-#  path        | path (.data) | —          | char[]     |       | "/etc/nologin.txt"
 #  (saved $fp) | -4($fp)      | —          | frame ptr  |    4  | caller's $fp (never restored: always exits via syscall 17)
 #
 # ------------------------------------------------------------------
@@ -77,6 +84,7 @@ buf:            .space 256
 
         .text
         .globl main
+# __attribute__((noreturn)) void _start(void)
 main:
         # ---- prologue: build a 12-byte frame (no $ra: no `jal`) ----
         addiu $sp, $sp, -12
@@ -84,48 +92,48 @@ main:
         addiu $fp, $sp, 12
 
         # fd = open(path, O_RDONLY, 0);
-        li $v0, 13                   # syscall 13 = open
-        la $a0, path
-        li $a1, 0                    # O_RDONLY (= 0 on Linux)
-        li $a2, 0                    # mode (ignored for O_RDONLY)
-        syscall
-        bltz $v0, open_failed
-        sw $v0, -8($fp)              # fd
+        li $v0, 13                   # -.  fd = os_open(path, O_RDONLY, 0);
+        la $a0, path                 #  |
+        li $a1, 0                    #  |  O_RDONLY (= 0 on Linux)
+        li $a2, 0                    #  |  mode (ignored for O_RDONLY)
+        syscall                      #  |
+        bltz $v0, open_failed        #  |  if (fd >= 0), else -> open_failed
+        sw $v0, -8($fp)              # -'  fd
 
 read_loop:
         # n = read(fd, buf, 256);
-        li $v0, 14
-        lw $a0, -8($fp)              # fd
-        la $a1, buf
-        li $a2, 256
-        syscall
-        blez $v0, close_and_exit     # if (n <= 0) break: 0 = EOF, < 0 = error
-        sw $v0, -12($fp)             # n
+        li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
+        lw $a0, -8($fp)              #  |  fd
+        la $a1, buf                  #  |
+        li $a2, 256                  #  |
+        syscall                      #  |
+        blez $v0, close_and_exit     #  |  if (n <= 0) break;  (0 EOF, <0 error)
+        sw $v0, -12($fp)             # -'  n
 
         # write(STDOUT, buf, n);
-        li $v0, 15
-        li $a0, 1                    # fd = stdout
-        la $a1, buf
-        lw $a2, -12($fp)             # n
-        syscall
+        li $v0, 15                   # -.  os_write(STDOUT, buf, n);
+        li $a0, 1                    #  |  fd = stdout
+        la $a1, buf                  #  |
+        lw $a2, -12($fp)             #  |  n
+        syscall                      # -'
 
         j read_loop
 
 close_and_exit:
         # close(fd);
-        li $v0, 16
-        lw $a0, -8($fp)              # fd
-        syscall
+        li $v0, 16                   # -.  os_close(fd);
+        lw $a0, -8($fp)              #  |  fd
+        syscall                      # -'
         # exit2(1)  (see NOTES)
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $a0, 1                    # -.  os_exit(1);
+        li $v0, 17                   #  |
+        syscall                      # -'
 
 open_failed:
         # print the fallback string, then exit2(1)
-        li $v0, 4
-        la $a0, altMessage
-        syscall
-        li $a0, 1
-        li $v0, 17
-        syscall
+        li $v0, 4                    # -.  os_write(STDOUT, alt, ...);
+        la $a0, altMessage           #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  os_exit(1);
+        li $v0, 17                   #  |
+        syscall                      # -'

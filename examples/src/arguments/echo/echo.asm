@@ -37,9 +37,21 @@
 #          syscalls, which preserve $ra), so it saves $fp but not $ra.
 #          (The old version parked everything in callee-save $s*
 #          registers; the stack homes are now the lesson.)
+#
+#          The C's one function, my_main, is main; the .data strings
+#          have the global SYMBOL TABLE.  A bracket in the comment
+#          column (-. | -') joins the instructions of one C statement,
+#          its C on the first line.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr        | register | C type  | bytes | role / notes
+#  ------------+--------------------+----------+---------+-------+---------------------------
+#  spaceStr    | spaceStr (.data)   | —        | char[2] |   2   | " ", printed between arguments
+#  newlineStr  | newlineStr (.data) | —        | char[2] |   2   | "\n", printed at the end
+#
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
@@ -79,6 +91,7 @@ newlineStr: .asciiz "\n"
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build a 16-byte frame (no $ra: no `jal`) ----
         addiu $sp, $sp, -16          # allocate the frame
@@ -86,47 +99,47 @@ main:
         addiu $fp, $sp, 16           # $fp = top of our frame
         sw $a0, -8($fp)              # argc = $a0  (home it on the stack)
         sw $a1, -12($fp)             # argv = $a1
-        li $t0, 1
-        sw $t0, -16($fp)             # i = 1   (skip argv[0])
+        li $t0, 1                    # -.  i = 1
+        sw $t0, -16($fp)             # -'  (skip argv[0])
 
 loop:
         # while (i < argc)
-        lw $t0, -16($fp)             # $t0 = i
-        lw $t1, -8($fp)              # $t1 = argc
-        bge $t0, $t1, done
+        lw $t0, -16($fp)             # -.  while (i < argc)
+        lw $t1, -8($fp)              #  |  $t1 = argc
+        bge $t0, $t1, done           # -'  (leave the loop when i >= argc)
 
         # print_string(argv[i]);
-        lw $t1, -12($fp)             # $t1 = argv
-        sll $t0, $t0, 2              # i * 4   (each argv pointer is 4 bytes)
-        add $t0, $t1, $t0            # &argv[i]
-        lw $a0, ($t0)                # argv[i]
-        li $v0, 4
-        syscall
+        lw $t1, -12($fp)             # -.  print_string(argv[i]);
+        sll $t0, $t0, 2              #  |  i * 4  (each argv pointer is 4 bytes)
+        add $t0, $t1, $t0            #  |  &argv[i]
+        lw $a0, ($t0)                #  |  argv[i]
+        li $v0, 4                    #  |
+        syscall                      # -'
 
         # next = i + 1; if (next < argc) print_char(' ');
-        lw $t0, -16($fp)             # $t0 = i
-        addi $t0, $t0, 1             # next = i + 1
-        lw $t1, -8($fp)              # $t1 = argc
-        bge $t0, $t1, no_space
-        li $v0, 4
-        la $a0, spaceStr
-        syscall
+        lw $t0, -16($fp)             # -.  next = i + 1;
+        addi $t0, $t0, 1             # -'
+        lw $t1, -8($fp)              # -.  if (next < argc)
+        bge $t0, $t1, no_space       # -'
+        li $v0, 4                    # -.  print_char(' ');
+        la $a0, spaceStr             #  |
+        syscall                      # -'
 
 no_space:
         # i++;
-        lw $t0, -16($fp)             # $t0 = i
-        addi $t0, $t0, 1
-        sw $t0, -16($fp)             # store the new i back
+        lw $t0, -16($fp)             # -.  i++
+        addi $t0, $t0, 1             #  |
+        sw $t0, -16($fp)             # -'  store the new i back
         j loop
 
 done:
         # print_char('\n');
-        li $v0, 4
-        la $a0, newlineStr
-        syscall
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, newlineStr           #  |
+        syscall                      # -'
 
         # ---- epilogue: tear down the frame, return to the runtime --
-        li $v0, 0                    # exit status: __start passes this through syscall 17
-        lw $fp, -4($fp)              # restore caller's $fp
-        addiu $sp, $sp, 16           # pop the frame
-        jr $ra                       # $ra untouched (we made no `jal`)
+        li $v0, 0                    # -.  return 0;  (exit status for __start)
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr $ra                       # -'  $ra untouched (we made no `jal`)

@@ -88,23 +88,25 @@
 # is more honest about what's happening.
 #
 #
-#SYMBOL TABLE
-#----------------------------------------------------------------
-# C source     | MIPS location | Notes
-#----------------------------------------------------------------
-# 0 (status)   | $a0           | first syscall argument
-# (syscall #)  | $v0           | which service is being requested
-#----------------------------------------------------------------
+#  SYMBOL TABLE (routine: main)
+#
+#  C variable  | memory addr | register | C type | bytes | role / notes
+#  ------------+-------------+----------+--------+-------+---------------------------
+#  0 (status)  | —           | $a0      | int    |   4   | os_exit's argument; first syscall argument
+#  (syscall #) | —           | $v0      | int    |   4   | which service is being requested (17 = exit2)
+#
+#  main is the C's _start: no C locals, no frame, and it never returns.
 
 
         .text
         .globl main
+# void _start(void)
 main:
 # doc-region-begin exit syscall
         # os_exit(0);
-        li $a0, 0                    # the status code to return
-        li $v0, 17                   # syscall 17 = exit2 (status in $a0)
-        syscall                      # transfer control to the kernel
+        li $a0, 0                    # -.  os_exit(0);  status code to return
+        li $v0, 17                   #  |  syscall 17 = exit2 (status in $a0)
+        syscall                      # -'  transfer control to the kernel
 # doc-region-end exit syscall
 
         # Execution never reaches here.  syscall 17 does not return.

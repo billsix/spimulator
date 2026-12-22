@@ -42,14 +42,24 @@
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr       | register | C type    | bytes | role / notes
+#  ------------+-------------------+----------+-----------+-------+---------------------------
+#  crctab      | crctab (.data)    | —        | uint[256] | 1024  | static const CRC polynomial table
+#  space       | space (.data)     | —        | char[]    |    2  | " " (print_char(' ') as a string)
+#  newline     | newline (.data)   | —        | char[]    |    2  | "\n" (print_char('\n') as a string)
+#  digitsBuf   | digitsBuf (.data) | —        | char[16]  |   16  | print_uint's digit scratch
+#
+# ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr      | register   | C type       | bytes | role / notes
 #  ------------+------------------+------------+--------------+-------+---------------------------
 #  ck          | -12($fp)         | $t0 (copy) | unsigned int |    4  | running CRC32
 #  len         | -16($fp)         | $t1 (copy) | unsigned int |    4  | byte count; also folded into ck
-#  (a byte)    | —                | $t4        | int          |    4  | transient: one input byte (0..255)
-#  crctab      | crctab (.data)   | —          | uint[256]    | 1024  | static const CRC polynomial table
+#  c           | —                | $v0, $t4   | int          |    4  | transient: one input byte (0..255), -1 at EOF
+#  i           | —                | $t4        | unsigned int |    4  | the fold loop's len, shifted down a byte a pass
 #  (saved $ra) | -4($fp)          | —          | code addr    |    4  | jal print_uint (x2)
 #  (saved $fp) | -8($fp)          | —          | frame ptr    |    4  | caller's frame pointer
 #
@@ -114,6 +124,7 @@ crctab:
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 16-byte stack frame ------------
         addiu $sp, $sp, -16
@@ -121,72 +132,72 @@ main:
         sw $fp, 8($sp)               # save caller's $fp -> -8($fp)
         addiu $fp, $sp, 16
 
-        li   $t0, 0
-        sw   $t0, -12($fp)           # ck = 0
-        sw   $t0, -16($fp)           # len = 0
+        li   $t0, 0                  # -.  ck = 0;
+        sw   $t0, -12($fp)           # -'
+        sw   $t0, -16($fp)           # len = 0;  ($t0 still 0)
 
 read_loop:
-        li   $v0, 12                 # c = read_char()
-        syscall
-        li   $t4, -1
-        beq  $v0, $t4, after_read    # EOF
-        move $t4, $v0                # byte (0..255)
-        lw   $t0, -12($fp)           # ck
-        srl  $t5, $t0, 24
-        xor  $t5, $t5, $t4           # (ck >> 24) ^ byte
-        sll  $t6, $t5, 2
-        la   $t7, crctab
-        add  $t6, $t7, $t6
-        lw   $t7, 0($t6)             # crctab[...]
-        sll  $t8, $t0, 8
-        xor  $t0, $t8, $t7           # ck = (ck << 8) ^ crctab[...]
-        sw   $t0, -12($fp)           # store ck back
-        lw   $t1, -16($fp)           # len
-        addi $t1, $t1, 1             # len++
-        sw   $t1, -16($fp)           # store len back
+        li   $v0, 12                 # -.  c = read_char();
+        syscall                      # -'
+        li   $t4, -1                 # -.  if (c == -1) break;
+        beq  $v0, $t4, after_read    # -'  EOF
+        move $t4, $v0                # -.  ck = (ck<<8) ^ crctab[(ck>>24) ^ c];
+        lw   $t0, -12($fp)           #  |  ck
+        srl  $t5, $t0, 24            #  |
+        xor  $t5, $t5, $t4           #  |  (ck >> 24) ^ byte
+        sll  $t6, $t5, 2             #  |
+        la   $t7, crctab             #  |
+        add  $t6, $t7, $t6           #  |
+        lw   $t7, 0($t6)             #  |  crctab[...]
+        sll  $t8, $t0, 8             #  |
+        xor  $t0, $t8, $t7           #  |  (ck << 8) ^ crctab[...]
+        sw   $t0, -12($fp)           # -'  store ck back
+        lw   $t1, -16($fp)           # -.  len++;
+        addi $t1, $t1, 1             #  |
+        sw   $t1, -16($fp)           # -'  store len back
         j    read_loop
 
 after_read:
         # fold len into ck, one byte at a time (on a transient copy)
-        lw   $t4, -16($fp)           # $t4 = len  (copy to shift down)
+        lw   $t4, -16($fp)           # i = len;  ($t4 holds i)
 fold_loop:
-        beq  $t4, $0, after_fold
-        lw   $t0, -12($fp)           # ck
-        andi $t5, $t4, 0xff
-        srl  $t6, $t0, 24
-        xor  $t5, $t6, $t5
-        sll  $t6, $t5, 2
-        la   $t7, crctab
-        add  $t6, $t7, $t6
-        lw   $t7, 0($t6)
-        sll  $t8, $t0, 8
-        xor  $t0, $t8, $t7
-        sw   $t0, -12($fp)           # ck
-        srl  $t4, $t4, 8
+        beq  $t4, $0, after_fold     # while (i != 0)
+        lw   $t0, -12($fp)           # -.  ck = (ck<<8) ^ crctab[...];
+        andi $t5, $t4, 0xff          #  |  i & 0xff
+        srl  $t6, $t0, 24            #  |
+        xor  $t5, $t6, $t5           #  |  (ck >> 24) ^ (i & 0xff)
+        sll  $t6, $t5, 2             #  |
+        la   $t7, crctab             #  |
+        add  $t6, $t7, $t6           #  |
+        lw   $t7, 0($t6)             #  |  crctab[...]
+        sll  $t8, $t0, 8             #  |
+        xor  $t0, $t8, $t7           #  |
+        sw   $t0, -12($fp)           # -'  ck
+        srl  $t4, $t4, 8             # i = i >> 8;
         j    fold_loop
 
 after_fold:
-        lw   $t0, -12($fp)
-        nor  $t0, $t0, $0            # ck = ~ck
-        sw   $t0, -12($fp)
+        lw   $t0, -12($fp)           # -.  ck = ~ck;
+        nor  $t0, $t0, $0            #  |
+        sw   $t0, -12($fp)           # -'
 
-        lw   $a0, -12($fp)           # print_uint(ck)
-        jal  print_uint
-        li   $v0, 4                  # print_char(' ')
-        la   $a0, space
-        syscall
-        lw   $a0, -16($fp)           # print_uint(len)
-        jal  print_uint
-        li   $v0, 4                  # print_char('\n')
-        la   $a0, newline
-        syscall
+        lw   $a0, -12($fp)           # -.  print_uint(ck);
+        jal  print_uint              # -'
+        li   $v0, 4                  # -.  print_char(' ');
+        la   $a0, space              #  |
+        syscall                      # -'
+        lw   $a0, -16($fp)           # -.  print_uint(len);
+        jal  print_uint              # -'
+        li   $v0, 4                  # -.  print_char('\n');
+        la   $a0, newline            #  |
+        syscall                      # -'
 
         # ---- epilogue ----------------------------------------------
-        li   $v0, 0
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 16
-        jr   $ra
+        li   $v0, 0                  # -.  return 0;
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr   $ra                     # -'
 
 
 # ---------- print_uint subroutine (hand-format an unsigned 32-bit value) ------

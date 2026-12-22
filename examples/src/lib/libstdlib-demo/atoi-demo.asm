@@ -18,15 +18,25 @@
 # value-checker; golden-tested via run-demo.sh.
 # Style reference: tasks/reference/mips-asm-teaching-style.md
 #
+#  SYMBOL TABLE (global)
+#
+#  C variable   | memory addr      | register | C type    | bytes | role / notes
+#  -------------+------------------+----------+-----------+-------+----------------------------
+#  cases[]      | inputs (.data)   | —        | char*[12] |   48  | file-scope table of the input strings
+#  N_CASES      | n_inputs (.data) | —        | int       |   4   | the C's #define, kept as a word (12)
+#  (the inputs) | in* (.data)      | —        | char[]    |       | in0..in11, the twelve string literals
+#  "atoi(\""    | fmt_pre (.data)  | —        | char[7]   |   7   | string literal
+#  "\") = "     | fmt_mid (.data)  | —        | char[6]   |   6   | string literal
+#  "\n"         | fmt_nl (.data)   | —        | char[2]   |   2   | print_char('\n') as a string
+#
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr    | register   | C type    | bytes | role / notes
-#  ------------+----------------+------------+-----------+-------+---------------------------
-#  i           | -12($fp)       | $t0 (copy) | int       |   4   | loop index 0..n_inputs-1
-#  s           | -16($fp)       | $t0 (copy) | char *    |   4   | inputs[i]; survives the jals
-#  inputs[]    | inputs (.data) | —          | char*[12] |  48   | file-scope table of input strings
-#  (saved $ra) | -4($fp)        | —          | code addr |   4   | jal _ps / jal atoi / jal _pi
-#  (saved $fp) | -8($fp)        | —          | frame ptr |   4   | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+----------------------------
+#  i           | -12($fp)    | $t0 (copy) | int       |   4   | loop index 0..n_inputs-1
+#  s           | -16($fp)    | $t0 (copy) | char *    |   4   | inputs[i]; survives the jals
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal _ps / jal atoi / jal _pi
+#  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 
         .data
 # Inputs (same set as atoi-demo.c).  spim's .asciiz accepts \n,
@@ -56,6 +66,7 @@ fmt_nl:  .asciiz "\n"
 
         .text
         .globl  main
+# void _start(void)
 main:
         # ---- prologue: build main's 16-byte stack frame ------------
         addiu   $sp, $sp, -16
@@ -63,44 +74,44 @@ main:
         sw      $fp, 8($sp)         # -> -8($fp)
         addiu   $fp, $sp, 16
 
-        li      $t0, 0
-        sw      $t0, -12($fp)       # i = 0
+        li      $t0, 0              # -.  i = 0  (for: initialise)
+        sw      $t0, -12($fp)       # -'
 
 loop:
-        lw      $t0, -12($fp)       # i
-        lw      $t1, n_inputs
-        bge     $t0, $t1, done
+        lw      $t0, -12($fp)       # -.  for (...; i < N_CASES; ...)
+        lw      $t1, n_inputs       #  |  N_CASES
+        bge     $t0, $t1, done      # -'  i >= N_CASES -> done
 
         # s = inputs[i];
-        sll     $t2, $t0, 2         # i * 4
-        la      $t1, inputs
-        addu    $t1, $t1, $t2
-        lw      $t0, 0($t1)
-        sw      $t0, -16($fp)       # s = inputs[i]
+        sll     $t2, $t0, 2         # -.  s = cases[i];
+        la      $t1, inputs         #  |  ($t2 = i * 4)
+        addu    $t1, $t1, $t2       #  |  &cases[i]
+        lw      $t0, 0($t1)         #  |  cases[i]
+        sw      $t0, -16($fp)       # -'
 
         # print "atoi(\""
-        la      $a0, fmt_pre
-        jal     _ps
+        la      $a0, fmt_pre        # -.  print_string("atoi(\"");
+        jal     _ps                 # -'
         # print the input string s
-        lw      $a0, -16($fp)
-        jal     _ps
+        lw      $a0, -16($fp)       # -.  print_string(cases[i]);  (s)
+        jal     _ps                 # -'
         # print "\") = "
-        la      $a0, fmt_mid
-        jal     _ps
+        la      $a0, fmt_mid        # -.  print_string("\") = ");
+        jal     _ps                 # -'
         # call atoi(s)
-        lw      $a0, -16($fp)
-        jal     atoi
-        # print the int result (transient in $v0)
-        move    $a0, $v0
-        jal     _pi
+        lw      $a0, -16($fp)       # -.  print_int(atoi(cases[i]));
+        jal     atoi                #  |  atoi(s) -> $v0
+                                    #  |  the int result, transient in $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
         # print newline
-        la      $a0, fmt_nl
-        jal     _ps
+        la      $a0, fmt_nl         # -.  print_char('\n');  (as a string)
+        jal     _ps                 # -'
 
         # i++;
-        lw      $t0, -12($fp)
-        addiu   $t0, $t0, 1
-        sw      $t0, -12($fp)
+        lw      $t0, -12($fp)       # -.  i++  (for: update)
+        addiu   $t0, $t0, 1         #  |
+        sw      $t0, -12($fp)       # -'  store the new i back to its slot
         j       loop
 
 done:

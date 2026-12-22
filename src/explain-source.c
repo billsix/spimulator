@@ -5,7 +5,9 @@
    full-line comment, or code; code may define labels and may hold an
    instruction (anything that is not a directive).  The scan keeps, for
    each line, the heading, label and routine an instruction on that line
-   would have, and it collects the rows of every SYMBOL TABLE block.
+   would have, and it collects the rows of every SYMBOL TABLE block: a
+   routine's (`SYMBOL TABLE (routine: NAME`) and the file-scope data's
+   (`SYMBOL TABLE (global)`).
    SPDX-License-Identifier: BSD-3-Clause
    See LICENSE in the project root for full text. */
 
@@ -51,6 +53,11 @@ typedef struct {
   symbol_row* rows;
   owned_string* strings;
 } source_file;
+
+/* The routine the rows of a `SYMBOL TABLE (global)` block belong to: the
+   file-scope data, named in every routine.  No label has parentheses, so
+   it is never a routine's name. */
+static const char GLOBAL_TABLE[] = "(global)";
 
 static source_file* files = nullptr;
 static int file_count = 0;
@@ -193,6 +200,12 @@ static void add_symbol_row(source_file* file,
     if (location[i] != ' ' && location[i] != '\t')
       compact[kept++] = location[i];
   }
+  /* `buf (.data)` is the label buf, the operand a load or store writes. */
+  static constexpr char DATA_SUFFIX[] = "(.data)";
+  const size_t suffix_length = sizeof(DATA_SUFFIX) - 1;
+  if (kept > suffix_length &&
+      memcmp(compact + kept - suffix_length, DATA_SUFFIX, suffix_length) == 0)
+    kept -= suffix_length;
   compact[kept] = '\0';
   row->location = compact;
   row->next = file->rows;
@@ -294,14 +307,20 @@ void explain_source_register(const char* bytes, size_t length) {
       size_t body_length = 0;
       const char* const body = comment_body(start, end, &body_length);
       static constexpr char TABLE_MARK[] = "SYMBOL TABLE (routine:";
+      static constexpr char GLOBAL_MARK[] = "SYMBOL TABLE (global)";
       const char* const mark = body_length >= sizeof(TABLE_MARK) - 1
                                    ? strstr(body, TABLE_MARK)
                                    : nullptr;
+      const char* const global_mark = body_length >= sizeof(GLOBAL_MARK) - 1
+                                          ? strstr(body, GLOBAL_MARK)
+                                          : nullptr;
       if (mark != nullptr && mark < end) {
         const char* const name =
             skip_spaces(mark + sizeof(TABLE_MARK) - 1, end);
         const char* const stop = name_end(name, end);
         table_routine = keep_string(file, name, (size_t)(stop - name));
+      } else if (global_mark != nullptr && global_mark < end) {
+        table_routine = GLOBAL_TABLE;
       } else if (table_routine != nullptr &&
                  memchr(start, '|', (size_t)(end - start)) != nullptr) {
         add_symbol_row(file, table_routine, start, end);
@@ -438,19 +457,28 @@ const char* explain_source_routine(int file, int line) {
 }
 
 const char* explain_source_variable(int file, int line, const char* operand) {
+  if (record_of(file, line) == nullptr) return nullptr;
   const char* const routine = explain_source_routine(file, line);
-  if (routine == nullptr) return nullptr;
   char compact[64];
   size_t kept = 0;
   for (const char* c = operand; *c != '\0' && kept + 1 < sizeof compact; c++) {
     if (*c != ' ' && *c != '\t') compact[kept++] = *c;
   }
   compact[kept] = '\0';
+  /* A row of the routine's own table wins over a row of the global one. */
+  const char* global_name = nullptr;
   for (const symbol_row* row = files[file - 1].rows; row != nullptr;
        row = row->next) {
-    if (strcmp(row->routine, routine) == 0 &&
-        strcmp(row->location, compact) == 0)
+    if (strcmp(row->location, compact) != 0) {
+      /* Another variable's storage. */
+    } else if (routine != nullptr && strcmp(row->routine, routine) == 0) {
       return row->name;
+    } else if (global_name == nullptr &&
+               strcmp(row->routine, GLOBAL_TABLE) == 0) {
+      global_name = row->name;
+    } else {
+      /* Another routine's variable at the same place. */
+    }
   }
-  return nullptr;
+  return global_name;
 }

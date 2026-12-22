@@ -29,82 +29,103 @@
 #           FPU arrives at rpn-3-float); well-formed input assumed (errors are
 #           the final rpn).  The operand stack IS the MIPS $sp stack
 #           (push = addi $sp,-4 + sw); depth in $s2, lookahead char in $s3.
-
-# SYMBOL TABLE  (C variable -> MIPS location)
-#   depth -> $s2 ; c (lookahead) -> $s3 ; saved $ra -> $s0 ; stack base -> $s1
-#   a parsed integer -> $t2
-#   is_space..is_return -> $t1..$t4 ; space_or_newline -> $t5 ; tab_or_return -> $t6
-#   is_whitespace -> $t7
+#
+#           REGISTER-BASED ON PURPOSE: the whole RPN ladder is exempt from the
+#           stack-visible style, because $sp is the operand stack, so main
+#           keeps its C locals in registers instead of $fp slots.  The C's one
+#           function, my_main, is main.  A bracket in the comment column
+#           (-. | -') joins the instructions of one C statement, its C on the
+#           first line.
+#           Style reference: tasks/reference/mips-asm-teaching-style.md
+#
+#  SYMBOL TABLE (routine: main)
+#
+#  C variable          | memory addr | register  | C type    | bytes | role / notes
+#  --------------------+-------------+-----------+-----------+-------+---------------------------
+#  argc                | —           | $a0       | int       |   4   | unused ((void)argc)
+#  argv                | —           | $a1       | char **   |   4   | unused ((void)argv)
+#  stack[]             | —           | $sp       | int[]     | 4 each| the $sp stack itself; top at 0($sp)
+#  depth               | —           | $s2       | int       |   4   | evaluation-stack depth
+#  c                   | —           | $s3       | int       |   4   | lookahead from read_char (-1 at EOF)
+#  value               | —           | $t2       | int       |   4   | the integer being parsed
+#  is_space..is_return | —           | $t1..$t4  | int       |   4   | one seq each (transient steps)
+#  space_or_newline    | —           | $t5       | int       |   4   | transient step
+#  tab_or_return       | —           | $t6       | int       |   4   | transient step
+#  is_whitespace       | —           | $t7       | int       |   4   | tested by bnez
+#  (saved $ra)         | —           | $s0       | code addr |   4   | return into the runtime
+#  (stack base)        | —           | $s1       | int *     |   4   | original $sp, restored at return
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         move $s0, $ra                # save return address
         move $s1, $sp                # save original $sp (operand stack base)
         li   $s2, 0                  # depth = 0
-        li   $v0, 12                 # c = read_char()
-        syscall
-        move $s3, $v0
+        li   $v0, 12                 # -.  c = read_char();
+        syscall                      #  |
+        move $s3, $v0                # -'
 
 read_loop:
-        li   $t0, -1
-        beq  $s3, $t0, at_eof         # while (c != EOF)
+        li   $t0, -1                 # -.  while (c != -1)
+        beq  $s3, $t0, at_eof        # -'  (leave the loop at EOF)
         seq  $t1, $s3, ' '           # is_space = c == ' ';
         seq  $t2, $s3, 10            # is_newline = c == '\n';
         seq  $t3, $s3, 9             # is_tab = c == '\t';
         seq  $t4, $s3, 13            # is_return = c == '\r';
-        or   $t5, $t1, $t2           # space_or_newline = is_space || is_newline;
+        or   $t5, $t1, $t2           # space_or_newline = is_space || is_newline
         or   $t6, $t3, $t4           # tab_or_return = is_tab || is_return;
-        or   $t7, $t5, $t6           # is_whitespace = space_or_newline || tab_or_return;
+        # is_whitespace = space_or_newline || tab_or_return;
+        or   $t7, $t5, $t6
         bnez $t7, skip_ws            # if (is_whitespace) ...
-        li   $t0, '0'                # digit? -> parse a number
-        blt  $s3, $t0, skip_other
-        li   $t0, '9'
-        bgt  $s3, $t0, skip_other
-        j    parse_number
+        li   $t0, '0'                # -.  if (c >= '0' && c <= '9')
+        blt  $s3, $t0, skip_other    #  |
+        li   $t0, '9'                #  |
+        bgt  $s3, $t0, skip_other    #  |
+        j    parse_number            # -'  digit -> parse a number
 
 skip_ws:
-        li   $v0, 12
-        syscall
-        move $s3, $v0
-        j    read_loop
-skip_other:                          # well-formed input assumed: skip anything else
-        li   $v0, 12
-        syscall
-        move $s3, $v0
+        li   $v0, 12                 # -.  c = read_char();
+        syscall                      #  |
+        move $s3, $v0                # -'
+        j    read_loop               # continue;
+skip_other:                          # well-formed input: skip anything else
+        li   $v0, 12                 # -.  c = read_char();
+        syscall                      #  |
+        move $s3, $v0                # -'
         j    read_loop
 
 # ---- parse an integer into $t2, then push it ----
 parse_number:
         li   $t2, 0                  # value = 0
-        li   $t3, 10
+        li   $t3, 10                 # (the constant 10, for the multiply)
 pn_loop:
-        li   $t0, '0'
-        blt  $s3, $t0, pn_push
-        li   $t0, '9'
-        bgt  $s3, $t0, pn_push
-        addi $t0, $s3, -48           # digit = c - '0'
-        mul  $t2, $t2, $t3           # value = value * 10 + digit
-        add  $t2, $t2, $t0
-        li   $v0, 12
-        syscall
-        move $s3, $v0
+        li   $t0, '0'                # -.  while (c >= '0' && c <= '9')
+        blt  $s3, $t0, pn_push       #  |
+        li   $t0, '9'                #  |
+        bgt  $s3, $t0, pn_push       # -'
+        addi $t0, $s3, -48           # -.  value = value * 10 + (c - '0');
+        mul  $t2, $t2, $t3           #  |  value * 10
+        add  $t2, $t2, $t0           # -'
+        li   $v0, 12                 # -.  c = read_char();
+        syscall                      #  |
+        move $s3, $v0                # -'
         j    pn_loop
 pn_push:
-        addi $sp, $sp, -4            # push the integer (4 bytes)
-        sw   $t2, 0($sp)
-        addi $s2, $s2, 1             # depth++
-        j    read_loop               # c already holds the lookahead
+        addi $sp, $sp, -4            # -.  stack[depth++] = value;
+        sw   $t2, 0($sp)             #  |  push the integer (4 bytes)
+        addi $s2, $s2, 1             # -'  depth++
+        j    read_loop               # continue;  (c holds the lookahead)
 
 # ---- end of input: print the top of stack ----
 at_eof:
-        lw   $a0, 0($sp)             # top of stack
-        li   $v0, 1                  # print_int
-        syscall
-        li   $v0, 11                 # '\n'
-        li   $a0, 10
-        syscall
-        move $sp, $s1                # restore original $sp
-        move $ra, $s0
-        li   $v0, 0
-        jr   $ra
+        lw   $a0, 0($sp)             # -.  print_int(stack[depth - 1]);
+        li   $v0, 1                  #  |  top of stack
+        syscall                      # -'
+        li   $v0, 11                 # -.  print_char('\n');
+        li   $a0, 10                 #  |
+        syscall                      # -'
+        move $sp, $s1                # -.  return 0;
+        move $ra, $s0                #  |  restore original $sp and $ra
+        li   $v0, 0                  #  |
+        jr   $ra                     # -'

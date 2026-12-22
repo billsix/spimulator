@@ -5,7 +5,9 @@
 -- full-line comment, or code; code may define labels and may hold an
 -- instruction (anything that is not a directive).  The scan keeps, for
 -- each line, the heading, label and routine an instruction on that line
--- would have, and it collects the rows of every SYMBOL TABLE block.
+-- would have, and it collects the rows of every SYMBOL TABLE block: a
+-- routine's (@SYMBOL TABLE (routine: NAME@) and the file-scope data's
+-- (@SYMBOL TABLE (global)@).
 -- Text is bytes, one 'Char' each, as everywhere in this port.
 module ExplainSource
   ( Files,
@@ -27,7 +29,7 @@ where
 import Control.Applicative ((<|>))
 import Data.Array (bounds, listArray, (!))
 import Data.Char (isAlphaNum, isAscii)
-import Data.List (isPrefixOf)
+import Data.List (find, isInfixOf, isPrefixOf, isSuffixOf)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (isJust, isNothing)
@@ -57,6 +59,12 @@ import State
 
 -- | The scanned files, by index from 1.
 type Files = Map Int SourceFile
+
+-- | The routine of a @SYMBOL TABLE (global)@ block's rows: the file-scope
+-- data, named in every routine.  No label has parentheses, so it is never
+-- a routine's name.
+globalTable :: String
+globalTable = "(global)"
 
 -- | Forget every registered file (C: @explain_source_reset@).
 explainSourceReset :: Spim -> IO ()
@@ -164,6 +172,19 @@ tableField line field = case drop field (splitBars line) of
       (piece, _ : rest) -> piece : splitBars rest
       (piece, []) -> [piece]
 
+-- | A row's location with a trailing @(.data)@ dropped: @buf (.data)@ is
+-- the label @buf@, the operand a load or store writes.
+--
+-- >>> (withoutDataSuffix "buf(.data)", withoutDataSuffix "(.data)")
+-- ("buf","(.data)")
+withoutDataSuffix :: String -> String
+withoutDataSuffix location
+  | length location > length suffix && suffix `isSuffixOf` location = take (length location - length suffix) location
+  | otherwise = location
+  where
+    suffix :: String
+    suffix = "(.data)"
+
 -- | The SYMBOL TABLE row on a comment line, for a routine; Nothing for a
 -- header row, a rule, or a row whose variable lives only in a register
 -- (C: @add_symbol_row@).
@@ -175,7 +196,7 @@ tableField line field = case drop field (splitBars line) of
 symbolRow :: String -> String -> Maybe SymbolRow
 symbolRow routine line
   | null name || name == "C variable" || not hasLocation = Nothing
-  | otherwise = Just SymbolRow {symbolRowRoutine = routine, symbolRowLocation = filter (`notElem` " \t") location, symbolRowName = name}
+  | otherwise = Just SymbolRow {symbolRowRoutine = routine, symbolRowLocation = withoutDataSuffix (filter (`notElem` " \t") location), symbolRowName = name}
   where
     name :: String
     name = tableField line 0
@@ -271,11 +292,16 @@ scanSource index startup text =
           st1 :: Scan
           st1 = case found of
             Just after -> st {scanTableRoutine = Just (takeWhile isNameCharacter (dropWhile isBlank after))}
+            Nothing | isGlobal -> st {scanTableRoutine = Just globalTable}
             Nothing -> case scanTableRoutine st of
               Just routine
                 | '|' `elem` rest -> st {scanRows = maybe (scanRows st) (: scanRows st) (symbolRow routine rest)}
                 | null body && length rest > 20 -> st {scanTableRoutine = Nothing}
               _ -> st
+          globalMark :: String
+          globalMark = "SYMBOL TABLE (global)"
+          isGlobal :: Bool
+          isGlobal = length body >= length globalMark && globalMark `isInfixOf` bodyToEnd
           isMarker :: Bool
           isMarker = "doc-region-" `isPrefixOf` body
        in case scanTableRoutine st1 of
@@ -377,20 +403,43 @@ sourceRoutine :: Files -> Int -> Int -> Maybe Kept
 sourceRoutine files file line = recordOf files file line >>= sourceLineRoutine
 
 -- | The C variable the SYMBOL TABLE of a line's routine gives for an
--- operand, compared without spaces (C: @explain_source_variable@).
+-- operand, compared without spaces, else the one the file's
+-- @SYMBOL TABLE (global)@ gives (C: @explain_source_variable@).
 --
 -- >>> sourceVariable files 1 10 "-8( $fp)"
 -- Just "sum"
 -- >>> sourceVariable files 1 10 "-4($fp)"
 -- Nothing
+-- >>> :{
+-- let globals :: Files
+--     globals =
+--       Map.fromList
+--         [ ( 1,
+--             scanSource 1 False $
+--               unlines
+--                 [ "  .globl main",
+--                   "# SYMBOL TABLE (global)",
+--                   "#  total | total",
+--                   "#  n     | n",
+--                   "",
+--                   "# SYMBOL TABLE (routine: main)",
+--                   "#  m     | n",
+--                   "",
+--                   "main: lw $t0, total"
+--                 ]
+--           )
+--         ]
+-- :}
+--
+-- >>> (sourceVariable globals 1 9 "total", sourceVariable globals 1 9 "n")
+-- (Just "total",Just "m")
 sourceVariable :: Files -> Int -> Int -> String -> Maybe String
 sourceVariable files file line operand = do
-  routine :: Kept <- sourceRoutine files file line
+  record :: SourceLine <- recordOf files file line
   source :: SourceFile <- Map.lookup file files
   let compact :: String
       compact = take 63 (filter (`notElem` " \t") operand)
-      matches :: SymbolRow -> Bool
-      matches row = symbolRowRoutine row == keptText routine && symbolRowLocation row == compact
-  case filter matches (sourceFileRows source) of
-    row : _ -> Just (symbolRowName row)
-    [] -> Nothing
+      rowOf :: String -> Maybe SymbolRow
+      rowOf table = find (\row -> symbolRowRoutine row == table && symbolRowLocation row == compact) (sourceFileRows source)
+  -- A row of the routine's own table wins over a row of the global one.
+  symbolRowName <$> ((sourceLineRoutine record >>= rowOf . keptText) <|> rowOf globalTable)

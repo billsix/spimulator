@@ -41,7 +41,21 @@
 #          register ($t0/$t1) holds a working copy only while an
 #          instruction needs it.  This routine makes no `jal` (only
 #          syscalls, which preserve $ra), so it saves no $ra.
+#          The C's my_main is main; the io.h calls are syscalls.  A
+#          bracket in the comment column (-. | -') joins the
+#          instructions of one C statement, its C on the first line.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
+#
+# ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable   | memory addr       | register | C type | bytes | role / notes
+#  -------------+-------------------+----------+--------+-------+-------------------------
+#  usageMsg     | usageMsg (.data)  | —        | char[] |  20   | "usage: wc [FILE|-]\n"
+#  errMsg       | errMsg (.data)    | —        | char[] |  17   | "wc: cannot open "
+#  nlMsg        | nlMsg (.data)     | —        | char[] |   2   | "\n", after the file name
+#  bytesText    | bytesText (.data) | —        | char[] |   9   | " bytes, "
+#  linesText    | linesText (.data) | —        | char[] |   8   | " lines\n"
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
@@ -96,116 +110,117 @@ linesText:  .asciiz " lines\n"
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 24-byte frame (no $ra: no jal) -
         addiu $sp, $sp, -24          # allocate the frame
         sw $fp, 20($sp)              # save caller's $fp -> -4($fp)
         addiu $fp, $sp, 24           # $fp = top of our frame
 
-        sw $0, -8($fp)               # fd = STDIN (0)
+        sw $0, -8($fp)               # int fd = STDIN;  (STDIN is 0)
         sw $0, -20($fp)              # file_arg = NULL
 
         # argc dispatch   ($a0 = argc, $a1 = argv)
-        li $t0, 1
-        beq $a0, $t0, read_setup     # argc == 1 -> stdin
-        li $t0, 2
-        bgt $a0, $t0, usage          # argc > 2 -> usage
+        li $t0, 2                    # -.  if (argc > 2)
+        bgt $a0, $t0, usage          # -'  (print the usage, return 1)
+        bne $a0, $t0, read_setup     # if (argc == 2)  (else open_file = 0)
 
         # argc == 2: inspect argv[1]
-        lw $t1, 4($a1)               # $t1 = argv[1] address
-        sw $t1, -20($fp)             # file_arg = argv[1]
-        lb $t0, 0($t1)
-        bne $t0, '-', do_open        # if (argv[1][0] == '-'): else open_file stays 1
-        lb $t0, 1($t1)
-        beq $t0, $0, read_setup      # if (argv[1][1] == 0) open_file = 0: stdin
+        lw $t1, 4($a1)               # -.  file_arg = argv[1]
+        sw $t1, -20($fp)             # -'
+        lb $t0, 0($t1)               # -.  if (argv[1][0] == '-')
+        bne $t0, '-', do_open        # -'  (else open_file stays 1)
+        lb $t0, 1($t1)               # -.  if (argv[1][1] == 0)
+        beq $t0, $0, read_setup      # -'  open_file = 0: stdin
 
 do_open:
         # fd = open(file_arg, O_RDONLY, 0)
-        lw $a0, -20($fp)             # file_arg
-        li $v0, 13                   # 13 = open
-        li $a1, 0                    # O_RDONLY
-        li $a2, 0                    # mode (ignored)
-        syscall
-        bltz $v0, open_failed
-        sw $v0, -8($fp)              # fd = open's return
+        lw $a0, -20($fp)             # -.  fd = (int)os_open(argv[1],
+        li $v0, 13                   #  |       OS_O_RDONLY, 0);  13 = open
+        li $a1, 0                    #  |  O_RDONLY
+        li $a2, 0                    #  |  mode (ignored)
+        syscall                      #  |
+        sw $v0, -8($fp)              # -'  fd = open's return
+        lw $t0, -8($fp)              # -.  if (fd < 0)
+        bltz $t0, open_failed        # -'
 
 read_setup:
-        sw $0, -12($fp)              # byte_count = 0
-        sw $0, -16($fp)              # line_count = 0
+        sw $0, -12($fp)              # byte_count = 0;
+        sw $0, -16($fp)              # line_count = 0;
 
 read_loop:
         # bytes_read = os_read(fd, &c, 1)
-        li $v0, 14                   # 14 = read
-        lw $a0, -8($fp)              # fd
-        addiu $a1, $fp, -24          # &c  (address of c's stack slot)
-        li $a2, 1
-        syscall
-        blez $v0, read_done          # if (bytes_read <= 0) break
+        li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
+        lw $a0, -8($fp)              #  |  fd
+        addiu $a1, $fp, -24          #  |  &c  (address of c's stack slot)
+        li $a2, 1                    #  |
+        syscall                      # -'  14 = read
+        blez $v0, read_done          # if (bytes_read <= 0) break;
 
-        lw $t0, -12($fp)             # byte_count
-        addi $t0, $t0, 1
-        sw $t0, -12($fp)             # byte_count++
-        lb $t0, -24($fp)             # c
-        bne $t0, '\n', read_loop
-        lw $t0, -16($fp)             # line_count
-        addi $t0, $t0, 1
-        sw $t0, -16($fp)             # line_count++
+        lw $t0, -12($fp)             # -.  byte_count++;
+        addi $t0, $t0, 1             #  |
+        sw $t0, -12($fp)             # -'
+        lb $t0, -24($fp)             # -.  if (c == '\n')
+        bne $t0, '\n', read_loop     # -'
+        lw $t0, -16($fp)             # -.  line_count++;
+        addi $t0, $t0, 1             #  |
+        sw $t0, -16($fp)             # -'
         j read_loop
 
 read_done:
-        # close fd if it's not STDIN
-        lw $t0, -8($fp)              # fd
-        beqz $t0, print_results
-        li $v0, 16                   # 16 = close
-        move $a0, $t0
-        syscall
-
-print_results:
         # print_int(byte_count)
-        lw $a0, -12($fp)
-        li $v0, 1
-        syscall
+        lw $a0, -12($fp)             # -.  print_int(byte_count);
+        li $v0, 1                    #  |
+        syscall                      # -'
 
         # print_string(" bytes, ")
-        li $v0, 4
-        la $a0, bytesText
-        syscall
+        li $v0, 4                    # -.  print_string(" bytes, ");
+        la $a0, bytesText            #  |
+        syscall                      # -'
 
         # print_int(line_count)
-        lw $a0, -16($fp)
-        li $v0, 1
-        syscall
+        lw $a0, -16($fp)             # -.  print_int(line_count);
+        li $v0, 1                    #  |
+        syscall                      # -'
 
         # print_string(" lines\n")
-        li $v0, 4
-        la $a0, linesText
-        syscall
+        li $v0, 4                    # -.  print_string(" lines\n");
+        la $a0, linesText            #  |
+        syscall                      # -'
 
+        # close fd if it's not STDIN
+        lw $t0, -8($fp)              # -.  if (fd != STDIN) os_close(fd);
+        beqz $t0, return_ok          #  |
+        li $v0, 16                   #  |  16 = close
+        move $a0, $t0                #  |
+        syscall                      # -'
+
+return_ok:
         # ---- epilogue: tear down the frame, return to the runtime --
-        li $v0, 0                    # exit status 0
-        lw $fp, -4($fp)              # restore caller's $fp
-        addiu $sp, $sp, 24           # pop the frame
-        jr $ra
+        li $v0, 0                    # -.  return 0;
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 24           #  |  pop the frame
+        jr $ra                       # -'
 
 open_failed:
         # print "wc: cannot open <argv[1]>\n"
-        li $v0, 4
-        la $a0, errMsg
-        syscall
-        lw $a0, -20($fp)             # file_arg
-        li $v0, 4
-        syscall
-        li $v0, 4
-        la $a0, nlMsg
-        syscall
-        li $a0, 1
-        li $v0, 17                   # exit2(1)
-        syscall
+        li $v0, 4                    # -.  print_string("wc: cannot open ");
+        la $a0, errMsg               #  |
+        syscall                      # -'
+        lw $a0, -20($fp)             # -.  print_string(argv[1]);
+        li $v0, 4                    #  |  file_arg
+        syscall                      # -'
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, nlMsg                #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;
+        li $v0, 17                   #  |  exit2(1)
+        syscall                      # -'
 
 usage:
-        li $v0, 4
-        la $a0, usageMsg
-        syscall
-        li $a0, 1
-        li $v0, 17                   # exit2(1)
-        syscall
+        li $v0, 4                    # -.  print_string("usage: wc [FILE|-]\n");
+        la $a0, usageMsg             #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;
+        li $v0, 17                   #  |  exit2(1)
+        syscall                      # -'

@@ -34,21 +34,38 @@
 #            term   := factor (('*'|'/') factor)*
 #            factor := NUMBER | '-' factor | '(' expr ')'
 #
-#          STACK-VISIBLE STYLE: `cur` (lookahead) and `had_error` are C `static`
-#          GLOBALS in .data.  expr and factor are MUTUALLY RECURSIVE, so the
-#          operand a routine holds across a recursive call — a DOUBLE — lives at
-#          -16($fp), an 8-byte 8-aligned slot read/written with ldc1/sdc1: the
-#          actual numeric values are visibly on the stack between calls (the
-#          return rides up in $f0).  parse_number's fractional_digits/seen_digit
-#          are transient parse-internal counters in $t2/$t3 (the leaf advance
-#          preserves them).  Every routine that `jal`s saves $ra.  skip_blanks
-#          is a helper; print_double is a shared display helper.
+#          ONE PROCEDURE PER C FUNCTION: the C's advance, skip_blanks,
+#          print_double, parse_factor, parse_term, parse_expr and my_main are
+#          the procedures of the same names (my_main is main), each reached
+#          with `jal` and each with its own SYMBOL TABLE above its label; the
+#          file-scope globals and string literals have the global one.  A
+#          bracket in the comment column (-. | -') joins the instructions of
+#          one C statement, its C on the first line.
+#
+#          STACK-VISIBLE STYLE: `cur` (lookahead) and `had_error` are C
+#          `static` GLOBALS in .data (labels `curchar`, `errflag`).  expr and
+#          factor are MUTUALLY RECURSIVE, so each call's C locals live in its
+#          own frame; a DOUBLE takes an 8-byte, 8-aligned slot read/written
+#          with ldc1/sdc1 (every procedure's `value` is at -16($fp), with
+#          -12($fp) left as padding), so the actual numeric values are visibly
+#          on the stack between calls (a double result rides up in $f0, a
+#          double argument down in $f12).  A scratch register holds only a
+#          working COPY; the named condition steps of skip_blanks and
+#          parse_factor are transient temporaries in $t registers.  Every
+#          procedure that `jal`s saves $ra; print_double makes none, so it
+#          saves only $fp; advance has no locals and makes no `jal`, so it
+#          builds no frame.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
-#  SYMBOL TABLE: cur -> curchar (.data, GLOBAL); had_error -> errflag (.data,
-#  GLOBAL).  In parse_expr / parse_term / parse_factor the running DOUBLE is the
-#  8-byte slot at -16($fp) (working copy in $f0, lhs loaded to $f2); saved $ra at
-#  -4($fp), saved $fp at -8($fp).  advance()/skip_blanks() are helpers.
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr     | register | C type  | bytes | role / notes
+#  ------------+-----------------+----------+---------+-------+---------------------------
+#  cur         | curchar (.data) | —        | int     |   4   | lookahead char (-1 at EOF)
+#  had_error   | errflag (.data) | —        | int     |   4   | set when the current line fails to parse
+#  errMsg      | errMsg (.data)  | —        | char[6] |   6   | the string literal "error"
+#  nanMsg      | nanMsg (.data)  | —        | char[4] |   4   | the string literal "nan"
+#  infMsg      | infMsg (.data)  | —        | char[4] |   4   | the string literal "inf"
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
 #  stdin: lang/calc/calc-sdt.input
@@ -69,352 +86,535 @@ infMsg:     .asciiz "inf"
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
+#
+#  SYMBOL TABLE (routine: main)
+#
+#  C variable  | memory addr | register    | C type    | bytes | role / notes
+#  ------------+-------------+-------------+-----------+-------+---------------------------
+#  argc        | —           | $a0         | int       |   4   | unused ((void)argc)
+#  argv        | —           | $a1         | char **   |   4   | unused ((void)argv)
+#  value       | -16($fp)    | $f12 (copy) | double    |   8   | the line's value, printed
+#  (saved $ra) | -4($fp)     | —           | code addr |   4   | jal advance / skip_blanks / parse_expr / print_double
+#  (saved $fp) | -8($fp)     | —           | frame ptr |   4   | caller's frame pointer
 main:
-        addiu $sp, $sp, -8
-        sw   $ra, 4($sp)             # -> -4($fp)
-        sw   $fp, 0($sp)             # -> -8($fp)
-        addiu $fp, $sp, 8
+        # prologue: main's 16-byte frame (main makes a jal, so it saves $ra)
+        addiu $sp, $sp, -16
+        sw   $ra, 12($sp)            # -> -4($fp)
+        sw   $fp, 8($sp)             # -> -8($fp)
+        addiu $fp, $sp, 16
 
-        li   $v0, 12                 # prime the first lookahead char
-        syscall
-        sw   $v0, curchar
-
+        jal  advance                 # advance();  prime the first lookahead
 main_loop:
-        lw   $t0, curchar
-        li   $t1, -1
-        beq  $t0, $t1, main_done     # EOF -> done
-
-        jal  skip_blanks
-        lw   $t0, curchar
-        li   $t1, 10                 # '\n' : blank line
-        bne  $t0, $t1, ml_not_blank
-        li   $v0, 12                 # consume the newline, next line
-        syscall
-        sw   $v0, curchar
-        j    main_loop
+        lw   $t0, curchar            # -.  while (cur != -1)
+        li   $t1, -1                 #  |
+        beq  $t0, $t1, main_done     # -'  (leave the loop at EOF)
+        jal  skip_blanks             # skip_blanks();
+        lw   $t0, curchar            # -.  if (cur == '\n')  (a blank line)
+        li   $t1, 10                 #  |
+        bne  $t0, $t1, ml_not_blank  # -'
+        jal  advance                 # advance();
+        j    main_loop               # continue;
 ml_not_blank:
-        li   $t1, -1
-        beq  $t0, $t1, main_done
-
-        sw   $zero, errflag          # had_error = 0
-        jal  parse_expr              # value -> $f0 (FP preserved across the
-                                     # integer-only skip_blanks below)
-        jal  skip_blanks
-        lw   $t0, curchar
-        li   $t1, 10
-        beq  $t0, $t1, ml_check
-        li   $t1, -1
-        beq  $t0, $t1, ml_check
-        li   $t2, 1                  # trailing garbage after a full expression
-        sw   $t2, errflag
+        lw   $t0, curchar            # -.  if (cur == -1)
+        li   $t1, -1                 #  |
+        beq  $t0, $t1, main_done     # -'  break;
+        sw   $zero, errflag          # had_error = 0;
+        jal  parse_expr              # -.  value = parse_expr();
+        sdc1 $f0, -16($fp)           # -'
+        jal  skip_blanks             # skip_blanks();
+        lw   $t0, curchar            # -.  if (cur != '\n' && cur != -1)
+        li   $t1, 10                 #  |
+        beq  $t0, $t1, ml_check      #  |  (cur == '\n': no garbage)
+        li   $t1, -1                 #  |
+        beq  $t0, $t1, ml_check      # -'  (cur == -1: no garbage)
+        li   $t2, 1                  # -.  had_error = 1;
+        sw   $t2, errflag            # -'  trailing garbage after an expr
 ml_check:
-        lw   $t0, errflag
-        beqz $t0, ml_print
-
-        li   $v0, 4                  # print "error"
-        la   $a0, errMsg
-        syscall
-ml_recover:                          # discard the rest of the bad line
-        lw   $t0, curchar
-        li   $t1, 10
-        beq  $t0, $t1, ml_eol
-        li   $t1, -1
-        beq  $t0, $t1, ml_eol
-        li   $v0, 12
-        syscall
-        sw   $v0, curchar
+        lw   $t0, errflag            # -.  if (had_error)
+        beqz $t0, ml_print           # -'  (else: print the value)
+        li   $v0, 4                  # -.  print_string("error");
+        la   $a0, errMsg             #  |
+        syscall                      # -'
+ml_recover:
+        lw   $t0, curchar            # -.  while (cur != '\n' && cur != -1)
+        li   $t1, 10                 #  |
+        beq  $t0, $t1, ml_eol        #  |  (leave at '\n')
+        li   $t1, -1                 #  |
+        beq  $t0, $t1, ml_eol        # -'  (leave at EOF)
+        jal  advance                 # advance();  discard the bad line's rest
         j    ml_recover
 ml_print:
-        mov.d $f12, $f0
-        jal  print_double
+        ldc1 $f12, -16($fp)          # -.  else print_double(value);
+        jal  print_double            # -'
 ml_eol:
-        li   $v0, 11                 # end the output line
-        li   $a0, 10
-        syscall
-        lw   $t0, curchar
-        li   $t1, 10
-        bne  $t0, $t1, main_loop
-        li   $v0, 12                 # consume the newline
-        syscall
-        sw   $v0, curchar
+        li   $v0, 11                 # -.  print_char('\n');
+        li   $a0, 10                 #  |
+        syscall                      # -'
+        lw   $t0, curchar            # -.  if (cur == '\n')
+        li   $t1, 10                 #  |
+        bne  $t0, $t1, main_loop     # -'
+        jal  advance                 # advance();
         j    main_loop
-
 main_done:
-        li   $v0, 0
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 8
-        jr   $ra
+        li   $v0, 0                  # -.  return 0;
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr   $ra                     # -'
 
 
-# ---------- advance() — cur = read_char()  (leaf helper) ----------
+# static void advance(void)
+#
+#  SYMBOL TABLE (routine: advance — leaf, register-based)
+#
+#  C variable  | memory addr | register | C type | bytes | role / notes
+#  ------------+-------------+----------+--------+-------+---------------------------
+#  (the byte)  | —           | $v0      | int    |   4   | read_char()'s result, stored to cur
+#
+#  advance has no C locals and makes no `jal` (a syscall keeps $ra), so it
+#  builds no frame.
 advance:
-        li   $v0, 12
-        syscall
-        sw   $v0, curchar
-        jr   $ra
+        li   $v0, 12                 # -.  cur = read_char();
+        syscall                      #  |  read_char (-1 at EOF)
+        sw   $v0, curchar            # -'
+        jr   $ra                     # return;
 
-
-# ---------- skip_blanks() — skip ' ' '\t' '\r' (NOT '\n') ----------
-#   is_space $t1, is_tab $t2, is_return $t3, space_or_tab $t4, is_blank $t5
-#   (each step is used once, right after it is made, so it stays in a register)
+# static void skip_blanks(void)
+#
+#  SYMBOL TABLE (routine: skip_blanks)
+#
+#  C variable   | memory addr | register   | C type    | bytes | role / notes
+#  -------------+-------------+------------+-----------+-------+---------------------------
+#  is_space     | —           | $t1        | int       |   4   | cur == ' '
+#  is_tab       | —           | $t2        | int       |   4   | cur == '\t'
+#  is_return    | —           | $t3        | int       |   4   | cur == '\r'
+#  space_or_tab | —           | $t4        | int       |   4   | is_space or is_tab
+#  is_blank     | —           | $t5        | int       |   4   | space_or_tab or is_return
+#  (saved $ra)  | -4($fp)     | —          | code addr |   4   | jal advance
+#  (saved $fp)  | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#
+#  Skips ' ', '\t' and '\r' WITHIN a line (not '\n', which ends an
+#  expression).  Each named condition step is used once, right after it is
+#  made, so it is a transient temporary in a $t register; $t0 holds one copy
+#  of cur for all three tests.
 skip_blanks:
+        # prologue: skip_blanks' 8-byte frame
         addiu $sp, $sp, -8
         sw   $ra, 4($sp)             # -> -4($fp)
         sw   $fp, 0($sp)             # -> -8($fp)
         addiu $fp, $sp, 8
-sb_loop:                             # while (1) {
-        lw   $t0, curchar
-        seq  $t1, $t0, ' '           # is_space = cur == ' ';
+
+sb_loop:                             # while (1)
+        lw   $t0, curchar            # -.  is_space = cur == ' ';
+        seq  $t1, $t0, ' '           # -'
         seq  $t2, $t0, 9             # is_tab = cur == '\t';
         seq  $t3, $t0, 13            # is_return = cur == '\r';
         or   $t4, $t1, $t2           # space_or_tab = is_space || is_tab;
         or   $t5, $t4, $t3           # is_blank = space_or_tab || is_return;
-        bnez $t5, sb_adv             # blank: go advance; otherwise break
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 8
-        jr   $ra
-sb_adv:
-        jal  advance
+        beqz $t5, sb_done            # if (!is_blank) break;
+        jal  advance                 # advance();
         j    sb_loop
+sb_done:
+        lw   $ra, -4($fp)            # -.  return;  (restore $ra and the
+        lw   $fp, -8($fp)            #  |  caller's $fp, pop the frame,
+        addiu $sp, $sp, 8            #  |  jump back)
+        jr   $ra                     # -'
 
 
-# ---------- parse_factor() -> $f0   factor := NUMBER | '-' factor | '(' expr ')' ----------
-#   -16($fp) = held double value (parens case, 8 bytes via sdc1/ldc1)
+# static void print_double(double value)
+#
+#  SYMBOL TABLE (routine: print_double)
+#
+#  C variable   | memory addr | register   | C type    | bytes | role / notes
+#  -------------+-------------+------------+-----------+-------+---------------------------
+#  value        | -16($fp)    | $f12, $f0  | double    |   8   | the number to print (arrives in $f12)
+#  fraction     | -24($fp)    | $f0 (copy) | double    |   8   | what is left after the printed digits
+#  doubled      | -32($fp)    | $f4 (copy) | double    |   8   | value + value (the inf test)
+#  integer_part | -36($fp)    | $t0 (copy) | int       |   4   | (int)value, printed first
+#  i            | -40($fp)    | $t0 (copy) | int       |   4   | fractional-digit index
+#  digit        | -44($fp)    | $t0 (copy) | int       |   4   | (int)fraction, printed as '0' + digit
+#  (saved $fp)  | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#
+#  A fixed, deterministic format (the same printer as rpn.asm and
+#  calc-6-float.asm): nan -> "nan"; the sign; inf -> "inf"; else the integer
+#  part and, if a fraction remains, '.' + FRAC_DIGITS (6) truncated digits.
+#  $t0 holds integer_part, i and digit at different moments.  print_double
+#  makes no `jal`, so it saves only $fp; -8($fp) and -48($fp) are padding
+#  that keeps each double 8-aligned.
+print_double:
+        # prologue: print_double's 48-byte frame
+        addiu $sp, $sp, -48
+        sw   $fp, 44($sp)            # -> -4($fp)
+        addiu $fp, $sp, 48
+        sdc1 $f12, -16($fp)          # value (arrives in $f12)
+
+        ldc1 $f0, -16($fp)           # -.  if (value != value)
+        c.eq.d $f0, $f0              #  |  nan is the only value != itself
+        bc1t pd_not_nan              # -'
+        li   $v0, 4                  # -.  print_string("nan");
+        la   $a0, nanMsg             #  |
+        syscall                      # -'
+        j    pd_return               # return;
+pd_not_nan:
+        ldc1 $f0, -16($fp)           # -.  if (value < 0.0)
+        mtc1 $zero, $f2              #  |
+        cvt.d.w $f2, $f2             #  |  0.0
+        c.lt.d $f0, $f2              #  |
+        bc1f pd_nonneg               # -'
+        li   $v0, 11                 # -.  print_char('-');
+        li   $a0, '-'                #  |
+        syscall                      # -'
+        ldc1 $f0, -16($fp)           # -.  value = -value;
+        neg.d $f0, $f0               #  |
+        sdc1 $f0, -16($fp)           # -'
+pd_nonneg:
+        ldc1 $f0, -16($fp)           # -.  doubled = value + value;
+        add.d $f0, $f0, $f0          #  |
+        sdc1 $f0, -32($fp)           # -'
+        ldc1 $f0, -16($fp)           # -.  if (value != 0.0 && doubled == value)
+        mtc1 $zero, $f2              #  |
+        cvt.d.w $f2, $f2             #  |  0.0
+        c.eq.d $f0, $f2              #  |
+        bc1t pd_finite               #  |  (value == 0.0: finite)
+        ldc1 $f4, -32($fp)           #  |
+        c.eq.d $f4, $f0              #  |
+        bc1f pd_finite               # -'  (doubled != value: finite)
+        li   $v0, 4                  # -.  print_string("inf");
+        la   $a0, infMsg             #  |
+        syscall                      # -'
+        j    pd_return               # return;
+pd_finite:
+        ldc1 $f0, -16($fp)           # -.  integer_part = (int)value;
+        trunc.w.d $f4, $f0           #  |
+        mfc1 $t0, $f4                #  |
+        sw   $t0, -36($fp)           # -'
+        ldc1 $f0, -16($fp)           # -.  fraction = value -
+        lw   $t0, -36($fp)           #  |      (double)integer_part;
+        mtc1 $t0, $f4                #  |
+        cvt.d.w $f4, $f4             #  |  (double)integer_part
+        sub.d $f0, $f0, $f4          #  |
+        sdc1 $f0, -24($fp)           # -'
+        lw   $a0, -36($fp)           # -.  print_int(integer_part);
+        li   $v0, 1                  #  |
+        syscall                      # -'
+        ldc1 $f0, -24($fp)           # -.  if (fraction == 0.0)
+        mtc1 $zero, $f2              #  |
+        cvt.d.w $f2, $f2             #  |  0.0
+        c.eq.d $f0, $f2              #  |
+        bc1t pd_return               # -'  return;  (an integral value)
+        li   $v0, 11                 # -.  print_char('.');
+        li   $a0, '.'                #  |
+        syscall                      # -'
+        sw   $zero, -40($fp)         # i = 0
+pd_frac_loop:
+        lw   $t0, -40($fp)           # -.  for (i = 0; i < FRAC_DIGITS; i++)
+        li   $t1, 6                  #  |  FRAC_DIGITS
+        bge  $t0, $t1, pd_return     # -'  (leave the loop when i >= 6)
+        ldc1 $f0, -24($fp)           # -.  fraction *= 10.0;
+        li   $t1, 10                 #  |
+        mtc1 $t1, $f2                #  |
+        cvt.d.w $f2, $f2             #  |  10.0
+        mul.d $f0, $f0, $f2          #  |
+        sdc1 $f0, -24($fp)           # -'
+        ldc1 $f0, -24($fp)           # -.  digit = (int)fraction;
+        trunc.w.d $f4, $f0           #  |
+        mfc1 $t0, $f4                #  |
+        sw   $t0, -44($fp)           # -'
+        lw   $t0, -44($fp)           # -.  print_char((char)('0' + digit));
+        addi $a0, $t0, 48            #  |
+        li   $v0, 11                 #  |
+        syscall                      # -'
+        ldc1 $f0, -24($fp)           # -.  fraction -= (double)digit;
+        lw   $t0, -44($fp)           #  |
+        mtc1 $t0, $f4                #  |
+        cvt.d.w $f4, $f4             #  |  (double)digit
+        sub.d $f0, $f0, $f4          #  |
+        sdc1 $f0, -24($fp)           # -'
+        lw   $t0, -40($fp)           # -.  i++
+        addi $t0, $t0, 1             #  |
+        sw   $t0, -40($fp)           # -'
+        j    pd_frac_loop
+pd_return:
+        lw   $fp, -4($fp)            # -.  return;  (restore caller's $fp,
+        addiu $sp, $sp, 48           #  |  pop the frame, jump back)
+        jr   $ra                     # -'
+
+
+# static double parse_factor(void)
+#
+#  SYMBOL TABLE (routine: parse_factor)
+#
+#  C variable        | memory addr | register   | C type    | bytes | role / notes
+#  ------------------+-------------+------------+-----------+-------+---------------------------
+#  at_least_zero     | —           | $t1        | int       |   4   | cur >= '0'
+#  at_most_nine      | —           | $t2        | int       |   4   | cur <= '9'
+#  is_digit          | —           | $t3        | int       |   4   | at_least_zero and at_most_nine
+#  is_point          | —           | $t4        | int       |   4   | cur == '.'
+#  starts_number     | —           | $t5        | int       |   4   | is_digit or is_point
+#  value             | -16($fp)    | $f0 (copy) | double    |   8   | the parenthesised or scaled value
+#  mantissa          | -24($fp)    | $f0 (copy) | double    |   8   | every digit read, as one whole number
+#  fractional_digits | -28($fp)    | $t1 (copy) | int       |   4   | digits read after the '.'
+#  seen_digit        | -32($fp)    | $t0 (copy) | int       |   4   | 1 once any digit is read
+#  i                 | -36($fp)    | $t0 (copy) | int       |   4   | scaling-loop index
+#  (-result)         | —           | $f0        | double    |   8   | transient -parse_factor()
+#  (saved $ra)       | -4($fp)     | —          | code addr |   4   | jal skip_blanks / advance / parse_expr / parse_factor
+#  (saved $fp)       | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#
+#  factor: NUMBER, '-' factor (recursing into itself), or '(' expr ')'
+#  (recursing into parse_expr).  NUMBER is DIGITS with an optional
+#  '.'-fraction (a lone '.' is an error): every digit goes into mantissa,
+#  then value is mantissa divided by 10 once per fractional digit.  Any
+#  other character sets had_error and returns 0.0.  The five named
+#  condition steps are transient temporaries in $t1..$t5.  Returns in $f0;
+#  -40($fp) is padding that keeps the frame a multiple of 8.
 parse_factor:
-        addiu $sp, $sp, -16
-        sw   $ra, 12($sp)            # -> -4($fp)
-        sw   $fp, 8($sp)             # -> -8($fp)
-        addiu $fp, $sp, 16
-        jal  skip_blanks
-        lw   $t0, curchar
+        # prologue: parse_factor's 40-byte frame
+        addiu $sp, $sp, -40
+        sw   $ra, 36($sp)            # -> -4($fp)
+        sw   $fp, 32($sp)            # -> -8($fp)
+        addiu $fp, $sp, 40
 
-        li   $t1, '-'                # unary minus
-        bne  $t0, $t1, pf_not_neg
-        jal  advance
-        jal  parse_factor
-        neg.d $f0, $f0
-        j    pf_ret
+        jal  skip_blanks             # skip_blanks();
+        lw   $t0, curchar            # -.  if (cur == '-')
+        li   $t1, '-'                #  |  unary minus
+        bne  $t0, $t1, pf_not_neg    # -'
+        jal  advance                 # advance();
+        jal  parse_factor            # -.  return -parse_factor();
+        neg.d $f0, $f0               #  |  additive inverse, transient in $f0
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 40           #  |  pop the frame
+        jr   $ra                     # -'
 pf_not_neg:
-        li   $t1, '('                # parenthesized expr
-        bne  $t0, $t1, pf_not_paren
-        jal  advance
-        jal  parse_expr
-        sdc1 $f0, -16($fp)           # hold the value across the ')' handling
-        jal  skip_blanks
-        lw   $t0, curchar
-        li   $t1, ')'
-        bne  $t0, $t1, pf_paren_err
-        jal  advance
-        ldc1 $f0, -16($fp)
-        j    pf_ret
+        lw   $t0, curchar            # -.  if (cur == '(')
+        li   $t1, '('                #  |
+        bne  $t0, $t1, pf_not_paren  # -'
+        jal  advance                 # advance();  consume '('
+        jal  parse_expr              # -.  value = parse_expr();
+        sdc1 $f0, -16($fp)           # -'
+        jal  skip_blanks             # skip_blanks();
+        lw   $t0, curchar            # -.  if (cur == ')')
+        li   $t1, ')'                #  |
+        bne  $t0, $t1, pf_paren_err  # -'
+        jal  advance                 # advance();  consume ')'
+        j    pf_paren_ret            # (skip the else)
 pf_paren_err:
-        li   $t0, 1                  # unbalanced parenthesis
-        sw   $t0, errflag
-        ldc1 $f0, -16($fp)
-        j    pf_ret
+        li   $t0, 1                  # -.  else had_error = 1;
+        sw   $t0, errflag            # -'  unbalanced parenthesis
+pf_paren_ret:
+        ldc1 $f0, -16($fp)           # -.  return value;
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 40           #  |  pop the frame
+        jr   $ra                     # -'
 pf_not_paren:
-        sge  $t1, $t0, '0'           # at_least_zero = cur >= '0';
+        lw   $t0, curchar            # -.  at_least_zero = cur >= '0';
+        sge  $t1, $t0, '0'           # -'
         sle  $t2, $t0, '9'           # at_most_nine = cur <= '9';
-        and  $t3, $t1, $t2           # is_digit = at_least_zero && at_most_nine;
+        # is_digit = at_least_zero && at_most_nine;
+        and  $t3, $t1, $t2           # is_digit
         seq  $t4, $t0, '.'           # is_point = cur == '.';
         or   $t5, $t3, $t4           # starts_number = is_digit || is_point;
-        beqz $t5, pf_bad             # if (starts_number) ... else bad
-pf_number:
-        mtc1 $zero, $f0
-        cvt.d.w $f0, $f0             # mantissa = 0.0
-        li   $t1, 10
-        mtc1 $t1, $f4
-        cvt.d.w $f4, $f4             # ten = 10.0
-        li   $t2, 0                  # fractional_digits (transient; advance preserves $t2)
-        li   $t3, 0                  # seen_digit (transient; advance preserves $t3)
+        beqz $t5, pf_bad             # if (starts_number)  (else: pf_bad)
+        mtc1 $zero, $f0              # -.  mantissa = 0.0;
+        cvt.d.w $f0, $f0             #  |
+        sdc1 $f0, -24($fp)           # -'
+        sw   $zero, -28($fp)         # fractional_digits = 0;
+        sw   $zero, -32($fp)         # seen_digit = 0;
 pfn_int:
-        lw   $t0, curchar
-        li   $t1, '0'
-        blt  $t0, $t1, pfn_after_int
-        li   $t1, '9'
-        bgt  $t0, $t1, pfn_after_int
-        addi $t0, $t0, -48
-        mtc1 $t0, $f2
-        cvt.d.w $f2, $f2
-        mul.d $f0, $f0, $f4
-        add.d $f0, $f0, $f2
-        li   $t3, 1
-        jal  advance
+        lw   $t0, curchar            # -.  while (cur >= '0' && cur <= '9')
+        li   $t1, '0'                #  |
+        blt  $t0, $t1, pfn_after_int #  |  (leave when cur < '0')
+        li   $t1, '9'                #  |
+        bgt  $t0, $t1, pfn_after_int # -'  (leave when cur > '9')
+        ldc1 $f0, -24($fp)           # -.  mantissa = mantissa * 10.0 +
+        li   $t1, 10                 #  |      (double)(cur - '0');
+        mtc1 $t1, $f4                #  |
+        cvt.d.w $f4, $f4             #  |  10.0
+        mul.d $f0, $f0, $f4          #  |  mantissa * 10.0
+        lw   $t0, curchar            #  |
+        addi $t0, $t0, -48           #  |  cur - '0'
+        mtc1 $t0, $f2                #  |
+        cvt.d.w $f2, $f2             #  |  (double)(cur - '0')
+        add.d $f0, $f0, $f2          #  |
+        sdc1 $f0, -24($fp)           # -'
+        li   $t0, 1                  # -.  seen_digit = 1;
+        sw   $t0, -32($fp)           # -'
+        jal  advance                 # advance();
         j    pfn_int
 pfn_after_int:
-        lw   $t0, curchar
-        li   $t1, '.'
-        bne  $t0, $t1, pfn_scale
-        jal  advance
+        lw   $t0, curchar            # -.  if (cur == '.')
+        li   $t1, '.'                #  |
+        bne  $t0, $t1, pfn_check     # -'
+        jal  advance                 # advance();
 pfn_frac:
-        lw   $t0, curchar
-        li   $t1, '0'
-        blt  $t0, $t1, pfn_scale
-        li   $t1, '9'
-        bgt  $t0, $t1, pfn_scale
-        addi $t0, $t0, -48
-        mtc1 $t0, $f2
-        cvt.d.w $f2, $f2
-        mul.d $f0, $f0, $f4
-        add.d $f0, $f0, $f2
-        addi $t2, $t2, 1
-        li   $t3, 1
-        jal  advance
+        lw   $t0, curchar            # -.  while (cur >= '0' && cur <= '9')
+        li   $t1, '0'                #  |
+        blt  $t0, $t1, pfn_check     #  |  (leave when cur < '0')
+        li   $t1, '9'                #  |
+        bgt  $t0, $t1, pfn_check     # -'  (leave when cur > '9')
+        ldc1 $f0, -24($fp)           # -.  mantissa = mantissa * 10.0 +
+        li   $t1, 10                 #  |      (double)(cur - '0');
+        mtc1 $t1, $f4                #  |
+        cvt.d.w $f4, $f4             #  |  10.0
+        mul.d $f0, $f0, $f4          #  |  mantissa * 10.0
+        lw   $t0, curchar            #  |
+        addi $t0, $t0, -48           #  |  cur - '0'
+        mtc1 $t0, $f2                #  |
+        cvt.d.w $f2, $f2             #  |  (double)(cur - '0')
+        add.d $f0, $f0, $f2          #  |
+        sdc1 $f0, -24($fp)           # -'
+        lw   $t1, -28($fp)           # -.  fractional_digits++;
+        addi $t1, $t1, 1             #  |
+        sw   $t1, -28($fp)           # -'
+        li   $t0, 1                  # -.  seen_digit = 1;
+        sw   $t0, -32($fp)           # -'
+        jal  advance                 # advance();
         j    pfn_frac
+pfn_check:
+        lw   $t0, -32($fp)           # -.  if (!seen_digit)
+        bnez $t0, pfn_scale          # -'
+        li   $t0, 1                  # -.  had_error = 1;
+        sw   $t0, errflag            # -'  a lone '.' is not a number
+        mtc1 $zero, $f0              # -.  return 0.0;
+        cvt.d.w $f0, $f0             #  |
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 40           #  |  pop the frame
+        jr   $ra                     # -'
 pfn_scale:
-        bnez $t3, pfn_div            # at least one digit?
-        li   $t0, 1                  # lone '.' -> error, value 0
-        sw   $t0, errflag
-        mtc1 $zero, $f0
-        cvt.d.w $f0, $f0
-        j    pf_ret
+        ldc1 $f0, -24($fp)           # -.  value = mantissa;
+        sdc1 $f0, -16($fp)           # -'
+        sw   $zero, -36($fp)         # i = 0
 pfn_div:
-        blez $t2, pf_ret             # value = mantissa / 10^fractional_digits
-        div.d $f0, $f0, $f4
-        addi $t2, $t2, -1
+        lw   $t0, -36($fp)           # -.  for (i = 0; i < fractional_digits;
+        lw   $t1, -28($fp)           #  |       i++)
+        bge  $t0, $t1, pfn_return    # -'  (leave when i >= fractional_digits)
+        ldc1 $f0, -16($fp)           # -.  value = value / 10.0;
+        li   $t1, 10                 #  |
+        mtc1 $t1, $f4                #  |
+        cvt.d.w $f4, $f4             #  |  10.0
+        div.d $f0, $f0, $f4          #  |
+        sdc1 $f0, -16($fp)           # -'
+        lw   $t0, -36($fp)           # -.  i++
+        addi $t0, $t0, 1             #  |
+        sw   $t0, -36($fp)           # -'
         j    pfn_div
+pfn_return:
+        ldc1 $f0, -16($fp)           # -.  return value;
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 40           #  |  pop the frame
+        jr   $ra                     # -'
 pf_bad:
-        li   $t0, 1                  # unexpected char where a factor was wanted
-        sw   $t0, errflag
-        mtc1 $zero, $f0
-        cvt.d.w $f0, $f0
-pf_ret:
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 16
-        jr   $ra
+        li   $t0, 1                  # -.  had_error = 1;
+        sw   $t0, errflag            # -'  not a factor's first character
+        mtc1 $zero, $f0              # -.  return 0.0;
+        cvt.d.w $f0, $f0             #  |
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 40           #  |  pop the frame
+        jr   $ra                     # -'
 
 
-# ---------- parse_term() -> $f0   term := factor (('*'|'/') factor)* ----------
-#   -16($fp) = accumulator (double, 8 bytes via sdc1/ldc1)
+# static double parse_term(void)
+#
+#  SYMBOL TABLE (routine: parse_term)
+#
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  value       | -16($fp)    | $f2 (copy) | double    |   8   | running value, folded left to right
+#  (rhs)       | —           | $f0        | double    |   8   | transient operand from parse_factor
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_factor / skip_blanks / advance
+#  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#
+#  term: factor, then any run of '*'/'/' factor, folded left to right.
+#  Returns in $f0.  -12($fp) is padding that keeps value 8-aligned.
 parse_term:
+        # prologue: parse_term's 16-byte frame
         addiu $sp, $sp, -16
         sw   $ra, 12($sp)            # -> -4($fp)
         sw   $fp, 8($sp)             # -> -8($fp)
         addiu $fp, $sp, 16
-        jal  parse_factor
+
+        jal  parse_factor            # -.  double value = parse_factor();
+        sdc1 $f0, -16($fp)           # -'
 pt_loop:
-        sdc1 $f0, -16($fp)           # save accumulator across the next call
-        jal  skip_blanks
-        lw   $t0, curchar
-        li   $t1, '*'
-        beq  $t0, $t1, pt_mul
-        li   $t1, '/'
-        beq  $t0, $t1, pt_div
-        ldc1 $f0, -16($fp)           # neither: restore and return
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 16
-        jr   $ra
-pt_mul:
-        jal  advance
-        jal  parse_factor            # rhs -> $f0
-        ldc1 $f2, -16($fp)           # lhs
-        mul.d $f0, $f2, $f0
+        jal  skip_blanks             # skip_blanks();
+        lw   $t0, curchar            # -.  if (cur == '*')
+        li   $t1, '*'                #  |
+        bne  $t0, $t1, pt_not_mul    # -'
+        jal  advance                 # advance();
+        jal  parse_factor            # -.  value = value * parse_factor();
+        ldc1 $f2, -16($fp)           #  |
+        mul.d $f0, $f2, $f0          #  |
+        sdc1 $f0, -16($fp)           # -'
         j    pt_loop
-pt_div:
-        jal  advance
-        jal  parse_factor
-        ldc1 $f2, -16($fp)
-        div.d $f0, $f2, $f0
+pt_not_mul:
+        lw   $t0, curchar            # -.  else if (cur == '/')
+        li   $t1, '/'                #  |
+        bne  $t0, $t1, pt_return     # -'
+        jal  advance                 # advance();
+        jal  parse_factor            # -.  value = value / parse_factor();
+        ldc1 $f2, -16($fp)           #  |
+        div.d $f0, $f2, $f0          #  |
+        sdc1 $f0, -16($fp)           # -'
         j    pt_loop
+pt_return:
+        ldc1 $f0, -16($fp)           # -.  else return value;
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr   $ra                     # -'
 
 
-# ---------- parse_expr() -> $f0   expr := term (('+'|'-') term)* ----------
-#   -16($fp) = accumulator (double, 8 bytes via sdc1/ldc1)
+# static double parse_expr(void)
+#
+#  SYMBOL TABLE (routine: parse_expr)
+#
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  value       | -16($fp)    | $f2 (copy) | double    |   8   | running value, folded left to right
+#  (rhs)       | —           | $f0        | double    |   8   | transient operand from parse_term
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_term / skip_blanks / advance
+#  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#
+#  expr: term, then any run of '+'/'-' term, folded left to right.
+#  Returns in $f0.  -12($fp) is padding that keeps value 8-aligned.
 parse_expr:
+        # prologue: parse_expr's 16-byte frame
         addiu $sp, $sp, -16
         sw   $ra, 12($sp)            # -> -4($fp)
         sw   $fp, 8($sp)             # -> -8($fp)
         addiu $fp, $sp, 16
-        jal  parse_term
+
+        jal  parse_term              # -.  double value = parse_term();
+        sdc1 $f0, -16($fp)           # -'
 pe_loop:
-        sdc1 $f0, -16($fp)
-        jal  skip_blanks
-        lw   $t0, curchar
-        li   $t1, '+'
-        beq  $t0, $t1, pe_add
-        li   $t1, '-'
-        beq  $t0, $t1, pe_sub
-        ldc1 $f0, -16($fp)
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 16
-        jr   $ra
-pe_add:
-        jal  advance
-        jal  parse_term
-        ldc1 $f2, -16($fp)
-        add.d $f0, $f2, $f0
+        jal  skip_blanks             # skip_blanks();
+        lw   $t0, curchar            # -.  if (cur == '+')
+        li   $t1, '+'                #  |
+        bne  $t0, $t1, pe_not_add    # -'
+        jal  advance                 # advance();
+        jal  parse_term              # -.  value = value + parse_term();
+        ldc1 $f2, -16($fp)           #  |
+        add.d $f0, $f2, $f0          #  |
+        sdc1 $f0, -16($fp)           # -'
         j    pe_loop
-pe_sub:
-        jal  advance
-        jal  parse_term
-        ldc1 $f2, -16($fp)
-        sub.d $f0, $f2, $f0
+pe_not_add:
+        lw   $t0, curchar            # -.  else if (cur == '-')
+        li   $t1, '-'                #  |
+        bne  $t0, $t1, pe_return     # -'
+        jal  advance                 # advance();
+        jal  parse_term              # -.  value = value - parse_term();
+        ldc1 $f2, -16($fp)           #  |
+        sub.d $f0, $f2, $f0          #  |
+        sdc1 $f0, -16($fp)           # -'
         j    pe_loop
-
-
-# ---------- print_double($f12) — fixed deterministic format (shared display
-#            helper; leaf, register-based; see rpn.asm) ----------
-#   nan -> "nan"; sign; inf -> "inf"; else integer part, and if a fraction
-#   remains, '.' + 6 truncated fractional digits.
-print_double:
-        c.eq.d $f12, $f12            # nan is the only value != itself
-        bc1t pd_not_nan
-        li   $v0, 4
-        la   $a0, nanMsg
-        syscall
-        jr   $ra
-pd_not_nan:
-        mtc1 $zero, $f14
-        cvt.d.w $f14, $f14           # zero = 0.0
-        c.lt.d $f12, $f14            # value < 0 ?
-        bc1f pd_nonneg
-        li   $v0, 11
-        li   $a0, '-'
-        syscall
-        neg.d $f12, $f12
-pd_nonneg:
-        add.d $f16, $f12, $f12       # doubled = value + value (inf test)
-        c.eq.d $f16, $f12            # doubled == value ?
-        bc1f pd_finite
-        c.eq.d $f12, $f14
-        bc1t pd_finite               # 0 is finite (prints "0")
-        li   $v0, 4
-        la   $a0, infMsg
-        syscall
-        jr   $ra
-pd_finite:
-        li   $t1, 10
-        mtc1 $t1, $f18
-        cvt.d.w $f18, $f18           # ten = 10.0
-        trunc.w.d $f4, $f12          # integer_part = trunc(value)
-        mfc1 $t0, $f4
-        move $a0, $t0
-        li   $v0, 1                  # print_int(integer_part)
-        syscall
-        cvt.d.w $f6, $f4             # (double)integer_part
-        sub.d $f12, $f12, $f6        # fraction = value - integer_part
-        c.eq.d $f12, $f14
-        bc1t pd_done                 # integral -> done
-        li   $v0, 11
-        li   $a0, '.'
-        syscall
-        li   $t2, 6                  # FRAC_DIGITS
-pd_frac_loop:
-        blez $t2, pd_done
-        mul.d $f12, $f12, $f18       # fraction *= 10
-        trunc.w.d $f4, $f12          # digit = trunc(fraction)
-        mfc1 $t0, $f4
-        addi $a0, $t0, 48
-        li   $v0, 11
-        syscall
-        cvt.d.w $f6, $f4
-        sub.d $f12, $f12, $f6
-        addi $t2, $t2, -1
-        j    pd_frac_loop
-pd_done:
-        jr   $ra
+pe_return:
+        ldc1 $f0, -16($fp)           # -.  else return value;
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr   $ra                     # -'

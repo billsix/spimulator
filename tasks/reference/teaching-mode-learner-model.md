@@ -141,10 +141,12 @@ brings. Registers are variables named without the `$` (`t0`); `$zero` is written
   rows (`(saved $fp)`) keep their text. A file without a table, or an operand without a
   row, shows the slot (`*(int *)(fp - 8)`). The table is therefore input the simulator
   parses (`src/explain-source.c`: a comment line containing `SYMBOL TABLE (routine:`
-  opens it, each `|`-separated row gives the name in its first column and the location
-  in its second, a blank line or a full-width rule closes it). Only memory locations are
-  named: a variable the table says lives in a register (`n` in `$a0`) still shows as the
-  register.
+  opens it (`SYMBOL TABLE (global)` opens the file-scope data's table, whose rows are
+  named in every routine after the routine's own rows; golden
+  `tests/tt.explain_views.global.expected`), each `|`-separated row gives the name in
+  its first column and the location in its second, a blank line or a full-width rule
+  closes it). Only memory locations are named: a variable the table says lives in a
+  register (`n` in `$a0`) still shows as the register.
 
 ### L1, the C view
 

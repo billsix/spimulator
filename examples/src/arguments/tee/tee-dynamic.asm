@@ -49,9 +49,24 @@
 #          hold only working copies.  This demo issues NO `jal`
 #          (every call is a syscall, which preserves $ra), so it
 #          saves $fp but not $ra.
+#
+#          ONE PROCEDURE PER C FUNCTION: tee-dynamic.c has one
+#          function, my_main, and it is main below; print_string,
+#          print_char and os_* are syscalls.  A bracket in the comment
+#          column (-. | -') joins the instructions of one C statement,
+#          its C on the first line.  (C reuses `i` for the fan-out and
+#          close loops; the asm gives that second use its own slot, `j`.)
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable  | memory addr       | register | C type     | bytes | role / notes
+#  ------------+-------------------+----------+------------+-------+---------------------------
+#  buf[4096]   | buf (.data)       | —        | char[4096] | 4096  | static read buffer (C `static` -> .data)
+#  "tee: can…" | openErr1 (.data)  | —        | char[18]   |   18  | string literal: the open-failure prefix
+#  "\n"        | newline (.data)   | —        | char[2]    |    2  | string literal: ends the open-failure line
+#
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr   | register   | C type     | bytes | role / notes
@@ -61,10 +76,10 @@
 #  nfds        | -16($fp)      | $t0 (copy) | int        |    4  | count of open fds (also next fds[] slot)
 #  i           | -20($fp)      | $t0 (copy) | int        |    4  | open-loop index 1..argc-1
 #  file_count  | —             | $t0        | int        |    4  | argc - 1, the size of the fd list
+#  fd          | —             | $v0        | int        |    4  | os_open result, stored straight into fds[nfds]
 #  n           | -24($fp)      | $t0 (copy) | long       |    4  | bytes from the last read; sign -> exit status
-#  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1
+#  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1 (C's i, reused)
 #  fds         | -32($fp)      | $t1 (copy) | int *      |    4  | file_count open() results, in the heap
-#  buf[4096]   | buf (.data)   | —          | char[4096] | 4096  | static read buffer (C `static` -> .data)
 #  (saved $fp) | -4($fp)       | —          | frame ptr  |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -109,6 +124,7 @@ buf:        .space 4096                  # static char buf[4096] (C `static`)
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 32-byte frame (no $ra: no jal) -
         addiu $sp, $sp, -32          # allocate the frame
@@ -118,142 +134,142 @@ main:
         sw $a1, -12($fp)             # argv = $a1
 
         # file_count = argc - 1; fds = sbrk(file_count * 4);
-        lw $t0, -8($fp)              # $t0 = argc
-        addi $t0, $t0, -1            # file_count = argc - 1
-        sll $a0, $t0, 2              # file_count * 4 bytes
-        li $v0, 9                    # syscall 9 = sbrk; $v0 = the old break
-        syscall
-        sw $v0, -32($fp)             # fds = the old break
+        lw $t0, -8($fp)              # -.  file_count = argc - 1;
+        addi $t0, $t0, -1            # -'
+        sll $a0, $t0, 2              # -.  fds = (int*)os_brk(0);
+        li $v0, 9                    #  |  os_brk(fds + file_count);
+        syscall                      #  |  (one sbrk of file_count * 4
+        sw $v0, -32($fp)             # -'  bytes; $v0 = the old break)
 
         # for (i = 1, nfds = 0; i < argc; i++) fds[nfds++] = open(argv[i]);
-        li $t0, 1
-        sw $t0, -20($fp)             # i = 1   (skip argv[0])
-        li $t0, 0
-        sw $t0, -16($fp)             # nfds = 0
+        li $t0, 1                    # -.  i = 1   (skip argv[0])
+        sw $t0, -20($fp)             # -'
+        li $t0, 0                    # -.  nfds = 0;
+        sw $t0, -16($fp)             # -'
 
 open_loop:
-        lw $t0, -20($fp)             # $t0 = i
-        lw $t1, -8($fp)              # $t1 = argc
-        bge $t0, $t1, open_done
+        lw $t0, -20($fp)             # -.  for (i = 1; i < argc; i++)
+        lw $t1, -8($fp)              #  |
+        bge $t0, $t1, open_done      # -'  (leave the loop when i >= argc)
 
         # fd = os_open(argv[i], O_WRONLY|O_CREAT|O_TRUNC, 0644);
-        lw $t1, -12($fp)             # $t1 = argv
-        sll $t0, $t0, 2              # i * 4
-        add $t0, $t1, $t0            # &argv[i]
-        lw $a0, ($t0)                # argv[i]
-        li $v0, 13                   # 13 = open
-        li $a1, 577                  # O_WRONLY|O_CREAT|O_TRUNC
-        li $a2, 420                  # mode 0644
-        syscall                      # $v0 = fd (negative on error)
-        bltz $v0, open_failed
+        lw $t1, -12($fp)             # -.  fd = os_open(argv[i], ..., 0644);
+        sll $t0, $t0, 2              #  |  i * 4
+        add $t0, $t1, $t0            #  |  &argv[i]
+        lw $a0, ($t0)                #  |  argv[i]
+        li $v0, 13                   #  |  13 = open
+        li $a1, 577                  #  |  O_WRONLY|O_CREAT|O_TRUNC
+        li $a2, 420                  #  |  mode 0644
+        syscall                      # -'  $v0 = fd (negative on error)
+        bltz $v0, open_failed        # if (fd < 0)
 
         # fds[nfds] = fd;
-        lw $t0, -16($fp)             # $t0 = nfds
-        sll $t0, $t0, 2              # nfds * 4
-        lw $t1, -32($fp)             # $t1 = fds
-        add $t0, $t1, $t0            # &fds[nfds]
-        sw $v0, ($t0)                # fds[nfds] = fd
+        lw $t0, -16($fp)             # -.  fds[nfds] = fd;
+        sll $t0, $t0, 2              #  |  nfds * 4
+        lw $t1, -32($fp)             #  |  fds
+        add $t0, $t1, $t0            #  |  &fds[nfds]
+        sw $v0, ($t0)                # -'
 
         # nfds++;
-        lw $t0, -16($fp)
-        addi $t0, $t0, 1
-        sw $t0, -16($fp)
+        lw $t0, -16($fp)             # -.  nfds++
+        addi $t0, $t0, 1             #  |
+        sw $t0, -16($fp)             # -'
         # i++;
-        lw $t0, -20($fp)
-        addi $t0, $t0, 1
-        sw $t0, -20($fp)
+        lw $t0, -20($fp)             # -.  i++
+        addi $t0, $t0, 1             #  |
+        sw $t0, -20($fp)             # -'
         j open_loop
 
 open_done:
 read_loop:
         # n = os_read(STDIN, buf, 4096);
-        li $v0, 14
-        li $a0, 0                    # fd = stdin
-        la $a1, buf
-        li $a2, 4096
-        syscall
-        sw $v0, -24($fp)             # n = bytes read
-        lw $t0, -24($fp)
-        blez $t0, close_all          # 0 = EOF, <0 = error
+        li $v0, 14                   # -.  n = os_read(STDIN, buf, sizeof(buf));
+        li $a0, 0                    #  |  fd = stdin
+        la $a1, buf                  #  |
+        li $a2, 4096                 #  |
+        syscall                      #  |
+        sw $v0, -24($fp)             # -'  n = bytes read
+        lw $t0, -24($fp)             # -.  if (n <= 0) break;
+        blez $t0, close_all          # -'  0 = EOF, <0 = error
 
         # os_write(STDOUT, buf, n);
-        li $v0, 15
-        li $a0, 1
-        la $a1, buf
-        lw $a2, -24($fp)             # n
-        syscall
+        li $v0, 15                   # -.  os_write(STDOUT, buf, n);
+        li $a0, 1                    #  |
+        la $a1, buf                  #  |
+        lw $a2, -24($fp)             #  |  n
+        syscall                      # -'
 
         # for (j = 0; j < nfds; j++) os_write(fds[j], buf, n);
-        li $t0, 0
-        sw $t0, -28($fp)             # j = 0
+        li $t0, 0                    # -.  j = 0
+        sw $t0, -28($fp)             # -'
 fan_loop:
-        lw $t0, -28($fp)             # $t0 = j
-        lw $t1, -16($fp)             # $t1 = nfds
-        bge $t0, $t1, read_loop
-        sll $t0, $t0, 2              # j * 4
-        lw $t1, -32($fp)             # fds
-        add $t0, $t1, $t0            # &fds[j]
-        lw $a0, ($t0)                # fds[j]
-        li $v0, 15
-        la $a1, buf
-        lw $a2, -24($fp)             # n
-        syscall
+        lw $t0, -28($fp)             # -.  for (j = 0; j < nfds; j++)
+        lw $t1, -16($fp)             #  |
+        bge $t0, $t1, read_loop      # -'  (leave the loop when j >= nfds)
+        sll $t0, $t0, 2              # -.  os_write(fds[j], buf, n);
+        lw $t1, -32($fp)             #  |  fds
+        add $t0, $t1, $t0            #  |  &fds[j]
+        lw $a0, ($t0)                #  |  fds[j]
+        li $v0, 15                   #  |
+        la $a1, buf                  #  |
+        lw $a2, -24($fp)             #  |  n
+        syscall                      # -'
         # j++;
-        lw $t0, -28($fp)
-        addi $t0, $t0, 1
-        sw $t0, -28($fp)
+        lw $t0, -28($fp)             # -.  j++
+        addi $t0, $t0, 1             #  |
+        sw $t0, -28($fp)             # -'
         j fan_loop
 
 close_all:
         # for (j = 0; j < nfds; j++) os_close(fds[j]);
-        li $t0, 0
-        sw $t0, -28($fp)             # j = 0
+        li $t0, 0                    # -.  j = 0
+        sw $t0, -28($fp)             # -'
 close_loop:
-        lw $t0, -28($fp)             # $t0 = j
-        lw $t1, -16($fp)             # $t1 = nfds
-        bge $t0, $t1, exit_decide
-        sll $t0, $t0, 2              # j * 4
-        lw $t1, -32($fp)             # fds
-        add $t0, $t1, $t0            # &fds[j]
-        lw $a0, ($t0)                # fds[j]
-        li $v0, 16                   # 16 = close
-        syscall
+        lw $t0, -28($fp)             # -.  for (j = 0; j < nfds; j++)
+        lw $t1, -16($fp)             #  |
+        bge $t0, $t1, exit_decide    # -'  (leave the loop when j >= nfds)
+        sll $t0, $t0, 2              # -.  os_close(fds[j]);
+        lw $t1, -32($fp)             #  |  fds
+        add $t0, $t1, $t0            #  |  &fds[j]
+        lw $a0, ($t0)                #  |  fds[j]
+        li $v0, 16                   #  |  16 = close
+        syscall                      # -'
         # j++;
-        lw $t0, -28($fp)
-        addi $t0, $t0, 1
-        sw $t0, -28($fp)
+        lw $t0, -28($fp)             # -.  j++
+        addi $t0, $t0, 1             #  |
+        sw $t0, -28($fp)             # -'
         j close_loop
 
 exit_decide:
         # return n < 0 ? 1 : 0;
-        lw $t0, -24($fp)             # $t0 = n
-        bltz $t0, exit_err
+        lw $t0, -24($fp)             # -.  return n < 0 ? 1 : 0;
+        bltz $t0, exit_err           # -'  (n < 0: the read failed)
         # ---- clean EOF: tear down the frame, return to the runtime -
-        li $v0, 0                    # exit status 0
-        lw $fp, -4($fp)              # restore caller's $fp
-        addiu $sp, $sp, 32           # pop the frame
-        jr $ra                       # $ra untouched (we made no `jal`)
+        li $v0, 0                    # -.  return 0;
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 32           #  |  pop the frame
+        jr $ra                       # -'  $ra untouched (we made no `jal`)
 exit_err:
-        li $a0, 1
-        li $v0, 17                   # exit(1) on read error
-        syscall
+        li $a0, 1                    # -.  return 1;
+        li $v0, 17                   #  |  exit(1) on read error
+        syscall                      # -'
 
 open_failed:
-        li $v0, 4
-        la $a0, openErr1
-        syscall
+        li $v0, 4                    # -.  print_string("tee: cannot open ");
+        la $a0, openErr1             #  |
+        syscall                      # -'
         # print_string(argv[i]);   (the one that failed to open)
-        lw $t1, -12($fp)             # argv
-        lw $t0, -20($fp)             # i
-        sll $t0, $t0, 2
-        add $t0, $t1, $t0            # &argv[i]
-        lw $a0, ($t0)                # argv[i]
-        li $v0, 4
-        syscall
-        li $v0, 4
-        la $a0, newline
-        syscall
-        li $a0, 1
-        li $v0, 17                   # exit(1)
-        syscall
+        lw $t1, -12($fp)             # -.  print_string(argv[i]);
+        lw $t0, -20($fp)             #  |  i
+        sll $t0, $t0, 2              #  |
+        add $t0, $t1, $t0            #  |  &argv[i]
+        lw $a0, ($t0)                #  |  argv[i]
+        li $v0, 4                    #  |
+        syscall                      # -'
+        li $v0, 4                    # -.  print_char('\n');
+        la $a0, newline              #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;
+        li $v0, 17                   #  |  exit(1)
+        syscall                      # -'
 

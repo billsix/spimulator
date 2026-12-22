@@ -30,22 +30,61 @@
 #           loops the `cases` table, printing "<expr> => <result>" for each — a
 #           value, or the error kind (status) eval reported; run-demo.sh pins the
 #           golden, so an evaluator regression turns it red.  The eval core
-#           (advance/eval/print_double) is rpn-eval.asm's, verbatim.
+#           (eval/advance/print_double/is_operator) is rpn-eval.asm's, verbatim.
 #
 #           `status` codes (mirror enum eval_status in rpn-eval-test.c):
 #             0 = OK   1 = overflow   2 = underflow   3 = bad input   4 = empty
 #
+#           ONE PROCEDURE PER C FUNCTION: the C's advance, print_double,
+#           is_operator and eval are procedures of the same names, reached by
+#           `jal`; the C's my_main is main.  Each has its own SYMBOL TABLE; the
+#           .data objects have the global one.  A bracket in the comment
+#           column (-. | -') joins the instructions of one C statement, its C
+#           on the first line.
+#
 #           STACK-VISIBLE STYLE: main homes its two C locals — the case-table
 #           pointer and the current expression string — at -12($fp) and -16($fp);
 #           a scratch register holds only a working COPY.  The eval core
-#           (eval/advance/print_double) is rpn-eval.asm's verbatim: its state is
-#           in .data GLOBALS (opstack/depth/status/cursor), so eval just carries
-#           the standard $ra/$fp frame.  main saves $ra for its jals.
+#           (eval/advance/print_double/is_operator) is rpn-eval.asm's verbatim:
+#           its state is in .data GLOBALS (opstack/depth/status/cursor), so eval
+#           just carries the standard $ra/$fp frame.  main saves $ra for its jals.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #           No #CANONICAL block: the empty-expression case prints the line
 #           " => empty", whose leading space a comment-based anchor can't carry.
 #           Golden-tested via run-demo.sh.
+#
+#  SYMBOL TABLE (global)
+#
+#  C variable   | memory addr          | register | C type         | bytes | role / notes
+#  -------------+----------------------+----------+----------------+-------+---------------------------
+#  stack[]      | opstack (.data)      | —        | double[64]     |  512  | eval's operand stack, kept static
+#  cursor       | cursor (.data)       | —        | const char *   |   4   | read position within the buffer
+#  cur          | curchar (.data)      | —        | int            |   4   | lookahead (-1 at end of buffer)
+#  depth        | depth (.data)        | —        | int            |   4   | eval's stack depth, kept static
+#  status       | status (.data)       | —        | int            |   4   | enum eval_status (codes above)
+#  nanMsg       | nanMsg (.data)       | —        | char[4]        |   4   | print_double's "nan"
+#  infMsg       | infMsg (.data)       | —        | char[4]        |   4   | print_double's "inf"
+#  arrow        | arrow (.data)        | —        | char[5]        |   5   | " => "
+#  underflowMsg | underflowMsg (.data) | —        | char[16]       |  16   | "stack underflow" (no newline)
+#  overflowMsg  | overflowMsg (.data)  | —        | char[15]       |  15   | "stack overflow"
+#  badMsg       | badMsg (.data)       | —        | char[10]       |  10   | "bad input"
+#  emptyMsg     | emptyMsg (.data)     | —        | char[6]        |   6   | "empty"
+#  case0..case9 | case* (.data)        | —        | char[]         |  var  | the ten expression literals
+#  cases[]      | cases (.data)        | —        | const char*[]  |  44   | the case table, 0-terminated
+#
+#  SYMBOL TABLE (routine: main)
+#
+#  C variable  | memory addr | register   | C type         | bytes | role / notes
+#  ------------+-------------+------------+----------------+-------+---------------------------
+#  argc        | —           | $a0        | int            |   4   | unused ((void)argc)
+#  argv        | —           | $a1        | char **        |   4   | unused ((void)argv)
+#  i           | -12($fp)    | $t0 (copy) | const char **  |   4   | kept as a pointer, &cases[i]
+#  cases[i]    | -16($fp)    | $t1 (copy) | const char *   |   4   | this case's expression
+#  case_count  | —           | (a branch) | int            |   4   | the table's 0 sentinel ends the loop
+#  value       | —           | $f0        | double         |   8   | eval's return, moved to $f12 to print
+#  (saved $ra) | -4($fp)     | —          | code addr      |   4   | return into the runtime
+#  (saved $fp) | -8($fp)     | —          | frame ptr      |   4   | caller's frame pointer
 
         .data
 opstack:    .space 512               # evaluation stack: 64 doubles (8 bytes each)
@@ -76,311 +115,398 @@ cases:      .word case0, case1, case2, case3, case4, case5, case6, case7, case8,
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         addiu $sp, $sp, -16
         sw   $ra, 12($sp)            # -> -4($fp)
         sw   $fp, 8($sp)             # -> -8($fp)
         addiu $fp, $sp, 16
-        la   $t0, cases
-        sw   $t0, -12($fp)           # casep = &cases[0]
+        la   $t0, cases              # -.  i = 0;
+        sw   $t0, -12($fp)           # -'  casep = &cases[0]
 mt_loop:
-        lw   $t0, -12($fp)           # casep
-        lw   $t1, 0($t0)             # current case string
-        sw   $t1, -16($fp)           # cur_case
-        beqz $t1, mt_done
-        move $a0, $t1                # eval(this string): value -> $f0, status set
-        jal  eval
-        li   $v0, 4                  # print the expression
-        lw   $a0, -16($fp)
-        syscall
-        li   $v0, 4                  # print " => "
-        la   $a0, arrow
-        syscall
-        lw   $t0, status
-        beqz $t0, mt_value           # 0 = OK
-        li   $t1, 1
-        beq  $t0, $t1, mt_overflow
-        li   $t1, 2
-        beq  $t0, $t1, mt_underflow
-        li   $t1, 3
-        beq  $t0, $t1, mt_bad
-        la   $a0, emptyMsg           # else 4 = empty
-        j    mt_label
+        lw   $t0, -12($fp)           # -.  for (...; i < case_count; ...)
+        lw   $t1, 0($t0)             #  |  cases[i]
+        sw   $t1, -16($fp)           #  |  kept for the print below
+        beqz $t1, mt_done            # -'  the 0 sentinel ends the table
+        move $a0, $t1                # -.  value = eval(cases[i]);
+        jal  eval                    # -'  value -> $f0, status set
+        li   $v0, 4                  # -.  print_string(cases[i]);
+        lw   $a0, -16($fp)           #  |
+        syscall                      # -'
+        li   $v0, 4                  # -.  print_string(" => ");
+        la   $a0, arrow              #  |
+        syscall                      # -'
+        lw   $t0, status             # -.  if (status == EVAL_OK)
+        beqz $t0, mt_value           # -'
+        li   $t1, 1                  # -.  else if (status == EVAL_OVERFLOW)
+        beq  $t0, $t1, mt_overflow   # -'
+        li   $t1, 2                  # -.  else if (status == EVAL_UNDERFLOW)
+        beq  $t0, $t1, mt_underflow  # -'
+        li   $t1, 3                  # -.  else if (status == EVAL_BAD_INPUT)
+        beq  $t0, $t1, mt_bad        # -'
+        la   $a0, emptyMsg           # -.  else print_string("empty");
+        j    mt_label                # -'
 mt_overflow:
-        la   $a0, overflowMsg
-        j    mt_label
+        la   $a0, overflowMsg        # -.  print_string("stack overflow");
+        j    mt_label                # -'
 mt_underflow:
-        la   $a0, underflowMsg
-        j    mt_label
+        la   $a0, underflowMsg       # -.  print_string("stack underflow");
+        j    mt_label                # -'
 mt_bad:
-        la   $a0, badMsg
+        la   $a0, badMsg             # print_string("bad input");  (falls in)
 mt_label:
-        li   $v0, 4
-        syscall
+        li   $v0, 4                  # -.  print_string(the message above);
+        syscall                      # -'
         j    mt_eol
 mt_value:
-        mov.d $f12, $f0
-        jal  print_double
+        mov.d $f12, $f0              # -.  print_double(value);
+        jal  print_double            # -'
 mt_eol:
-        li   $v0, 11                 # newline
-        li   $a0, 10
-        syscall
-        lw   $t0, -12($fp)           # casep++ (next case)
-        addi $t0, $t0, 4
-        sw   $t0, -12($fp)
+        li   $v0, 11                 # -.  print_char('\n');
+        li   $a0, 10                 #  |
+        syscall                      # -'
+        lw   $t0, -12($fp)           # -.  i++
+        addi $t0, $t0, 4             #  |  casep++ (next case)
+        sw   $t0, -12($fp)           # -'
         j    mt_loop
 mt_done:
-        li   $v0, 0
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 16
-        jr   $ra
+        li   $v0, 0                  # -.  return 0;
+        lw   $ra, -4($fp)            #  |  restore $ra
+        lw   $fp, -8($fp)            #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr   $ra                     # -'
 
 
 # ======== eval core — rpn-eval.asm's routines, verbatim ========
-
-# ---------- eval($a0 = expression buffer) -> $f0  (sets `status`) ----------
+# double eval(const char* expression)
+#
+#  SYMBOL TABLE (routine: eval)
+#
+#  C variable          | memory addr | register  | C type       | bytes | role / notes
+#  --------------------+-------------+-----------+--------------+-------+---------------------------
+#  expression          | —           | $a0       | const char * |   4   | stored straight into cursor
+#  mantissa            | —           | $f0       | double       |   8   | the digits read so far
+#  fractional_digits   | —           | $t2       | int          |   4   | digits after the '.'
+#  value               | —           | $f0       | double       |   8   | mantissa scaled in place
+#  i                   | —           | $t2       | int          |   4   | counts fractional_digits down
+#  right               | —           | $f2       | double       |   8   | popped first (top of stack)
+#  left                | —           | $f0       | double       |   8   | popped second
+#  result              | —           | $f0       | double       |   8   | left op right; also the return
+#  is_space..is_return | —           | $t1..$t4  | int          |   4   | one seq each (transient steps)
+#  space_or_newline    | —           | $t5       | int          |   4   | transient step
+#  tab_or_return       | —           | $t6       | int          |   4   | transient step
+#  is_whitespace       | —           | $t7       | int          |   4   | tested by bnez
+#  (ten)               | —           | $f4       | double       |   8   | the constant 10.0
+#  (saved $ra)         | -4($fp)     | —         | code addr    |   4   | return into main
+#  (saved $fp)         | -8($fp)     | —         | frame ptr    |   4   | caller's frame pointer
+#
+#  stack[] and depth, eval's locals in the C, are the .data `opstack` and
+#  `depth` (global table): a non-recursive routine's array behaves like
+#  static storage.  $t3 holds a working copy of depth, $t4 an &stack[depth].
+#  On an error eval sets `status` and returns with $f0 unset; the caller
+#  reads only `status` then.
 eval:
         addiu $sp, $sp, -8
         sw   $ra, 4($sp)             # -> -4($fp)
         sw   $fp, 0($sp)             # -> -8($fp)
         addiu $fp, $sp, 8
-        sw   $a0, cursor             # cursor = expression
-        sw   $zero, status           # status = OK
+        sw   $a0, cursor             # cursor = expression;
+        sw   $zero, status           # status = EVAL_OK;
         sw   $zero, depth            # depth = 0
-        jal  advance                 # prime the first lookahead
+        jal  advance                 # advance();  (prime the first lookahead)
 
 ev_loop:
-        lw   $t0, curchar
-        li   $t1, -1
-        beq  $t0, $t1, ev_eof        # while (cur != -1)
+        lw   $t0, curchar            # -.  while (cur != -1)
+        li   $t1, -1                 #  |
+        beq  $t0, $t1, ev_eof        # -'
+
+        # --- whitespace: ' '(32) '\n'(10) '\t'(9) '\r'(13) ---
         seq  $t1, $t0, ' '           # is_space = cur == ' ';
         seq  $t2, $t0, 10            # is_newline = cur == '\n';
         seq  $t3, $t0, 9             # is_tab = cur == '\t';
         seq  $t4, $t0, 13            # is_return = cur == '\r';
-        or   $t5, $t1, $t2           # space_or_newline = is_space || is_newline;
+        or   $t5, $t1, $t2           # space_or_newline = is_space || is_newline
         or   $t6, $t3, $t4           # tab_or_return = is_tab || is_return;
-        or   $t7, $t5, $t6           # is_whitespace = space_or_newline || tab_or_return;
+        # is_whitespace = space_or_newline || tab_or_return;
+        or   $t7, $t5, $t6
         bnez $t7, ev_ws              # if (is_whitespace) ...
-        li   $t1, '0'
-        blt  $t0, $t1, ev_op
-        li   $t1, '9'
-        bgt  $t0, $t1, ev_op
-        j    ev_number
-ev_ws:
-        jal  advance
-        j    ev_loop
-ev_op:
-        seq  $t1, $t0, '+'           # is_plus = c == '+';
-        seq  $t2, $t0, '-'           # is_minus = c == '-';
-        seq  $t3, $t0, '*'           # is_times = c == '*';
-        seq  $t4, $t0, '/'           # is_divide = c == '/';
-        or   $t5, $t1, $t2           # plus_or_minus = is_plus || is_minus;
-        or   $t6, $t3, $t4           # times_or_divide = is_times || is_divide;
-        or   $t7, $t5, $t6           # result = plus_or_minus || times_or_divide;
-        bnez $t7, ev_do_op           # if (is_operator(c)): its body, inlined
-        li   $t1, 3                  # unknown character -> bad input
-        sw   $t1, status
-        j    ev_ret
 
+        # --- digit? '0'(48)..'9'(57) ---
+        li   $t1, '0'                # -.  if (cur >= '0' && cur <= '9')
+        blt  $t0, $t1, ev_op         #  |
+        li   $t1, '9'                #  |
+        bgt  $t0, $t1, ev_op         #  |
+        j    ev_number               # -'
+
+ev_ws:
+        jal  advance                 # advance();
+        j    ev_loop                 # continue;
+
+ev_op:
+        move $a0, $t0                # -.  if (is_operator(cur))
+        jal  is_operator             #  |
+        bnez $v0, ev_do_op           # -'
+        li   $t1, 3                  # -.  status = EVAL_BAD_INPUT;
+        sw   $t1, status             # -'  unknown character
+        j    ev_ret                  # return 0.0;  ($f0 unset)
+
+# ---- parse a number into $f0, then push it ----
 ev_number:
-        mtc1 $zero, $f0
-        cvt.d.w $f0, $f0             # mantissa = 0.0
+        mtc1 $zero, $f0              # -.  mantissa = 0.0;
+        cvt.d.w $f0, $f0             # -'
         li   $t1, 10
         mtc1 $t1, $f4
         cvt.d.w $f4, $f4             # ten = 10.0
-        li   $t2, 0                  # fractional_digits = 0
+        li   $t2, 0                  # fractional_digits = 0;
 pn_int:
-        lw   $t0, curchar
-        li   $t1, '0'
-        blt  $t0, $t1, pn_after_int
-        li   $t1, '9'
-        bgt  $t0, $t1, pn_after_int
-        addi $t0, $t0, -48
-        mtc1 $t0, $f2
-        cvt.d.w $f2, $f2
-        mul.d $f0, $f0, $f4
-        add.d $f0, $f0, $f2
-        jal  advance
+        lw   $t0, curchar            # -.  while (cur >= '0' && cur <= '9')
+        li   $t1, '0'                #  |
+        blt  $t0, $t1, pn_after_int  #  |
+        li   $t1, '9'                #  |
+        bgt  $t0, $t1, pn_after_int  # -'
+        addi $t0, $t0, -48           # -.  mantissa = mantissa * 10.0
+        mtc1 $t0, $f2                #  |    + (double)(cur - '0');
+        cvt.d.w $f2, $f2             #  |  digit as a double
+        mul.d $f0, $f0, $f4          #  |  mantissa * 10
+        add.d $f0, $f0, $f2          # -'  + digit
+        jal  advance                 # advance();
         j    pn_int
 pn_after_int:
-        lw   $t0, curchar
-        li   $t1, '.'
-        bne  $t0, $t1, pn_scale
-        jal  advance                 # consume '.'
+        lw   $t0, curchar            # -.  if (cur == '.')
+        li   $t1, '.'                #  |
+        bne  $t0, $t1, pn_scale      # -'
+        jal  advance                 # advance();  (consume '.')
 pn_frac:
-        lw   $t0, curchar
-        li   $t1, '0'
-        blt  $t0, $t1, pn_scale
-        li   $t1, '9'
-        bgt  $t0, $t1, pn_scale
-        addi $t0, $t0, -48
-        mtc1 $t0, $f2
-        cvt.d.w $f2, $f2
-        mul.d $f0, $f0, $f4
-        add.d $f0, $f0, $f2
-        addi $t2, $t2, 1
-        jal  advance
+        lw   $t0, curchar            # -.  while (cur >= '0' && cur <= '9')
+        li   $t1, '0'                #  |
+        blt  $t0, $t1, pn_scale      #  |
+        li   $t1, '9'                #  |
+        bgt  $t0, $t1, pn_scale      # -'
+        addi $t0, $t0, -48           # -.  mantissa = mantissa * 10.0
+        mtc1 $t0, $f2                #  |    + (double)(cur - '0');
+        cvt.d.w $f2, $f2             #  |  digit as a double
+        mul.d $f0, $f0, $f4          #  |  mantissa * 10
+        add.d $f0, $f0, $f2          # -'  + digit
+        addi $t2, $t2, 1             # fractional_digits++;
+        jal  advance                 # advance();
         j    pn_frac
-pn_scale:
-        blez $t2, pn_push
-        div.d $f0, $f0, $f4
-        addi $t2, $t2, -1
+pn_scale:                            # value = mantissa;  (both live in $f0)
+        blez $t2, pn_push            # for (i = 0; i < fractional_digits; i++)
+        div.d $f0, $f0, $f4          # value = value / 10.0;
+        addi $t2, $t2, -1            # i++  (counts fractional_digits down)
         j    pn_scale
 pn_push:
-        lw   $t3, depth
-        li   $t1, 64                 # STACK_MAX
-        blt  $t3, $t1, pn_store
-        li   $t1, 1                  # overflow
-        sw   $t1, status
-        j    ev_ret
+        lw   $t3, depth              # -.  if (depth >= STACK_MAX)
+        li   $t1, 64                 #  |  STACK_MAX is 64
+        blt  $t3, $t1, pn_store      # -'
+        li   $t1, 1                  # -.  status = EVAL_OVERFLOW;
+        sw   $t1, status             # -'
+        j    ev_ret                  # return 0.0;  ($f0 unset)
 pn_store:
-        sll  $t1, $t3, 3
-        la   $t4, opstack
-        add  $t4, $t4, $t1
-        sdc1 $f0, 0($t4)
-        addi $t3, $t3, 1
-        sw   $t3, depth
-        j    ev_loop
+        sll  $t1, $t3, 3             # -.  stack[depth++] = value;
+        la   $t4, opstack            #  |  depth * 8
+        add  $t4, $t4, $t1           #  |  &stack[depth]
+        sdc1 $f0, 0($t4)             #  |
+        addi $t3, $t3, 1             #  |  depth++
+        sw   $t3, depth              # -'
+        j    ev_loop                 # continue;  (cur holds the lookahead)
 
+# ---- apply a binary operator ----
 ev_do_op:
-        lw   $t3, depth
-        li   $t1, 2
-        blt  $t3, $t1, ev_underflow
-        addi $t3, $t3, -1            # right = pop()
-        sll  $t1, $t3, 3
-        la   $t4, opstack
-        add  $t4, $t4, $t1
-        ldc1 $f2, 0($t4)
-        addi $t3, $t3, -1            # left = pop()
-        sll  $t1, $t3, 3
-        la   $t4, opstack
-        add  $t4, $t4, $t1
-        ldc1 $f0, 0($t4)
-        sw   $t3, depth              # depth -= 2
-        lw   $t0, curchar
-        li   $t1, '+'
-        beq  $t0, $t1, ev_add
-        li   $t1, '-'
-        beq  $t0, $t1, ev_sub
-        li   $t1, '*'
-        beq  $t0, $t1, ev_mul
-        div.d $f0, $f0, $f2          # '/' (div by zero -> inf/nan, shown)
+        lw   $t3, depth              # -.  if (depth < 2)
+        li   $t1, 2                  #  |
+        blt  $t3, $t1, ev_underflow  # -'  need two operands
+        addi $t3, $t3, -1            # -.  right = stack[--depth];
+        sll  $t1, $t3, 3             #  |  depth * 8
+        la   $t4, opstack            #  |
+        add  $t4, $t4, $t1           #  |  &stack[depth]
+        ldc1 $f2, 0($t4)             # -'
+        addi $t3, $t3, -1            # -.  left = stack[--depth];
+        sll  $t1, $t3, 3             #  |
+        la   $t4, opstack            #  |
+        add  $t4, $t4, $t1           #  |
+        ldc1 $f0, 0($t4)             # -'
+        sw   $t3, depth              # (store both --depth back)
+        lw   $t0, curchar            # -.  if (cur == '+')
+        li   $t1, '+'                #  |
+        beq  $t0, $t1, ev_add        # -'
+        li   $t1, '-'                # -.  else if (cur == '-')
+        beq  $t0, $t1, ev_sub        # -'
+        li   $t1, '*'                # -.  else if (cur == '*')
+        beq  $t0, $t1, ev_mul        # -'
+        div.d $f0, $f0, $f2          # else result = left / right;  (inf/nan)
         j    ev_store
 ev_add:
-        add.d $f0, $f0, $f2
+        add.d $f0, $f0, $f2          # result = left + right;
         j    ev_store
 ev_sub:
-        sub.d $f0, $f0, $f2
+        sub.d $f0, $f0, $f2          # result = left - right;
         j    ev_store
 ev_mul:
-        mul.d $f0, $f0, $f2
+        mul.d $f0, $f0, $f2          # result = left * right;
 ev_store:
-        lw   $t3, depth
-        sll  $t1, $t3, 3
-        la   $t4, opstack
-        add  $t4, $t4, $t1
-        sdc1 $f0, 0($t4)
-        addi $t3, $t3, 1
-        sw   $t3, depth
-        jal  advance
-        j    ev_loop
+        lw   $t3, depth              # -.  stack[depth++] = result;
+        sll  $t1, $t3, 3             #  |
+        la   $t4, opstack            #  |
+        add  $t4, $t4, $t1           #  |  &stack[depth]
+        sdc1 $f0, 0($t4)             #  |
+        addi $t3, $t3, 1             #  |  depth++
+        sw   $t3, depth              # -'
+        jal  advance                 # advance();
+        j    ev_loop                 # continue;
 
 ev_underflow:
-        li   $t1, 2
-        sw   $t1, status
-        j    ev_ret
+        li   $t1, 2                  # -.  status = EVAL_UNDERFLOW;
+        sw   $t1, status             # -'
+        j    ev_ret                  # return 0.0;  ($f0 unset)
 
+# ---- end of input: return the top of stack ----
 ev_eof:
-        lw   $t3, depth
-        li   $t1, 1
-        blt  $t3, $t1, ev_empty
-        addi $t3, $t3, -1
-        sll  $t1, $t3, 3
-        la   $t4, opstack
-        add  $t4, $t4, $t1
-        ldc1 $f0, 0($t4)             # top of stack -> $f0
-        j    ev_ret
+        lw   $t3, depth              # -.  if (depth < 1)
+        li   $t1, 1                  #  |
+        blt  $t3, $t1, ev_empty      # -'  need at least one value
+        addi $t3, $t3, -1            # -.  return stack[depth - 1];
+        sll  $t1, $t3, 3             #  |
+        la   $t4, opstack            #  |
+        add  $t4, $t4, $t1           #  |  &stack[depth - 1]
+        ldc1 $f0, 0($t4)             #  |  top of stack -> $f0
+        j    ev_ret                  # -'
 ev_empty:
-        li   $t1, 4
-        sw   $t1, status
+        li   $t1, 4                  # -.  status = EVAL_EMPTY;
+        sw   $t1, status             # -'  (then return 0.0, $f0 unset)
 ev_ret:
-        lw   $ra, -4($fp)
-        lw   $fp, -8($fp)
-        addiu $sp, $sp, 8
+        lw   $ra, -4($fp)            # restore $ra
+        lw   $fp, -8($fp)            # restore caller's $fp
+        addiu $sp, $sp, 8            # pop the frame
         jr   $ra
 
 
-# ---------- advance() — cur = next byte of the buffer (-1 at the NUL) ----------
+# static void advance(void)
+#
+#  SYMBOL TABLE (routine: advance — leaf, register-based)
+#
+#  C variable | memory addr | register   | C type       | bytes | role / notes
+#  -----------+-------------+------------+--------------+-------+---------------------------
+#  (cursor)   | —           | $t0 (copy) | const char * |   4   | working copy of the global cursor
+#  (*cursor)  | —           | $t1        | int          |   4   | the byte under the cursor
+#
+#  advance has no C locals and makes no `jal`; it reads and writes only
+#  the globals `cursor` and `cur` (curchar), and returns on $ra.
 advance:
-        lw   $t0, cursor
-        lbu  $t1, 0($t0)
-        beqz $t1, adv_eof
-        sw   $t1, curchar
-        addi $t0, $t0, 1
-        sw   $t0, cursor
-        jr   $ra
+        lw   $t0, cursor             # -.  if (*cursor == '\0')
+        lbu  $t1, 0($t0)             #  |
+        beqz $t1, adv_eof            # -'
+        sw   $t1, curchar            # cur = (unsigned char)*cursor;
+        addi $t0, $t0, 1             # -.  cursor++;
+        sw   $t0, cursor             # -'
+        jr   $ra                     # return;
 adv_eof:
-        li   $t1, -1
-        sw   $t1, curchar
-        jr   $ra
+        li   $t1, -1                 # -.  cur = -1;
+        sw   $t1, curchar            # -'
+        jr   $ra                     # return;
 
 
-# ---------- print_double($f12) ----------
+# static void print_double(double value)
+#
+#  SYMBOL TABLE (routine: print_double — leaf, register-based)
+#
+#  C variable   | memory addr | register  | C type | bytes | role / notes
+#  -------------+-------------+-----------+--------+-------+---------------------------
+#  value        | —           | $f12      | double |   8   | the argument; negated in place
+#  doubled      | —           | $f16      | double |   8   | value + value (the inf test)
+#  integer_part | —           | $f4, $t0  | int    |   4   | trunc(value), moved out to print
+#  fraction     | —           | $f12      | double |   8   | reuses value's register
+#  i            | —           | $t2       | int    |   4   | counts FRAC_DIGITS (6) down
+#  digit        | —           | $f4, $t0  | int    |   4   | trunc(fraction), 0..9
+#  (zero)       | —           | $f14      | double |   8   | the constant 0.0
+#  (ten)        | —           | $f18      | double |   8   | the constant 10.0
+#  (as double)  | —           | $f6       | double |   8   | (double)integer_part, (double)digit
+#
+#  A shared display helper, kept register-based: it makes only syscalls,
+#  has no frame, and returns on $ra.  The fixed format: nan -> "nan";
+#  sign;  inf -> "inf";  else the integer part, and if there is a
+#  fraction, '.' + 6 truncated fractional digits.
 print_double:
-        c.eq.d $f12, $f12
-        bc1t pd_not_nan
-        li   $v0, 4
-        la   $a0, nanMsg
-        syscall
-        jr   $ra
+        c.eq.d $f12, $f12            # -.  if (value != value)
+        bc1t pd_not_nan              # -'  nan is the only value != itself
+        li   $v0, 4                  # -.  print_string("nan");
+        la   $a0, nanMsg             #  |
+        syscall                      # -'
+        jr   $ra                     # return;
 pd_not_nan:
-        mtc1 $zero, $f14
-        cvt.d.w $f14, $f14
-        c.lt.d $f12, $f14
-        bc1f pd_nonneg
-        li   $v0, 11
-        li   $a0, '-'
-        syscall
-        neg.d $f12, $f12
+        mtc1 $zero, $f14             # -.  if (value < 0.0)
+        cvt.d.w $f14, $f14           #  |  zero = 0.0
+        c.lt.d $f12, $f14            #  |
+        bc1f pd_nonneg               # -'
+        li   $v0, 11                 # -.  print_char('-');
+        li   $a0, '-'                #  |
+        syscall                      # -'
+        neg.d $f12, $f12             # value = -value;
 pd_nonneg:
-        add.d $f16, $f12, $f12       # doubled = value + value (inf test)
-        c.eq.d $f16, $f12            # doubled == value ?
-        bc1f pd_finite
-        c.eq.d $f12, $f14
-        bc1t pd_finite
-        li   $v0, 4
-        la   $a0, infMsg
-        syscall
-        jr   $ra
+        add.d $f16, $f12, $f12       # doubled = value + value;
+        c.eq.d $f16, $f12            # -.  if (value != 0.0
+        bc1f pd_finite               #  |      && doubled == value)
+        c.eq.d $f12, $f14            #  |
+        bc1t pd_finite               # -'  0 is finite (prints "0")
+        li   $v0, 4                  # -.  print_string("inf");
+        la   $a0, infMsg             #  |
+        syscall                      # -'
+        jr   $ra                     # return;
 pd_finite:
         li   $t1, 10
         mtc1 $t1, $f18
-        cvt.d.w $f18, $f18
-        trunc.w.d $f4, $f12
-        mfc1 $t0, $f4
-        move $a0, $t0
-        li   $v0, 1
-        syscall
-        cvt.d.w $f6, $f4
-        sub.d $f12, $f12, $f6
-        c.eq.d $f12, $f14
-        bc1t pd_done
-        li   $v0, 11
-        li   $a0, '.'
-        syscall
-        li   $t2, 6
+        cvt.d.w $f18, $f18           # ten = 10.0
+        trunc.w.d $f4, $f12          # -.  integer_part = (int)value;
+        mfc1 $t0, $f4                # -'
+        move $a0, $t0                # -.  print_int(integer_part);
+        li   $v0, 1                  #  |
+        syscall                      # -'
+        cvt.d.w $f6, $f4             # -.  fraction = value
+        sub.d $f12, $f12, $f6        # -'    - (double)integer_part;
+        c.eq.d $f12, $f14            # -.  if (fraction == 0.0)
+        bc1t pd_done                 # -'  integral -> return
+        li   $v0, 11                 # -.  print_char('.');
+        li   $a0, '.'                #  |
+        syscall                      # -'
+        li   $t2, 6                  # i = 0;  ($t2 = FRAC_DIGITS - i)
 pd_frac_loop:
-        blez $t2, pd_done
-        mul.d $f12, $f12, $f18
-        trunc.w.d $f4, $f12
-        mfc1 $t0, $f4
-        addi $a0, $t0, 48
-        li   $v0, 11
-        syscall
-        cvt.d.w $f6, $f4
-        sub.d $f12, $f12, $f6
-        addi $t2, $t2, -1
+        blez $t2, pd_done            # for (...; i < FRAC_DIGITS; ...)
+        mul.d $f12, $f12, $f18       # fraction *= 10.0;
+        trunc.w.d $f4, $f12          # -.  digit = (int)fraction;
+        mfc1 $t0, $f4                # -'
+        addi $a0, $t0, 48            # -.  print_char((char)('0' + digit));
+        li   $v0, 11                 #  |
+        syscall                      # -'
+        cvt.d.w $f6, $f4             # -.  fraction -= (double)digit;
+        sub.d $f12, $f12, $f6        # -'
+        addi $t2, $t2, -1            # i++
         j    pd_frac_loop
 pd_done:
-        jr   $ra
+        jr   $ra                     # return;
+
+
+# static int is_operator(int character)
+#
+#  SYMBOL TABLE (routine: is_operator — leaf, register-based)
+#
+#  C variable         | memory addr | register  | C type | bytes | role / notes
+#  -------------------+-------------+-----------+--------+-------+---------------------------
+#  character          | —           | $a0       | int    |   4   | the character to classify
+#  is_plus..is_divide | —           | $t1..$t4  | int    |   4   | one seq each (transient steps)
+#  plus_or_minus      | —           | $t5       | int    |   4   | transient step
+#  times_or_divide    | —           | $t6       | int    |   4   | transient step
+#  result             | —           | $v0       | int    |   4   | 1 for + - * /, else 0; returned
+#
+#  A small leaf predicate, kept register-based: its locals are named
+#  condition steps (transient temporaries); it makes no `jal`, has no
+#  frame, and returns on $ra.
+is_operator:
+        seq  $t1, $a0, '+'           # is_plus = character == '+';
+        seq  $t2, $a0, '-'           # is_minus = character == '-';
+        seq  $t3, $a0, '*'           # is_times = character == '*';
+        seq  $t4, $a0, '/'           # is_divide = character == '/';
+        or   $t5, $t1, $t2           # plus_or_minus = is_plus || is_minus;
+        or   $t6, $t3, $t4           # times_or_divide = is_times || is_divide;
+        # result = plus_or_minus || times_or_divide;
+        or   $v0, $t5, $t6
+        jr   $ra                     # return result;

@@ -26,6 +26,22 @@
 # run-demo.sh.
 # Style reference: tasks/reference/mips-asm-teaching-style.md
 #
+#  SYMBOL TABLE (global)
+#
+#  C variable   | memory addr          | register | C type   | bytes | role / notes
+#  -------------+----------------------+----------+----------+-------+---------------------------
+#  "c="         | msg_c_eq (.data)     | —        | char[3]  |   3   | string literal
+#  " '"         | msg_sp_quote (.data) | —        | char[3]  |   3   | string literal
+#  "'  alpha="  | msg_q_alpha (.data)  | —        | char[10] |  10   | string literal
+#  " alnum="    | msg_alnum (.data)    | —        | char[8]  |   8   | string literal
+#  " digit="    | msg_digit (.data)    | —        | char[8]  |   8   | string literal
+#  " upper="    | msg_upper (.data)    | —        | char[8]  |   8   | string literal
+#  " lower="    | msg_lower (.data)    | —        | char[8]  |   8   | string literal
+#  " space="    | msg_space (.data)    | —        | char[8]  |   8   | string literal
+#  "  up='"     | msg_up_q (.data)     | —        | char[7]  |   7   | string literal
+#  "' lo='"     | msg_q_lo_q (.data)   | —        | char[7]  |   7   | string literal
+#  "'\n"        | msg_q_nl (.data)     | —        | char[3]  |   3   | string literal
+#
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
@@ -49,6 +65,7 @@ msg_q_nl:    .asciiz "'\n"
 
         .text
         .globl  main
+# void _start(void)
 main:
         # ---- prologue: build main's 16-byte stack frame ------------
         addiu   $sp, $sp, -16
@@ -56,93 +73,93 @@ main:
         sw      $fp, 8($sp)         # -> -8($fp)
         addiu   $fp, $sp, 16
 
-        li      $t0, 32
-        sw      $t0, -12($fp)       # c = 32
+        li      $t0, 32             # -.  c = 32  (for: initialise)
+        sw      $t0, -12($fp)       # -'
 
 loop:
         # ---- "c=" + int(c) ----
-        la      $a0, msg_c_eq
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     _pi
+        la      $a0, msg_c_eq       # -.  print_string("c=");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_int(c);
+        jal     _pi                 # -'
 
         # ---- " '" + char(c) ----
-        la      $a0, msg_sp_quote
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     _pc
+        la      $a0, msg_sp_quote   # -.  print_string(" '");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_char((char)c);
+        jal     _pc                 # -'
 
         # ---- "'  alpha=" + isalpha(c) ----
-        la      $a0, msg_q_alpha
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     isalpha
-        move    $a0, $v0
-        jal     _pi
+        la      $a0, msg_q_alpha    # -.  print_string("'  alpha=");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_int(isalpha(c));
+        jal     isalpha             #  |  isalpha(c) -> $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
 
         # ---- " alnum=" + isalnum(c) ----
-        la      $a0, msg_alnum
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     isalnum
-        move    $a0, $v0
-        jal     _pi
+        la      $a0, msg_alnum      # -.  print_string(" alnum=");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_int(isalnum(c));
+        jal     isalnum             #  |  isalnum(c) -> $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
 
         # ---- " digit=" + isdigit(c) ----
-        la      $a0, msg_digit
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     isdigit
-        move    $a0, $v0
-        jal     _pi
+        la      $a0, msg_digit      # -.  print_string(" digit=");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_int(isdigit(c));
+        jal     isdigit             #  |  isdigit(c) -> $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
 
         # ---- " upper=" + isupper(c) ----
-        la      $a0, msg_upper
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     isupper
-        move    $a0, $v0
-        jal     _pi
+        la      $a0, msg_upper      # -.  print_string(" upper=");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_int(isupper(c));
+        jal     isupper             #  |  isupper(c) -> $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
 
         # ---- " lower=" + islower(c) ----
-        la      $a0, msg_lower
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     islower
-        move    $a0, $v0
-        jal     _pi
+        la      $a0, msg_lower      # -.  print_string(" lower=");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_int(islower(c));
+        jal     islower             #  |  islower(c) -> $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
 
         # ---- " space=" + isspace(c) ----
-        la      $a0, msg_space
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     isspace
-        move    $a0, $v0
-        jal     _pi
+        la      $a0, msg_space      # -.  print_string(" space=");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_int(isspace(c));
+        jal     isspace             #  |  isspace(c) -> $v0
+        move    $a0, $v0            #  |  the result is print_int's argument
+        jal     _pi                 # -'
 
         # ---- "  up='" + char(toupper(c)) ----
-        la      $a0, msg_up_q
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     toupper
-        move    $a0, $v0
-        jal     _pc
+        la      $a0, msg_up_q       # -.  print_string("  up='");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_char((char)toupper(c));
+        jal     toupper             #  |  toupper(c) -> $v0
+        move    $a0, $v0            #  |  the result is print_char's argument
+        jal     _pc                 # -'
 
         # ---- "' lo='" + char(tolower(c)) + "'\n" ----
-        la      $a0, msg_q_lo_q
-        jal     _ps
-        lw      $a0, -12($fp)       # c
-        jal     tolower
-        move    $a0, $v0
-        jal     _pc
-        la      $a0, msg_q_nl
-        jal     _ps
+        la      $a0, msg_q_lo_q     # -.  print_string("' lo='");
+        jal     _ps                 # -'
+        lw      $a0, -12($fp)       # -.  print_char((char)tolower(c));
+        jal     tolower             #  |  tolower(c) -> $v0
+        move    $a0, $v0            #  |  the result is print_char's argument
+        jal     _pc                 # -'
+        la      $a0, msg_q_nl       # -.  print_string("'\n");
+        jal     _ps                 # -'
 
         # ---- advance: c++; while (c < 127) ----
-        lw      $t0, -12($fp)       # c
-        addiu   $t0, $t0, 1
-        sw      $t0, -12($fp)
-        blt     $t0, 127, loop
+        lw      $t0, -12($fp)       # -.  c++  (for: update)
+        addiu   $t0, $t0, 1         #  |
+        sw      $t0, -12($fp)       # -'  store the new c back to its slot
+        blt     $t0, 127, loop      # for: c <= 126 -> next row
 
 done:
         # ---- epilogue ----------------------------------------------

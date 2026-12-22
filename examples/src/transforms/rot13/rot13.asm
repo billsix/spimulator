@@ -19,7 +19,7 @@
 # SOFTWARE.
 
 
-# C source — see rot13-1.c
+# C source — see rot13.c
 # Invocation:
 #   echo "Hello, World!~" | spimulator -f rot13.asm   # => Uryyb, Jbeyq!~
 
@@ -55,6 +55,7 @@
 
         .text
         .globl main
+# void _start(void)
 main:
         addiu $sp, $sp, -8
         sw $fp, 4($sp)               # save caller's $fp -> -4($fp)
@@ -62,47 +63,47 @@ main:
 
 loop:
         # ch = read_char()
-        li $v0, 12
-        syscall
-        sw $v0, -8($fp)              # ch = result
-        lw $t0, -8($fp)
-        bltz $t0, done               # -1 -> EOF
+        li $v0, 12                   # -.  ch = read_char();
+        syscall                      #  |
+        sw $v0, -8($fp)              # -'  ch = result
+        lw $t0, -8($fp)              # -.  if (ch == -1) break;
+        bltz $t0, done               # -'  -1 -> EOF
 
         # if (ch >= 'a' && ch <= 'z')
-        blt $t0, 'a', try_upper
-        bgt $t0, 'z', try_upper
+        blt $t0, 'a', try_upper      # -.  if (ch >= 'a' && ch <= 'z')
+        bgt $t0, 'z', try_upper      # -'
         # ch = 'a' + (ch - 'a' + 13) % 26  ('a' = 97; spim rejects -'a')
-        addi $t1, $t0, -97           # offset = ch - 'a'
-        addi $t1, $t1, 13            # offset + 13
-        li $t2, 26
-        div $t1, $t2                 # lo = q, hi = r
-        mfhi $t1                     # offset = (offset + 13) % 26
-        addi $t0, $t1, 'a'           # ch = 'a' + offset
-        sw $t0, -8($fp)              # store the rotated byte back
+        addi $t1, $t0, -97           # -.  ch = 'a' + (ch - 'a' + 13) % 26;
+        addi $t1, $t1, 13            #  |  offset = ch - 'a' + 13
+        li $t2, 26                   #  |
+        div $t1, $t2                 #  |  lo = q, hi = r
+        mfhi $t1                     #  |  offset = (offset + 13) % 26
+        addi $t0, $t1, 'a'           #  |  ch = 'a' + offset
+        sw $t0, -8($fp)              # -'  store the rotated byte back
         j emit
 
 try_upper:
         # if (ch >= 'A' && ch <= 'Z')   ($t0 still holds ch)
-        blt $t0, 'A', emit
-        bgt $t0, 'Z', emit
+        blt $t0, 'A', emit           # -.  else if (ch >= 'A' && ch <= 'Z')
+        bgt $t0, 'Z', emit           # -'
         # ch = 'A' + (ch - 'A' + 13) % 26  ('A' = 65)
-        addi $t1, $t0, -65
-        addi $t1, $t1, 13
-        li $t2, 26
-        div $t1, $t2
-        mfhi $t1
-        addi $t0, $t1, 'A'
-        sw $t0, -8($fp)              # store the rotated byte back
+        addi $t1, $t0, -65           # -.  ch = 'A' + (ch - 'A' + 13) % 26;
+        addi $t1, $t1, 13            #  |  offset = ch - 'A' + 13
+        li $t2, 26                   #  |
+        div $t1, $t2                 #  |  lo = q, hi = r
+        mfhi $t1                     #  |  offset % 26
+        addi $t0, $t1, 'A'           #  |  ch = 'A' + offset
+        sw $t0, -8($fp)              # -'  store the rotated byte back
 
 emit:
         # print_char(ch)
-        lw $a0, -8($fp)
-        li $v0, 11
-        syscall
+        lw $a0, -8($fp)              # -.  print_char((char)ch);
+        li $v0, 11                   #  |
+        syscall                      # -'
         j loop
 
 done:
-        li $v0, 0
-        lw $fp, -4($fp)
-        addiu $sp, $sp, 8
-        jr $ra
+        li $v0, 0                    # -.  os_exit(0);
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 8            #  |  pop the frame
+        jr $ra                       # -'

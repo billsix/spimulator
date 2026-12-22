@@ -28,21 +28,32 @@
 #          B from argv[1] and argv[2].  First demo with TWO numeric
 #          args, so atoi runs twice in sequence.
 #
+#          ONE PROCEDURE PER C FUNCTION: the C's gcd is the procedure
+#          gcd below, which main calls with `jal`, and the C's my_main
+#          is main.  Each has its own SYMBOL TABLE; the usage string
+#          has the global one.  A bracket in the comment column
+#          (-. | -') joins the instructions of one C statement, its C
+#          on the first line.
+#
 #NOTES:    Spim's `div` pseudo-instruction stores quotient in `lo`
 #          and remainder in `hi`.  Euclidean GCD only needs the
 #          remainder, so we read `hi` with `mfhi` and ignore `lo`.
 #
-#          STACK-VISIBLE STYLE: a and b live in stack slots and
-#          survive the whole loop there; a scratch register holds a
-#          copy only while an instruction needs it.  argv and $ra
-#          also live on the stack because this routine makes `jal`s
-#          (atoi clobbers $ra and may touch $a*).  The one value kept
-#          in a register is `t = a % b`: a transient sub-expression
-#          consumed immediately (stored straight into b's slot), not
-#          a C local that persists across statements.
+#          STACK-VISIBLE STYLE: every C local and parameter lives in a
+#          stack slot of its procedure's frame; a scratch register
+#          holds a copy only while an instruction needs it.  main
+#          makes `jal`s (atoi, gcd), so it saves $ra and keeps argv on
+#          the stack to reach argv[2] after the first call; gcd makes
+#          none, so it saves only $fp.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
+#  SYMBOL TABLE (global)
+#
+#  C variable | memory addr      | register | C type   | bytes | role / notes
+#  -----------+------------------+----------+----------+-------+--------------------------------
+#  usageMsg   | usageMsg (.data) | —        | char[16] |  16   | "usage: gcd A B\n", string literal
+#
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register    | C type    | bytes | role / notes
@@ -51,27 +62,27 @@
 #  argv        | -12($fp)    | $a1 (copy)  | char **   |   4   | saved to fetch argv[2] post-jal
 #  a           | -16($fp)    | $t0 (copy)  | int       |   4   | gcd's first operand
 #  b           | -20($fp)    | $t1 (copy)  | int       |   4   | gcd's second operand
-#  t (a % b)   | —           | $t2         | int       |   4   | remainder; transient temporary
 #  (saved $ra) | -4($fp)     | —           | code addr |   4   | return into the runtime
 #  (saved $fp) | -8($fp)     | —           | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (input: gcd 1071 462, at gcd_loop iteration 2,
-#            a and b loaded; about to compute a % b)
+#            inside gcd; a and b loaded, about to compute a % b)
 #
-#        main's stack frame                scratch
+#        gcd's stack frame                 scratch
 #   +----------------------------+        +------------------------+
-#   | -4($fp)  saved $ra         |        | $t0 = 462 (copy of a)
-#   | -8($fp)  saved $fp         |        | $t1 = 147 (copy of b)
-#   | -12($fp) argv  = <ptr>     |        +------------------------+
-#   | -16($fp) a     = 462       | <----- | $t0
-#   | -20($fp) b     = 147       | <----- | $t1
-#   +----------------------------+
-#         $sp = $fp - 20
+#   | -4($fp)  saved $fp         |        | $t0 = 462 (copy of a)
+#   | -8($fp)  a     = 462       | <----- | $t0
+#   | -12($fp) b     = 147       | <----- | $t1 = 147 (copy of b)
+#   | -16($fp) t     = 147       |        +------------------------+
+#   +----------------------------+          (t still holds the last
+#                                            remainder, 1071 % 462)
+#         $sp = $fp - 16
 #
 #   `div $t0,$t1; mfhi $t2` sets t = 462 % 147 = 21; then a <- b (147)
 #   and b <- t (21) are stored.  Iterations run (1071,462) -> (462,147)
-#   -> (147,21) -> (21,0); at b = 0 the result a = 21 is printed.
+#   -> (147,21) -> (21,0); at b = 0 gcd returns a = 21 in $v0, and
+#   main prints it.
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
 #  args: 1071 462
@@ -83,6 +94,7 @@ usageMsg:   .asciiz "usage: gcd A B\n"
 
         .text
         .globl main
+# int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 20-byte stack frame ------------
         addiu $sp, $sp, -20          # allocate the frame
@@ -91,60 +103,93 @@ main:
         addiu $fp, $sp, 20           # $fp = top of our frame
 
         # if (argc != 3) usage;   (argc arrives in $a0)
-        li $t0, 3
-        bne $a0, $t0, usage
+        li $t0, 3                    # -.  if (argc != 3)
+        bne $a0, $t0, usage          # -'
 
         # argv (in $a1) is needed after the first jal to reach
         # argv[2], so give it a stack home before atoi runs.
         sw $a1, -12($fp)             # argv
 
         # a = atoi(argv[1]);
-        lw $a0, 4($a1)               # argv[1]
-        jal atoi                     # $v0 = A  ($ra safe in its slot)
-        sw $v0, -16($fp)             # a = $v0
+        lw $a0, 4($a1)               # -.  a = parse_int(argv[1]);
+        jal atoi                     #  |  $v0 = A  ($ra safe in its slot)
+        sw $v0, -16($fp)             # -'
 
         # b = atoi(argv[2]);
-        lw $t0, -12($fp)             # reload argv
-        lw $a0, 8($t0)               # argv[2]
-        jal atoi
-        sw $v0, -20($fp)             # b = $v0
+        lw $t0, -12($fp)             # -.  b = parse_int(argv[2]);
+        lw $a0, 8($t0)               #  |  argv[2]
+        jal atoi                     #  |
+        sw $v0, -20($fp)             # -'
+
+        # print_int(gcd(a, b));
+        lw $a0, -16($fp)             # -.  print_int(gcd(a, b));
+        lw $a1, -20($fp)             #  |
+        jal gcd                      #  |  $v0 = gcd(a, b)
+        move $a0, $v0                #  |
+        li $v0, 1                    #  |  1 = print_int (signed decimal)
+        syscall                      # -'
+
+        # print_char('\n');
+        li $v0, 11                   # -.  print_char('\n');
+        li $a0, '\n'                 #  |
+        syscall                      # -'
+
+        # ---- epilogue: tear down the frame, return to the runtime --
+        li $v0, 0                    # -.  return 0;
+        lw $ra, -4($fp)              #  |  restore $ra
+        lw $fp, -8($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 20           #  |  pop the frame
+        jr $ra                       # -'
+
+usage:
+        li $v0, 4                    # -.  print_string("usage: gcd A B\n");
+        la $a0, usageMsg             #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;
+        li $v0, 17                   #  |  exit2(1)
+        syscall                      # -'
+
+
+# static int gcd(int a, int b)
+#
+#  SYMBOL TABLE (routine: gcd)
+#
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+--------------------------
+#  a           | -8($fp)     | $a0, $t0   | int       |   4   | first operand (arrives in $a0); the result
+#  b           | -12($fp)    | $a1, $t1   | int       |   4   | second operand (arrives in $a1)
+#  t           | -16($fp)    | $t2 (copy) | int       |   4   | a % b, the next b
+#  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#
+#  gcd makes no `jal`, so it keeps its return address in $ra and saves
+#  only $fp.
+gcd:
+        # prologue: gcd's 16-byte frame
+        addiu $sp, $sp, -16
+        sw $fp, 12($sp)              # -> -4($fp)
+        addiu $fp, $sp, 16
+        sw $a0, -8($fp)              # a (arrives in $a0)
+        sw $a1, -12($fp)             # b (arrives in $a1)
 
 gcd_loop:
-        # while (b != 0) { t = a % b; a = b; b = t; }
-        lw $t1, -20($fp)             # $t1 = b
-        beq $t1, $0, gcd_done
-        lw $t0, -16($fp)             # $t0 = a
-        div $t0, $t1                 # hi = a % b, lo = a / b
-        mfhi $t2                     # t = a % b
-        sw $t1, -16($fp)             # a = b
-        sw $t2, -20($fp)             # b = t
+        lw $t1, -12($fp)             # -.  while (b != 0)
+        beq $t1, $0, gcd_done        # -'  (leave the loop when b == 0)
+        lw $t0, -8($fp)              # -.  t = a % b;
+        lw $t1, -12($fp)             #  |
+        div $t0, $t1                 #  |  hi = a % b, lo = a / b
+        mfhi $t2                     #  |
+        sw $t2, -16($fp)             # -'
+        lw $t1, -12($fp)             # -.  a = b;
+        sw $t1, -8($fp)              # -'
+        lw $t2, -16($fp)             # -.  b = t;
+        sw $t2, -12($fp)             # -'
         j gcd_loop
 
 gcd_done:
-        # print_int(a);   -- a is the result
-        lw $a0, -16($fp)             # a
-        li $v0, 1                    # 1 = print_int (signed decimal)
-        syscall
-
-        # print_char('\n');
-        li $v0, 11
-        li $a0, '\n'
-        syscall
-
-        # ---- epilogue: tear down the frame, return to the runtime --
-        li $v0, 0                    # exit status 0
-        lw $ra, -4($fp)              # restore $ra
-        lw $fp, -8($fp)              # restore caller's $fp
-        addiu $sp, $sp, 20           # pop the frame
-        jr $ra
-
-usage:
-        li $v0, 4
-        la $a0, usageMsg
-        syscall
-        li $a0, 1
-        li $v0, 17                   # exit2(1)
-        syscall
+        lw $v0, -8($fp)              # -.  return a;
+        lw $fp, -4($fp)              #  |  restore caller's $fp
+        addiu $sp, $sp, 16           #  |  pop the frame
+        jr $ra                       # -'
 
 
 # ---------- atoi subroutine -----------------------------------------

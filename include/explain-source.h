@@ -52,8 +52,9 @@ const char* explain_source_label(int file, int line);
 const char* explain_source_routine(int file, int line);
 
 /* The C variable the SYMBOL TABLE of LINE's routine gives for OPERAND
-   (`-8($fp)`, a data label), compared without spaces; null when the
-   routine has no table or no row for it. */
+   (`-8($fp)`, a data label), compared without spaces, else the one the
+   file's `SYMBOL TABLE (global)` gives; null when neither has a row for
+   it. */
 const char* explain_source_variable(int file, int line, const char* operand);
 
 #endif
