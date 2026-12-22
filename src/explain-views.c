@@ -160,6 +160,7 @@ static bool user_code_has_run = false;
 /* What the C view printed last, to know when a heading is due. */
 static int shown_file = 0;
 static int shown_heading_line = -1;
+static int shown_statement_line = -1;
 static const char* shown_routine = nullptr;
 static bool pass_announced = false;
 
@@ -1548,8 +1549,10 @@ static void say_preamble(view_depth depth) {
                   "C program (the comment that heads it in the assembly "
                   "file), then the instructions that carry it out: the line "
                   "number, the instruction as written, the same thing in C, "
-                  "and what changed. A register ($t0, $a0, ...) is a "
-                  "variable the machine provides; the C drops its `$`.");
+                  "and what changed. A C statement that takes several "
+                  "instructions is shown, indented, above them. A register "
+                  "($t0, $a0, ...) is a variable the machine provides; the C "
+                  "drops its `$`.");
       break;
     case DEPTH_INSTRUCTION:
     case DEPTH_MACHINE:
@@ -1890,6 +1893,17 @@ static void say_c_view(const step_facts* facts) {
     shown_heading_line = heading_line;
     shown_file = facts->file;
     pass_announced = false;
+    shown_statement_line = -1;
+  }
+  /* A bracket's C statement heads its instructions, indented under the
+     group's heading, unless it says the same as the heading. */
+  int statement_line = 0;
+  const char* const statement =
+      explain_source_statement(facts->file, facts->line, &statement_line);
+  if (statement != nullptr && statement_line != shown_statement_line) {
+    if (heading == nullptr || strcmp(heading, statement) != 0)
+      say("  %s\n", statement);
+    shown_statement_line = statement_line;
   }
 
   char number[16] = "";

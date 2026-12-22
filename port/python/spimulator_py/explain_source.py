@@ -6,9 +6,9 @@ the routines, or the SYMBOL TABLE comment blocks that name each routine's
 variables, so each file the assembler reads is also registered here and
 scanned once, line by line.  A line is blank, a full-line comment, or code;
 code may define labels and may hold an instruction (anything that is not a
-directive).  The scan keeps, for each line, the heading, label and routine an
-instruction on that line would have, and it collects the rows of every SYMBOL
-TABLE block: a routine's (``SYMBOL TABLE (routine: NAME``) and the file-scope
+directive).  The scan keeps, for each line, the heading, bracket statement,
+label and routine an instruction on that line would have, and it collects the
+rows of every SYMBOL TABLE block: a routine's (``SYMBOL TABLE (routine: NAME``) and the file-scope
 data's (``SYMBOL TABLE (global)``).
 
 The C engine compares the label and routine strings it returns by address:
@@ -49,6 +49,9 @@ class _LineRecord:
     Attributes:
         heading: the group's heading comment, or None.
         heading_line: the heading's line number, or 0.
+        statement_line: the line of the ``-.`` that opens the bracket the
+            line is in, or 0; that line's record holds the statement.
+        statement: on a bracket's first line, its C statement.
         label: the label defined on the line or on the label lines above it.
         routine: the routine the line belongs to.
         text: the line, without its newline; None past the last line.
@@ -56,6 +59,8 @@ class _LineRecord:
 
     heading: SourceName | None = None
     heading_line: int = 0
+    statement_line: int = 0
+    statement: str | None = None
     label: SourceName | None = None
     routine: SourceName | None = None
     text: str | None = None
@@ -245,6 +250,69 @@ def _without_data_suffix(location: str) -> str:
     return compact.removesuffix("(.data)") if len(compact) > len("(.data)") else compact
 
 
+def _quoted_scan(text: str) -> list[tuple[int, str]]:
+    r"""The characters of text outside quotes, with their indexes.
+
+    A quoted character or string (``'#'``, ``"a(b"``) is skipped, its
+    backslash escapes included; an unclosed quote runs to the end.
+
+    Example:
+        >>> _quoted_scan("a'#'b(")
+        [(0, 'a'), (4, 'b'), (5, '(')]
+    """
+    kept: list[tuple[int, str]] = []
+    quote: str = ""
+    at: int = 0
+    while at < len(text):
+        character: str = text[at]
+        if quote != "":
+            if character == "\\" and at + 1 < len(text):
+                at += 1
+            elif character == quote:
+                quote = ""
+            else:
+                pass  # inside the quotes
+        elif character in "'\"":
+            quote = character
+        else:
+            kept.append((at, character))
+        at += 1
+    return kept
+
+
+def _trailing_comment(code: str) -> str | None:
+    """The ``#`` comment after the code on a line, without the ``#``.
+
+    A ``#`` inside a quoted character or string is not a comment.
+
+    Returns:
+        str | None: None when the line has no comment.
+
+    Example:
+        >>> _trailing_comment("li $t0, '#'  # -.  x = '#';")
+        " -.  x = '#';"
+        >>> _trailing_comment("nop") is None
+        True
+    """
+    for at, character in _quoted_scan(code):
+        if character == "#":
+            return code[at + 1 :]
+    return None
+
+
+def _open_parentheses(text: str) -> int:
+    """How many more ``(`` than ``)`` text holds, outside quotes.
+
+    Example:
+        >>> _open_parentheses("f(a, ')'"), _open_parentheses("g(x))")
+        (1, -1)
+    """
+    return sum(
+        (1 if character == "(" else -1 if character == ")" else 0)
+        for _, character in _quoted_scan(text)
+    )
+
+
 def _lines(text: str) -> list[tuple[int, int]]:
     r"""The start and end of each line of text (the last may be empty).
 
@@ -325,6 +393,8 @@ def register(text: str) -> None:
     pending_label: SourceName | None = None  # defined, not yet attached
     routine_name: SourceName | None = None
     table_routine: str | None = None  # inside a SYMBOL TABLE block
+    bracket_line: int = 0  # the ``-.`` line of the open bracket; 0 for none
+    bracket_depth: int = 0  # its statement's unclosed parentheses
 
     for line_number, (line_start, end) in enumerate(spans, start=1):
         if line_start == len(text):
@@ -336,10 +406,14 @@ def register(text: str) -> None:
         source.lines.append(record)
         start: int = _skip_spaces(text, line_start, end)
         if start == end:
-            # A blank line separates a comment from the code below it.
+            # A blank line separates a comment from the code below it, and
+            # ends a bracket.
             run_first = None
             table_routine = None
+            bracket_line = 0
         elif text[start] == "#":
+            # A full-line comment ends a bracket.
+            bracket_line = 0
             body_start: int
             body_end: int
             body_start, body_end = _comment_body(text, start, end)
@@ -390,9 +464,10 @@ def register(text: str) -> None:
                         pending_label = label_name
                     if label_name in routines:
                         routine_name = label_name
-                    # A label starts a new group.
+                    # A label starts a new group, and ends a bracket.
                     heading_text = None
                     heading_line = 0
+                    bracket_line = 0
                     start = _skip_spaces(text, stop + 1, end)
                 else:
                     break
@@ -406,11 +481,41 @@ def register(text: str) -> None:
                 record.routine = routine_name
                 pending_label = None
                 run_first = None
+                # A bracket in the comment column: ``-.  STATEMENT`` on its
+                # first instruction, ``|`` on each middle one, ``-'`` on the
+                # last.  While the statement has an unclosed parenthesis, the
+                # text after a later mark continues it.
+                comment: str | None = _trailing_comment(text[start:end])
+                mark: str = comment.lstrip(" \t\r") if comment is not None else ""
+                after: str
+                if mark.startswith("-."):
+                    after = mark[2:].strip(" \t\r")
+                    bracket_line = line_number if after != "" else 0
+                    if bracket_line != 0:
+                        record.statement = after
+                        bracket_depth = _open_parentheses(after)
+                elif mark.startswith(("-'", "|")) and bracket_line != 0:
+                    after = mark[1 if mark.startswith("|") else 2 :].strip(" \t\r")
+                    first: _LineRecord = source.lines[bracket_line - 1]
+                    if (
+                        bracket_depth > 0
+                        and after != ""
+                        and first.statement is not None
+                    ):
+                        first.statement = f"{first.statement} {after}"
+                        bracket_depth += _open_parentheses(after)
+                else:
+                    # An instruction outside a bracket ends any bracket.
+                    bracket_line = 0
+                record.statement_line = bracket_line
+                if mark.startswith("-'"):
+                    bracket_line = 0
             elif start < end and text[start] == ".":
                 # A directive (data, or a segment switch) ends the comment run
-                # above it and takes any label for itself.
+                # above it and takes any label for itself, and ends a bracket.
                 pending_label = None
                 run_first = None
+                bracket_line = 0
             else:
                 # A label alone on its line: the comment run above it, if any,
                 # still heads the code below, unless another follows the label.
@@ -476,6 +581,32 @@ def heading(file: int, line: int) -> tuple[SourceName | None, int]:
     if record is None:
         return None, 0
     return record.heading, record.heading_line
+
+
+def statement(file: int, line: int) -> tuple[str | None, int]:
+    r"""The C statement of the bracket line of file is in, and its ``-.`` line.
+
+    The statement is the text after the ``-.`` that opens the bracket in the
+    comment column, joined with the text after the later marks while it has
+    an unclosed parenthesis.  A bracket is a run of instruction lines marked
+    ``-.``, then ``|``, then ``-'``; a blank line, a full-line comment, a
+    label or a directive ends it.
+
+    Returns:
+        tuple[str | None, int]: (None, 0) when the line is in no bracket.
+
+    Example:
+        >>> reset()
+        >>> register("main:\tli $a0, 1  # -.  f(1,\n\tli $v0, 1  #  |  2);\n"
+        ...          "\tsyscall  # -'\n\tnop  # x\n")
+        >>> statement(1, 3), statement(1, 4)
+        (('f(1, 2);', 1), (None, 0))
+    """
+    record: _LineRecord | None = _record_of(file, line)
+    if record is None or record.statement_line == 0:
+        return None, 0
+    first_line: int = record.statement_line
+    return _files[file - 1].lines[first_line - 1].statement, first_line
 
 
 def label(file: int, line: int) -> SourceName | None:

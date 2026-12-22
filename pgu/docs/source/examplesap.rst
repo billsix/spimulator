@@ -46,7 +46,9 @@ that runs, one line::
 written, the same thing as a **C statement** (a register is a variable
 named without its ``$``), and **what changed**. The lines are grouped
 under the statement comments of the ``.asm`` file, so each C statement
-heads the instructions that carry it out.
+heads the instructions that carry it out; a statement the file marks with
+a bracket in the comment column (``-.`` … ``-'``) is shown, indented,
+above its instructions.
 
 How much spimulator says is set by the level, ``-explain=N``:
 

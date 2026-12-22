@@ -356,6 +356,9 @@ pub struct Session {
     shown_file: i32,
     /// The heading line the C view showed last (-1: a heading is due).
     shown_heading_line: i32,
+    /// The bracket statement's line the C view showed last (-1: none
+    /// since the heading).
+    shown_statement_line: i32,
     /// The routine the C view showed last.
     shown_routine: Option<Name>,
     /// The C view announced a loop pass.
@@ -390,6 +393,7 @@ impl Default for Session {
             user_code_has_run: false,
             shown_file: 0,
             shown_heading_line: -1,
+            shown_statement_line: -1,
             shown_routine: None,
             pass_announced: false,
             preamble_shown: [false; 6],
@@ -1654,7 +1658,7 @@ impl Machine {
             Depth::C => say_wrapped(
                 b"",
                 b"",
-                b"Teaching mode, level 1. Each group is one statement of the C program (the comment that heads it in the assembly file), then the instructions that carry it out: the line number, the instruction as written, the same thing in C, and what changed. A register ($t0, $a0, ...) is a variable the machine provides; the C drops its `$`.",
+                b"Teaching mode, level 1. Each group is one statement of the C program (the comment that heads it in the assembly file), then the instructions that carry it out: the line number, the instruction as written, the same thing in C, and what changed. A C statement that takes several instructions is shown, indented, above them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops its `$`.",
             ),
             Depth::Instruction | Depth::Machine => say_wrapped(
                 b"",
@@ -1937,6 +1941,22 @@ impl Machine {
             session.shown_heading_line = heading_line;
             session.shown_file = facts.file;
             session.pass_announced = false;
+            session.shown_statement_line = -1;
+        }
+        // A bracket's C statement heads its instructions, indented under the
+        // group's heading, unless it says the same as the heading.
+        let (statement, statement_line): (Option<Vec<u8>>, i32) =
+            self.explain.sources.statement(facts.file, facts.line);
+        if let Some(statement) = statement {
+            if statement_line != session.shown_statement_line {
+                if heading
+                    .as_deref()
+                    .is_none_or(|heading: &[u8]| *heading != statement[..])
+                {
+                    say(&cat(&[b"  ", &statement, b"\n"]));
+                }
+                session.shown_statement_line = statement_line;
+            }
         }
 
         let number: String = if facts.line != 0 {

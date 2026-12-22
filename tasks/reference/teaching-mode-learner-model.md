@@ -178,6 +178,33 @@ i++;
   comments gets no headings. `src/explain-source.c` reads all this from the source text
   when a file is loaded; the assembler only records each instruction's file and line
   (`source_file`, `source_line_number` on `mips_instruction`).
+- **A bracket's C statement is a second, smaller heading** (the maintainer's decision,
+  William Emerison Six <billsix@gmail.com>, 2026-12-22;
+  `tasks/archive/2026/12/22/explain-l1-headings-from-brackets.md`). The example asm
+  marks a C statement of several instructions with a bracket in the comment column
+  (`# -.  n = 1` on the first, `#  |` on the middle ones, `# -'` on the last;
+  `tasks/reference/mips-asm-teaching-style.md`, "One procedure per C function"). L1
+  prints the statement indented two spaces above the bracket's first instruction to run,
+  under the full-line heading, which stays the larger step. It is left out when it says
+  the same as the heading. While the statement has an unclosed parenthesis (outside
+  quotes), the text after each later mark continues it, joined with one space, so
+  `fd = os_open(argv[1],` / `|  OS_O_RDONLY, 0);` reads as one statement. A blank line,
+  a full-line comment, a label, a directive or an unmarked instruction ends a bracket;
+  an instruction after one, with no mark, is shown with no statement above it. The
+  statement is shown again after the heading is (a new group, a loop pass, another
+  routine). Golden: `tests/tt.explain_views.brackets.expected`
+  (`tests/tt.explain_brackets.s`).
+
+```
+for (i = 1; i <= 2; i++)
+  i = 1;
+   43  li $t0, 1                  t0 = 1;                        t0 = 1
+   44  sw $t0, -12($fp)           i = t0;                        i: 0 -> 1
+loop:
+  i <= 2
+   46  lw $t0, -12($fp)           t0 = i;                        t0 = 1
+```
+
 - **A label is printed on its own line** (`beginningOfLoop:`), so a `goto` has somewhere
   to land, and `in ROUTINE:` is printed when control enters another routine.
 - **A backward branch or jump to a label starts a new pass**, announced with its count.
@@ -311,8 +338,9 @@ What the `regression` suite checks (`tests/run-test.sh`):
 - **A golden file per view** (`explain_views`): `tests/tt.explain_views.s`, a small
   program with statement comments, a SYMBOL TABLE, a loop, a call and a two-instruction
   pseudo-instruction, at L1, L2, L3 without encoding, L4 (the decode frames),
-  `-explain-only=total`, `-practice` and `-practice=unmarked`; an exception the handler
-  reports (`tests/tt.explain_parity.s`) at L1 and L2; and delay slots
+  `-explain-only=total`, `-practice` and `-practice=unmarked`; brackets' statements at
+  L1 (`tests/tt.explain_brackets.s`); an exception the handler reports
+  (`tests/tt.explain_parity.s`) at L1 and L2; and delay slots
   (`tests/tt.explain_branches.s` under `-delayed_branches`) at L2 and L3.
   `tests/explain-views.list` names each view, its program and its flags;
   `tests/gen-explain-goldens.sh` regenerates the goldens (read the diff, since the

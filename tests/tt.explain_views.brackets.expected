@@ -1,0 +1,76 @@
+Teaching mode, level 1. Each group is one statement of the C program (the
+comment that heads it in the assembly file), then the instructions that carry it
+out: the line number, the instruction as written, the same thing in C, and what
+changed. A C statement that takes several instructions is shown, indented, above
+them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops
+its `$`.
+
+[startup code: 6 instructions set up argc and argv, then called main]
+in main:
+the frame
+   34  addiu $sp, $sp, -16        sp = sp - 16;                  sp = an address
+   35  sw $fp, 8($sp)             *(int *)(sp + 8) = fp;         *(int *)(sp + 8) = 0
+   36  addiu $fp, $sp, 16         fp = sp + 16;                  fp = an address
+sum = 0;
+   39  li $t1, 0                  t1 = 0;                        t1 = 0
+   40  sw $t1, -16($fp)           sum = t1;                      sum = 0
+for (i = 1; i <= 2; i++)
+  i = 1;
+   43  li $t0, 1                  t0 = 1;                        t0 = 1
+   44  sw $t0, -12($fp)           i = t0;                        i: 0 -> 1
+loop:
+  i <= 2
+   46  lw $t0, -12($fp)           t0 = i;                        t0 = 1
+   47  li $t2, 2                  t2 = 2;                        t2 = 2
+   48  bgt $t0, $t2, done         if (t0 > t2) goto done;        1 > 2 is false: go on
+sum = sum + i * '(';
+  sum = sum + (i * '(');
+   50  li $t3, '('                t3 = '(';                      t3 = 40
+   51  mul $t3, $t0, $t3          t3 = t0 * t3;                  t3 = 40, lo = 40, hi = 0
+   52  lw $t1, -16($fp)           t1 = sum;                      t1 = 0
+   53  add $t1, $t1, $t3          t1 = t1 + t3;                  t1: 0 -> 40
+   54  sw $t1, -16($fp)           sum = t1;                      sum: 0 -> 40
+   55  li $t4, '#'                t4 = '#';                      t4 = 35
+  i++
+   56  lw $t0, -12($fp)           t0 = i;                        t0 = 1
+   57  addi $t0, $t0, 1           t0 = t0 + 1;                   t0: 1 -> 2
+   58  sw $t0, -12($fp)           i = t0;                        i: 1 -> 2
+   59  j loop                     goto loop;                     go to loop (line 46)
+pass 2 of the loop at loop
+loop:
+  i <= 2
+   46  lw $t0, -12($fp)           t0 = i;                        t0 = 2
+   47  li $t2, 2                  t2 = 2;                        t2 = 2
+   48  bgt $t0, $t2, done         if (t0 > t2) goto done;        2 > 2 is false: go on
+sum = sum + i * '(';
+  sum = sum + (i * '(');
+   50  li $t3, '('                t3 = '(';                      t3 = 40
+   51  mul $t3, $t0, $t3          t3 = t0 * t3;                  t3: 40 -> 80, lo = 80, hi = 0
+   52  lw $t1, -16($fp)           t1 = sum;                      t1 = 40
+   53  add $t1, $t1, $t3          t1 = t1 + t3;                  t1: 40 -> 120
+   54  sw $t1, -16($fp)           sum = t1;                      sum: 40 -> 120
+   55  li $t4, '#'                t4 = '#';                      t4 = 35
+  i++
+   56  lw $t0, -12($fp)           t0 = i;                        t0 = 2
+   57  addi $t0, $t0, 1           t0 = t0 + 1;                   t0: 2 -> 3
+   58  sw $t0, -12($fp)           i = t0;                        i: 2 -> 3
+   59  j loop                     goto loop;                     go to loop (line 46)
+pass 3 of the loop at loop
+loop:
+  i <= 2
+   46  lw $t0, -12($fp)           t0 = i;                        t0 = 3
+   47  li $t2, 2                  t2 = 2;                        t2 = 2
+   48  bgt $t0, $t2, done         if (t0 > t2) goto done;        3 > 2 is true: go to done
+done:
+print_int(sum);
+   63  lw $a0, -16($fp)           a0 = sum;                      a0 = 120
+   64  li $v0, 1                  v0 = 1;                        v0 = 1
+   65  syscall                    print_int(a0);                 printed "120"
+return 0;
+   67  li $v0, 0                  v0 = 0;                        v0 = 0
+   68  lw $fp, -8($fp)            fp = (saved $fp);              fp: an address -> 0
+   69  addiu $sp, $sp, 16         sp = sp + 16;                  sp = an address
+   70  jr $ra                     return;                        return to the startup code
+[exit code: 4 instructions passed main's return value to the exit system call]
+
+The program exited with status 0.

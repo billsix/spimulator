@@ -1,8 +1,9 @@
 Teaching mode, level 1. Each group is one statement of the C program (the
 comment that heads it in the assembly file), then the instructions that carry it
 out: the line number, the instruction as written, the same thing in C, and what
-changed. A register ($t0, $a0, ...) is a variable the machine provides; the C
-drops its `$`.
+changed. A C statement that takes several instructions is shown, indented, above
+them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops
+its `$`.
 
 [startup code: 6 instructions set up argc and argv, then called main]
 main:

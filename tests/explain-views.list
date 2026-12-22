@@ -10,3 +10,4 @@ exception_l2 tt.explain_parity.s -explain=2
 delay_l2 tt.explain_branches.s -delayed_branches -explain=2
 delay_l3 tt.explain_branches.s -delayed_branches -explain=3 -encoding=off
 global tt.explain_global.s -explain=1
+brackets tt.explain_brackets.s -explain=1
