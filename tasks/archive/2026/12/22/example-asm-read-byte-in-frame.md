@@ -45,7 +45,8 @@ before keeps its offset, so the prose offsets in `pgu/docs/source/examplesap.rst
 
 The table, label and instruction edits were made by
 `tasks/adhoc/example-asm-read-byte-in-frame/move_read_byte.py` (idempotent: a second run
-skips every file); the header prose was edited by hand.
+skipped every file; a one-shot, committed with the work and removed when this task was
+archived); the header prose was edited by hand.
 
 ## Verification
 
