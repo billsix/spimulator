@@ -92,7 +92,7 @@ Since 2026-12-21 every example's asm mirrors its C one procedure per C function
 5. Further musl tranches: only those the mini C compiler (`tasks/mini-c-compiler.md`,
    written in SpimC) needs and the library lacks (e.g. `strcmp`, `strncmp`, `strchr`,
    `memcpy`, `isalpha`/`isdigit`/`isspace`, `atoi`), each adapted from musl 1.2.6 (the
-   version `tasks/static-musl-binary.md` pins) with a `LICENSE-musl`, paired C and
-   golden tests. Nothing beyond what the compiler uses.
+   version `tasks/reference/static-musl-binary.md` pins) with a `LICENSE-musl`, paired C
+   and golden tests. Nothing beyond what the compiler uses.
 6. Done before the compiler step of `tasks/mini-c-compiler.md`, so the compiler has one
    runtime to link against.
