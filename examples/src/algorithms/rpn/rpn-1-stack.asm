@@ -112,9 +112,9 @@ pn_loop:
         move $s3, $v0                # -'
         j    pn_loop
 pn_push:
-        addi $sp, $sp, -4            # -.  stack[depth++] = value;
-        sw   $t2, 0($sp)             #  |  push the integer (4 bytes)
-        addi $s2, $s2, 1             # -'  depth++
+        addi $sp, $sp, -4            # -.  stack[depth] = value;
+        sw   $t2, 0($sp)             # -'  push the integer (4 bytes)
+        addi $s2, $s2, 1             # depth++;
         j    read_loop               # continue;  (c holds the lookahead)
 
 # ---- end of input: print the top of stack ----
