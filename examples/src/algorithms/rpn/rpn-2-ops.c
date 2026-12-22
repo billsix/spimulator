@@ -119,12 +119,15 @@ int my_main(int argc, char** argv) {
         value = value * 10 + (c - '0');
         c = read_char();
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue; /* c already holds the next unconsumed character */
     }
     if (is_operator(c)) {
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (c == '+') {
         result = left + right;
       } else if (c == '-') {
@@ -134,7 +137,8 @@ int my_main(int argc, char** argv) {
       } else {
         result = left / right; /* integer division, truncating */
       }
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       c = read_char();
       continue;
     }
