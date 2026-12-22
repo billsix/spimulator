@@ -20,7 +20,9 @@ CONTAINER_NAME = programmingfromthegroundup-mips
 #   make shell PODMAN_RUN_FLAGS='--cgroups=disabled --network=host'
 # On `run` lines only, never `build` (podman build rejects --cgroups). Convention:
 # runClaudeInContainer tasks/reference/nested-podman-design.md.
-PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),--cgroups=disabled)
+# Only where the cgroup tree is read-only (an older host stack); elsewhere a nested run keeps
+# its cgroup, so --memory, --cpus, --pids-limit and podman stats work.
+PODMAN_RUN_FLAGS ?= $(if $(filter 1,$(NESTED_PODMAN)),$(if $(shell test -w /sys/fs/cgroup/cgroup.subtree_control || echo ro),--cgroups=disabled))
 # In-container mount path of this folder (pgu/ of the spimulator repository).
 REPO_MOUNT = /pgu
 # The worked-examples appendix includes ../../../examples/... from docs/source, which
