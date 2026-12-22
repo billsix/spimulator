@@ -219,7 +219,7 @@ header: `arguments/factorial` (its `atoi` walkthrough), `algorithms/rpn/rpn-3-fl
 `extras/testStringsForEquality` (string equality is its subject). A shared file's
 internal labels start with its routine's name (`parse_int_loop`), so they cannot collide
 with a demo's labels (William Emerison Six <billsix@gmail.com>, 2026-12-22;
-`tasks/multi-file-load.md`).
+`tasks/archive/2026/12/22/multi-file-load.md`).
 
 ## The SYMBOL TABLE (one per routine, plus the global one)
 

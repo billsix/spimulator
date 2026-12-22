@@ -83,7 +83,8 @@ moves the routines the demos each carried a private copy of into one shared file
 
 ## Verification
 
-- `tasks/adhoc/multi-file-load/capture.sh` ran 103 cases (`cases.txt`: each converted
+- `tasks/adhoc/multi-file-load/capture.sh` (removed when this task was archived; it is
+  in commit 8f7d1532 with the other scripts) ran 103 cases (`cases.txt`: each converted
   demo on its canonical input, edge cases, error paths and extra calculator inputs with
   nan, inf and negatives) on the asm under spim and on the native C binary, once against
   a snapshot of the tree and binaries taken before the edits and once after. The two

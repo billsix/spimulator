@@ -23,7 +23,8 @@ the demo goldens.
 ## Context
 
 - The request, design principles and questions for the maintainer are below.
-- It builds on the shared asm library work in `tasks/multi-file-load.md`.
+- It builds on the shared asm library work in
+  `tasks/archive/2026/12/22/multi-file-load.md`.
 
 ## Request (William Emerison Six <billsix@gmail.com>, 2026-07-07)
 
@@ -93,8 +94,8 @@ spim, the io surface (`print_string`, `print_int`, `read_char`, `os_read`, `os_w
 treats those functions as **externs** and the output links against the existing asm
 library via the (working) multi-file load — no preprocessor, no inline asm, no libc. The
 compiler compiles the `my_main`-and-helpers portion of each demo only. This ties
-directly into [`multi-file-load.md`](multi-file-load.md)'s shared-library direction: the
-library is the runtime, the mini-compiler emits calls into it.
+directly into `tasks/archive/2026/12/22/multi-file-load.md`'s shared-library direction:
+the library is the runtime, the mini-compiler emits calls into it.
 
 Investigation must also decide the **input convention**: real `.c` files have the
 `#include` lines and arch `#if` blocks — simplest is a pre-pass rule ("strip `#`-lines;
@@ -238,8 +239,8 @@ compiler compiles the demo set with identical output to stage 1.
 
 ## Relation to other tasks
 
-- `tasks/multi-file-load.md` / `tasks/archive/2026/09/02/libstr.md` — provides the
-  runtime-library linking model the compiler's output relies on.
+- `tasks/archive/2026/12/22/multi-file-load.md` / `tasks/archive/2026/09/02/libstr.md` —
+  provides the runtime-library linking model the compiler's output relies on.
 - [`timing-model.md`](timing-model.md) — a compiled-vs-hand-written demo comparison
   becomes a nice performance lesson once both exist.
 - `pgu/` — the book builds up exactly the C→asm mental model the student needs before

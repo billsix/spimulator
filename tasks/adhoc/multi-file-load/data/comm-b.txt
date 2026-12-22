@@ -1,4 +1,0 @@
-banana
-cherry
-date
-zebra
