@@ -1,0 +1,34 @@
+.githooks/pre-commit:48:for FILE in $(git diff --cached --name-only | grep -v ^deps | grep -iE '\.(cpp|c|cc|h|hpp)$' )
+Makefile:255:	@grep --extended-regexp '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
+entrypoint/dotfiles/.emacs.d/mips-spim-ts-mode.el:192:           (string-match-p "\\`[ \t]*\\.[A-Za-z0-9]*\\'" bol-to-point))
+pgu/Makefile:133:	@grep --extended-regexp '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
+port/harness/compare_engines.py:41:NUMBER: re.Pattern[str] = re.compile(
+port/harness/compare_engines.py:155:    if any(x != y and not re.search(r"[.eEn]", x + y) for x, y in pairs):
+tests/run-test.sh:489:    grep -qE "data .*  byte    0x42" "$lst" \
+tests/run-test.sh:491:    grep -qE "data .*  half    0x1234" "$lst" \
+tests/run-test.sh:493:    grep -qE "data .*  word    0xdeadbeef" "$lst" \
+tests/run-test.sh:495:    grep -qE "data .*  string  len=2 \(\+\\\\0\)" "$lst" \
+tests/run-test.sh:695:        grep -E '^( +[0-9]+  |\[|Teaching|pass |in |The program)' "$out" >"$narration"
+tests/run-test.sh:701:        if [ "$level" -lt "$lowest" ] && grep -qE -- "$pattern" "$narration"; then
+tools/add_port_lines.py:37:C_ENGINE: re.Pattern[str] = re.compile(r"(^|\| )spimulator ")
+tools/add_port_lines.py:39:ANY_ENGINE: re.Pattern[str] = re.compile(r"(^|\| )spimulator(-[a-z]+)? ")
+tools/check_asm_canonical.py:90:BASE_OFFSET: re.Pattern[str] = re.compile(r"-?(\d+|0x[0-9a-fA-F]+)?\(\$\w+\)")
+tools/check_asm_canonical.py:91:LABEL_PLUS: re.Pattern[str] = re.compile(
+tools/check_asm_canonical.py:94:GROUP: re.Pattern[str] = re.compile(
+tools/check_asm_canonical.py:100:C_FUNCTION: re.Pattern[str] = re.compile(
+tools/check_asm_canonical.py:104:LITERAL: re.Pattern[str] = re.compile(r"'(?:\\.|[^'\\])'|\"(?:\\.|[^\"\\])*\"")
+tools/check_asm_canonical.py:142:        re.findall(rf"^\s*({NAME_PATTERN}):", "\n".join(lines), re.MULTILINE)
+tools/check_asm_canonical.py:145:        re.findall(
+tools/check_asm_canonical.py:170:            name_match: re.Match[str] | None = re.match(
+tools/check_asm_canonical.py:312:        re.findall(rf"^\s*({NAME_PATTERN}):", "\n".join(lines), re.MULTILINE),
+tools/check_asm_canonical.py:319:        label_match: re.Match[str] | None = re.match(rf"({NAME_PATTERN}):\s*", code)
+tools/check_asm_canonical.py:336:            or re.sub(r"\+\d+$", "", location.removesuffix("(.data)")) == label
+tools/check_asm_canonical.py:431:            and re.sub(rf"^({NAME_PATTERN}:\s*)+", "", text)[:1] not in {"", "#", "."}
+tools/check_asm_canonical.py:444:        has_label: bool = re.match(rf"{NAME_PATTERN}:", text) is not None
+tools/check_man_page.py:27:OPTION: re.Pattern[str] = re.compile(r'strings_equal\(argv\[i\], "(-[^"]+)"\)')
+tools/check_man_page.py:28:PREFIX_OPTION: re.Pattern[str] = re.compile(r'strncmp\(argv\[i\], "(-[^"]+)=", \d+\)')
+tools/check_man_page.py:29:COMMAND_TABLE: re.Pattern[str] = re.compile(
+tools/check_man_page.py:32:STRING: re.Pattern[str] = re.compile(r'"([^"]+)"')
+tools/check_man_page.py:33:SYSCALL: re.Pattern[str] = re.compile(r"^#define ([A-Z0-9_]+)_SYSCALL \d+$", re.MULTILINE)
+tools/check_man_page.py:34:ROFF_FONT: re.Pattern[str] = re.compile(r"\\f[BIRP]")
+tools/check_man_page.py:54:    words: set[str] = set(re.findall(r"[-\w]+", page))

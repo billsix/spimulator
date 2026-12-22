@@ -152,6 +152,7 @@ def float_only_difference(a: str, b: str) -> bool:
     if NUMBER.sub("#", a) != NUMBER.sub("#", b):
         return False
     pairs: list[tuple[str, str]] = list(zip(NUMBER.findall(a), NUMBER.findall(b)))
+    # A number with a ".", an exponent "e"/"E", or the "n" of inf/nan is a float.
     if any(x != y and not re.search(r"[.eEn]", x + y) for x, y in pairs):
         return False  # two different integers: a functional difference
     return all(close(x, y) for x, y in pairs)

@@ -45,6 +45,7 @@ EOF
 	exit 1
 fi
 
+# The staged C and C++ files: names ending in .cpp, .c, .cc, .h or .hpp, any case.
 for FILE in $(git diff --cached --name-only | grep -v ^deps | grep -iE '\.(cpp|c|cc|h|hpp)$' )
 do
     clang-format -i $FILE
