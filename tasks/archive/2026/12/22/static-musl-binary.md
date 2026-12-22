@@ -84,8 +84,9 @@ How it works and why: `tasks/reference/static-musl-binary.md`.
   `/usr/share/terminfo` hidden under an empty tmpfs (no terminfo database on the
   machine), the up arrow still recalled the last command, so the compiled-in fallbacks
   work.
-- `make ci-local` (with `MAKEFLAGS=CONTAINER_NAME=spimulator-musl`): queued behind the
-  batch's other builds when this record was written; its result is added below.
+- `make ci-local` (with `MAKEFLAGS=CONTAINER_NAME=spimulator-musl`, images built without
+  the layer cache): `PASS checks.yml:format`, `PASS checks.yml:test`. The test job's
+  static layer ran the regression suite against the static binary, 62 OK, 0 failed.
 
 ## Found and not fixed
 
