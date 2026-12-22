@@ -62,28 +62,26 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-tree calc-tree.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-tree calc-tree.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./calc-tree < calc-sdt.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f calc-tree.asm < calc-sdt.input
+ *     $ spimulator -f ../../print-double.asm -f calc-tree.asm < calc-sdt.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f calc-tree.asm < calc-sdt.input
+ *     $ spimulator-python -f ../../print-double.asm -f calc-tree.asm < calc-sdt.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f calc-tree.asm < calc-sdt.input
+ *     $ spimulator-haskell -f ../../print-double.asm -f calc-tree.asm < calc-sdt.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f calc-tree.asm < calc-sdt.input
+ *     $ spimulator-rust -f ../../print-double.asm -f calc-tree.asm < calc-sdt.input
  */
 /* clang-format on */
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
-
-/* Fractional digits printed for a non-integral result. */
-#define FRAC_DIGITS 6
+#include "print-double.h" /* print_double */
 
 /* AST node kinds (the numeric values match calc-tree.asm's kind word). */
 enum { NODE_NUM, NODE_BINOP, NODE_NEG };
@@ -153,43 +151,6 @@ static Node* make_binop(int operator, Node* left, Node* right) {
   n->left = left;
   n->right = right;
   return n;
-}
-
-/* Print `value` deterministically — identical to rpn's / calc-sdt's printer, so
- * all sides agree byte-for-byte. */
-static void print_double(double value) {
-  int integer_part;
-  double fraction;
-  int i;
-  int digit;
-  double doubled;
-
-  if (value != value) {
-    print_string("nan");
-    return;
-  }
-  if (value < 0.0) {
-    print_char('-');
-    value = -value;
-  }
-  doubled = value + value;
-  if (value != 0.0 && doubled == value) {
-    print_string("inf");
-    return;
-  }
-  integer_part = (int)value;
-  fraction = value - (double)integer_part;
-  print_int(integer_part);
-  if (fraction == 0.0) {
-    return;
-  }
-  print_char('.');
-  for (i = 0; i < FRAC_DIGITS; i++) {
-    fraction *= 10.0;
-    digit = (int)fraction;
-    print_char((char)('0' + digit));
-    fraction -= (double)digit;
-  }
 }
 
 static Node* parse_expr(void); /* forward decl for the '(' expr ')' rule */

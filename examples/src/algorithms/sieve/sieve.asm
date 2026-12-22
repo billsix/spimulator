@@ -23,8 +23,8 @@
 
 
 # Invocations:
-#   spimulator -f sieve.asm           # primes up to 100 (default)
-#   spimulator -f sieve.asm 200       # primes up to 200
+#   spimulator -f ../../string-to-int.asm -f sieve.asm           # primes up to 100 (default)
+#   spimulator -f ../../string-to-int.asm -f sieve.asm 200       # primes up to 200
 
 
 #PURPOSE:  Sieve of Eratosthenes with N from argv.  Default 100.  Uses sbrk
@@ -35,7 +35,7 @@
 #          the two loop counters `i`/`j` live in stack slots; a scratch register
 #          holds only a working COPY (i*i and element addresses are transient).
 #          The flag array itself lives in the sbrk heap (its base pointer is the
-#          stack-homed local).  main makes `jal atoi`, so it saves $ra.
+#          stack-homed local).  main makes `jal parse_int`, so it saves $ra.
 #          The C has one function, my_main, which is main here.  A bracket in
 #          the comment column (-. | -') joins the instructions of one C
 #          statement, its C on the first line.  Both of the C's usage branches
@@ -57,7 +57,7 @@
 #  i           | -20($fp)    | $t0 (copy) | int       |   4   | outer counter (mark + print)
 #  j           | -24($fp)    | $t0 (copy) | int       |   4   | inner mark counter (i*i, i*i+i, ...)
 #  square      | —           | $t2        | int       |   4   | i * i, the outer loop's test
-#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal atoi
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  No #CANONICAL block: the single output line ends with a trailing space (a
@@ -84,7 +84,7 @@ main:
         li $t0, 2                    #  |
         bne $a0, $t0, usage          # -'  any other argc but 2: usage
         lw $a0, 4($a1)               # -.  limit = parse_int(argv[1]);
-        jal atoi                     #  |
+        jal parse_int                #  |
         sw $v0, -12($fp)             # -'
         lw $t0, -12($fp)             # -.  if (limit < 2)
         li $t1, 2                    #  |
@@ -182,28 +182,3 @@ usage:
         li $a0, 1                    # -.  return 1;
         li $v0, 17                   #  |  exit2(1)
         syscall                      # -'
-
-
-# ---------- atoi subroutine (shared leaf helper, register-based) ----
-atoi:
-        li $v0, 0
-        li $t1, 1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

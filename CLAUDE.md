@@ -57,15 +57,19 @@ explains instructions as they execute.
   `transforms/`, `fileio/`, `arguments/`, `recursion/`, `extras/`, `lang/` (the
   calculator ladder and an asm-only Forth ladder,
   `tasks/reference/forth-incremental-versions.md`), plus `lib/libctype` + `libstdlib` +
-  `libstr` adapted from musl). `examples/src/meson.build` builds them;
-  `examples/src/Makefile` materializes native `.s` listings + binaries (and `make debug`
-  builds debuggable `bin-debug/` binaries with `-g` for gdb/lldb);
-  `examples/tests/run-demo.sh` runs C and asm and diffs both against goldens. **The two
-  build systems are independent and must be kept in sync** — the Makefile sets its own
-  `-std=gnu23` (matching meson's `c_std`) and keeps its own helper/include/archive
-  inventory, so adding a lib or demo to `meson.build` means mirroring it in the Makefile
-  (see `tasks/archive/2026/10/28/fix-examples-listing-std-flag.md`). Curriculum design
-  is in `examples/READING-ORDER.md` and the curriculum task docs in `tasks/`.
+  `libstr` adapted from musl). The routines many demos call are one shared `.asm` each,
+  the asm half of an io helper (`string-to-int.asm`, `print-uint.asm`,
+  `print-double.asm`), loaded with `-f` before the demo's own file
+  (`tasks/reference/mips-asm-teaching-style.md`, "Shared leaf helpers").
+  `examples/src/meson.build` builds them; `examples/src/Makefile` materializes native
+  `.s` listings + binaries (and `make debug` builds debuggable `bin-debug/` binaries
+  with `-g` for gdb/lldb); `examples/tests/run-demo.sh` runs C and asm and diffs both
+  against goldens. **The two build systems are independent and must be kept in sync** —
+  the Makefile sets its own `-std=gnu23` (matching meson's `c_std`) and keeps its own
+  helper/include/archive inventory, so adding a lib or demo to `meson.build` means
+  mirroring it in the Makefile (see
+  `tasks/archive/2026/10/28/fix-examples-listing-std-flag.md`). Curriculum design is in
+  `examples/READING-ORDER.md` and the curriculum task docs in `tasks/`.
 - `pgu/` — the *Programming from the Ground Up* book ported to MIPS/spim (its own
   `Dockerfile`/`Makefile`/`docs/`). Port **complete**
   (`tasks/archive/2026/06/14/port-pgu.md`, 2026-05-25).

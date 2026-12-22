@@ -51,7 +51,7 @@
  *          CPU has built in" moment.
  *
  *          Invocation:
- *              spimulator -f binary-search.asm 5 < binary-search.input
+ *              spimulator -f ../../string-to-int.asm -f binary-search.asm 5 < binary-search.input
  *              ./binary-search 5 < binary-search.input   # on Linux
  */
 
@@ -59,20 +59,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o binary-search binary-search.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../count-chars.c ../../read-int.c ../../read-char.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o binary-search binary-search.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c ../../read-int.c ../../read-char.c
  *     $ ./binary-search 5 < binary-search.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f binary-search.asm 5 < binary-search.input
+ *     $ spimulator -f ../../string-to-int.asm -f binary-search.asm 5 < binary-search.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f binary-search.asm 5 < binary-search.input
+ *     $ spimulator-python -f ../../string-to-int.asm -f binary-search.asm 5 < binary-search.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f binary-search.asm 5 < binary-search.input
+ *     $ spimulator-haskell -f ../../string-to-int.asm -f binary-search.asm 5 < binary-search.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f binary-search.asm 5 < binary-search.input
+ *     $ spimulator-rust -f ../../string-to-int.asm -f binary-search.asm 5 < binary-search.input
  */
 /* clang-format on */
 

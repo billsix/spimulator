@@ -52,6 +52,7 @@ expected_status=""
 input=""
 asm_only=""
 args=""
+spim_stderr_apart=""
 case "$NAME" in
   strings)
     # First non-library demo with a pinned golden: printable-run
@@ -106,25 +107,29 @@ case "$NAME" in
     # Rung 1 of the cksum ladder: the CRC32 algorithm over stdin.
     expected=$SRC_DIR/fileio/cksum/cksum-1-stdin.expected
     input=$SRC_DIR/fileio/cksum/cksum-1-stdin.input
-    asm_files="-f $SRC_DIR/fileio/cksum/cksum-1-stdin.asm"
+    asm_files="-f $SRC_DIR/print-uint.asm \
+               -f $SRC_DIR/fileio/cksum/cksum-1-stdin.asm"
     ;;
   cksum)
     # Rung 2 (the finished demo), default stdin path (no filename column).
     expected=$SRC_DIR/fileio/cksum/cksum.expected
     input=$SRC_DIR/fileio/cksum/cksum.input
-    asm_files="-f $SRC_DIR/fileio/cksum/cksum.asm"
+    asm_files="-f $SRC_DIR/print-uint.asm \
+               -f $SRC_DIR/fileio/cksum/cksum.asm"
     ;;
   cksum-core)
     # I/O-separated cksum: shares cksum's golden (same behavior; pure cksum_of(buf,len) core).
     expected=$SRC_DIR/fileio/cksum/cksum.expected
     input=$SRC_DIR/fileio/cksum/cksum.input
-    asm_files="-f $SRC_DIR/fileio/cksum/cksum-core.asm"
+    asm_files="-f $SRC_DIR/print-uint.asm \
+               -f $SRC_DIR/fileio/cksum/cksum-core.asm"
     ;;
   cksum-core-test)
     # Unit tests for the pure cksum_of() core: a hardcoded battery, no stdin; the
     # golden pins "<label> => <crc> <byte_count>" per case (oracle: system cksum).
     expected=$SRC_DIR/fileio/cksum/cksum-core-test.expected
-    asm_files="-f $SRC_DIR/fileio/cksum/cksum-core-test.asm"
+    asm_files="-f $SRC_DIR/print-uint.asm \
+               -f $SRC_DIR/fileio/cksum/cksum-core-test.asm"
     ;;
   head-1-count)
     # Rung 1 of the head ladder: fixed-N stdin line filter (no argv).
@@ -136,7 +141,9 @@ case "$NAME" in
     # Rung 2 (the finished demo), default stdin path (N=10, no args).
     expected=$SRC_DIR/transforms/head/head.expected
     input=$SRC_DIR/transforms/head/head.input
-    asm_files="-f $SRC_DIR/transforms/head/head.asm"
+    asm_files="-f $SRC_DIR/string-to-int.asm \
+               -f $LIB_DIR/libstr/libstr.asm \
+               -f $SRC_DIR/transforms/head/head.asm"
     ;;
   wc)
     # Byte/line counter (a port of `sbase/wc -cl`), stdin path. The fixed input's
@@ -167,13 +174,18 @@ case "$NAME" in
     ;;
   tail-dynamic)
     # tail with no cap on N: the ring is allocated with sbrk once N is known.
-    # -n 70 is more than tail's 64; the input is 1..100.  The asm is named
-    # bare, not with -f: after `-f FILE`, spim warns about a program flag like
-    # -n on stderr (tasks/spim-warns-on-program-flags-after-dash-f.md).
+    # -n 70 is more than tail's 64; the input is 1..100.  The shared
+    # parse_int and strcmp load first, so every file is named with -f, and
+    # after `-f FILE` spim warns about a program flag like -n on stderr
+    # (tasks/spim-warns-on-program-flags-after-dash-f.md): this case leaves
+    # spim's stderr out of the compared output.
     expected=$SRC_DIR/transforms/tail/tail-dynamic.expected
     input=$SRC_DIR/transforms/tail/tail-dynamic.input
-    asm_files="$SRC_DIR/transforms/tail/tail-dynamic.asm"
+    asm_files="-f $SRC_DIR/string-to-int.asm \
+               -f $LIB_DIR/libstr/libstr.asm \
+               -f $SRC_DIR/transforms/tail/tail-dynamic.asm"
     args="-n 70"
+    spim_stderr_apart=1
     ;;
   bubble-sort-core-test)
     # Unit tests for the pure bubble_sort(): a hardcoded array battery, no stdin;
@@ -202,19 +214,22 @@ case "$NAME" in
   rpn)
     expected=$SRC_DIR/algorithms/rpn/rpn.expected
     input=$SRC_DIR/algorithms/rpn/rpn.input
-    asm_files="-f $SRC_DIR/algorithms/rpn/rpn.asm"
+    asm_files="-f $SRC_DIR/print-double.asm \
+               -f $SRC_DIR/algorithms/rpn/rpn.asm"
     ;;
   rpn-eval)
     # I/O-separated rpn: shares rpn's golden (same behavior; pure eval(str) core).
     expected=$SRC_DIR/algorithms/rpn/rpn.expected
     input=$SRC_DIR/algorithms/rpn/rpn.input
-    asm_files="-f $SRC_DIR/algorithms/rpn/rpn-eval.asm"
+    asm_files="-f $SRC_DIR/print-double.asm \
+               -f $SRC_DIR/algorithms/rpn/rpn-eval.asm"
     ;;
   rpn-eval-test)
     # Unit tests for the pure eval() core: a hardcoded battery, no stdin; the
     # golden pins "<expr> => <result>" per case.
     expected=$SRC_DIR/algorithms/rpn/rpn-eval-test.expected
-    asm_files="-f $SRC_DIR/algorithms/rpn/rpn-eval-test.asm"
+    asm_files="-f $SRC_DIR/print-double.asm \
+               -f $SRC_DIR/algorithms/rpn/rpn-eval-test.asm"
     ;;
   calc-1-numbers)
     # Rung 1 of the calc ladder (tasks/calc-incremental-versions.md): read &
@@ -256,26 +271,30 @@ case "$NAME" in
   calc-sdt)
     expected=$SRC_DIR/lang/calc/calc-sdt.expected
     input=$SRC_DIR/lang/calc/calc-sdt.input
-    asm_files="-f $SRC_DIR/lang/calc/calc-sdt.asm"
+    asm_files="-f $SRC_DIR/print-double.asm \
+               -f $SRC_DIR/lang/calc/calc-sdt.asm"
     ;;
   calc-tree)
     # Shares calc-sdt's golden + input: the AST-building version must produce
     # byte-identical output to the syntax-directed one.
     expected=$SRC_DIR/lang/calc/calc-sdt.expected
     input=$SRC_DIR/lang/calc/calc-sdt.input
-    asm_files="-f $SRC_DIR/lang/calc/calc-tree.asm"
+    asm_files="-f $SRC_DIR/print-double.asm \
+               -f $SRC_DIR/lang/calc/calc-tree.asm"
     ;;
   calc-eval)
     # I/O-separated calc: shares calc-sdt's golden (same behavior; pure eval(str) core).
     expected=$SRC_DIR/lang/calc/calc-sdt.expected
     input=$SRC_DIR/lang/calc/calc-sdt.input
-    asm_files="-f $SRC_DIR/lang/calc/calc-eval.asm"
+    asm_files="-f $SRC_DIR/print-double.asm \
+               -f $SRC_DIR/lang/calc/calc-eval.asm"
     ;;
   calc-eval-test)
     # Unit tests for the pure eval() core: a hardcoded battery, no stdin; the
     # golden pins "<expr> => <result>" per case.
     expected=$SRC_DIR/lang/calc/calc-eval-test.expected
-    asm_files="-f $SRC_DIR/lang/calc/calc-eval-test.asm"
+    asm_files="-f $SRC_DIR/print-double.asm \
+               -f $SRC_DIR/lang/calc/calc-eval-test.asm"
     ;;
   forth-*)
     # The Forth ladder (tasks/reference/forth-incremental-versions.md): one
@@ -305,9 +324,15 @@ else
 fi
 
 # --- Run the asm side under spim ---
-$SPIM -exception_file "$EF" -noexplain -quiet $asm_files $args \
-  < "${input:-/dev/null}" > "$out_asm" 2>&1
-asm_status=$?
+if [ -n "$spim_stderr_apart" ]; then
+  $SPIM -exception_file "$EF" -noexplain -quiet $asm_files $args \
+    < "${input:-/dev/null}" > "$out_asm" 2>/dev/null
+  asm_status=$?
+else
+  $SPIM -exception_file "$EF" -noexplain -quiet $asm_files $args \
+    < "${input:-/dev/null}" > "$out_asm" 2>&1
+  asm_status=$?
+fi
 
 # --- Golden diff (C side) ---
 if [ -z "$asm_only" ] && ! diff -q "$expected" "$out_c" > /dev/null; then

@@ -26,7 +26,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o commaAndPeriodCounter commaAndPeriodCounter.c ../../print-int.c ../../print-string.c ../../read-char.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o commaAndPeriodCounter commaAndPeriodCounter.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./commaAndPeriodCounter < commaAndPeriodCounter.input
  *
  *   the paired MIPS assembly, in spimulator:

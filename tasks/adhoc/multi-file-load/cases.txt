@@ -1,0 +1,104 @@
+# DEMO|ARGS|STDIN  (see capture.sh)
+algorithms/binary-search/binary-search|5|algorithms/binary-search/binary-search.input
+algorithms/binary-search/binary-search|-3|algorithms/binary-search/binary-search.input
+algorithms/binary-search/binary-search|x|algorithms/binary-search/binary-search.input
+algorithms/binary-search/binary-search||
+algorithms/fizzbuzz/fizzbuzz|15|
+algorithms/fizzbuzz/fizzbuzz|0|
+algorithms/fizzbuzz/fizzbuzz|-4|
+algorithms/fizzbuzz/fizzbuzz|7abc|
+algorithms/fizzbuzz/fizzbuzz||
+algorithms/pascals-triangle/pascals-triangle|5||../../string-to-int.asm
+algorithms/pascals-triangle/pascals-triangle|1||../../string-to-int.asm
+algorithms/pascals-triangle/pascals-triangle|0||../../string-to-int.asm
+algorithms/pascals-triangle/pascals-triangle|||../../string-to-int.asm
+algorithms/sieve/sieve|30||../../string-to-int.asm
+algorithms/sieve/sieve|2||../../string-to-int.asm
+algorithms/sieve/sieve|-5||../../string-to-int.asm
+algorithms/sieve/sieve|||../../string-to-int.asm
+arguments/factor/factor|360|
+arguments/factor/factor|97|
+arguments/factor/factor|1|
+arguments/factor/factor|-12|
+arguments/factor/factor||
+arguments/factorial/factorial|10|
+arguments/factorial/factorial|0|
+arguments/factorial/factorial||
+arguments/gcd/gcd|48 18|
+arguments/gcd/gcd|1071 462|
+arguments/gcd/gcd|-8 12|
+arguments/gcd/gcd|5|
+arguments/seq/seq|1 5|
+arguments/seq/seq|5 1|
+arguments/seq/seq|-2 2|
+arguments/seq/seq|3|
+arguments/seq/seq||
+recursion/fibonacci/fibonacci|10|
+recursion/fibonacci/fibonacci|0|
+recursion/fibonacci/fibonacci|1|
+recursion/fibonacci/fibonacci||
+recursion/hanoi/hanoi|3|
+recursion/hanoi/hanoi|1|
+recursion/hanoi/hanoi|0|
+recursion/hanoi/hanoi||
+recursion/queens/queens|6||../../string-to-int.asm
+recursion/queens/queens|4||../../string-to-int.asm
+recursion/queens/queens|1||../../string-to-int.asm
+recursion/queens/queens|||../../string-to-int.asm
+transforms/head/head|-n 3 head.input|
+transforms/head/head|-n 2|transforms/head/head.input
+transforms/head/head|-n 2 -|transforms/head/head.input
+transforms/head/head|head.input|
+transforms/head/head||transforms/head/head.input
+transforms/head/head|-x 3 head.input|
+transforms/head/head|-n 3 no-such-file|
+transforms/head/head|a b c d e|
+transforms/head/head|-n|transforms/head/head.input
+transforms/tail/tail|-n 3 tail.input|
+transforms/tail/tail|-n 2|transforms/tail/tail.input
+transforms/tail/tail|-n 2 -|transforms/tail/tail.input
+transforms/tail/tail|tail.input|
+transforms/tail/tail||transforms/tail/tail.input
+transforms/tail/tail|-x 3 tail.input|
+transforms/tail/tail|-n 3 no-such-file|
+transforms/tail/tail|-n 0 tail.input|
+transforms/tail/tail-dynamic|-n 70 tail-dynamic.input|
+transforms/tail/tail-dynamic|-n 2|transforms/tail/tail.input
+transforms/tail/tail-dynamic|-n 2 -|transforms/tail/tail.input
+transforms/tail/tail-dynamic|tail-dynamic.input|
+transforms/tail/tail-dynamic|-x 3 tail.input|
+transforms/tail/tail-dynamic|-n 3 no-such-file|
+transforms/tail/tail-dynamic|-n 0 tail.input|
+fileio/cksum/cksum-1-stdin||fileio/cksum/cksum-1-stdin.input
+fileio/cksum/cksum-1-stdin||tasks/adhoc/multi-file-load/data/cksum-extra.input
+fileio/cksum/cksum-1-stdin||
+fileio/cksum/cksum|cksum.input|
+fileio/cksum/cksum||fileio/cksum/cksum.input
+fileio/cksum/cksum|no-such-file|
+fileio/cksum/cksum|a b|
+fileio/cksum/cksum-core||fileio/cksum/cksum.input
+fileio/cksum/cksum-core||tasks/adhoc/multi-file-load/data/cksum-extra.input
+fileio/cksum/cksum-core-test||
+algorithms/rpn/rpn-3-float||algorithms/rpn/rpn-3-float.input
+algorithms/rpn/rpn-3-float||tasks/adhoc/multi-file-load/data/rpn-extra.input
+algorithms/rpn/rpn||algorithms/rpn/rpn.input|../../print-double.asm
+algorithms/rpn/rpn||tasks/adhoc/multi-file-load/data/rpn-extra.input|../../print-double.asm
+algorithms/rpn/rpn-eval||algorithms/rpn/rpn.input
+algorithms/rpn/rpn-eval||tasks/adhoc/multi-file-load/data/rpn-extra.input
+algorithms/rpn/rpn-eval-test|||../../print-double.asm
+lang/calc/calc-6-float||lang/calc/calc-6-float.input
+lang/calc/calc-6-float||tasks/adhoc/multi-file-load/data/calc-extra.input
+lang/calc/calc-sdt||lang/calc/calc-sdt.input
+lang/calc/calc-sdt||tasks/adhoc/multi-file-load/data/calc-extra.input
+lang/calc/calc-tree||lang/calc/calc-sdt.input
+lang/calc/calc-tree||tasks/adhoc/multi-file-load/data/calc-extra.input
+lang/calc/calc-eval||lang/calc/calc-sdt.input
+lang/calc/calc-eval||tasks/adhoc/multi-file-load/data/calc-extra.input
+lang/calc/calc-eval-test||
+lib/libstr-demo/str-demo||
+intro/helloworld/helloworld||
+fileio/comm/comm|@ROOT@/tasks/adhoc/multi-file-load/data/comm-a.txt @ROOT@/tasks/adhoc/multi-file-load/data/comm-b.txt||../../lib/libstr/libstr.asm
+fileio/comm/comm|@ROOT@/tasks/adhoc/multi-file-load/data/comm-b.txt @ROOT@/tasks/adhoc/multi-file-load/data/comm-a.txt||../../lib/libstr/libstr.asm
+fileio/comm/comm|@ROOT@/tasks/adhoc/multi-file-load/data/comm-a.txt @ROOT@/tasks/adhoc/multi-file-load/data/comm-a.txt||../../lib/libstr/libstr.asm
+fileio/comm/comm|@ROOT@/tasks/adhoc/multi-file-load/data/comm-a.txt||../../lib/libstr/libstr.asm
+fileio/comm/comm|@ROOT@/tasks/adhoc/multi-file-load/data/comm-a.txt no-such-file||../../lib/libstr/libstr.asm

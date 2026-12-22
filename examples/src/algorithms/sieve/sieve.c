@@ -46,20 +46,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o sieve sieve.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o sieve sieve.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./sieve 30
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f sieve.asm 30
+ *     $ spimulator -f ../../string-to-int.asm -f sieve.asm 30
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f sieve.asm 30
+ *     $ spimulator-python -f ../../string-to-int.asm -f sieve.asm 30
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f sieve.asm 30
+ *     $ spimulator-haskell -f ../../string-to-int.asm -f sieve.asm 30
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f sieve.asm 30
+ *     $ spimulator-rust -f ../../string-to-int.asm -f sieve.asm 30
  */
 /* clang-format on */
 

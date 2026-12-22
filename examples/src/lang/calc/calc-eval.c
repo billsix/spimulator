@@ -48,29 +48,27 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-eval calc-eval.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-eval calc-eval.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./calc-eval < calc-sdt.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f calc-eval.asm < calc-sdt.input
+ *     $ spimulator -f ../../print-double.asm -f calc-eval.asm < calc-sdt.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f calc-eval.asm < calc-sdt.input
+ *     $ spimulator-python -f ../../print-double.asm -f calc-eval.asm < calc-sdt.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f calc-eval.asm < calc-sdt.input
+ *     $ spimulator-haskell -f ../../print-double.asm -f calc-eval.asm < calc-sdt.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f calc-eval.asm < calc-sdt.input
+ *     $ spimulator-rust -f ../../print-double.asm -f calc-eval.asm < calc-sdt.input
  */
 /* clang-format on */
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
+#include "print-double.h" /* print_double */
 
-#define FRAC_DIGITS                                                         \
-  6                  /* fractional digits printed for a non-integral result \
-                      */
 #define LINE_MAX 256 /* longest input line eval() is handed */
 
 static const char* cursor; /* read position within the expression buffer */
@@ -104,42 +102,6 @@ static void skip_blanks(void) {
       break;
     }
     advance();
-  }
-}
-
-/* Print `value` deterministically — identical to rpn/calc-sdt's printer. */
-static void print_double(double value) {
-  int integer_part;
-  double fraction;
-  int i;
-  int digit;
-  double doubled;
-
-  if (value != value) {
-    print_string("nan");
-    return;
-  }
-  if (value < 0.0) {
-    print_char('-');
-    value = -value;
-  }
-  doubled = value + value;
-  if (value != 0.0 && doubled == value) {
-    print_string("inf");
-    return;
-  }
-  integer_part = (int)value;
-  fraction = value - (double)integer_part;
-  print_int(integer_part);
-  if (fraction == 0.0) {
-    return;
-  }
-  print_char('.');
-  for (i = 0; i < FRAC_DIGITS; i++) {
-    fraction *= 10.0;
-    digit = (int)fraction;
-    print_char((char)('0' + digit));
-    fraction -= (double)digit;
   }
 }
 

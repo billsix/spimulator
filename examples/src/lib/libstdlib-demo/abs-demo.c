@@ -14,7 +14,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o abs-demo abs-demo.c ../libstdlib/libstdlib.c ../../print-char.c ../../print-int.c ../../print-string.c ../libctype/libctype.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o abs-demo abs-demo.c ../libstdlib/libstdlib.c ../../print-char.c ../../print-int.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
  *     $ ./abs-demo
  *
  *   the paired MIPS assembly, in spimulator:

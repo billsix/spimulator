@@ -33,43 +33,31 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o tail-dynamic tail-dynamic.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o tail-dynamic tail-dynamic.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./tail-dynamic -n 70 tail-dynamic.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f tail-dynamic.asm -n 70 tail-dynamic.input
+ *     $ spimulator -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f tail-dynamic.asm -n 70 tail-dynamic.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f tail-dynamic.asm -n 70 tail-dynamic.input
+ *     $ spimulator-python -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f tail-dynamic.asm -n 70 tail-dynamic.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f tail-dynamic.asm -n 70 tail-dynamic.input
+ *     $ spimulator-haskell -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f tail-dynamic.asm -n 70 tail-dynamic.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f tail-dynamic.asm -n 70 tail-dynamic.input
+ *     $ spimulator-rust -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f tail-dynamic.asm -n 70 tail-dynamic.input
  */
 /* clang-format on */
 
 #include "io.h"
+#include "lib/libstr/libstr.h" /* strcmp */
 #include "crt0.h"
 
 #define LINEMAX 1024
 
 static int cur_line_len = 0;
 static char cur_line[LINEMAX];
-
-static int str_eq(const char* left, const char* right) {
-  while (*left == *right) {
-    if (*left == 0) return 1;
-    left++;
-    right++;
-  }
-  return 0;
-}
-
-static int is_dash(const char* string) {
-  return string[0] == '-' && string[1] == 0;
-}
 
 int my_main(int argc, char** argv) {
   int n = 10;
@@ -92,9 +80,9 @@ int my_main(int argc, char** argv) {
     /* defaults */
   } else if (argc == 2) {
     file_arg = argv[1];
-  } else if (argc == 3 && str_eq(argv[1], "-n")) {
+  } else if (argc == 3 && strcmp(argv[1], "-n") == 0) {
     n = parse_int(argv[2]);
-  } else if (argc == 4 && str_eq(argv[1], "-n")) {
+  } else if (argc == 4 && strcmp(argv[1], "-n") == 0) {
     n = parse_int(argv[2]);
     file_arg = argv[3];
   } else {
@@ -113,7 +101,7 @@ int my_main(int argc, char** argv) {
   ring = (char*)(ring_len + n);
   os_brk(ring + n * LINEMAX);
 
-  if (file_arg && !is_dash(file_arg)) {
+  if (file_arg && strcmp(file_arg, "-") != 0) {
     fd = (int)os_open(file_arg, OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string("tail: cannot open ");

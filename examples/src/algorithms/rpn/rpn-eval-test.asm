@@ -30,14 +30,15 @@
 #           loops the `cases` table, printing "<expr> => <result>" for each — a
 #           value, or the error kind (status) eval reported; run-demo.sh pins the
 #           golden, so an evaluator regression turns it red.  The eval core
-#           (eval/advance/print_double/is_operator) is rpn-eval.asm's, verbatim.
+#           (eval/advance/is_operator) is rpn-eval.asm's, verbatim.
 #
 #           `status` codes (mirror enum eval_status in rpn-eval-test.c):
 #             0 = OK   1 = overflow   2 = underflow   3 = bad input   4 = empty
 #
-#           ONE PROCEDURE PER C FUNCTION: the C's advance, print_double,
-#           is_operator and eval are procedures of the same names, reached by
-#           `jal`; the C's my_main is main.  Each has its own SYMBOL TABLE; the
+#           ONE PROCEDURE PER C FUNCTION: the C's advance, is_operator and
+#           eval are procedures of the same names, reached by `jal`; the C's
+#           my_main is main.  print_double, from print-double.c, is the
+#           shared ../../print-double.asm, loaded first.  Each has its own SYMBOL TABLE; the
 #           .data objects have the global one.  A bracket in the comment
 #           column (-. | -') joins the instructions of one C statement, its C
 #           on the first line.
@@ -45,7 +46,7 @@
 #           STACK-VISIBLE STYLE: main homes its two C locals — the case-table
 #           pointer and the current expression string — at -12($fp) and -16($fp);
 #           a scratch register holds only a working COPY.  The eval core
-#           (eval/advance/print_double/is_operator) is rpn-eval.asm's verbatim:
+#           (eval/advance/is_operator) is rpn-eval.asm's verbatim:
 #           its state is in .data GLOBALS (opstack/depth/status/cursor), so eval
 #           just carries the standard $ra/$fp frame.  main saves $ra for its jals.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
@@ -63,8 +64,6 @@
 #  cur          | curchar (.data)      | —        | int            |   4   | lookahead (-1 at end of buffer)
 #  depth        | depth (.data)        | —        | int            |   4   | eval's stack depth, kept static
 #  status       | status (.data)       | —        | int            |   4   | enum eval_status (codes above)
-#  nanMsg       | nanMsg (.data)       | —        | char[4]        |   4   | print_double's "nan"
-#  infMsg       | infMsg (.data)       | —        | char[4]        |   4   | print_double's "inf"
 #  arrow        | arrow (.data)        | —        | char[5]        |   5   | " => "
 #  underflowMsg | underflowMsg (.data) | —        | char[16]       |  16   | "stack underflow" (no newline)
 #  overflowMsg  | overflowMsg (.data)  | —        | char[15]       |  15   | "stack overflow"
@@ -92,8 +91,6 @@ cursor:     .word 0
 curchar:    .word 0
 depth:      .word 0
 status:     .word 0
-nanMsg:     .asciiz "nan"
-infMsg:     .asciiz "inf"
 arrow:      .asciiz " => "
 # Error labels (no newline — the driver appends it), matching rpn's messages:
 underflowMsg: .asciiz "stack underflow"
@@ -403,85 +400,6 @@ advance:
 adv_eof:
         li   $t1, -1                 # -.  cur = -1;
         sw   $t1, curchar            # -'
-        jr   $ra                     # return;
-
-
-# static void print_double(double value)
-#
-#  SYMBOL TABLE (routine: print_double — leaf, register-based)
-#
-#  C variable   | memory addr | register  | C type | bytes | role / notes
-#  -------------+-------------+-----------+--------+-------+---------------------------
-#  value        | —           | $f12      | double |   8   | the argument; negated in place
-#  doubled      | —           | $f16      | double |   8   | value + value (the inf test)
-#  integer_part | —           | $f4, $t0  | int    |   4   | trunc(value), moved out to print
-#  fraction     | —           | $f12      | double |   8   | reuses value's register
-#  i            | —           | $t2       | int    |   4   | counts FRAC_DIGITS (6) down
-#  digit        | —           | $f4, $t0  | int    |   4   | trunc(fraction), 0..9
-#  (zero)       | —           | $f14      | double |   8   | the constant 0.0
-#  (ten)        | —           | $f18      | double |   8   | the constant 10.0
-#  (as double)  | —           | $f6       | double |   8   | (double)integer_part, (double)digit
-#
-#  A shared display helper, kept register-based: it makes only syscalls,
-#  has no frame, and returns on $ra.  The fixed format: nan -> "nan";
-#  sign;  inf -> "inf";  else the integer part, and if there is a
-#  fraction, '.' + 6 truncated fractional digits.
-print_double:
-        c.eq.d $f12, $f12            # -.  if (value != value)
-        bc1t pd_not_nan              # -'  nan is the only value != itself
-        li   $v0, 4                  # -.  print_string("nan");
-        la   $a0, nanMsg             #  |
-        syscall                      # -'
-        jr   $ra                     # return;
-pd_not_nan:
-        mtc1 $zero, $f14             # -.  if (value < 0.0)
-        cvt.d.w $f14, $f14           #  |  zero = 0.0
-        c.lt.d $f12, $f14            #  |
-        bc1f pd_nonneg               # -'
-        li   $v0, 11                 # -.  print_char('-');
-        li   $a0, '-'                #  |
-        syscall                      # -'
-        neg.d $f12, $f12             # value = -value;
-pd_nonneg:
-        add.d $f16, $f12, $f12       # doubled = value + value;
-        c.eq.d $f16, $f12            # -.  if (value != 0.0
-        bc1f pd_finite               #  |      && doubled == value)
-        c.eq.d $f12, $f14            #  |
-        bc1t pd_finite               # -'  0 is finite (prints "0")
-        li   $v0, 4                  # -.  print_string("inf");
-        la   $a0, infMsg             #  |
-        syscall                      # -'
-        jr   $ra                     # return;
-pd_finite:
-        li   $t1, 10
-        mtc1 $t1, $f18
-        cvt.d.w $f18, $f18           # ten = 10.0
-        trunc.w.d $f4, $f12          # -.  integer_part = (int)value;
-        mfc1 $t0, $f4                # -'
-        move $a0, $t0                # -.  print_int(integer_part);
-        li   $v0, 1                  #  |
-        syscall                      # -'
-        cvt.d.w $f6, $f4             # -.  fraction = value
-        sub.d $f12, $f12, $f6        # -'    - (double)integer_part;
-        c.eq.d $f12, $f14            # -.  if (fraction == 0.0)
-        bc1t pd_done                 # -'  integral -> return
-        li   $v0, 11                 # -.  print_char('.');
-        li   $a0, '.'                #  |
-        syscall                      # -'
-        li   $t2, 6                  # i = 0;  ($t2 = FRAC_DIGITS - i)
-pd_frac_loop:
-        blez $t2, pd_done            # for (...; i < FRAC_DIGITS; ...)
-        mul.d $f12, $f12, $f18       # fraction *= 10.0;
-        trunc.w.d $f4, $f12          # -.  digit = (int)fraction;
-        mfc1 $t0, $f4                # -'
-        addi $a0, $t0, 48            # -.  print_char((char)('0' + digit));
-        li   $v0, 11                 #  |
-        syscall                      # -'
-        cvt.d.w $f6, $f4             # -.  fraction -= (double)digit;
-        sub.d $f12, $f12, $f6        # -'
-        addi $t2, $t2, -1            # i++
-        j    pd_frac_loop
-pd_done:
         jr   $ra                     # return;
 
 

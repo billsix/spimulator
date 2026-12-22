@@ -21,24 +21,25 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o comm comm.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o comm comm.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./comm comm.c comm.c
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f comm.asm comm.c comm.c
+ *     $ spimulator -f ../../lib/libstr/libstr.asm -f comm.asm comm.c comm.c
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f comm.asm comm.c comm.c
+ *     $ spimulator-python -f ../../lib/libstr/libstr.asm -f comm.asm comm.c comm.c
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f comm.asm comm.c comm.c
+ *     $ spimulator-haskell -f ../../lib/libstr/libstr.asm -f comm.asm comm.c comm.c
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f comm.asm comm.c comm.c
+ *     $ spimulator-rust -f ../../lib/libstr/libstr.asm -f comm.asm comm.c comm.c
  */
 /* clang-format on */
 
 #include "io.h"
+#include "lib/libstr/libstr.h" /* strcmp */
 #include "crt0.h"
 
 #define LINEMAX 1024
@@ -67,14 +68,6 @@ static int read_line(int file_descriptor, char* buffer, int capacity) {
   if (len == 0) return -1; /* EOF and nothing in buffer */
   buffer[len] = 0;
   return len;
-}
-
-static int line_cmp(const char* left, const char* right) {
-  while (*left && *left == *right) {
-    left++;
-    right++;
-  }
-  return (unsigned char)*left - (unsigned char)*right;
 }
 
 int my_main(int argc, char** argv) {
@@ -120,7 +113,7 @@ int my_main(int argc, char** argv) {
       print_char('\n');
       la = read_line(fa, line_a, LINEMAX);
     } else {
-      c = line_cmp(line_a, line_b);
+      c = strcmp(line_a, line_b);
       if (c == 0) {
         /* in both */
         print_char('\t');

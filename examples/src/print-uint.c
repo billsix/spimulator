@@ -3,11 +3,10 @@
  *          sign-handling so values > INT_MAX render correctly
  *          (e.g. CRC32 values, which routinely exceed 2^31).
  *
- *          The spim equivalent of this function is the same as
- *          for print_int — `li $v0, 1 ; move $a0, n ; syscall`
- *          — but spim's print_int syscall is signed too, so a
- *          spim demo that needs unsigned printing has to do the
- *          digit conversion by hand (see cksum.asm).
+ *          spim's print_int syscall (`li $v0, 1`) is signed, so
+ *          the spim equivalent does the digit conversion by hand:
+ *          print_uint in print-uint.asm, which a demo loads with
+ *          `-f ../../print-uint.asm` before its own file.
  */
 
 #include "io.h"

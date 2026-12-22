@@ -23,9 +23,9 @@
 
 
 # Invocations (sorted ints, one per line — see bubble-sort for why):
-#   printf '1\n3\n5\n7\n9\n' | spimulator -f binary-search.asm 5
-#   seq 1 100               | spimulator -f binary-search.asm 42
-#   spimulator -f binary-search.asm 5 < sorted-ints.txt
+#   printf '1\n3\n5\n7\n9\n' | spimulator -f ../../string-to-int.asm -f binary-search.asm 5
+#   seq 1 100               | spimulator -f ../../string-to-int.asm -f binary-search.asm 42
+#   spimulator -f ../../string-to-int.asm -f binary-search.asm 5 < sorted-ints.txt
 
 
 #PURPOSE:  linear + binary search for TARGET on a sorted array read from stdin.
@@ -65,10 +65,11 @@
 #  n           | -16($fp)    | $a1 (copy) | int       |   4   | count of ints read; passed in $a1
 #  value       | —           | $v0        | int       |   4   | the int read_int returned
 #  status      | —           | $a3        | int       |   4   | read_int's EOF flag: nonzero ends the read
-#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal atoi / *_search / print_result
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int / *_search / print_result
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../string-to-int.asm
 #  args: 5
 #  stdin: algorithms/binary-search/binary-search.input
 #  stdout:
@@ -94,9 +95,9 @@ main:
         li $t0, 2                    # -.  if (argc != 2)
         bne $a0, $t0, usage          # -'
 
-        # target = atoi(argv[1])
+        # target = parse_int(argv[1])
         lw $a0, 4($a1)               # -.  target = parse_int(argv[1]);
-        jal atoi                     #  |
+        jal parse_int                #  |
         sw $v0, -12($fp)             # -'
 
         # Read ints from stdin into data[], counting n.
@@ -303,28 +304,3 @@ pr_nl:
         lw $fp, -4($fp)              # -.  return;  (restore caller's $fp,
         addiu $sp, $sp, 12           #  |  pop the frame, jump back to main)
         jr $ra                       # -'
-
-
-# ---------- atoi subroutine (shared leaf helper, register-based) ----
-atoi:
-        li $v0, 0
-        li $t1, 1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

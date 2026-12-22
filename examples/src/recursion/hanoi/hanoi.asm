@@ -21,7 +21,7 @@
 
 # C source — see hanoi.c
 # Invocation:
-#   spimulator -f hanoi.asm 3
+#   spimulator -f ../../string-to-int.asm -f hanoi.asm 3
 
 
 #PURPOSE:  Print the move sequence that solves Towers of Hanoi for a
@@ -59,9 +59,9 @@
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; tested (== 2), then dead
-#  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched for atoi
+#  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched for parse_int
 #  n           | -12($fp)    | $a0 (copy) | int       |   4   | parsed N; passed to hanoi(n,'A','C','B')
-#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal atoi / jal hanoi
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int / jal hanoi
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -90,6 +90,7 @@
 #   The full N=3 run prints 7 moves.
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../string-to-int.asm
 #  args: 3
 #  stdout:
 #  | Move disk from A to C
@@ -119,10 +120,10 @@ main:
         li $t0, 2                    # -.  if (argc != 2)
         bne $a0, $t0, usage          # -'
 
-        # n = atoi(argv[1]);      (argv arrives in $a1)
+        # n = parse_int(argv[1]);      (argv arrives in $a1)
         lw $a0, 4($a1)               # -.  n = parse_int(argv[1]);
-        jal atoi                     #  |  argv[1] in $a0
-        sw $v0, -12($fp)             # -'  n = atoi(argv[1])
+        jal parse_int                #  |  argv[1] in $a0
+        sw $v0, -12($fp)             # -'  n = parse_int(argv[1])
 
         # hanoi(n, 'A', 'C', 'B');
         lw $a0, -12($fp)             # -.  hanoi(n, 'A', 'C', 'B');
@@ -215,39 +216,3 @@ hanoi:
 
 h_done:
         jr $ra                       # return to the caller
-
-
-# ---------- atoi subroutine -----------------------------------------
-# Shared leaf helper (string -> signed int), kept register-based.
-#
-#  SYMBOL TABLE (routine: atoi — leaf helper, register-based)
-#
-#  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+------------------------------
-#  (arg) str  | —           | $a0      | char * |   4   | address of the string, walked
-#  value      | —           | $v0      | int    |   4   | accumulator; becomes the return
-#  sign       | —           | $t1      | int    |   4   | +1 or -1
-#  digit      | —           | $t0      | int    |   4   | one byte decoded to 0..9
-#  ten        | —           | $t2      | int    |   4   | constant multiplier
-atoi:
-        li $v0, 0
-        li $t1, 1                    # sign = +1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

@@ -8,18 +8,19 @@
 
 
 # Invocations:
-#   spimulator -f tail.asm                       # stdin, last 10 lines
-#   spimulator -f tail.asm -n 3                  # stdin, last 3 lines
-#   spimulator -f tail.asm -n 5 /etc/services    # file, last 5 lines
-#   seq 1 100 | spimulator -f tail.asm -n 4      # pipe in, last 4 lines
+#   spimulator -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f tail.asm                       # stdin, last 10 lines
+#   spimulator -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f tail.asm -n 3                  # stdin, last 3 lines
+#   spimulator -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f tail.asm -n 5 /etc/services    # file, last 5 lines
+#   seq 1 100 | spimulator -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f tail.asm -n 4      # pipe in, last 4 lines
 
 
 #PURPOSE:  tail -n N [FILE|-] via a ring buffer.
 #
-#          ONE PROCEDURE PER C FUNCTION: the C's str_eq and is_dash are the
-#          procedures str_eq and is_dash below, which main calls with `jal`,
-#          and the C's my_main is main.  Each has its own SYMBOL TABLE; the
-#          .data labels have the global one.  A bracket in the comment column
+#          ONE PROCEDURE PER C FUNCTION: the C's one function, my_main, is
+#          main.  The library functions it calls are shared files loaded
+#          first: strcmp from ../../lib/libstr/libstr.asm and parse_int from
+#          ../../string-to-int.asm, each reached with `jal`.  main has its
+#          own SYMBOL TABLE; the .data labels have the global one.  A bracket in the comment column
 #          (-. | -') joins the instructions of one C statement, its C on the
 #          first line.
 #
@@ -30,10 +31,8 @@
 #          the emit phase's count/start/i to be plain transients (the old version
 #          had to juggle $s* registers there).  The ring buffer, its per-slot
 #          lengths, the current-line buffer and its length cur_line_len are
-#          file-scope, so they stay in .data.  main makes jals (str_eq, is_dash, atoi), so it saves $ra.
-#          str_eq keeps its two pointer parameters in its own frame and makes
-#          no jal, so it saves only $fp.  is_dash is a one-expression leaf
-#          predicate and atoi a shared leaf helper, both kept register-based.
+#          file-scope, so they stay in .data.  main makes jals (strcmp,
+#          parse_int), so it saves $ra.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (global)
@@ -44,7 +43,8 @@
 #  badNMsg       | badNMsg (.data)    | —        | char[]         |  23   | "tail: N must be 1..64\n"
 #  errMsg        | errMsg (.data)     | —        | char[]         |  19   | "tail: cannot open "
 #  nlMsg         | nlMsg (.data)      | —        | char[]         |   2   | "\n", after each line
-#  flagN         | flagN (.data)      | —        | char[]         |   3   | "-n", compared by str_eq
+#  flagN         | flagN (.data)      | —        | char[]         |   3   | "-n", compared by strcmp
+#  dashStr       | dashStr (.data)    | —        | char[]         |   2   | "-", compared by strcmp
 #  ring[][]      | ring (.data)       | —        | char[64][1024] | 65536 | file-scope ring of line slots
 #  ring_len[]    | ringLen (.data)    | —        | int[64]        |  256  | file-scope per-slot lengths
 #  c             | oneByte (.data)    | —        | char           |   1   | main's read byte; os_read fills it
@@ -67,10 +67,11 @@
 #  count         | —              | $t2        | int       |   4   | transient: min(total, n), lines to emit
 #  start         | —              | $t3        | int       |   4   | transient: oldest slot to emit
 #  s             | —              | $t5        | int       |   4   | transient: (start + i) % n
-#  (saved $ra)   | -4($fp)        | —          | code addr |   4   | jal str_eq / is_dash / atoi
+#  (saved $ra)   | -4($fp)        | —          | code addr |   4   | jal strcmp / parse_int
 #  (saved $fp)   | -8($fp)        | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../string-to-int.asm ../../lib/libstr/libstr.asm
 #  args: -n 2
 #  stdin: transforms/tail/tail.input
 #  stdout:
@@ -83,11 +84,13 @@ badNMsg:    .asciiz "tail: N must be 1..64\n"
 errMsg:     .asciiz "tail: cannot open "
 nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
+dashStr:    .asciiz "-"
 ring:       .space 65536            # 64 lines * 1024 bytes
 ringLen:    .space 256              # 64 ints
 oneByte:    .space 1
 curLineLen: .word 0                 # static int cur_line_len = 0;
 curLine:    .space 1024
+dashStr:    .asciiz "-"               # last: ringLen above stays word-aligned
 
         .text
         .globl main
@@ -123,26 +126,26 @@ argc_2:
 
 argc_3:
         # tail -n N (no file)
-        lw $t0, -24($fp)             # -.  str_eq(argv[1], "-n")
+        lw $t0, -24($fp)             # -.  strcmp(argv[1], "-n") == 0
         lw $a0, 4($t0)               #  |  argv[1]
         la $a1, flagN                #  |
-        jal str_eq                   #  |
-        beqz $v0, usage              # -'  (not "-n": the usage else)
+        jal strcmp                   #  |
+        bnez $v0, usage              # -'  (not "-n": the usage else)
         lw $t0, -24($fp)             # -.  n = parse_int(argv[2]);
         lw $a0, 8($t0)               #  |  argv[2]
-        jal atoi                     #  |
+        jal parse_int                #  |
         sw $v0, -16($fp)             # -'
         j after_argv
 
 argc_4:
-        lw $t0, -24($fp)             # -.  str_eq(argv[1], "-n")
+        lw $t0, -24($fp)             # -.  strcmp(argv[1], "-n") == 0
         lw $a0, 4($t0)               #  |  argv[1]
         la $a1, flagN                #  |
-        jal str_eq                   #  |
-        beqz $v0, usage              # -'  (not "-n": the usage else)
+        jal strcmp                   #  |
+        bnez $v0, usage              # -'  (not "-n": the usage else)
         lw $t0, -24($fp)             # -.  n = parse_int(argv[2]);
         lw $a0, 8($t0)               #  |  argv[2]
-        jal atoi                     #  |
+        jal parse_int                #  |
         sw $v0, -16($fp)             # -'
         lw $t0, -24($fp)             # -.  file_arg = argv[3];
         lw $t0, 12($t0)              #  |
@@ -156,12 +159,13 @@ after_argv:
         li $t0, 64                   #  |  MAX_N
         bgt $t1, $t0, badn           # -'
 
-        # if file_arg && !is_dash open
-        lw $t0, -20($fp)             # -.  if (file_arg && !is_dash(file_arg))
-        beqz $t0, read_setup         #  |  (no file_arg: stdin)
-        lw $a0, -20($fp)             #  |
-        jal is_dash                  #  |
-        bnez $v0, read_setup         # -'  (file_arg is "-": stdin)
+        # if file_arg names a file (not "-"), open it
+        lw $t0, -20($fp)             # -.  if (file_arg &&
+        beqz $t0, read_setup         #  |      strcmp(file_arg, "-") != 0)
+        lw $a0, -20($fp)             #  |  (no file_arg: stdin)
+        la $a1, dashStr              #  |
+        jal strcmp                   #  |
+        beqz $v0, read_setup         # -'  (file_arg is "-": stdin)
         lw $a0, -20($fp)             # -.  fd = (int)os_open(file_arg,
         li $v0, 13                   #  |       OS_O_RDONLY, 0);
         li $a1, 0                    #  |
@@ -339,110 +343,3 @@ usage:
         li $a0, 1                    # -.  return 1;
         li $v0, 17                   #  |  (exit2 with status 1)
         syscall                      # -'
-
-
-# static int str_eq(const char* left, const char* right)
-#
-#  SYMBOL TABLE (routine: str_eq)
-#
-#  C variable  | memory addr | register   | C type       | bytes | role / notes
-#  ------------+-------------+------------+--------------+-------+---------------------------
-#  left        | -8($fp)     | $a0, $t2   | const char * |   4   | walks the first string (arrives in $a0)
-#  right       | -12($fp)    | $a1, $t3   | const char * |   4   | walks the second string (arrives in $a1)
-#  (*left)     | —           | $t0        | char         |   1   | transient: the byte compared
-#  (*right)    | —           | $t1        | char         |   1   | transient: the byte compared
-#  (saved $fp) | -4($fp)     | —          | frame ptr    |   4   | caller's frame pointer
-#
-#  Returns $v0 = 1 if the strings are equal, 0 if not.  str_eq makes no
-#  `jal`, so it keeps its return address in $ra and saves only $fp.
-str_eq:
-        addiu $sp, $sp, -12
-        sw $fp, 8($sp)               # -> -4($fp)
-        addiu $fp, $sp, 12
-        sw $a0, -8($fp)              # left (arrives in $a0)
-        sw $a1, -12($fp)             # right (arrives in $a1)
-str_eq_loop:
-        lw $t2, -8($fp)              # -.  while (*left == *right)
-        lb $t0, 0($t2)               #  |
-        lw $t3, -12($fp)             #  |
-        lb $t1, 0($t3)               #  |
-        bne $t0, $t1, str_eq_no      # -'
-        beqz $t0, str_eq_yes         # if (*left == 0) return 1;
-        lw $t2, -8($fp)              # -.  left++;
-        addi $t2, $t2, 1             #  |
-        sw $t2, -8($fp)              # -'
-        lw $t3, -12($fp)             # -.  right++;
-        addi $t3, $t3, 1             #  |
-        sw $t3, -12($fp)             # -'
-        j str_eq_loop
-str_eq_yes:
-        li $v0, 1                    # -.  return 1;
-        lw $fp, -4($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 12           #  |  pop the frame
-        jr $ra                       # -'
-str_eq_no:
-        li $v0, 0                    # -.  return 0;
-        lw $fp, -4($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 12           #  |  pop the frame
-        jr $ra                       # -'
-
-
-# static int is_dash(const char* string)
-#
-#  SYMBOL TABLE (routine: is_dash — leaf, register-based)
-#
-#  C variable  | memory addr | register | C type       | bytes | role / notes
-#  ------------+-------------+----------+--------------+-------+---------------------------
-#  string      | —           | $a0      | const char * |   4   | the argument to test
-#  (string[i]) | —           | $t0      | char         |   1   | transient: the byte tested
-#
-#  A one-expression predicate: it makes no `jal` and has no locals, so it
-#  needs no frame.  Returns $v0 = 1 if string is "-", 0 if not; the &&
-#  reads string[1] only when string[0] is '-'.
-is_dash:
-        lb $t0, 0($a0)               # -.  return string[0] == '-' && ...
-        li $t1, '-'                  #  |
-        bne $t0, $t1, is_dash_no     # -'  (first test false: return 0)
-        lb $t0, 1($a0)               # -.  ... && string[1] == 0;
-        seq $v0, $t0, $zero          #  |
-        jr $ra                       # -'
-is_dash_no:
-        li $v0, 0                    # -.  return 0;  (the && is false)
-        jr $ra                       # -'
-
-
-# ---------- atoi (leaf helper) — parse decimal int from $a0 ----------
-# Shared leaf helper (string -> signed int), the asm's parse_int: it takes
-# its arg in $a0, returns in $v0, and calls nothing, so it needs no frame.
-#
-#  SYMBOL TABLE (routine: atoi — leaf helper, register-based)
-#
-#  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+------------------------------
-#  (arg) str  | —           | $a0      | char * |   4   | address of the string, walked
-#  value      | —           | $v0      | int    |   4   | accumulator; becomes the return
-#  sign       | —           | $t1      | int    |   4   | +1 or -1
-#  digit      | —           | $t0      | int    |   4   | one byte decoded to 0..9
-#  ten        | —           | $t2      | int    |   4   | constant multiplier
-atoi:
-        li $v0, 0
-        li $t1, 1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

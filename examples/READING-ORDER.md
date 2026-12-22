@@ -125,7 +125,9 @@ Familiar algorithms in asm. Each one introduces a new MIPS concept on territory 
 in confident about.
 
 6. **`fizzbuzz [N]`** — modulo (`div`/`mfhi`), multi-way branching; N from argv (default
-   100).
+   100), read by `parse_int` from the shared `examples/src/string-to-int.asm`: the first
+   demo that loads a second `.asm` with `-f` (`factorial`, 20, walks through the same
+   routine as its private `atoi`).
 7. **`bubble-sort`** — reads ints from stdin (syscall 5 + `$a3` EOF flag); nested loops,
    in-place swap. *Ladder (tasks/reference/incremental-example-decomposition.md):*
    `bubble-sort-1-fixed` (sort a fixed array — the algorithm alone) → this (add reading
@@ -163,12 +165,12 @@ filename, except the pure filter forms (13/14) which take no file arg.
     variant).
 17. **`nologin`** — first `open`/`close`; hardcoded path (`/etc/nologin.txt`) — the
     demo's lesson is the open/close pattern, not argv parsing.
-18. **`cksum`** — `$s*` save discipline, 256-entry lookup table, bitwise ops, private
-    `print_uint` subroutine; stdin or file (prints filename column in file mode, like
-    real `cksum`). *Ladder (tasks/reference/incremental-example-decomposition.md):*
-    `cksum-1-stdin` (the CRC32 algorithm over stdin alone) → this (add reading from a
-    named FILE + the filename output column). *I/O-separated variant:* `cksum-core`
-    factors the CRC into a pure
+18. **`cksum`** — `$s*` save discipline, 256-entry lookup table, bitwise ops, the shared
+    `print_uint` (`examples/src/print-uint.asm`, loaded with `-f`); stdin or file
+    (prints filename column in file mode, like real `cksum`). *Ladder
+    (tasks/reference/incremental-example-decomposition.md):* `cksum-1-stdin` (the CRC32
+    algorithm over stdin alone) → this (add reading from a named FILE + the filename
+    output column). *I/O-separated variant:* `cksum-core` factors the CRC into a pure
     `unsigned int cksum_of(const unsigned char*, unsigned int)` (my_main slurps stdin,
     shares cksum's golden), and `cksum-core-test` runs it over a hardcoded battery of
     byte buffers with no stdin, printing `<label> => <crc> <count>` (golden-pinned,
@@ -179,7 +181,8 @@ filename, except the pure filter forms (13/14) which take no file arg.
 19. **`echo`** — argv walk; no atoi. Just establishes the crt0.h shim and `$a0=argc`,
     `$a1=argv` at entry.
 20. **`factorial`** — argv + `atoi` as a private subroutine.
-21. **`gcd`** — two atois back-to-back; the "park argv in `$s2`" trick.
+21. **`gcd`** — two `parse_int` calls back-to-back, into the shared
+    `examples/src/string-to-int.asm`; argv parked in a stack slot across them.
 22. **`binary-search TARGET`** — linear + binary search variants; target from argv,
     sorted ints from stdin.
 23. **`tee`** — variable argc, fd array in the stack frame, per-block fan-out write.
@@ -377,7 +380,8 @@ These exist on disk but the curriculum doesn't include them in the main path. Se
   less recognisable framing).
 - **`subrountines`** — longhand and idiomatic stack-based calling convention around
   `mxPlusB`. Subroutine linkage is taught instead via algorithms the student already
-  cares about (atoi in 20, str_eq in 11, print_uint in 18).
+  cares about (factorial's own `atoi` in 20, then the shared `parse_int`, `print_uint`
+  and `strcmp` the later demos load with `-f`).
 - **`testStringsForEquality`** — `str1`/`str2`/`str3` comparison with no recognisable
   hook. The `str_eq` concept reappears in `head` with a real purpose (parsing the `-n`
   flag).
@@ -410,6 +414,7 @@ Where each MIPS idea first lands in this order:
 | 256-entry lookup table + bitwise ops | cksum |
 | `crt0.h` shim for `my_main(argc, argv)` | echo |
 | `atoi` + private subroutine | factorial |
+| a shared routine in a second `-f` file | fizzbuzz |
 | cross-call `$s*` saves start to matter | gcd |
 | `.word` arrays + strided index | binary-search |
 | variable argc + fd array + fan-out | tee |
