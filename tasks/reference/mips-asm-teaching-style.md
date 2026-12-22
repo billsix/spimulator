@@ -91,6 +91,15 @@ C to mirror, is outside it.
   and the full-line statement comments above a group (which the teaching mode reads as
   headings) stay where they are. The marks are ASCII, like the rest of the code lines.
 
+- **The teaching mode reads the brackets too.** Its L1 view shows a bracket's statement,
+  indented, above the bracket's instructions, under the full-line heading
+  (`tasks/reference/teaching-mode-learner-model.md`, "L1, the C view"). The narration
+  shows the whole text after the `-.`, a short note after the statement included
+  (`-.  return 0;  (__start exits with it)`); a longer note reads better on a later line
+  after its mark. A statement too long for one line continues after the next marks while
+  it has an unclosed parenthesis (`# -.  fd = os_open(argv[1],` then
+  `#  |       OS_O_RDONLY, 0);`), and the narration joins the pieces.
+
 Before (the statement's comment on its last instruction, one table for everything):
 
 ```

@@ -226,6 +226,7 @@ _user_code_has_run: bool = False
 # What the C view printed last, to know when a heading is due.
 _shown_file: int = 0
 _shown_heading_line: int = -1
+_shown_statement_line: int = -1
 _shown_routine: SourceName | None = None
 _pass_announced: bool = False
 
@@ -1416,7 +1417,8 @@ _PREAMBLES: dict[Depth, str] = {
     Depth.C: "Teaching mode, level 1. Each group is one statement of the C program "
     "(the comment that heads it in the assembly file), then the instructions that "
     "carry it out: the line number, the instruction as written, the same thing in "
-    "C, and what changed. A register ($t0, $a0, ...) is a variable the machine "
+    "C, and what changed. A C statement that takes several instructions is shown, "
+    "indented, above them. A register ($t0, $a0, ...) is a variable the machine "
     "provides; the C drops its `$`.",
     Depth.INSTRUCTION: "Teaching mode: one block for each instruction. Read the "
     "`=>` line first; it says what the instruction did. The sections under it are "
@@ -1703,7 +1705,7 @@ def _count_pass(target: int) -> int:
 def _say_c_view(facts: StepFacts) -> None:
     """The C view of a step: one line per source line, under its heading."""
     global _last_depth, _shown_routine, _shown_heading_line, _shown_file
-    global _pass_announced
+    global _pass_announced, _shown_statement_line
     _say_preamble(Depth.C)
     _last_depth = Depth.C
     if not facts.ends_line and not facts.raised_exception:
@@ -1731,6 +1733,16 @@ def _say_c_view(facts: StepFacts) -> None:
         _shown_heading_line = heading_line
         _shown_file = facts.file
         _pass_announced = False
+        _shown_statement_line = -1
+    # A bracket's C statement heads its instructions, indented under the
+    # group's heading, unless it says the same as the heading.
+    statement: str | None
+    statement_line: int
+    statement, statement_line = explain_source.statement(facts.file, facts.line)
+    if statement is not None and statement_line != _shown_statement_line:
+        if heading is None or heading != statement:
+            _say(f"  {statement}\n")
+        _shown_statement_line = statement_line
 
     number: str = str(facts.line) if facts.line != 0 else ""
     shown: str = facts.source_text if facts.has_source else facts.real_text

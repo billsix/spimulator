@@ -46,7 +46,9 @@ that runs, one line::
 written, the same thing as a **C statement** (a register is a variable
 named without its ``$``), and **what changed**. The lines are grouped
 under the statement comments of the ``.asm`` file, so each C statement
-heads the instructions that carry it out.
+heads the instructions that carry it out; a statement the file marks with
+a bracket in the comment column (``-.`` … ``-'``) is shown, indented,
+above its instructions.
 
 How much spimulator says is set by the level, ``-explain=N``:
 
@@ -461,11 +463,12 @@ binary-search
 ~~~~~~~~~~~~~
 
 **binary-search** (``algorithms/binary-search``) takes a target on the
-command line and looks for it in a sorted array, both ways:
+command line, reads a sorted array of ints from standard input, and looks
+for the target in it both ways:
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.c
    :language: c
-   :lines: 117-128
+   :lines: 118-142
    :caption: algorithms/binary-search/binary-search.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.asm
@@ -474,9 +477,9 @@ command line and looks for it in a sorted array, both ways:
    :end-at: bs_high:
    :caption: algorithms/binary-search/binary-search.asm — the binary search
 
-The binary search keeps a ``lo`` and ``hi`` index in its frame
-(``-8($fp)`` and ``-12($fp)``) and computes the midpoint, a transient in
-``$t3``, as ``mid = (lo + hi) / 2`` — and "divide by 2" is just
+The binary search keeps its ``lo``, ``hi`` and ``mid`` indexes in its
+frame (``-16($fp)``, ``-20($fp)`` and ``-24($fp)``) and computes the
+midpoint in ``$t3`` as ``mid = (lo + hi) / 2`` — and "divide by 2" is just
 ``srl $t3, $t3, 1`` (shift right by 1), cheaper than a ``div``. The word
 at ``data[mid]`` is reached with the same ``sll ..., 2`` (×4) index
 arithmetic as bubble-sort, then three branches decide the case: equal
@@ -840,7 +843,8 @@ loop, but with *two* descriptors:
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.asm
    :language: gas
-   :lines: 82-103
+   :start-at: # src = open(argv[1], O_RDONLY);
+   :end-at: # -'  dst fd
    :caption: fileio/cp/cp.asm — opening source and destination
 
 The source is opened ``O_RDONLY`` (flag 0) and its descriptor saved in
@@ -859,7 +863,8 @@ cksum
 
 .. literalinclude:: ../../../examples/src/fileio/cksum/cksum.asm
    :language: gas
-   :lines: 185-200
+   :start-at: byte_loop:
+   :end-at: j byte_loop
    :caption: fileio/cksum/cksum.asm — the CRC update
 
 This is the most arithmetic-heavy file demo. It carries a precomputed

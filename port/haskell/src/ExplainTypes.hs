@@ -102,6 +102,8 @@ data SourceLine = SourceLine
     sourceLineHeading :: Maybe String,
     -- | that comment's line number, or 0
     sourceLineHeadingLine :: Int,
+    -- | the line of the @-.@ that opens the bracket the line is in, or 0
+    sourceLineStatementLine :: Int,
     -- | the label defined on the line or the label-only lines above it
     sourceLineLabel :: Maybe Kept,
     -- | the routine the line is in
@@ -119,6 +121,7 @@ emptySourceLine =
   SourceLine
     { sourceLineHeading = Nothing,
       sourceLineHeadingLine = 0,
+      sourceLineStatementLine = 0,
       sourceLineLabel = Nothing,
       sourceLineRoutine = Nothing,
       sourceLineText = Nothing
@@ -143,7 +146,9 @@ data SourceFile = SourceFile
     -- | the lines, from 1
     sourceFileLines :: Array Int SourceLine,
     -- | the SYMBOL TABLE rows, the last one in the file first
-    sourceFileRows :: [SymbolRow]
+    sourceFileRows :: [SymbolRow],
+    -- | each bracket's C statement, by the line of its @-.@
+    sourceFileStatements :: Map Int String
   }
 
 -- | What an operand is (C: @operand_kind@).
@@ -361,6 +366,7 @@ data Teaching = Teaching
     -- | what the C view printed last
     teachingShownFile :: Int,
     teachingShownHeadingLine :: Int,
+    teachingShownStatementLine :: Int,
     teachingShownRoutine :: Maybe Kept,
     teachingPassAnnounced :: Bool,
     teachingPreambleShown :: Set ViewDepth,
@@ -402,6 +408,7 @@ initialTeaching =
       teachingUserCodeHasRun = False,
       teachingShownFile = 0,
       teachingShownHeadingLine = -1,
+      teachingShownStatementLine = -1,
       teachingShownRoutine = Nothing,
       teachingPassAnnounced = False,
       teachingPreambleShown = Set.empty,

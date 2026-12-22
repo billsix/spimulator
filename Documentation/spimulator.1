@@ -67,6 +67,9 @@ as written, the same thing as a C statement (a register is a variable
 named without its \fB$\fP), and what changed.  The lines are grouped under
 the statement comments of the source file, so each C statement heads the
 instructions that carry it out, and each pass of a loop is announced.  A
+statement marked with a bracket in the comment column (\fB-.\fP on its first
+instruction, \fB|\fP on the middle ones, \fB-'\fP on the last) is shown,
+indented, above its instructions.  A
 memory operand named in a routine's SYMBOL TABLE comment block is shown
 by its C variable name.  Values are decimal; an address is called
 \(lqan address\(rq.

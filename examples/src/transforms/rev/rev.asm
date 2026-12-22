@@ -46,10 +46,8 @@
 #          so they stay in .data.  main makes a `jal`, so it saves $ra;
 #          flush_reversed makes none (only syscalls), so it saves only $fp.
 #
-#NOTES:    The trailing partial line (input that does not end in '\n') is
-#          walked backwards inline at read_done, WITHOUT the '\n' that the C's
-#          flush_reversed(len) prints after it: the asm's output has never had
-#          that newline, and this file keeps its output unchanged.
+#NOTES:    A trailing partial line (input that does not end in '\n') is
+#          printed by the same flush_reversed call, so it gets a '\n' too.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (global)
@@ -72,7 +70,6 @@
 #  argv1       | -16($fp)        | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  len         | -20($fp)        | $t2 (copy) | int       |   4   | current line length (0..256)
 #  bytes_read  | —               | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
-#  (i)         | —               | $t3        | int       |   4   | transient: read_done's inline backward walk
 #  (saved $ra) | -4($fp)         | —          | code addr |   4   | jal flush_reversed
 #  (saved $fp) | -8($fp)         | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -156,20 +153,10 @@ flush_line:
         j read_loop
 
 read_done:
-        # flush trailing partial line (no newline at end of input);
-        # inline, and without flush_reversed's '\n' (see NOTES)
-        lw $t2, -20($fp)             # -.  if (len > 0) flush_reversed(len);
-        blez $t2, after_tail         #  |
-        addi $t3, $t2, -1            # -'  i = len - 1
-tail_loop:
-        bltz $t3, after_tail         # (leave the walk when i < 0)
-        la $t1, buf                  # -.  print_char(buf[i]);
-        add $t1, $t1, $t3            #  |  &buf[i]
-        lb $a0, ($t1)                #  |
-        li $v0, 11                   #  |
-        syscall                      # -'
-        addi $t3, $t3, -1            # i--
-        j tail_loop
+        # flush the trailing partial line (input that does not end in '\n')
+        lw $a0, -20($fp)             # -.  if (len > 0) flush_reversed(len);
+        blez $a0, after_tail         #  |  len
+        jal flush_reversed           # -'
 after_tail:
         # close fd if not STDIN
         lw $t0, -12($fp)             # -.  if (fd != STDIN) os_close(fd);

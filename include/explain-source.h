@@ -1,7 +1,7 @@
 /* Teaching mode: what the narration reads from an assembly file's text
    that the assembler does not keep: the comment that heads each group of
-   instructions, the labels, the routines, and the SYMBOL TABLE comment
-   blocks that name each routine's variables.
+   instructions, the C statement of each bracket, the labels, the routines, and
+   the SYMBOL TABLE comment blocks that name each routine's variables.
    SPDX-License-Identifier: BSD-3-Clause
    See LICENSE in the project root for full text. */
 
@@ -41,6 +41,15 @@ bool explain_source_line_text(int file, int line, char* out, size_t out_size);
    without its comment marker.  Sets *HEADING_LINE to that comment's line
    number.  Null (and 0) when the line has no heading. */
 const char* explain_source_heading(int file, int line, int* heading_line);
+
+/* The C statement of the bracket LINE of FILE is in: the text after the
+   `-.` that opens it in the comment column, joined with the text after
+   the later marks while it has an unclosed parenthesis.  Sets
+   *STATEMENT_LINE to the `-.` line.  Null (and 0) when the line is in no
+   bracket.  A bracket is a run of instruction lines marked `-.`, then
+   `|`, then `-'`; a blank line, a full-line comment, a label or a
+   directive ends it. */
+const char* explain_source_statement(int file, int line, int* statement_line);
 
 /* The label defined on LINE of FILE or on the label-only lines directly
    above it; null when there is none. */

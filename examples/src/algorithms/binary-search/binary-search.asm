@@ -29,11 +29,9 @@
 
 
 #PURPOSE:  linear + binary search for TARGET on a sorted array read from stdin.
-#          TARGET from argv[1].  Array up to 256 ints.  (The .asm reads the array
-#          from stdin and tracks a runtime count n, unlike binary-search.c's
-#          fixed static array — there is no shared golden.  So each search
-#          procedure takes n as a second argument, in $a1, where the C uses the
-#          constant DATA_LEN.)
+#          TARGET from argv[1].  Array up to 256 ints (MAX_N), with the count
+#          read, n, passed to each search procedure as its second argument, in
+#          $a1.
 #
 #          ONE PROCEDURE PER C FUNCTION: the C's linear_search, binary_search
 #          and print_result are the procedures of the same names below, which
@@ -64,7 +62,9 @@
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  target      | -12($fp)    | $a0 (copy) | int       |   4   | search key (argv[1]); passed in $a0
-#  n           | -16($fp)    | $a1 (copy) | int       |   4   | count of ints read (asm only); passed in $a1
+#  n           | -16($fp)    | $a1 (copy) | int       |   4   | count of ints read; passed in $a1
+#  value       | —           | $v0        | int       |   4   | the int read_int returned
+#  status      | —           | $a3        | int       |   4   | read_int's EOF flag: nonzero ends the read
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal atoi / *_search / print_result
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -103,25 +103,25 @@ main:
         li $t0, 0                    # -.  n = 0
         sw $t0, -16($fp)             # -'
 read_loop:
-        lw $t0, -16($fp)             # -.  while (n < 256)
+        lw $t0, -16($fp)             # -.  while (n < MAX_N)
         li $t1, 256                  #  |
         bge $t0, $t1, after_read     # -'
-        li $v0, 5                    # -.  value = read_int(); stop at EOF
-        syscall                      #  |
-        bnez $a3, after_read         # -'  EOF
-        lw $t0, -16($fp)             # -.  data[n] = value
+        li $v0, 5                    # -.  status = read_int_from_stdin(&value);
+        syscall                      # -'  value in $v0, status in $a3
+        bnez $a3, after_read         # if (status != 0) break;
+        lw $t0, -16($fp)             # -.  data[n] = value;
         sll $t1, $t0, 2              #  |
         la $t2, data                 #  |
         add $t2, $t2, $t1            #  |  &data[n]
         sw $v0, ($t2)                # -'
-        addi $t0, $t0, 1             # -.  n++
+        addi $t0, $t0, 1             # -.  n++;
         sw $t0, -16($fp)             # -'
         j read_loop
 
 after_read:
         # ---- linear search ----
         lw $a0, -12($fp)             # -.  print_result("linear: ",
-        lw $a1, -16($fp)             #  |               linear_search(target));
+        lw $a1, -16($fp)             #  |    linear_search(target, n));
         jal linear_search            #  |  $v0 = index or -1
         move $a1, $v0                #  |  index
         la $a0, linMsg               #  |  prefix
@@ -129,7 +129,7 @@ after_read:
 
         # ---- binary search ----
         lw $a0, -12($fp)             # -.  print_result("binary: ",
-        lw $a1, -16($fp)             #  |               binary_search(target));
+        lw $a1, -16($fp)             #  |    binary_search(target, n));
         jal binary_search            #  |  $v0 = index or -1
         move $a1, $v0                #  |  index
         la $a0, binMsg               #  |  prefix
@@ -151,16 +151,14 @@ usage:
         syscall                      # -'
 
 
-# static int linear_search(int target)
-#   (n arrives in $a1: the asm's data[] holds n ints read from stdin, where
-#   the C's holds DATA_LEN)
+# static int linear_search(int target, int n)
 #
 #  SYMBOL TABLE (routine: linear_search)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  target      | -8($fp)     | $a0, $t5   | int       |   4   | search key (arrives in $a0)
-#  n           | -12($fp)    | $a1, $t1   | int       |   4   | DATA_LEN here (arrives in $a1)
+#  n           | -12($fp)    | $a1, $t1   | int       |   4   | count of ints in data (arrives in $a1)
 #  i           | -16($fp)    | $t0 (copy) | int       |   4   | index; the return when found
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -176,8 +174,8 @@ linear_search:
         li $t0, 0                    # -.  i = 0
         sw $t0, -16($fp)             # -'
 ls_loop:
-        lw $t0, -16($fp)             # -.  for (i = 0; i < DATA_LEN; i++)
-        lw $t1, -12($fp)             #  |  DATA_LEN is n
+        lw $t0, -16($fp)             # -.  for (i = 0; i < n; i++)
+        lw $t1, -12($fp)             #  |  n
         bge $t0, $t1, ls_no          # -'  (leave the loop when i >= n)
         la $t1, data                 # -.  if (data[i] == target) return i;
         sll $t2, $t0, 2              #  |
@@ -201,15 +199,14 @@ ls_no:
         jr $ra                       # -'
 
 
-# static int binary_search(int target)
-#   (n arrives in $a1, as for linear_search)
+# static int binary_search(int target, int n)
 #
 #  SYMBOL TABLE (routine: binary_search)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  target      | -8($fp)     | $a0, $t6   | int       |   4   | search key (arrives in $a0)
-#  n           | -12($fp)    | $a1, $t1   | int       |   4   | DATA_LEN here (arrives in $a1)
+#  n           | -12($fp)    | $a1, $t1   | int       |   4   | count of ints in data (arrives in $a1)
 #  lo          | -16($fp)    | $t1 (copy) | int       |   4   | low end of the window
 #  hi          | -20($fp)    | $t2 (copy) | int       |   4   | high end of the window
 #  mid         | -24($fp)    | $t3 (copy) | int       |   4   | (lo + hi) / 2; the return when found
@@ -224,7 +221,7 @@ binary_search:
         sw $a0, -8($fp)              # target (arrives in $a0)
         sw $a1, -12($fp)             # n (arrives in $a1)
 
-        li $t0, 0                    # -.  int lo = 0, hi = DATA_LEN - 1;
+        li $t0, 0                    # -.  int lo = 0, hi = n - 1;
         sw $t0, -16($fp)             #  |  lo = 0
         lw $t1, -12($fp)             #  |
         addi $t0, $t1, -1            #  |  hi = n - 1

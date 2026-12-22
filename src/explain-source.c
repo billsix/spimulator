@@ -4,10 +4,10 @@
    Each registered file is scanned once, line by line.  A line is blank, a
    full-line comment, or code; code may define labels and may hold an
    instruction (anything that is not a directive).  The scan keeps, for
-   each line, the heading, label and routine an instruction on that line
-   would have, and it collects the rows of every SYMBOL TABLE block: a
-   routine's (`SYMBOL TABLE (routine: NAME`) and the file-scope data's
-   (`SYMBOL TABLE (global)`).
+   each line, the heading, bracket statement, label and routine an
+   instruction on that line would have, and it collects the rows of every
+   SYMBOL TABLE block: a routine's (`SYMBOL TABLE (routine: NAME`) and the
+   file-scope data's (`SYMBOL TABLE (global)`).
    SPDX-License-Identifier: BSD-3-Clause
    See LICENSE in the project root for full text. */
 
@@ -25,6 +25,10 @@
 typedef struct {
   const char* heading;
   int heading_line;
+  /* The bracket the instruction is in: the line of its `-.`, 0 for none.
+     That line's record holds the statement. */
+  int statement_line;
+  const char* statement;
   const char* label;
   const char* routine;
   const char* text; /* the line, in the file record's copy; not terminated */
@@ -93,6 +97,25 @@ static char* keep_string(source_file* file, const char* text, size_t length) {
   owned_string* const string =
       allocate_or_exit(sizeof(owned_string) + length + 1);
   memcpy(string->text, text, length);
+  string->text[length] = '\0';
+  string->next = file->strings;
+  file->strings = string;
+  return string->text;
+}
+
+/* A copy FILE owns of the FIRST_LENGTH bytes at FIRST, a space, and the
+   SECOND_LENGTH bytes at SECOND. */
+static char* keep_joined(source_file* file,
+                         const char* first,
+                         size_t first_length,
+                         const char* second,
+                         size_t second_length) {
+  const size_t length = first_length + 1 + second_length;
+  owned_string* const string =
+      allocate_or_exit(sizeof(owned_string) + length + 1);
+  memcpy(string->text, first, first_length);
+  string->text[first_length] = ' ';
+  memcpy(string->text + first_length + 1, second, second_length);
   string->text[length] = '\0';
   string->next = file->strings;
   file->strings = string;
@@ -212,6 +235,70 @@ static void add_symbol_row(source_file* file,
   file->rows = row;
 }
 
+/* Where the `#` comment that follows the code at [TEXT, END) starts,
+   just past the `#`; null when the line has none.  A `#` inside a quoted
+   character or string is not a comment. */
+static const char* trailing_comment(const char* text, const char* end) {
+  char quote = 0;
+  for (const char* c = text; c < end; c++) {
+    if (quote != 0) {
+      if (*c == '\\' && c + 1 < end)
+        c++;
+      else if (*c == quote)
+        quote = 0;
+      else {
+        /* Inside the quotes. */
+      }
+    } else if (*c == '\'' || *c == '"') {
+      quote = *c;
+    } else if (*c == '#') {
+      return c + 1;
+    } else {
+      /* Code. */
+    }
+  }
+  return nullptr;
+}
+
+/* How many more `(` than `)` the LENGTH bytes at TEXT hold, outside
+   quotes. */
+static int open_parentheses(const char* text, size_t length) {
+  int depth = 0;
+  char quote = 0;
+  const char* const end = text + length;
+  for (const char* c = text; c < end; c++) {
+    if (quote != 0) {
+      if (*c == '\\' && c + 1 < end)
+        c++;
+      else if (*c == quote)
+        quote = 0;
+      else {
+        /* Inside the quotes. */
+      }
+    } else if (*c == '\'' || *c == '"') {
+      quote = *c;
+    } else if (*c == '(') {
+      depth++;
+    } else if (*c == ')') {
+      depth--;
+    } else {
+      /* Another character. */
+    }
+  }
+  return depth;
+}
+
+/* The text after a bracket mark at [MARK, END), trimmed.  Sets *LENGTH. */
+static const char* mark_text(const char* mark,
+                             const char* end,
+                             size_t* length) {
+  const char* const start = skip_spaces(mark, end);
+  while (end > start && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r'))
+    end--;
+  *length = (size_t)(end - start);
+  return start;
+}
+
 /* The first pass over the text: the names the file declares `.globl` or
    calls with `jal`, which are where its routines start.  Returns an
    array of *COUNT strings FILE owns; the caller frees the array. */
@@ -288,6 +375,8 @@ void explain_source_register(const char* bytes, size_t length) {
   const char* pending_label = nullptr; /* defined, not yet attached */
   const char* routine = nullptr;
   const char* table_routine = nullptr; /* inside a SYMBOL TABLE block */
+  int bracket_line = 0;  /* the `-.` line of the open bracket; 0 for none */
+  int bracket_depth = 0; /* its statement's unclosed parentheses */
 
   const char* const text_end = text + length;
   int line_number = 0;
@@ -300,10 +389,14 @@ void explain_source_register(const char* bytes, size_t length) {
     file->lines[line_number - 1].text_length = (size_t)(end - line);
 
     if (start == end) {
-      /* A blank line separates a comment from the code below it. */
+      /* A blank line separates a comment from the code below it, and
+         ends a bracket. */
       run_first = nullptr;
       table_routine = nullptr;
+      bracket_line = 0;
     } else if (*start == '#') {
+      /* A full-line comment ends a bracket. */
+      bracket_line = 0;
       size_t body_length = 0;
       const char* const body = comment_body(start, end, &body_length);
       static constexpr char TABLE_MARK[] = "SYMBOL TABLE (routine:";
@@ -360,9 +453,10 @@ void explain_source_register(const char* bytes, size_t length) {
           if (pending_label == nullptr) pending_label = label;
           if (names_include(routines, routine_count, start, label_length))
             routine = label;
-          /* A label starts a new group. */
+          /* A label starts a new group, and ends a bracket. */
           heading = nullptr;
           heading_line = 0;
+          bracket_line = 0;
           start = skip_spaces(stop + 1, end);
         } else {
           break;
@@ -383,11 +477,50 @@ void explain_source_register(const char* bytes, size_t length) {
                           .text_length = (size_t)(end - line)};
         pending_label = nullptr;
         run_first = nullptr;
+        /* A bracket in the comment column: `-.  STATEMENT` on its first
+           instruction, `|` on each middle one, `-'` on the last.  While
+           the statement has an unclosed parenthesis, the text after a
+           later mark continues it. */
+        const char* const comment = trailing_comment(start, end);
+        const char* const mark =
+            comment != nullptr ? skip_spaces(comment, end) : end;
+        const bool opens = end - mark >= 2 && mark[0] == '-' && mark[1] == '.';
+        const bool closes =
+            end - mark >= 2 && mark[0] == '-' && mark[1] == '\'';
+        const bool continues = mark < end && mark[0] == '|';
+        size_t text_length = 0;
+        if (opens) {
+          const char* const text_start = mark_text(mark + 2, end, &text_length);
+          bracket_line = text_length > 0 ? line_number : 0;
+          if (bracket_line != 0) {
+            file->lines[line_number - 1].statement =
+                keep_string(file, text_start, text_length);
+            bracket_depth = open_parentheses(text_start, text_length);
+          }
+        } else if ((closes || continues) && bracket_line != 0) {
+          const char* const text_start =
+              mark_text(mark + (closes ? 2 : 1), end, &text_length);
+          line_record* const first = &file->lines[bracket_line - 1];
+          if (bracket_depth > 0 && text_length > 0) {
+            first->statement = keep_joined(file,
+                                           first->statement,
+                                           strlen(first->statement),
+                                           text_start,
+                                           text_length);
+            bracket_depth += open_parentheses(text_start, text_length);
+          }
+        } else {
+          /* An instruction outside a bracket ends any bracket. */
+          bracket_line = 0;
+        }
+        file->lines[line_number - 1].statement_line = bracket_line;
+        if (closes) bracket_line = 0;
       } else if (start < end && *start == '.') {
         /* A directive (data, or a segment switch) ends the comment run
-           above it and takes any label for itself. */
+           above it and takes any label for itself, and ends a bracket. */
         pending_label = nullptr;
         run_first = nullptr;
+        bracket_line = 0;
       } else {
         /* A label alone on its line: the comment run above it, if any,
            still heads the code below, unless another follows the label. */
@@ -444,6 +577,13 @@ const char* explain_source_heading(int file, int line, int* heading_line) {
   const line_record* const record = record_of(file, line);
   *heading_line = record != nullptr ? record->heading_line : 0;
   return record != nullptr ? record->heading : nullptr;
+}
+
+const char* explain_source_statement(int file, int line, int* statement_line) {
+  const line_record* const record = record_of(file, line);
+  *statement_line = record != nullptr ? record->statement_line : 0;
+  if (*statement_line == 0) return nullptr;
+  return record_of(file, *statement_line)->statement;
 }
 
 const char* explain_source_label(int file, int line) {

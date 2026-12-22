@@ -4,8 +4,8 @@
 -- Each registered file is scanned once, line by line.  A line is blank, a
 -- full-line comment, or code; code may define labels and may hold an
 -- instruction (anything that is not a directive).  The scan keeps, for
--- each line, the heading, label and routine an instruction on that line
--- would have, and it collects the rows of every SYMBOL TABLE block: a
+-- each line, the heading, bracket statement, label and routine an
+-- instruction on that line would have, and it collects the rows of every SYMBOL TABLE block: a
 -- routine's (@SYMBOL TABLE (routine: NAME@) and the file-scope data's
 -- (@SYMBOL TABLE (global)@).
 -- Text is bytes, one 'Char' each, as everywhere in this port.
@@ -19,6 +19,7 @@ module ExplainSource
     sourceIsStartup,
     sourceTextOf,
     sourceHeading,
+    sourceStatement,
     sourceLabel,
     sourceRoutine,
     sourceVariable,
@@ -207,6 +208,56 @@ symbolRow routine line
       c : rest -> isNameCharacter c || c == '(' || (c == '-' && not (null rest))
       [] -> False
 
+-- | The characters of a text outside quotes.  A quoted character or
+-- string (@'#'@, @"a(b"@) is dropped, its backslash escapes included; an
+-- unclosed quote runs to the end.  Each is paired with what follows it.
+--
+-- >>> map fst (outsideQuotes "a'#'b\"(\\\"\"c")
+-- "abc"
+outsideQuotes :: String -> [(Char, String)]
+outsideQuotes text = case text of
+  [] -> []
+  c : rest
+    | c == '\'' || c == '"' -> outsideQuotes (closeQuote c rest)
+    | otherwise -> (c, rest) : outsideQuotes rest
+  where
+    closeQuote :: Char -> String -> String
+    closeQuote quote string = case string of
+      '\\' : _ : more -> closeQuote quote more
+      c : more
+        | c == quote -> more
+        | otherwise -> closeQuote quote more
+      [] -> []
+
+-- | The @#@ comment after the code on a line, without the @#@; Nothing
+-- when the line has none.  A @#@ inside a quoted character or string is
+-- not a comment.
+--
+-- >>> trailingComment "li $t0, '#'  # -.  x = 1;"
+-- Just " -.  x = 1;"
+-- >>> trailingComment "nop"
+-- Nothing
+trailingComment :: String -> Maybe String
+trailingComment code = snd <$> find ((== '#') . fst) (outsideQuotes code)
+
+-- | How many more @(@ than @)@ a text holds, outside quotes.
+--
+-- >>> (openParentheses "f(a, ')'", openParentheses "g(x))")
+-- (1,-1)
+openParentheses :: String -> Int
+openParentheses text = sum (map (depth . fst) (outsideQuotes text))
+  where
+    depth :: Char -> Int
+    depth c
+      | c == '(' = 1
+      | c == ')' = -1
+      | otherwise = 0
+
+-- | A text without its leading and trailing spaces, tabs and carriage
+-- returns.
+trimBlanks :: String -> String
+trimBlanks = reverse . dropWhile isBlank . reverse . dropWhile isBlank
+
 -- | What the scan carries from line to line.
 data Scan = Scan
   { scanHeading :: Maybe String,
@@ -217,6 +268,11 @@ data Scan = Scan
     scanPendingLabel :: Maybe Kept,
     scanRoutine :: Maybe Kept,
     scanTableRoutine :: Maybe String,
+    -- | the @-.@ line of the open bracket; 0 for none
+    scanBracketLine :: Int,
+    -- | its statement's unclosed parentheses
+    scanBracketDepth :: Int,
+    scanStatements :: Map Int String,
     scanSerial :: Int,
     scanRows :: [SymbolRow],
     scanRecords :: [(Int, SourceLine)]
@@ -232,7 +288,8 @@ scanSource index startup text =
   SourceFile
     { sourceFileStartup = startup,
       sourceFileLines = listArray (1, lineCount) [Map.findWithDefault emptySourceLine n records | n <- [1 .. lineCount]],
-      sourceFileRows = scanRows final
+      sourceFileRows = scanRows final,
+      sourceFileStatements = scanStatements final
     }
   where
     lineCount :: Int
@@ -257,6 +314,9 @@ scanSource index startup text =
           scanPendingLabel = Nothing,
           scanRoutine = Nothing,
           scanTableRoutine = Nothing,
+          scanBracketLine = 0,
+          scanBracketDepth = 0,
+          scanStatements = Map.empty,
           scanSerial = 0,
           scanRows = [],
           scanRecords = []
@@ -270,8 +330,9 @@ scanSource index startup text =
           withText :: Scan
           withText = st {scanRecords = (number, textOnly line) : scanRecords st}
        in case rest of
-            [] -> withText {scanRunFirst = Nothing, scanTableRoutine = Nothing}
-            '#' : _ -> commentLine withText number rest
+            -- A blank line, or a full-line comment, ends a bracket.
+            [] -> withText {scanRunFirst = Nothing, scanTableRoutine = Nothing, scanBracketLine = 0}
+            '#' : _ -> commentLine withText {scanBracketLine = 0} number rest
             _ -> codeLine withText {scanTableRoutine = Nothing} number line rest
     commentLine :: Scan -> Int -> String -> Scan
     commentLine st number rest =
@@ -323,7 +384,9 @@ scanSource index startup text =
                   scanPendingLabel = scanPendingLabel st <|> Just label,
                   scanRoutine = if name `elem` routines then Just label else scanRoutine st,
                   scanHeading = Nothing,
-                  scanHeadingLine = 0
+                  scanHeadingLine = 0,
+                  -- A label ends a bracket.
+                  scanBracketLine = 0
                 }
          in codeLine st1 number line (dropWhile isBlank more)
       _ -> case rest of
@@ -338,19 +401,64 @@ scanSource index startup text =
                     SourceLine
                       { sourceLineHeading = heading,
                         sourceLineHeadingLine = headingLine,
+                        sourceLineStatementLine = scanBracketLine bracketed,
                         sourceLineLabel = scanPendingLabel st,
                         sourceLineRoutine = scanRoutine st,
                         sourceLineText = Just line
                       }
-               in st
+                  -- A bracket in the comment column: @-.  STATEMENT@ on its
+                  -- first instruction, @|@ on each middle one, @-'@ on the
+                  -- last.  While the statement has an unclosed parenthesis,
+                  -- the text after a later mark continues it.
+                  mark :: String
+                  mark = maybe "" trimBlanks (trailingComment rest)
+                  closes :: Bool
+                  closes = "-'" `isPrefixOf` mark
+                  bracketed :: Scan
+                  bracketed = bracket st number mark
+               in bracketed
                     { scanHeading = heading,
                       scanHeadingLine = headingLine,
                       scanRecords = (number, record) : scanRecords st,
                       scanPendingLabel = Nothing,
-                      scanRunFirst = Nothing
+                      scanRunFirst = Nothing,
+                      scanBracketLine = if closes then 0 else scanBracketLine bracketed
                     }
-          | c == '.' -> st {scanPendingLabel = Nothing, scanRunFirst = Nothing}
+          -- A directive ends a bracket.
+          | c == '.' -> st {scanPendingLabel = Nothing, scanRunFirst = Nothing, scanBracketLine = 0}
         _ -> st {scanRunIsAboveLabel = isJust (scanRunFirst st)}
+
+-- | The bracket state after an instruction line whose comment, trimmed,
+-- is the mark: an opening @-.@ starts a bracket at the line, a @|@ or a
+-- @-'@ continues the open one, and anything else ends it.
+bracket :: Scan -> Int -> String -> Scan
+bracket st number mark = case mark of
+  '-' : '.' : after ->
+    let statement :: String
+        statement = trimBlanks after
+     in if null statement
+          then st {scanBracketLine = 0}
+          else
+            st
+              { scanBracketLine = number,
+                scanBracketDepth = openParentheses statement,
+                scanStatements = Map.insert number statement (scanStatements st)
+              }
+  '-' : '\'' : after -> continued after
+  '|' : after -> continued after
+  _ -> st {scanBracketLine = 0}
+  where
+    continued :: String -> Scan
+    continued after =
+      let more :: String
+          more = trimBlanks after
+       in if scanBracketLine st /= 0 && scanBracketDepth st > 0 && not (null more)
+            then
+              st
+                { scanBracketDepth = scanBracketDepth st + openParentheses more,
+                  scanStatements = Map.adjust (++ ' ' : more) (scanBracketLine st) (scanStatements st)
+                }
+            else st
 
 -- | The record of a line of a file, if there is such a line
 -- (C: @record_of@).
@@ -386,6 +494,40 @@ sourceHeading :: Files -> Int -> Int -> (Maybe String, Int)
 sourceHeading files file line = case recordOf files file line of
   Just record -> (sourceLineHeading record, sourceLineHeadingLine record)
   Nothing -> (Nothing, 0)
+
+-- | The C statement of the bracket a line is in, and the line of the @-.@
+-- that opens it (C: @explain_source_statement@): the text after that @-.@
+-- in the comment column, joined with the text after the later marks while
+-- it has an unclosed parenthesis.  A bracket is a run of instruction lines
+-- marked @-.@, then @|@, then @-'@; a blank line, a full-line comment, a
+-- label or a directive ends it.
+--
+-- >>> :{
+-- let bracketed :: Files
+--     bracketed =
+--       Map.fromList
+--         [ ( 1,
+--             scanSource 1 False $
+--               unlines
+--                 [ "main: li $a0, 1  # -.  f(1,",
+--                   "  li $v0, 1  #  |  2);",
+--                   "  syscall  # -'",
+--                   "  nop  # x"
+--                 ]
+--           )
+--         ]
+-- :}
+--
+-- >>> (sourceStatement bracketed 1 3, sourceStatement bracketed 1 4)
+-- ((Just "f(1, 2);",1),(Nothing,0))
+sourceStatement :: Files -> Int -> Int -> (Maybe String, Int)
+sourceStatement files file line = case recordOf files file line of
+  Just record
+    | sourceLineStatementLine record /= 0 ->
+        ( Map.lookup file files >>= Map.lookup (sourceLineStatementLine record) . sourceFileStatements,
+          sourceLineStatementLine record
+        )
+  _ -> (Nothing, 0)
 
 -- | The label defined on a line or on the label-only lines directly above
 -- it (C: @explain_source_label@).

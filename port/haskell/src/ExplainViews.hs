@@ -923,7 +923,7 @@ sayPreamble s depth = do
         sayWrapped
           ""
           ""
-          "Teaching mode, level 1. Each group is one statement of the C program (the comment that heads it in the assembly file), then the instructions that carry it out: the line number, the instruction as written, the same thing in C, and what changed. A register ($t0, $a0, ...) is a variable the machine provides; the C drops its `$`."
+          "Teaching mode, level 1. Each group is one statement of the C program (the comment that heads it in the assembly file), then the instructions that carry it out: the line number, the instruction as written, the same thing in C, and what changed. A C statement that takes several instructions is shown, indented, above them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops its `$`."
       DepthInstruction -> instructionPreamble
       DepthMachine -> instructionPreamble
       _ -> pure ()
@@ -1185,7 +1185,17 @@ sayCView s facts = do
     t :: Teaching <- get (teaching s)
     when (headingLine /= teachingShownHeadingLine t || factsFile facts /= teachingShownFile t || teachingPassAnnounced t) $ do
       forM_ heading $ \text -> say (text ++ "\n")
-      modify (teaching s) (\t' -> t' {teachingShownHeadingLine = headingLine, teachingShownFile = factsFile facts, teachingPassAnnounced = False})
+      modify (teaching s) (\t' -> t' {teachingShownHeadingLine = headingLine, teachingShownFile = factsFile facts, teachingPassAnnounced = False, teachingShownStatementLine = -1})
+    -- A bracket's C statement heads its instructions, indented under the
+    -- group's heading, unless it says the same as the heading.
+    let statement :: Maybe String
+        statementLine :: Int
+        (statement, statementLine) = sourceStatement files (factsFile facts) (factsLine facts)
+    shownStatementLine :: Int <- teachingShownStatementLine <$> get (teaching s)
+    forM_ statement $ \text ->
+      when (statementLine /= shownStatementLine) $ do
+        when (heading /= Just text) $ say ("  " ++ text ++ "\n")
+        modify (teaching s) (\t' -> t' {teachingShownStatementLine = statementLine})
     let number :: String
         number = if factsLine facts /= 0 then show (factsLine facts) else ""
     say

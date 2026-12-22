@@ -1,13 +1,14 @@
 //! Teaching mode: what the narration reads from an assembly file's text
 //! that the assembler does not keep (`explain-source.c`): the comment that
-//! heads each group of instructions, the labels, the routines, and the
+//! heads each group of instructions, the C statement of each bracket, the
+//! labels, the routines, and the
 //! SYMBOL TABLE comment blocks that name each routine's variables.
 //!
 //! Each registered file is scanned once, line by line.  A line is blank, a
 //! full-line comment, or code; code may define labels and may hold an
 //! instruction (anything that is not a directive).  The scan keeps, for
-//! each line, the heading, label and routine an instruction on that line
-//! would have, and it collects the rows of every SYMBOL TABLE block: a
+//! each line, the heading, bracket statement, label and routine an
+//! instruction on that line would have, and it collects the rows of every SYMBOL TABLE block: a
 //! routine's (`SYMBOL TABLE (routine: NAME`) and the file-scope data's
 //! (`SYMBOL TABLE (global)`).
 //!
@@ -68,6 +69,11 @@ struct LineRecord {
     heading: Option<Name>,
     /// The line of that heading, or 0.
     heading_line: i32,
+    /// The line of the `-.` that opens the bracket the line is in, or 0;
+    /// that line's record holds the statement.
+    statement_line: i32,
+    /// On a bracket's first line, its C statement.
+    statement: Option<Vec<u8>>,
     /// The label defined on the line or on the label-only lines above.
     label: Option<Name>,
     /// The routine the line belongs to.
@@ -204,6 +210,71 @@ fn symbol_row(routine: &[u8], line: &[u8]) -> Option<SymbolRow> {
         location: compact,
         name: Rc::from(name),
     })
+}
+
+/// The bytes of `text` outside quotes, with their positions.  A quoted
+/// character or string (`'#'`, `"a(b"`) is skipped, its backslash escapes
+/// included; an unclosed quote runs to the end.
+fn outside_quotes(text: &[u8]) -> Vec<(usize, u8)> {
+    let mut kept: Vec<(usize, u8)> = Vec::new();
+    let mut quote: Option<u8> = None;
+    let mut at: usize = 0;
+    while at < text.len() {
+        let c: u8 = text[at];
+        match quote {
+            Some(open) => {
+                if c == b'\\' && at + 1 < text.len() {
+                    at += 1;
+                } else if c == open {
+                    quote = None;
+                } else {
+                    // Inside the quotes.
+                }
+            }
+            None => {
+                if c == b'\'' || c == b'"' {
+                    quote = Some(c);
+                } else {
+                    kept.push((at, c));
+                }
+            }
+        }
+        at += 1;
+    }
+    kept
+}
+
+/// The `#` comment after the code `code`, without the `#`; none when the
+/// line has no comment.  A `#` inside a quoted character or string is not
+/// a comment.
+fn trailing_comment(code: &[u8]) -> Option<&[u8]> {
+    outside_quotes(code)
+        .into_iter()
+        .find(|&(_, c): &(usize, u8)| c == b'#')
+        .map(|(at, _): (usize, u8)| &code[at + 1..])
+}
+
+/// How many more `(` than `)` `text` holds, outside quotes.
+fn open_parentheses(text: &[u8]) -> i32 {
+    outside_quotes(text)
+        .into_iter()
+        .map(|(_, c): (usize, u8)| match c {
+            b'(' => 1,
+            b')' => -1,
+            _ => 0,
+        })
+        .sum()
+}
+
+/// `text` without its leading and trailing spaces, tabs and carriage
+/// returns.
+fn trim_spaces(text: &[u8]) -> &[u8] {
+    let start: usize = skip_spaces(text, 0, text.len());
+    let mut end: usize = text.len();
+    while end > start && matches!(text[end - 1], b' ' | b'\t' | b'\r') {
+        end -= 1;
+    }
+    &text[start..end]
 }
 
 /// The lines of `text`, as start and end positions (the end is the
@@ -361,6 +432,8 @@ impl SourceFiles {
         let mut pending_label: Option<Name> = None; // defined, not yet attached
         let mut routine: Option<Name> = None;
         let mut table_routine: Option<Vec<u8>> = None; // inside a SYMBOL TABLE block
+        let mut bracket_line: i32 = 0; // the `-.` line of the open bracket; 0 for none
+        let mut bracket_depth: i32 = 0; // its statement's unclosed parentheses
 
         for (index, &(line, end)) in spans.iter().enumerate() {
             let line_number: i32 = (index + 1) as i32;
@@ -368,10 +441,14 @@ impl SourceFiles {
             lines[index].text = Some((line, end - line));
 
             if start == end {
-                // A blank line separates a comment from the code below it.
+                // A blank line separates a comment from the code below it,
+                // and ends a bracket.
                 run_first = None;
                 table_routine = None;
+                bracket_line = 0;
             } else if text[start] == b'#' {
+                // A full-line comment ends a bracket.
+                bracket_line = 0;
                 let (body_start, body_end): (usize, usize) = comment_body(&text, start, end);
                 let body: &[u8] = &text[body_start..body_end];
                 const TABLE_MARK: &[u8] = b"SYMBOL TABLE (routine:";
@@ -433,9 +510,10 @@ impl SourceFiles {
                         if routines.iter().any(|name: &Vec<u8>| name[..] == *label) {
                             routine = Some(label);
                         }
-                        // A label starts a new group.
+                        // A label starts a new group, and ends a bracket.
                         heading = None;
                         heading_line = 0;
+                        bracket_line = 0;
                         start = skip_spaces(&text, stop + 1, end);
                     } else {
                         break;
@@ -448,19 +526,57 @@ impl SourceFiles {
                         heading = run_first.clone();
                         heading_line = run_first_line;
                     }
+                    // A bracket in the comment column: `-.  STATEMENT` on its
+                    // first instruction, `|` on each middle one, `-'` on the
+                    // last.  While the statement has an unclosed parenthesis,
+                    // the text after a later mark continues it.
+                    let mark: &[u8] =
+                        trailing_comment(&text[start..end]).map_or(&[][..], trim_spaces);
+                    let opens: bool = mark.starts_with(b"-.");
+                    let closes: bool = mark.starts_with(b"-'");
+                    let continues: bool = mark.starts_with(b"|");
+                    let mut statement: Option<Vec<u8>> = None;
+                    if opens {
+                        let after: &[u8] = trim_spaces(&mark[2..]);
+                        bracket_line = if after.is_empty() { 0 } else { line_number };
+                        if bracket_line != 0 {
+                            statement = Some(after.to_vec());
+                            bracket_depth = open_parentheses(after);
+                        }
+                    } else if (closes || continues) && bracket_line != 0 {
+                        let after: &[u8] = trim_spaces(&mark[if continues { 1 } else { 2 }..]);
+                        if bracket_depth > 0 && !after.is_empty() {
+                            let first: &mut LineRecord = &mut lines[(bracket_line - 1) as usize];
+                            if let Some(kept) = first.statement.as_mut() {
+                                kept.push(b' ');
+                                kept.extend_from_slice(after);
+                            }
+                            bracket_depth += open_parentheses(after);
+                        }
+                    } else {
+                        // An instruction outside a bracket ends any bracket.
+                        bracket_line = 0;
+                    }
                     lines[index] = LineRecord {
                         heading: heading.clone(),
                         heading_line,
+                        statement_line: bracket_line,
+                        statement,
                         label: pending_label.take(),
                         routine: routine.clone(),
                         text: Some((line, end - line)),
                     };
+                    if closes {
+                        bracket_line = 0;
+                    }
                     run_first = None;
                 } else if start < end && text[start] == b'.' {
                     // A directive (data, or a segment switch) ends the comment
-                    // run above it and takes any label for itself.
+                    // run above it and takes any label for itself, and ends a
+                    // bracket.
                     pending_label = None;
                     run_first = None;
+                    bracket_line = 0;
                 } else {
                     // A label alone on its line: the comment run above it, if
                     // any, still heads the code below, unless another follows
@@ -510,6 +626,39 @@ impl SourceFiles {
             .map_or((None, 0), |(_, record): (&SourceFile, &LineRecord)| {
                 (record.heading.clone(), record.heading_line)
             })
+    }
+
+    /// The C statement of the bracket `line` of `file` is in, and the line
+    /// of the `-.` that opens it (`explain_source_statement`): the text
+    /// after that `-.` in the comment column, joined with the text after
+    /// the later marks while it has an unclosed parenthesis.  A bracket is
+    /// a run of instruction lines marked `-.`, then `|`, then `-'`; a blank
+    /// line, a full-line comment, a label or a directive ends it.  None and
+    /// 0 when the line is in no bracket.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::explain_source::SourceFiles;
+    ///
+    /// let mut sources: SourceFiles = SourceFiles::default();
+    /// sources.register(b"main: li $a0, 1  # -.  f(1,\n  li $v0, 1  #  |  2);\n  syscall  # -'\n  nop  # x\n");
+    /// assert_eq!(sources.statement(1, 3), (Some(b"f(1, 2);".to_vec()), 1));
+    /// assert_eq!(sources.statement(1, 4), (None, 0));
+    /// ```
+    pub fn statement(&self, file: i32, line: i32) -> (Option<Vec<u8>>, i32) {
+        let Some((source, record)): Option<(&SourceFile, &LineRecord)> = self.record(file, line)
+        else {
+            return (None, 0);
+        };
+        if record.statement_line == 0 {
+            return (None, 0);
+        }
+        let first: Option<&LineRecord> = source.lines.get((record.statement_line - 1) as usize);
+        (
+            first.and_then(|first: &LineRecord| first.statement.clone()),
+            record.statement_line,
+        )
     }
 
     /// The label defined on `line` of `file` or on the label-only lines
