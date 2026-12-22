@@ -78,6 +78,20 @@ RUN --mount=type=bind,source=entrypoint/install-mdformat.sh,target=/usr/local/bi
     --mount=type=bind,source=entrypoint/mdformat-requirements.txt,target=/usr/local/bin/mdformat-requirements.txt \
     /usr/local/bin/install-mdformat.sh
 
+# The static musl build's toolchain and libraries (tasks/reference/static-musl-binary.md):
+# musl (entrypoint/06-install-musl.sh), then the vendored ncurses and libedit under deps/
+# built as static libraries against it into MUSL_DEPS_PREFIX, offline, from the vendored
+# tree (bind-mounted, so only the built libraries stay in the image). Before the engine
+# sources are copied, so an engine edit does not rebuild them.
+RUN --mount=type=bind,source=entrypoint/06-install-musl.sh,target=/usr/local/bin/06-install-musl.sh \
+    --mount=type=cache,target=/var/cache/libdnf5 \
+    --mount=type=cache,target=/var/lib/dnf \
+    /usr/local/bin/06-install-musl.sh
+ENV MUSL_DEPS_PREFIX=/opt/musl-deps
+RUN --mount=type=bind,source=entrypoint/build-musl-deps.sh,target=/usr/local/bin/build-musl-deps.sh \
+    --mount=type=bind,source=deps,target=/tmp/musl-deps-src \
+    /usr/local/bin/build-musl-deps.sh /tmp/musl-deps-src ${MUSL_DEPS_PREFIX}
+
 COPY helloworld.s meson.build meson_options.txt ${SPIM_SRC_DIR}/
 COPY src/             ${SPIM_SRC_DIR}/src
 COPY include/         ${SPIM_SRC_DIR}/include
@@ -170,6 +184,24 @@ RUN CC=clang meson setup /tmp/software-alu ${SPIM_SRC_DIR} --buildtype=debug \
     meson compile -C /tmp/software-alu spimulator alu-check && \
     meson test -C /tmp/software-alu --no-rebuild --suite regression --suite alu --print-errorlogs && \
     rm -rf /tmp/software-alu
+
+# Static musl build, always on: build spimulator a second time with musl-gcc, linked
+# statically against musl and the libedit and ncurses built above, so the one file runs
+# on any x86-64 Linux with line editing (tasks/reference/static-musl-binary.md). The
+# regression suite runs against it, and the build fails unless the result is a static
+# executable (no INTERP program header, which names the dynamic loader). Installed stripped as spimulator-static; `make static` copies it out.
+# -Dcore_werror=false: the clang build above is the warning gate, and gcc warns where
+# clang does not (-Wshadow on a parameter named after its typedef, and -Wsign-conversion
+# inside musl's FD_SET macro). include/compat supplies <stdbit.h>, which musl lacks.
+RUN PKG_CONFIG_PATH=${MUSL_DEPS_PREFIX}/lib/pkgconfig CC=musl-gcc \
+        meson setup /tmp/static ${SPIM_SRC_DIR} --buildtype=release \
+        -Dwarning_level=3 -Dline_editing=enabled -Dcore_werror=false \
+        -Dprefer_static=true -Dc_link_args=-static && \
+    meson compile -C /tmp/static spimulator && \
+    ! readelf --program-headers /tmp/static/spimulator | grep -q INTERP && \
+    meson test -C /tmp/static --no-rebuild --suite regression --print-errorlogs && \
+    install -s -m 0755 /tmp/static/spimulator ${SPIM_PREFIX}/bin/spimulator-static && \
+    rm -rf /tmp/static
 
 # Run the sanitizer gate at image-build time?  Builds spim a second/third
 # time under UndefinedBehaviorSanitizer (trap mode) and AddressSanitizer and

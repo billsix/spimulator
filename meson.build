@@ -91,6 +91,12 @@ spim_source_files = source_files + files('src/spim.c')
 # Include directories
 # Note: meson.current_build_dir() allows accessing generated files
 inc = include_directories('include')
+# C23's <stdbit.h> (run.c's stdc_leading_zeros and stdc_leading_ones): musl
+# 1.2.6, which the static build links, has none, so include/compat supplies the
+# two functions when the C library lacks the header.
+if not cc.has_header('stdbit.h')
+  inc = include_directories('include', 'include/compat')
+endif
 
 link_libraries = [
   meson.get_compiler('c').find_library('m')

@@ -502,7 +502,7 @@ def check_symbol_tables(names: list[str]) -> int:
     Returns:
         0 when every block is well formed, else 1.
     """
-    skipped: set[str] = {".git", "builddir", "node_modules", "target", "elpa"}
+    skipped: set[str] = {".git", "builddir", "node_modules", "target", "elpa", "deps"}
     paths: list[Path] = (
         [Path(name).resolve() for name in names]
         if names
