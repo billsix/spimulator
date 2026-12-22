@@ -55,10 +55,11 @@ explains instructions as they execute.
   `opcode-tables.h`, `registers.h`, `spim.h`, parser/AST headers.
 - `examples/` — paired **C + MIPS-asm** teaching demos (`intro/`, `algorithms/`,
   `transforms/`, `fileio/`, `arguments/`, `recursion/`, `extras/`, `lang/` (the
-  calculator ladder and an asm-only Forth ladder,
-  `tasks/reference/forth-incremental-versions.md`), plus `lib/libctype` + `libstdlib` +
-  `libstr` adapted from musl). The routines many demos call are one shared `.asm` each,
-  the asm half of an io helper (`string-to-int.asm`, `print-uint.asm`,
+  calculator ladder, an asm-only Forth ladder,
+  `tasks/reference/forth-incremental-versions.md`, and `spimcc`, the mini C compiler for
+  the SpimC subset, `tasks/reference/spimc-subset.md`), plus `lib/libctype` +
+  `libstdlib` + `libstr` adapted from musl). The routines many demos call are one shared
+  `.asm` each, the asm half of an io helper (`string-to-int.asm`, `print-uint.asm`,
   `print-double.asm`), loaded with `-f` before the demo's own file
   (`tasks/reference/mips-asm-teaching-style.md`, "Shared leaf helpers").
   `examples/src/meson.build` builds them; `examples/src/Makefile` materializes native

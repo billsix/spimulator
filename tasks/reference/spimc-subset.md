@@ -28,13 +28,16 @@ declarations before it reads the first statement.
 - **Preprocessor lines.** The compiler skips every line that starts with `#`, except
   `#define NAME INTEGER`, which names a constant (an optional comment may follow the
   integer). The `#include` lines name `io.h`, `os.h` and the other headers whose
-  functions the compiler knows as builtins (below).
+  functions the compiler knows as builtins (below); `<limits.h>`'s `CHAR_MIN`,
+  `CHAR_MAX`, `INT_MIN` and `INT_MAX` are known constants.
 - **File-scope variables**, optionally `static` and `const`, optionally initialized: a
   scalar with a constant, an array with a brace list of constants, a `char` array or
   `const char *` with a string literal.
 - **Functions.** A definition gives each parameter a type and a name; at most four
   parameters (the four argument registers `$a0`..`$a3`). `static` is accepted and
   changes nothing: every routine in the output is file-local except `main`.
+- **Function declarations** (a prototype ending in `;`), so a function can call one
+  defined further down; the compiler records the name and emits nothing.
 
 **The entry point** is `void _start(void)` (prefixed by `__attribute__((noreturn))`,
 which the compiler accepts and ignores) for a stdin program, or
@@ -58,9 +61,10 @@ first statement, one declarator per declaration (`int i;` then `int j;`, not
 `int i, j;`). A local may have an initializer, which the compiler emits as the first
 statements of the body, in order.
 
-**Statements:** a block `{ ... }`; `if` / `else`; `while`; `for (init; test; step)` with
-each part optional and no declaration in `init`; `break`; `continue`; `return` with or
-without a value; and an expression statement, which is one of:
+**Statements:** a block `{ ... }`; `if` / `else`; `while`; `do ... while`;
+`for (init; test; step)` with each part optional and no declaration in `init`; `break`;
+`continue`; `return` with or without a value; and an expression statement, which is one
+of:
 
 - an assignment, `lvalue = expression;`
 - a compound assignment, `lvalue op= expression;` for `+ - * / % & | ^ << >>`
@@ -99,8 +103,8 @@ Each exclusion is a construct the compiler would need a new mechanism for, and t
 demos can say another way (or that only a few demos use, listed in "Demos outside
 SpimC").
 
-- `struct`, `union`, `typedef`, `enum`, `switch`, `goto`, `do` ... `while`, the
-  conditional operator `?:` and the comma operator.
+- `struct`, `union`, `typedef`, `enum`, `switch`, `goto`, the conditional operator `?:`
+  and the comma operator.
 - `float` and `double`.
 - Function pointers.
 - `static` locals (a function's persistent buffer is a file-scope `static`).
@@ -126,14 +130,16 @@ chosen to save the compiler a mechanism:
    of the expression; the asm already did the two steps.
 3. **One declarator per declaration.** The parser reads a type, then one name; the
    SYMBOL TABLE has one row per declaration.
-4. **`do { ... } while (c);` becomes a `while`** with the first pass made explicit (or a
-   `while (1)` with a `break`).
-5. **A `static` local becomes a file-scope `static`** next to the function that uses it.
+4. **A `static` local becomes a file-scope `static`** next to the function that uses it.
    The compiler then puts every local in the stack frame and every `static` in `.data`;
    the asm already placed those buffers in `.data`.
-6. **`#define` names an integer only**, on one line; a computed count
+5. **`#define` names an integer only**, on one line; a computed count
    (`sizeof cases / sizeof cases[0]`) is written as its number, with the computation in
    a comment.
+
+`do` ... `while` stays in SpimC: `extras/print-out-ascii` is about the loop that tests
+at the bottom, and the construct is the easiest loop to translate (a label, the body,
+one conditional branch back).
 
 ## Demos outside SpimC (kept as they are, on purpose)
 
