@@ -173,7 +173,7 @@ helloworld
 .. literalinclude:: ../../../examples/src/intro/helloworld/helloworld.asm
    :language: gas
    :start-at: main:
-   :end-at: jr $ra                       # return to the runtime
+   :end-at: jr $ra
    :caption: intro/helloworld/helloworld.asm — main
 
 The ``print_string(...)`` call is ``print_string`` syscall 4: ``$v0`` =
@@ -365,7 +365,7 @@ forever:
 .. literalinclude:: ../../../examples/src/intro/yes/yes.asm
    :language: gas
    :start-at: main:
-   :end-at: j forever                    # ... and again
+   :end-at: j forever
    :caption: intro/yes/yes.asm — main
 
 The MIPS shows a small optimization the C compiler would also find:
@@ -445,15 +445,15 @@ and sorts them in place:
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.asm
    :language: gas
-   :start-at: bne $a0, $t0, usage
-   :end-at: sw $t0, -8($fp)              # n++
+   :start-at: # if (argc != 1) usage
+   :end-at: j    read_loop
    :caption: algorithms/bubble-sort/bubble-sort.asm — reading the input
 
 Reading is the instructive part. ``read_int`` (syscall 5) returns the
 integer in ``$v0`` *and* sets ``$a3`` to 1 at end of file — so
 ``bnez $a3, after_read`` ends the input loop. Each value is stored into
 the ``data`` array at index ``n`` (whose home is the frame slot
-``-8($fp)``): because the elements are words, ``sll $t1, $t0, 2``
+``-12($fp)``): because the elements are words, ``sll $t1, $t0, 2``
 multiplies the index by 4 (shift left by 2) to turn it into a byte
 offset, which is then added to the array's base — the
 manual index arithmetic MIPS requires (it has no scaled-index mode). The
@@ -558,8 +558,8 @@ with an ``-n N`` flag:
 
 .. literalinclude:: ../../../examples/src/transforms/head/head.asm
    :language: gas
-   :start-at: main:
-   :end-at: sw $v0, -16($fp)             # n
+   :start-at: read_setup:
+   :end-at: j read_loop
    :caption: transforms/head/head.asm — the line-counting loop
 
 It parses ``-n N`` from ``argv`` (its own tiny ``atoi``), then copies
@@ -894,7 +894,7 @@ followed immediately by close:
 .. literalinclude:: ../../../examples/src/fileio/touch/touch.asm
    :language: gas
    :start-at: main:
-   :end-at: lw $a0, -12($fp)             # fd
+   :end-at: jr $ra
    :caption: fileio/touch/touch.asm — main
 
 ``open`` with ``O_WRONLY | O_CREAT`` (flag ``65``) brings the file into
