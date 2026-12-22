@@ -24,8 +24,9 @@
 #          first line.
 #
 #          STACK-VISIBLE STYLE: all of main's C locals — fd, the line count n,
-#          the file_arg pointer, the argv vector, the ring write index `slot`
-#          and the `total` line count — live in stack slots; a scratch
+#          the file_arg pointer, the argv vector, the ring write index `slot`,
+#          the `total` line count and the read byte `c` (os_read gets its
+#          address) — live in stack slots; a scratch
 #          register holds only a working COPY.  Homing them also frees
 #          the emit phase's count/start/i to be plain transients (the old version
 #          had to juggle $s* registers there).  The ring buffer, its per-slot
@@ -47,7 +48,6 @@
 #  flagN         | flagN (.data)      | —        | char[]         |   3   | "-n", compared by str_eq
 #  ring[][]      | ring (.data)       | —        | char[64][1024] | 65536 | file-scope ring of line slots
 #  ring_len[]    | ringLen (.data)    | —        | int[64]        |  256  | file-scope per-slot lengths
-#  c             | oneByte (.data)    | —        | char           |   1   | main's read byte; os_read fills it
 #  cur_line_len  | curLineLen (.data) | —        | int            |   4   | file-scope: bytes in the current line ($t8 copy)
 #  cur_line[]    | curLine (.data)    | —        | char[1024]     | 1024  | file-scope current line
 #
@@ -62,6 +62,7 @@
 #  argv          | -24($fp)       | $t0 (copy) | char **   |   4   | entry $a1, kept across the jals
 #  slot          | -28($fp)       | $t7 (copy) | int       |   4   | ring write index (mod n)
 #  total         | -32($fp)       | $t7 (copy) | int       |   4   | total lines committed
+#  c             | -36($fp)       | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  bytes_read    | —              | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  i             | —              | $t4        | int       |   4   | transient: copy index, then emit index
 #  count         | —              | $t2        | int       |   4   | transient: min(total, n), lines to emit
@@ -85,7 +86,6 @@ nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
 ring:       .space 65536            # 64 lines * 1024 bytes
 ringLen:    .space 256              # 64 ints
-oneByte:    .space 1
 curLineLen: .word 0                 # static int cur_line_len = 0;
 curLine:    .space 1024
 
@@ -93,10 +93,10 @@ curLine:    .space 1024
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -32
-        sw $ra, 28($sp)              # -> -4($fp)
-        sw $fp, 24($sp)              # -> -8($fp)
-        addiu $fp, $sp, 32
+        addiu $sp, $sp, -36
+        sw $ra, 32($sp)              # -> -4($fp)
+        sw $fp, 28($sp)              # -> -8($fp)
+        addiu $fp, $sp, 36
 
         li $t0, 0                    # -.  int fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
@@ -179,12 +179,12 @@ read_setup:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -36          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, after_read         # if (bytes_read <= 0) break;
 
-        lb $t0, oneByte              # -.  if (c == '\n')
+        lb $t0, -36($fp)             # -.  if (c == '\n')
         bne $t0, '\n', append_char   # -'  (else: append_char)
 
         # newline: commit cur_line to ring[slot]
@@ -307,7 +307,7 @@ exit_ok:
         li $v0, 0                    # -.  return 0;  (__start exits with it)
         lw $ra, -4($fp)              #  |  restore $ra
         lw $fp, -8($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 32           #  |  pop the frame
+        addiu $sp, $sp, 36           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:

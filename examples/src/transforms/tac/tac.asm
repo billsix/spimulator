@@ -20,9 +20,10 @@
 #          bytes arrive without knowing the final size up front.
 #
 #          STACK-VISIBLE STYLE: main's C locals — fd, the sbrk buffer base, the
-#          byte count `total`, the allocated `capacity`, the argv[1] path, and
-#          the backward-walk cursor `i` — live in stack slots; a scratch register
-#          holds only a working COPY.  Within each backward step the line's
+#          byte count `total`, the allocated `capacity`, the argv[1] path, the
+#          backward-walk cursor `i`, and the read byte `c` (os_read gets its
+#          address) — live in stack slots; a scratch register holds only a
+#          working COPY.  Within each backward step the line's
 #          `end`/`start` are transient working values derived from `i` (kept in
 #          registers across the write syscall, which preserves $t).  The bytes
 #          live in the sbrk heap (the buffer base is the stack-homed pointer).
@@ -40,7 +41,6 @@
 #  usageMsg    | usageMsg (.data) | —        | char[] |  21   | "usage: tac [FILE|-]\n"
 #  errMsg      | errMsg (.data)   | —        | char[] |  18   | "tac: cannot open "
 #  nlMsg       | nlMsg (.data)    | —        | char[] |   2   | "\n", after a line and the file name
-#  c           | oneByte (.data)  | —        | char   |   1   | main's read byte; os_read fills it
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -53,6 +53,7 @@
 #  capacity    | -20($fp)    | $t1 (copy) | int       |   4   | currently allocated size
 #  argv1       | -24($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  i           | -28($fp)    | $t0 (copy) | int       |   4   | backward-walk cursor (end of the next line)
+#  c           | -32($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  argc        | —           | $a0        | int       |   4   | entry only; tested by the dispatch
 #  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  end, start  | —           | $t0, $t4   | long      |   4   | this line's bounds (end is i)
@@ -71,7 +72,6 @@
 usageMsg:   .asciiz "usage: tac [FILE|-]\n"
 errMsg:     .asciiz "tac: cannot open "
 nlMsg:      .asciiz "\n"
-oneByte:    .space 1
 
         .text
         .globl main
@@ -117,7 +117,7 @@ alloc_init:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -8($fp)              #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -32          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, read_done          # if (bytes_read <= 0) break;
@@ -135,7 +135,7 @@ read_loop:
 
 store_byte:
         # buf[total] = c
-        lb $t0, oneByte              # -.  buf[total++] = c;
+        lb $t0, -32($fp)             # -.  buf[total++] = c;
         lw $t1, -12($fp)             #  |  buf base
         lw $t2, -16($fp)             #  |  total
         add $t1, $t1, $t2            #  |  &buf[total]

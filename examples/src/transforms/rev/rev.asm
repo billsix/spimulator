@@ -39,12 +39,13 @@
 #          first line.
 #
 #          STACK-VISIBLE STYLE: the C locals fd, the argv[1] path (kept for the
-#          error message), and the current line length len live in stack slots;
-#          a scratch register holds only a working COPY.  flush_reversed keeps
-#          its parameter length and its backward-walk index i in its own frame.
-#          The line buffer `buf` and the one-byte read pad are file-scope data,
-#          so they stay in .data.  main makes a `jal`, so it saves $ra;
-#          flush_reversed makes none (only syscalls), so it saves only $fp.
+#          error message), the current line length len, and the read byte c
+#          (os_read gets its address) live in stack slots; a scratch register
+#          holds only a working COPY.  flush_reversed keeps its parameter
+#          length and its backward-walk index i in its own frame.  The line
+#          buffer `buf` is file-scope data, so it stays in .data.  main makes a
+#          `jal`, so it saves $ra; flush_reversed makes none (only syscalls), so
+#          it saves only $fp.
 #
 #NOTES:    A trailing partial line (input that does not end in '\n') is
 #          printed by the same flush_reversed call, so it gets a '\n' too.
@@ -58,7 +59,6 @@
 #  errMsg      | errMsg (.data)   | —        | char[]    |  18   | "rev: cannot open "
 #  nlMsg       | nlMsg (.data)    | —        | char[]    |   2   | "\n", after the file name
 #  buf         | buf (.data)      | —        | char[256] |  256  | static line buffer
-#  c           | oneByte (.data)  | —        | char      |   1   | main's read byte; os_read fills it
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -69,6 +69,7 @@
 #  fd          | -12($fp)        | $t0 (copy) | int       |   4   | STDIN (0) or the opened file descriptor
 #  argv1       | -16($fp)        | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  len         | -20($fp)        | $t2 (copy) | int       |   4   | current line length (0..256)
+#  c           | -24($fp)        | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  bytes_read  | —               | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)         | —          | code addr |   4   | jal flush_reversed
 #  (saved $fp) | -8($fp)         | —          | frame ptr |   4   | caller's frame pointer
@@ -84,16 +85,15 @@ usageMsg:   .asciiz "usage: rev [FILE|-]\n"
 errMsg:     .asciiz "rev: cannot open "
 nlMsg:      .asciiz "\n"
 buf:        .space 256
-oneByte:    .space 1
 
         .text
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -20
-        sw $ra, 16($sp)              # -> -4($fp)
-        sw $fp, 12($sp)              # -> -8($fp)
-        addiu $fp, $sp, 20
+        addiu $sp, $sp, -24
+        sw $ra, 20($sp)              # -> -4($fp)
+        sw $fp, 16($sp)              # -> -8($fp)
+        addiu $fp, $sp, 24
 
         li $t0, 0                    # -.  int fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
@@ -126,12 +126,12 @@ read_setup:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -24          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, read_done          # if (bytes_read <= 0) break;
 
-        lb $t0, oneByte              # -.  if (c == '\n')
+        lb $t0, -24($fp)             # -.  if (c == '\n')
         beq $t0, '\n', flush_line    # -'
 
         # else if (len < 256) buf[len++] = c
@@ -168,7 +168,7 @@ exit_ok:
         li $v0, 0                    # -.  return 0;  (__start exits with it)
         lw $ra, -4($fp)              #  |  restore $ra
         lw $fp, -8($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 20           #  |  pop the frame
+        addiu $sp, $sp, 24           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:

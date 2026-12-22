@@ -33,8 +33,9 @@
 #
 #          STACK-VISIBLE STYLE: all of main's C locals — fd, the line count n,
 #          the file_arg pointer, the argv vector, the ring write index `slot`,
-#          the `total` line count, and the two heap pointers ring_len and
-#          ring — live in stack slots; a scratch register holds only a
+#          the `total` line count, the two heap pointers ring_len and ring,
+#          and the read byte `c` (os_read gets its address) — live in stack
+#          slots; a scratch register holds only a
 #          working COPY.  Homing them also frees
 #          the emit phase's count/start/i to be plain transients (the old version
 #          had to juggle $s* registers there).  The ring and its per-slot
@@ -55,7 +56,6 @@
 #  errMsg        | errMsg (.data)     | —        | char[]     |  19   | "tail: cannot open "
 #  nlMsg         | nlMsg (.data)      | —        | char[]     |   2   | "\n", after each line
 #  flagN         | flagN (.data)      | —        | char[]     |   3   | "-n", compared by str_eq
-#  c             | oneByte (.data)    | —        | char       |   1   | main's read byte; os_read fills it
 #  cur_line_len  | curLineLen (.data) | —        | int        |   4   | file-scope: bytes in the current line ($t8 copy)
 #  cur_line[]    | curLine (.data)    | —        | char[1024] | 1024  | file-scope current line
 #
@@ -72,6 +72,7 @@
 #  total         | -32($fp)       | $t7 (copy) | int       |   4   | total lines committed
 #  ring_len      | -36($fp)       | $t2 (copy) | int *     |   4   | n line lengths, at the old break (heap)
 #  ring          | -40($fp)       | $t2 (copy) | char *    |   4   | n slots of 1024 bytes, after the lengths
+#  c             | -44($fp)       | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  line          | —              | $t2, $t7   | char *    |   4   | ring + slot * 1024, one slot
 #  bytes_read    | —              | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  i             | —              | $t4        | int       |   4   | transient: copy index, then emit index
@@ -95,7 +96,6 @@ badNMsg:    .asciiz "tail: N must be at least 1\n"
 errMsg:     .asciiz "tail: cannot open "
 nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
-oneByte:    .space 1
 curLineLen: .word 0                 # static int cur_line_len = 0;
 curLine:    .space 1024
 
@@ -199,12 +199,12 @@ read_setup:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -44          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, after_read         # if (bytes_read <= 0) break;
 
-        lb $t0, oneByte              # -.  if (c == '\n')
+        lb $t0, -44($fp)             # -.  if (c == '\n')
         bne $t0, '\n', append_char   # -'  (else: append_char)
 
         # newline: commit cur_line to ring[slot]
