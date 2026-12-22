@@ -40,8 +40,9 @@ Most open tasks are independent. The ones that aren't:
 
 - `examples-c-debug-build-via-meson` decides the fate of `examples-build-matrix`,
   `container-cross-env` and `pgu-build-matrix` (its open questions 1-3).
-- `mini-c-compiler` (capstone) after the shared asm library work in `multi-file-load`;
-  its acceptance harness is the demo goldens.
+- `mini-c-compiler` (capstone) builds on the shared asm library work, done in
+  `tasks/archive/2026/12/22/multi-file-load.md`; its acceptance harness is the demo
+  goldens.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,
 `timing-model` and `software-alu` each have a ports step. The port suites fail until

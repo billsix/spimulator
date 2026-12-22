@@ -49,7 +49,8 @@
  *             - Formatting a double for display is its own deep topic; this
  *               demo sidesteps it with a fixed, deterministic printer: an
  *               integral value prints as an integer, otherwise as the integer
- *               part, '.', and exactly FRAC_DIGITS truncated fractional digits.
+ *               part, '.', and exactly six truncated fractional digits
+ *               (print_double, ../../print-double.c).
  *               The integer part must fit in a 32-bit int.
  *             - Stack underflow (too few operands) prints a message and exits
  *               1.  Division by zero is NOT trapped: it yields IEEE inf/nan,
@@ -60,67 +61,29 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn rpn.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn rpn.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./rpn < rpn.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f rpn.asm < rpn.input
+ *     $ spimulator -f ../../print-double.asm -f rpn.asm < rpn.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f rpn.asm < rpn.input
+ *     $ spimulator-python -f ../../print-double.asm -f rpn.asm < rpn.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f rpn.asm < rpn.input
+ *     $ spimulator-haskell -f ../../print-double.asm -f rpn.asm < rpn.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f rpn.asm < rpn.input
+ *     $ spimulator-rust -f ../../print-double.asm -f rpn.asm < rpn.input
  */
 /* clang-format on */
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
+#include "print-double.h" /* print_double */
 
-/* STACK_MAX: maximum evaluation-stack depth.
- * FRAC_DIGITS: fractional digits printed for a non-integral result. */
+/* STACK_MAX: maximum evaluation-stack depth. */
 #define STACK_MAX 64
-#define FRAC_DIGITS 6
-
-/* Print `value` deterministically (see the header note).  The identical
- * algorithm is implemented in rpn.asm, so the two outputs match exactly. */
-static void print_double(double value) {
-  int integer_part;
-  double fraction;
-  int i;
-  int digit;
-  double doubled;
-
-  if (value != value) {
-    print_string("nan"); /* NaN is the only value not equal to itself */
-    return;
-  }
-  if (value < 0.0) {
-    print_char('-');
-    value = -value;
-  }
-  doubled = value + value;
-  if (value != 0.0 && doubled == value) {
-    print_string("inf"); /* only 0 and infinity satisfy x + x == x */
-    return;
-  }
-  integer_part = (int)value; /* truncation toward zero; value >= 0 here */
-  fraction = value - (double)integer_part;
-  print_int(integer_part);
-  if (fraction == 0.0) {
-    return; /* integral value: no fractional part to show */
-  }
-  print_char('.');
-  for (i = 0; i < FRAC_DIGITS; i++) {
-    fraction *= 10.0;
-    digit = (int)fraction; /* truncate to the next digit, 0..9 */
-    print_char((char)('0' + digit));
-    fraction -= (double)digit;
-  }
-}
 
 /* True for the four binary operators this calculator understands. */
 static int is_operator(int character) {

@@ -21,12 +21,12 @@
 
 # C source — see gcd.c
 # Invocation:
-#   spimulator -f gcd.asm 1071 462
+#   spimulator -f ../../string-to-int.asm -f gcd.asm 1071 462
 
 
 #PURPOSE:  Compute gcd(A, B) by the Euclidean algorithm with A and
 #          B from argv[1] and argv[2].  First demo with TWO numeric
-#          args, so atoi runs twice in sequence.
+#          args, so parse_int runs twice in sequence.
 #
 #          ONE PROCEDURE PER C FUNCTION: the C's gcd is the procedure
 #          gcd below, which main calls with `jal`, and the C's my_main
@@ -42,7 +42,7 @@
 #          STACK-VISIBLE STYLE: every C local and parameter lives in a
 #          stack slot of its procedure's frame; a scratch register
 #          holds a copy only while an instruction needs it.  main
-#          makes `jal`s (atoi, gcd), so it saves $ra and keeps argv on
+#          makes `jal`s (parse_int, gcd), so it saves $ra and keeps argv on
 #          the stack to reach argv[2] after the first call; gcd makes
 #          none, so it saves only $fp.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
@@ -85,6 +85,7 @@
 #   main prints it.
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../string-to-int.asm
 #  args: 1071 462
 #  stdout:
 #  | 21
@@ -107,18 +108,18 @@ main:
         bne $a0, $t0, usage          # -'
 
         # argv (in $a1) is needed after the first jal to reach
-        # argv[2], so give it a stack home before atoi runs.
+        # argv[2], so give it a stack home before parse_int runs.
         sw $a1, -12($fp)             # argv
 
-        # a = atoi(argv[1]);
+        # a = parse_int(argv[1]);
         lw $a0, 4($a1)               # -.  a = parse_int(argv[1]);
-        jal atoi                     #  |  $v0 = A  ($ra safe in its slot)
+        jal parse_int                #  |  $v0 = A  ($ra safe in its slot)
         sw $v0, -16($fp)             # -'
 
-        # b = atoi(argv[2]);
+        # b = parse_int(argv[2]);
         lw $t0, -12($fp)             # -.  b = parse_int(argv[2]);
         lw $a0, 8($t0)               #  |  argv[2]
-        jal atoi                     #  |
+        jal parse_int                #  |
         sw $v0, -20($fp)             # -'
 
         # print_int(gcd(a, b));
@@ -190,47 +191,3 @@ gcd_done:
         lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 16           #  |  pop the frame
         jr $ra                       # -'
-
-
-# ---------- atoi subroutine -----------------------------------------
-# Shared leaf helper (string -> signed int), kept register-based: arg
-# in $a0, return in $v0, calls nothing, so it needs no frame.
-#
-#  SYMBOL TABLE (routine: atoi — leaf helper, register-based)
-#
-#  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+------------------------------
-#  (arg) str  | —           | $a0      | char * |   4   | address of the string, walked
-#  value      | —           | $v0      | int    |   4   | accumulator; becomes the return
-#  sign       | —           | $t1      | int    |   4   | +1 or -1
-#  digit      | —           | $t0      | int    |   4   | one byte decoded to 0..9
-#  ten        | —           | $t2      | int    |   4   | constant multiplier
-#
-# Input:  $a0 = address of null-terminated decimal string
-# Output: $v0 = parsed signed int
-# Trashes: $t0..$t2
-atoi:
-        li $v0, 0                    # value = 0
-        li $t1, 1                    # sign = +1
-
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48           # digit value
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-
-atoi_done:
-        mult $v0, $t1                # apply sign
-        mflo $v0
-        jr $ra

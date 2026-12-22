@@ -28,7 +28,7 @@
  *          the other half is parsing two integers from argv.
  *
  *          Invocation:
- *              spimulator -f gcd.asm 1071 462
+ *              spimulator -f ../../string-to-int.asm -f gcd.asm 1071 462
  *              ./gcd-1 1071 462                        # on Linux
  *
  *          Output: a single decimal number on its own line.
@@ -43,20 +43,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o gcd gcd.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o gcd gcd.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./gcd 48 18
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f gcd.asm 48 18
+ *     $ spimulator -f ../../string-to-int.asm -f gcd.asm 48 18
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f gcd.asm 48 18
+ *     $ spimulator-python -f ../../string-to-int.asm -f gcd.asm 48 18
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f gcd.asm 48 18
+ *     $ spimulator-haskell -f ../../string-to-int.asm -f gcd.asm 48 18
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f gcd.asm 48 18
+ *     $ spimulator-rust -f ../../string-to-int.asm -f gcd.asm 48 18
  */
 /* clang-format on */
 

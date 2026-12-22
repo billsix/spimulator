@@ -23,10 +23,10 @@
 
 
 # Invocations:
-#   spimulator -f cksum.asm                  # reads stdin
-#   spimulator -f cksum.asm -                # reads stdin (explicit "-")
-#   spimulator -f cksum.asm /etc/motd        # reads the file, prints name
-#   echo -n hello | spimulator -f cksum.asm  # cross-check vs system cksum
+#   spimulator -f ../../print-uint.asm -f cksum.asm                  # reads stdin
+#   spimulator -f ../../print-uint.asm -f cksum.asm -                # reads stdin (explicit "-")
+#   spimulator -f ../../print-uint.asm -f cksum.asm /etc/motd        # reads the file, prints name
+#   echo -n hello | spimulator -f ../../print-uint.asm -f cksum.asm  # cross-check vs system cksum
 
 
 #PURPOSE:  cksum with real-Unix argv handling.  Stdin mode prints
@@ -41,7 +41,8 @@
 #          running value (slower, but the checksum is visibly ON the
 #          stack).  With len on the stack it survives the first
 #          `jal print_uint` automatically.  buf and crctab (C `static`)
-#          stay in .data; print_uint is a shared leaf helper.
+#          stay in .data; print_uint is the shared leaf helper in
+#          ../../print-uint.asm.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
@@ -55,7 +56,6 @@
 #  errMsg      | errMsg (.data)    | —        | char[]     |   20  | "cksum: cannot open "
 #  space       | space (.data)     | —        | char[]     |    2  | " " (print_char(' ') as a string)
 #  newline     | newline (.data)   | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
-#  digitsBuf   | digitsBuf (.data) | —        | char[16]   |   16  | print_uint's digit scratch
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
@@ -94,6 +94,7 @@
 #   no filename column).
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../print-uint.asm
 #  stdin: fileio/cksum/cksum.input
 #  stdout:
 #  | 3015617425 6
@@ -104,7 +105,6 @@ errMsg:     .asciiz "cksum: cannot open "
 buf:    .space 4096                  # 4 KiB read buffer
 space:  .asciiz " "
 newline:    .asciiz "\n"
-digitsBuf:  .space 16                # scratch for uint -> ascii (right-aligned)
 
 crctab:
         .word   0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc, 0x17c56b6b, 0x1a864db2, 0x1e475005
@@ -296,30 +296,3 @@ usage:
         li $a0, 1                    # -.  return 1;  (exit status 1)
         li $v0, 17                   #  |
         syscall                      # -'
-
-
-# ---------- print_uint subroutine -----------------------------------
-# Shared leaf helper, register-based: hand-format an unsigned 32-bit
-# value into a decimal string and print via syscall 4.  main homes
-# ck/len on the stack, so this routine may use any temporary.
-print_uint:
-        la $t0, digitsBuf
-        addi $t9, $t0, 16
-        sb $0, ($t9)
-        move $t9, $a0
-        addi $t2, $t0, 15
-        li $t3, 10
-pu_loop:
-        divu $t9, $t3
-        mfhi $t0
-        mflo $t9
-        addi $t0, $t0, 48
-        sb $t0, ($t2)
-        beq $t9, $0, pu_done
-        addi $t2, $t2, -1
-        j pu_loop
-pu_done:
-        move $a0, $t2
-        li $v0, 4
-        syscall
-        jr $ra

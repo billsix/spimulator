@@ -22,7 +22,7 @@
 # C source — see calc-eval.c
 
 # Invocation (one infix expression per line on stdin):
-#   echo '(3 + 4) * 2 - 10 / 4' | spimulator -f calc-eval.asm   ->  11.500000
+#   echo '(3 + 4) * 2 - 10 / 4' | spimulator -f ../../print-double.asm -f calc-eval.asm   ->  11.500000
 
 # PURPOSE:  The I/O-separated calculator — same language/output as calc-sdt, but
 #           the algorithm is split from the I/O.  main reads one line of stdin
@@ -31,9 +31,11 @@
 #           read_char).  So the parser is a pure function of a string.
 #
 #           ONE PROCEDURE PER C FUNCTION: each C function (advance,
-#           skip_blanks, print_double, parse_factor, parse_term, parse_expr,
-#           eval, blank_line, my_main) is the procedure of the same name below,
-#           reached by `jal`; my_main is main.  eval and blank_line take the
+#           skip_blanks, parse_factor, parse_term, parse_expr, eval,
+#           blank_line, my_main) is the procedure of the same name below,
+#           reached by `jal`; my_main is main.  print_double, from
+#           print-double.c, is the shared ../../print-double.asm, loaded
+#           first.  eval and blank_line take the
 #           line's address in $a0, as the C takes it as a parameter.  Each has
 #           its own SYMBOL TABLE; the C globals have the global one.  A bracket
 #           in the comment column (-. | -') joins the instructions of one C
@@ -46,7 +48,8 @@
 #           hold their running DOUBLE at the 8-aligned slot -16($fp) (as in
 #           calc-sdt); eval homes its parameter and its value.  A scratch
 #           register holds only a working COPY; every routine that `jal`s saves
-#           $ra.  advance/blank_line are leaf helpers; print_double is shared.
+#           $ra.  advance/blank_line are leaf helpers; print_double is the shared
+#           ../../print-double.asm.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (global)
@@ -58,7 +61,6 @@
 #  cur         | curchar (.data)       | —        | int          |   4   | lookahead character (-1 at end of the buffer)
 #  had_error   | errflag (.data)       | —        | int          |   4   | set when the expression fails to parse
 #  "error"     | errMsg (.data)        | —        | char[6]      |   6   | string literal main prints for a bad line
-#  "nan"/"inf" | nanMsg/infMsg (.data) | —        | char[4] each |   8   | string literals print_double prints
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -73,6 +75,7 @@
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../print-double.asm
 #  (shares calc-sdt's input + golden)
 #  stdin: lang/calc/calc-sdt.input
 #  stdout:
@@ -89,8 +92,6 @@ cursor:     .word 0
 curchar:    .word 0
 errflag:    .word 0
 errMsg:     .asciiz "error"
-nanMsg:     .asciiz "nan"
-infMsg:     .asciiz "inf"
 
         .text
         .globl main
@@ -517,80 +518,3 @@ pe_sub:
         sub.d $f0, $f2, $f0          #  |
         sdc1 $f0, -16($fp)           # -'
         j    pe_loop                 # }
-
-
-# static void print_double(double value)
-#
-#  SYMBOL TABLE (routine: print_double — leaf helper, register-based)
-#
-#  C variable   | memory addr | register  | C type | bytes | role / notes
-#  -------------+-------------+-----------+--------+-------+---------------------------
-#  value        | —           | $f12      | double |   8   | the number to print (arrives in $f12)
-#  doubled      | —           | $f16      | double |   8   | value + value (the inf test)
-#  integer_part | —           | $f4, $t0  | int    |   4   | trunc(value)
-#  fraction     | —           | $f12      | double |   8   | value - integer_part, reuses value's register
-#  i            | —           | $t2       | int    |   4   | counts FRAC_DIGITS (6) down to 0
-#  digit        | —           | $f4, $t0  | int    |   4   | trunc(fraction)
-#
-#  The shared display helper (see rpn.asm): nan -> "nan"; sign; inf ->
-#  "inf"; else the integer part, and if a fraction remains, '.' + 6
-#  truncated fractional digits.  It makes no `jal` and builds no frame;
-#  $f14 holds 0.0, $f18 holds 10.0 and $f6 a (double) copy (working
-#  registers, not C variables).
-print_double:
-        c.eq.d $f12, $f12            # -.  if (value != value)
-        bc1t pd_not_nan              # -'  (nan is the only value != itself)
-        li   $v0, 4                  # -.  print_string("nan");
-        la   $a0, nanMsg             #  |
-        syscall                      # -'
-        jr   $ra                     # return;
-pd_not_nan:
-        mtc1 $zero, $f14             # -.  if (value < 0.0)
-        cvt.d.w $f14, $f14           #  |  zero = 0.0
-        c.lt.d $f12, $f14            #  |
-        bc1f pd_nonneg               # -'
-        li   $v0, 11                 # -.  print_char('-');
-        li   $a0, '-'                #  |
-        syscall                      # -'
-        neg.d $f12, $f12             # value = -value;
-pd_nonneg:
-        add.d $f16, $f12, $f12       # doubled = value + value;
-        c.eq.d $f16, $f12            # -.  if (value != 0.0 && doubled == value)
-        bc1f pd_finite               #  |  doubled == value ?
-        c.eq.d $f12, $f14            #  |
-        bc1t pd_finite               # -'  0 is finite (prints "0")
-        li   $v0, 4                  # -.  print_string("inf");
-        la   $a0, infMsg             #  |
-        syscall                      # -'
-        jr   $ra                     # return;
-pd_finite:
-        li   $t1, 10                 # ten = 10.0  (a working constant)
-        mtc1 $t1, $f18
-        cvt.d.w $f18, $f18
-        trunc.w.d $f4, $f12          # -.  integer_part = (int)value;
-        mfc1 $t0, $f4                # -'
-        move $a0, $t0                # -.  print_int(integer_part);
-        li   $v0, 1                  #  |
-        syscall                      # -'
-        cvt.d.w $f6, $f4             # -.  fraction = value - integer_part;
-        sub.d $f12, $f12, $f6        # -'  (as a double; in $f12)
-        c.eq.d $f12, $f14            # -.  if (fraction == 0.0) return;
-        bc1t pd_done                 # -'
-        li   $v0, 11                 # -.  print_char('.');
-        li   $a0, '.'                #  |
-        syscall                      # -'
-        li   $t2, 6                  # i = 0;  ($t2 counts FRAC_DIGITS down)
-pd_frac_loop:
-        blez $t2, pd_done            # for (i = 0; i < FRAC_DIGITS; i++)
-        mul.d $f12, $f12, $f18       # fraction *= 10.0;
-        trunc.w.d $f4, $f12          # -.  digit = (int)fraction;
-        mfc1 $t0, $f4                # -'
-        addi $a0, $t0, 48            # -.  print_char((char)('0' + digit));
-        li   $v0, 11                 #  |
-        syscall                      # -'
-        cvt.d.w $f6, $f4             # -.  fraction -= (double)digit;
-        sub.d $f12, $f12, $f6        # -'
-        addi $t2, $t2, -1            # i++  (one fewer digit to go)
-        j    pd_frac_loop
-pd_done:
-        jr   $ra                     # return;

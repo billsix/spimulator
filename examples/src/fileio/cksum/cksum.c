@@ -40,20 +40,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cksum cksum.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o cksum cksum.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
  *     $ ./cksum cksum.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f cksum.asm cksum.input
+ *     $ spimulator -f ../../print-uint.asm -f cksum.asm cksum.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f cksum.asm cksum.input
+ *     $ spimulator-python -f ../../print-uint.asm -f cksum.asm cksum.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f cksum.asm cksum.input
+ *     $ spimulator-haskell -f ../../print-uint.asm -f cksum.asm cksum.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f cksum.asm cksum.input
+ *     $ spimulator-rust -f ../../print-uint.asm -f cksum.asm cksum.input
  */
 /* clang-format on */
 

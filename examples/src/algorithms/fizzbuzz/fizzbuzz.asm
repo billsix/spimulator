@@ -21,8 +21,8 @@
 
 # C source — see fizzbuzz.c
 # Invocations:
-#   spimulator -f fizzbuzz.asm             # 1..100 (default)
-#   spimulator -f fizzbuzz.asm 30          # 1..30
+#   spimulator -f ../../string-to-int.asm -f fizzbuzz.asm             # 1..100 (default)
+#   spimulator -f ../../string-to-int.asm -f fizzbuzz.asm 30          # 1..30
 
 
 #PURPOSE:  FizzBuzz with upper bound from argv.  Default N=100.  Modulo via
@@ -32,8 +32,9 @@
 #          STACK-VISIBLE STYLE: the C locals `n` (upper bound) and `i` (loop
 #          counter) live in stack slots; a scratch register holds only a working
 #          COPY (and the three remainders are transients in $t2-$t4).  argc/argv are
-#          used once at entry, so they stay in $a0/$a1.  main makes `jal atoi`,
-#          so it saves $ra.  atoi is a shared leaf helper.
+#          used once at entry, so they stay in $a0/$a1.  main makes `jal parse_int`,
+#          so it saves $ra.  parse_int is the shared helper in
+#          ../../string-to-int.asm.
 #          The C has one function, my_main, which is main here.  A bracket in
 #          the comment column (-. | -') joins the instructions of one C
 #          statement, its C on the first line.
@@ -54,16 +55,17 @@
 #  C variable   | memory addr | register   | C type    | bytes | role / notes
 #  -------------+-------------+------------+-----------+-------+---------------------------
 #  argc         | —           | $a0        | int       |   4   | entry only; 1 -> default, 2 -> parse N
-#  argv         | —           | $a1        | char **   |   4   | entry only; argv[1] for atoi
+#  argv         | —           | $a1        | char **   |   4   | entry only; argv[1] for parse_int
 #  n            | -12($fp)    | $t1 (copy) | int       |   4   | upper bound (argv[1] or 100)
 #  i            | -16($fp)    | $t0 (copy) | int       |   4   | loop counter 1..n
 #  remainder_15 | —           | $t2        | int       |   4   | i % 15, tested first
 #  remainder_3  | —           | $t3        | int       |   4   | i % 3
 #  remainder_5  | —           | $t4        | int       |   4   | i % 5
-#  (saved $ra)  | -4($fp)     | —          | code addr |   4   | jal atoi
+#  (saved $ra)  | -4($fp)     | —          | code addr |   4   | jal parse_int
 #  (saved $fp)  | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../string-to-int.asm
 #  args: 15
 #  stdout:
 #  | 1
@@ -107,7 +109,7 @@ main:
         li $t0, 2                    #  |
         bne $a0, $t0, usage          # -'  argc != 2 -> usage
         lw $a0, 4($a1)               # -.  n = parse_int(argv[1]);
-        jal atoi                     #  |
+        jal parse_int                #  |
         sw $v0, -12($fp)             # -'
 
 run:
@@ -179,28 +181,3 @@ usage:
         li $a0, 1                    # -.  return 1;
         li $v0, 17                   #  |  exit2(1)
         syscall                      # -'
-
-
-# ---------- atoi subroutine (shared leaf helper, register-based) ----
-atoi:
-        li $v0, 0
-        li $t1, 1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

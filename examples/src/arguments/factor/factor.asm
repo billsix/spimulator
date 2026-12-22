@@ -5,8 +5,8 @@
 
 
 # Invocations:
-#   spimulator -f factor.asm 360       # => 360: 2 2 2 3 3 5
-#   spimulator -f factor.asm 65537     # => 65537: 65537   (prime)
+#   spimulator -f ../../string-to-int.asm -f factor.asm 360       # => 360: 2 2 2 3 3 5
+#   spimulator -f ../../string-to-int.asm -f factor.asm 65537     # => 65537: 65537   (prime)
 
 
 #PURPOSE:  Trial-divide factorization.  argv-only; no I/O.
@@ -17,9 +17,9 @@
 #          while an instruction needs it, then the result is stored
 #          straight back.  argc / argv are used once at entry (before
 #          the first syscall could clobber them), so they stay in
-#          $a0 / $a1.  This routine makes a `jal atoi`, so it saves
-#          $ra on the stack.  (atoi is a shared leaf helper, kept
-#          register-based — see its own table.)
+#          $a0 / $a1.  This routine makes a `jal parse_int`, so it saves
+#          $ra on the stack.  (parse_int is the shared leaf helper in
+#          ../../string-to-int.asm, kept register-based.)
 #          The C has one function, my_main, which is main here.  A
 #          bracket in the comment column (-. | -') joins the
 #          instructions of one C statement, its C on the first line.
@@ -38,12 +38,12 @@
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; tested (== 2), then dead
-#  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched for atoi
+#  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched for parse_int
 #  n           | -12($fp)    | $t0 (copy) | int       |   4   | the number, divided down by its factors
 #  d           | -16($fp)    | $t1 (copy) | int       |   4   | trial divisor, 2 upward
 #  square      | —           | $t1        | int       |   4   | d * d, the outer loop's test
 #  remainder   | —           | $t2        | int       |   4   | n % d, the inner loop's test
-#  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime (atoi uses jal)
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime (parse_int uses jal)
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -63,6 +63,7 @@
 #   advances to 3 (" 3", n = 1).  Final output: "12: 2 2 3".
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../string-to-int.asm
 #  args: 12
 #  stdout:
 #  | 12: 2 2 3
@@ -87,7 +88,7 @@ main:
 
         # n = parse_int(argv[1]);  (argv arrives in $a1)
         lw $a0, 4($a1)               # -.  n = parse_int(argv[1]);
-        jal atoi                     #  |  $v0 = parsed int ($ra safe)
+        jal parse_int                #  |  $v0 = parsed int ($ra safe)
         sw $v0, -12($fp)             # -'
 
         # if (n < 1) badn;
@@ -191,44 +192,3 @@ usage:
         li $a0, 1                    # -.  return 1;
         li $v0, 17                   #  |  exit2(1)
         syscall                      # -'
-
-
-# ---------- atoi subroutine -----------------------------------------
-# Shared leaf helper (string -> signed int), kept register-based: it
-# takes its arg in $a0, returns in $v0, and calls nothing, so it needs
-# no frame.  Repeated per demo by the self-contained convention.
-#
-#  SYMBOL TABLE (routine: atoi — leaf helper, register-based)
-#
-#  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+------------------------------
-#  (arg) str  | —           | $a0      | char * |   4   | address of the string, walked
-#  value      | —           | $v0      | int    |   4   | accumulator; becomes the return
-#  sign       | —           | $t1      | int    |   4   | +1 or -1
-#  digit      | —           | $t0      | int    |   4   | one byte decoded to 0..9
-#  ten        | —           | $t2      | int    |   4   | constant multiplier
-#
-# Input:  $a0 = address of null-terminated decimal string
-# Output: $v0 = parsed value
-atoi:
-        li $v0, 0
-        li $t1, 1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

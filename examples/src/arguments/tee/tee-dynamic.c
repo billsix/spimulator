@@ -51,7 +51,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o tee-dynamic tee-dynamic.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o tee-dynamic tee-dynamic.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./tee-dynamic t1 t2 t3 t4 t5 t6 t7 t8 t9 < tee.input
  *
  *   the paired MIPS assembly, in spimulator:

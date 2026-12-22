@@ -22,7 +22,7 @@
 # C source — see cksum-core-test.c
 
 # Invocation (no input; runs the test battery):
-#   spimulator -f cksum-core-test.asm   ->  "<label> => <crc> <byte_count>" per case
+#   spimulator -f ../../print-uint.asm -f cksum-core-test.asm   ->  "<label> => <crc> <byte_count>" per case
 
 # PURPOSE:  Unit tests for the I/O-separated cksum core.  cksum_of walks a BYTE
 #           BUFFER (no I/O), so it can be driven by a table of hardcoded buffers.
@@ -34,8 +34,8 @@
 #           scratch register holds only a working COPY.  main saves $ra for its
 #           jals.  cksum_of is cksum-core.asm's pure core verbatim (ck/i in its
 #           own frame).  The case tables (labels, data buffers, lengths) and
-#           crctab are C `static`, so they stay in .data; print_uint is a shared
-#           leaf helper.
+#           crctab are C `static`, so they stay in .data; print_uint is the shared
+#           leaf helper in ../../print-uint.asm.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
@@ -52,7 +52,6 @@
 #  arrow       | arrow (.data)           | —        | char[]         |    5  | " => " (a string literal in C)
 #  space       | space (.data)           | —        | char[]         |    2  | " " (print_char(' ') as a string)
 #  newline     | newline (.data)         | —        | char[]         |    2  | "\n" (print_char('\n') as a string)
-#  digitsBuf   | digitsBuf (.data)       | —        | char[16]       |   16  | print_uint's digit scratch
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
@@ -85,6 +84,7 @@
 #   Prints 'hello"+LF => 3015617425 6', then advances to case 4.
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../print-uint.asm
 #  args:
 #  stdout:
 #  | "" => 4294967295 0
@@ -97,7 +97,6 @@
 arrow:      .asciiz " => "
 space:      .asciiz " "
 newline:    .asciiz "\n"
-digitsBuf:  .space 16
 
 # labels (printed) — the quote chars and the backslash-n are literal text
 l0:         .asciiz "\"\""
@@ -295,28 +294,3 @@ cf_done:
         lw   $fp, -4($fp)            #  |  restore caller's $fp
         addiu $sp, $sp, 12           #  |  pop the frame
         jr   $ra                     # -'
-
-
-# ---------- print_uint($a0) — hand-format an unsigned 32-bit value ----------
-# Shared leaf helper, register-based.
-print_uint:
-        la   $t0, digitsBuf
-        addi $t9, $t0, 16
-        sb   $0, ($t9)
-        move $t9, $a0
-        addi $t2, $t0, 15
-        li   $t3, 10
-pu_loop:
-        divu $t9, $t3
-        mfhi $t0
-        mflo $t9
-        addi $t0, $t0, 48
-        sb   $t0, ($t2)
-        beq  $t9, $0, pu_done
-        addi $t2, $t2, -1
-        j    pu_loop
-pu_done:
-        move $a0, $t2
-        li   $v0, 4
-        syscall
-        jr   $ra

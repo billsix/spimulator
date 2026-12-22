@@ -16,9 +16,10 @@
 #PURPOSE:  Range slicing on byte positions.  Parses "N-M" out of argv[2].
 #
 #          STACK-VISIBLE STYLE: main's C locals — the range lo/hi, the fd, the
-#          argv vector, argc, and the current line length len — live in stack
-#          slots; a scratch register holds only a working COPY.  The line buffer
-#          is file-scope, so it stays in .data.
+#          argv vector, argc, the current line length len, and the read byte c
+#          (os_read gets its address) — live in stack slots; a scratch register
+#          holds only a working COPY.  The line buffer is file-scope, so it
+#          stays in .data.
 #
 #          ONE PROCEDURE PER C FUNCTION: the C's parse_range is the procedure
 #          parse_range below, which main calls with `jal`, passing &lo and &hi
@@ -40,13 +41,13 @@
 #  errMsg      | errMsg (.data)      | —        | char[]     |  18   | "cut: cannot open "
 #  nlMsg       | nlMsg (.data)       | —        | char[]     |   2   | "\n", after the failed path
 #  line[]      | line (.data)        | —        | char[4096] | 4096  | file-scope line buffer
-#  c           | oneByte (.data)     | —        | char       |   1   | main's byte buffer for os_read(fd, &c, 1)
 #
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr  | register   | C type    | bytes | role / notes
 #  ------------+--------------+------------+-----------+-------+---------------------------
 #  argc        | -32($fp)     | $a0 (copy) | int       |   4   | 3 or 4; homed before the jal, read for the fd choice
+#  c           | -36($fp)     | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  usage_ok, range_ok, open_file and their steps: branches, not slots (each is tested once,
 #              right where it is made; the comments on the branches below name them)
 #  lo          | -12($fp)     | $t1 (copy) | int       |   4   | range start (1-indexed)
@@ -72,16 +73,15 @@ badRangeMsg:.asciiz "cut: bad range; need N-M with 1<=N<=M\n"
 errMsg:     .asciiz "cut: cannot open "
 nlMsg:      .asciiz "\n"
 line:       .space 4096
-oneByte:    .space 1
 
         .text
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -32
-        sw $ra, 28($sp)              # -> -4($fp)
-        sw $fp, 24($sp)              # -> -8($fp)
-        addiu $fp, $sp, 32
+        addiu $sp, $sp, -36
+        sw $ra, 32($sp)              # -> -4($fp)
+        sw $fp, 28($sp)              # -> -8($fp)
+        addiu $fp, $sp, 36
         sw $a0, -32($fp)             # argc (arrives in $a0)
         sw $a1, -24($fp)             # argv (arrives in $a1)
 
@@ -146,12 +146,12 @@ read_setup:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -20($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -36          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, after_read         # if (bytes_read <= 0) break;
 
-        lb $t0, oneByte              # -.  if (c == '\n')
+        lb $t0, -36($fp)             # -.  if (c == '\n')
         bne $t0, '\n', append        # -'
 
         # newline: emit_range(lo, hi, len); print '\n'; len = 0
@@ -200,7 +200,7 @@ exit_ok:
         li $v0, 0                    # -.  return 0;
         lw $ra, -4($fp)              #  |  restore $ra
         lw $fp, -8($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 32           #  |  pop the frame
+        addiu $sp, $sp, 36           #  |  pop the frame
         jr $ra                       # -'
 
 bad_range:

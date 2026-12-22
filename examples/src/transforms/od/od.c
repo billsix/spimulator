@@ -25,7 +25,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o od od.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o od od.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ printf 'hi\n' | ./od
  *
  *   the paired MIPS assembly, in spimulator:

@@ -23,8 +23,8 @@
 
 
 # Invocations:
-#   spimulator -f pascals-triangle.asm        # 10 rows (default)
-#   spimulator -f pascals-triangle.asm 6      # 6 rows
+#   spimulator -f ../../string-to-int.asm -f pascals-triangle.asm        # 10 rows (default)
+#   spimulator -f ../../string-to-int.asm -f pascals-triangle.asm 6      # 6 rows
 
 
 #PURPOSE:  Print first N rows of Pascal's triangle.  Default N=10.  Right-to-left
@@ -33,7 +33,7 @@
 #          STACK-VISIBLE STYLE: the C locals `rows`, the outer counter `n`, and
 #          the inner counter `j` live in stack slots; a scratch register holds
 #          only a working COPY (element addresses are transient).  The row array
-#          is file-scope data, so it stays in .data.  main makes `jal atoi`, so
+#          is file-scope data, so it stays in .data.  main makes `jal parse_int`, so
 #          it saves $ra.
 #          The C has one function, my_main, which is main here.  A bracket in
 #          the comment column (-. | -') joins the instructions of one C
@@ -55,7 +55,7 @@
 #  rows        | -12($fp)    | $t1 (copy) | int       |   4   | number of rows (argv[1] or 10)
 #  n           | -16($fp)    | $t0 (copy) | int       |   4   | outer loop: current row index
 #  j           | -20($fp)    | $t0 (copy) | int       |   4   | inner loop: update + print index
-#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal atoi
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  No #CANONICAL block: each row line ends with a trailing space, which a
@@ -83,7 +83,7 @@ main:
         li $t0, 2                    #  |
         bne $a0, $t0, usage          # -'  any other argc but 2: usage
         lw $a0, 4($a1)               # -.  rows = parse_int(argv[1]);
-        jal atoi                     #  |
+        jal parse_int                #  |
         sw $v0, -12($fp)             # -'
         lw $t0, -12($fp)             # -.  if (rows < 1 || rows > MAX_ROWS)
         blez $t0, usage              #  |  rows < 1
@@ -163,28 +163,3 @@ usage:
         li $a0, 1                    # -.  return 1;
         li $v0, 17                   #  |  exit2(1)
         syscall                      # -'
-
-
-# ---------- atoi subroutine (shared leaf helper, register-based) ----
-atoi:
-        li $v0, 0
-        li $t1, 1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

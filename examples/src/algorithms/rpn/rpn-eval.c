@@ -46,31 +46,30 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn-eval rpn-eval.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn-eval rpn-eval.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./rpn-eval < rpn.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f rpn-eval.asm < rpn.input
+ *     $ spimulator -f ../../print-double.asm -f rpn-eval.asm < rpn.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f rpn-eval.asm < rpn.input
+ *     $ spimulator-python -f ../../print-double.asm -f rpn-eval.asm < rpn.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f rpn-eval.asm < rpn.input
+ *     $ spimulator-haskell -f ../../print-double.asm -f rpn-eval.asm < rpn.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f rpn-eval.asm < rpn.input
+ *     $ spimulator-rust -f ../../print-double.asm -f rpn-eval.asm < rpn.input
  */
 /* clang-format on */
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
+#include "print-double.h" /* print_double */
 
 /* STACK_MAX: maximum evaluation-stack depth.
- * FRAC_DIGITS: fractional digits printed for a non-integral result.
  * INPUT_MAX: longest whole input eval() is handed. */
 #define STACK_MAX 64
-#define FRAC_DIGITS 6
 #define INPUT_MAX 256
 
 /* The outcome of an eval(): a value (EVAL_OK) or which error stopped it.
@@ -94,42 +93,6 @@ static void advance(void) {
   } else {
     cur = (unsigned char)*cursor;
     cursor++;
-  }
-}
-
-/* Print `value` deterministically — identical to rpn/calc's printer. */
-static void print_double(double value) {
-  int integer_part;
-  double fraction;
-  int i;
-  int digit;
-  double doubled;
-
-  if (value != value) {
-    print_string("nan");
-    return;
-  }
-  if (value < 0.0) {
-    print_char('-');
-    value = -value;
-  }
-  doubled = value + value;
-  if (value != 0.0 && doubled == value) {
-    print_string("inf");
-    return;
-  }
-  integer_part = (int)value;
-  fraction = value - (double)integer_part;
-  print_int(integer_part);
-  if (fraction == 0.0) {
-    return;
-  }
-  print_char('.');
-  for (i = 0; i < FRAC_DIGITS; i++) {
-    fraction *= 10.0;
-    digit = (int)fraction;
-    print_char((char)('0' + digit));
-    fraction -= (double)digit;
   }
 }
 

@@ -100,7 +100,7 @@ clang --target=<triple> -S -O0 \
       -o asm-out/<arch>/N-name-1.s
 ```
 
-Note: we generate `.s` per individual source file. The io-lib sources (`count-chars.c`,
+Note: we generate `.s` per individual source file. The io-lib sources (`print-string.c`,
 `integer-to-string.c`, etc.) also get their own per-arch `.s` listings. The student can
 compare them too — they're often shorter and clearer comparisons than the demos
 themselves.

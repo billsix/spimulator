@@ -40,7 +40,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o echo echo.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o echo echo.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./echo hello world
  *
  *   the paired MIPS assembly, in spimulator:

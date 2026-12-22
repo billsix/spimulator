@@ -25,7 +25,7 @@
  * "<label> => <crc> <byte_count>" for each.  No stdin is read — that is the
  * point of separating the algorithm from the I/O.
  *
- *     $ spimulator -f cksum-core-test.asm
+ *     $ spimulator -f ../../print-uint.asm -f cksum-core-test.asm
  *     "" => 4294967295 0
  *     "hello"+LF => 3015617425 6
  *     ...
@@ -41,20 +41,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cksum-core-test cksum-core-test.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o cksum-core-test cksum-core-test.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
  *     $ ./cksum-core-test
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f cksum-core-test.asm
+ *     $ spimulator -f ../../print-uint.asm -f cksum-core-test.asm
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f cksum-core-test.asm
+ *     $ spimulator-python -f ../../print-uint.asm -f cksum-core-test.asm
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f cksum-core-test.asm
+ *     $ spimulator-haskell -f ../../print-uint.asm -f cksum-core-test.asm
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f cksum-core-test.asm
+ *     $ spimulator-rust -f ../../print-uint.asm -f cksum-core-test.asm
  */
 /* clang-format on */
 

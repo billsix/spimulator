@@ -3,3 +3,4 @@
 tasks/review/**
 **/elpa/**
 Documentation/SourceForge/**
+deps/**

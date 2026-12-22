@@ -22,14 +22,14 @@
 # C source — see cksum-1-stdin.c
 
 # Invocation (reads stdin; prints "<crc> <byte_count>"):
-#   printf 'hello\n' | spimulator -f cksum-1-stdin.asm   ->  3015617425 6
+#   printf 'hello\n' | spimulator -f ../../print-uint.asm -f cksum-1-stdin.asm   ->  3015617425 6
 
 # PURPOSE:  Rung 1 of the cksum ladder — the POSIX CRC32 algorithm over stdin
 #           only.  Read bytes (syscall 12), run each through the 256-word
 #           polynomial table (ck = (ck<<8) ^ crctab[(ck>>24) ^ byte]), fold in
-#           the byte count, complement, print "<crc> <bytes>".  print_uint is
-#           private (an unsigned 32-bit print; syscall 1 would show the CRC
-#           negative).
+#           the byte count, complement, print "<crc> <bytes>".  print_uint, from
+#           ../../print-uint.asm, is an unsigned 32-bit print (syscall 1 would
+#           show the CRC negative).
 #
 #           STACK-VISIBLE STYLE: the two C locals — the running checksum `ck`
 #           and the byte count `len` — live in stack slots; a scratch register
@@ -37,8 +37,8 @@
 #           len now lives on the stack, it automatically survives the first
 #           `jal print_uint` (the old version needed print_uint to dodge $t1
 #           for exactly this reason — no longer).  main saves $ra for its jals.
-#           crctab (C `static const`) and digitsBuf stay in .data.  print_uint
-#           is a shared leaf helper, kept register-based.
+#           crctab (C `static const`) stays in .data.  print_uint is the
+#           shared leaf helper in ../../print-uint.asm, kept register-based.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
@@ -49,7 +49,6 @@
 #  crctab      | crctab (.data)    | —        | uint[256] | 1024  | static const CRC polynomial table
 #  space       | space (.data)     | —        | char[]    |    2  | " " (print_char(' ') as a string)
 #  newline     | newline (.data)   | —        | char[]    |    2  | "\n" (print_char('\n') as a string)
-#  digitsBuf   | digitsBuf (.data) | —        | char[16]  |   16  | print_uint's digit scratch
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
@@ -79,6 +78,7 @@
 #   Folds 6 into ck, complements, prints "3015617425 6".
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../print-uint.asm
 #  stdin: fileio/cksum/cksum-1-stdin.input
 #  stdout:
 #  | 3015617425 6
@@ -86,7 +86,6 @@
         .data
 space:      .asciiz " "
 newline:    .asciiz "\n"
-digitsBuf:  .space 16                   # scratch for uint -> ascii (right-aligned)
 
 crctab:
         .word   0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc, 0x17c56b6b, 0x1a864db2, 0x1e475005
@@ -198,29 +197,3 @@ after_fold:
         lw   $fp, -8($fp)            #  |  restore caller's $fp
         addiu $sp, $sp, 16           #  |  pop the frame
         jr   $ra                     # -'
-
-
-# ---------- print_uint subroutine (hand-format an unsigned 32-bit value) ------
-# Shared leaf helper, register-based.  main homes ck/len on the stack, so this
-# routine is free to use any temporary ($t0/$t2/$t3/$t9 + digitsBuf in .data).
-print_uint:
-        la   $t0, digitsBuf
-        addi $t9, $t0, 16
-        sb   $0, ($t9)
-        move $t9, $a0
-        addi $t2, $t0, 15
-        li   $t3, 10
-pu_loop:
-        divu $t9, $t3
-        mfhi $t0
-        mflo $t9
-        addi $t0, $t0, 48
-        sb   $t0, ($t2)
-        beq  $t9, $0, pu_done
-        addi $t2, $t2, -1
-        j    pu_loop
-pu_done:
-        move $a0, $t2
-        li   $v0, 4
-        syscall
-        jr   $ra

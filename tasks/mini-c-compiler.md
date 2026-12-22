@@ -1,10 +1,8 @@
 # Mini C compiler for the example programs (capstone)
 
-**Status:** proposed — investigate first, then plan, then build
-
-**Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch: a
-multi-session project (investigate, plan, build), too large to finish unattended in one
-night.
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22,
+overnight batch); stopped after the 2026-12-22 night, see "Stopped here, and the next
+step"
 
 **Priority:** 6
 
@@ -22,7 +20,8 @@ the demo goldens.
 ## Context
 
 - The request, design principles and questions for the maintainer are below.
-- It builds on the shared asm library work in `tasks/multi-file-load.md`.
+- It builds on the shared asm library work in
+  `tasks/archive/2026/12/22/multi-file-load.md`.
 
 ## Request (William Emerison Six <billsix@gmail.com>, 2026-07-07)
 
@@ -67,64 +66,36 @@ generality, performance, and even C fidelity. Concretely authorized:
 This principle also settles the Route A/B question's spirit: whichever route, the
 artifact students read must be small enough to read whole.
 
-## Investigation step 1: what C do the examples actually use?
+## Construct inventory (2026-12-22)
 
-The compiler's required surface = the constructs in `examples/src/**/*.c`. Initial
-census (2026-07-07, grep over the tree — the investigate phase should turn this into a
-precise per-construct inventory with file lists):
+`tasks/adhoc/mini-c-compiler/inventory.py` walks clang's JSON AST of each of the 77
+teaching demos (each `examples/src` `.c` with a BUILD AND RUN block) and counts every
+construct the demo's own file uses (not its headers). Run it in the project container:
+`python3 tasks/adhoc/mini-c-compiler/inventory.py`. The rows outside SpimC
+(`tasks/reference/spimc-subset.md`), with the demos that use them:
 
-| Construct | Files using it | v1 verdict (proposed) |
-| -- | -- | -- |
-| `struct` / `typedef` / `enum` / `goto` | **0** | omit entirely |
-| `switch` | 1 | identify the file; rewrite it as if/else or defer |
-| `float`/`double` | 1 | identify; exclude from scope (spim FP exists but skip) |
-| function pointers | libstdlib demos only (`bsearch` cmp, `atexit`) | exclude from v1; revisit for self-hosting needs |
-| `int`/`char`/`unsigned`, pointers, arrays | pervasive | required |
-| `if`/`while`/`for`, `&&`/\` |  | `/`!`, comparisons, arithmetic incl. `%\` |
-| functions, recursion (fibonacci/hanoi/queens), `static` (27 files) | pervasive | required |
-| string literals, char literals, `\n` escapes | pervasive | required |
-| preprocessor | `#include "io.h"/"os.h"/"crt0.h"` + `#if` arch blocks in crt0/os | see below — sidestep, don't implement |
+| Construct | Uses | Demos |
+| -- | -: | -- |
+| `++` / `--` as a value | 38 | 19: the rpn ladder (`stack[sp++]`), bubble-sort, increment-ints and others |
+| `?:` | 11 | 8: tee, tee-dynamic, cat, cp, str-demo, base64 and two more |
+| several declarators in one declaration | 4 | binary-search, seq, increment-ints, fibonacci |
+| `static` local | 8 | 7: tee, tee-dynamic, cat, cksum, cksum-core, cp and one more |
+| `=` as a value | 1 | increment-ints |
+| `switch`, `struct`, `typedef` | 1 each | calc-tree |
+| `enum` | 3 | rpn-eval, rpn-eval-test, calc-tree |
+| floating literal, `double` | 59 | 9 floating-point rungs |
+| function with 4 parameters (the most) | 2 | hanoi, uniq |
+| two-dimensional array | 1 | tail |
+| `#define` other than an integer | 5 | the `*-test` demos (`sizeof` counts), and two continued lines |
 
-**The preprocessor/inline-asm question resolves itself for the spim target:**
-`os.h`/`crt0.h` exist to reach *Linux* syscalls via GNU inline asm. When the target is
-spim, the io surface (`print_string`, `print_int`, `read_char`, `os_read`, `os_write`,
-…) is already implemented as hand-written MIPS in the demo/library tree. So the compiler
-treats those functions as **externs** and the output links against the existing asm
-library via the (working) multi-file load — no preprocessor, no inline asm, no libc. The
-compiler compiles the `my_main`-and-helpers portion of each demo only. This ties
-directly into [`multi-file-load.md`](multi-file-load.md)'s shared-library direction: the
-library is the runtime, the mini-compiler emits calls into it.
+None of the demos declares a local after a statement, in a nested block or in a `for`
+(the 2026-07-07 count of 37 `for (int ...)` sites is gone; the one left is in
+`lib/libstdlib/libstdlib.c`, which is not a demo). Casts (to `int`, `char`,
+`unsigned char`, `void` and pointers), `sizeof`, `&`, `*`, `a[i]`, `&&`/`||`, the
+bitwise operators, compound assignment, `break`/`continue`, file-scope initializers and
+`long` locals are all common and all in SpimC.
 
-Investigation must also decide the **input convention**: real `.c` files have the
-`#include` lines and arch `#if` blocks — simplest is a pre-pass rule ("strip `#`-lines;
-treat io/os functions as known externs"), so the student compiles the same files they've
-been reading all along.
-
-## Research findings (2026-07-07, overnight session)
-
-### Precise construct inventory (grep-verified)
-
-| Construct | Where | SpimC verdict proposed |
-| -- | -- | -- |
-| `switch` | **only** `lib/libstdlib/libstdlib.c` — zero in demos proper | omit from SpimC (libs stay hand-written asm anyway) |
-| `float`/`double` | **zero real uses** (the one grep hit is the word "doubles" in a hanoi comment) | omit, confirmed |
-| `for (int i = …)` loop-scoped decls | 37 sites across 23 files | the bulk of the decls-first rewrite: hoist to function top |
-| `++`/`--` | 83 uses, pervasive | support in **statement position only** (`i++;` and `for(...; i++)`) — trivial in SDT; as an expression *value* it needs temporaries. Q1 below. |
-| compound assign `+= -= *= /=` | 9 uses | either support (cheap: `lhs = lhs op rhs` rewrite in the parser) or rewrite away. Q2. |
-| ternary `?:` | ~10 uses | rewrite to if/else (SDT-simplest). Q2. |
-| `unsigned` | ~19 files mention; **cksum's CRC needs real unsigned ops** (`srl` vs `sra`, unsigned compare) | support `unsigned int` as a type (one bit on the symbol entry choosing sra/srl, slt/sltu) or exclude cksum. Q3. |
-| `char** argv` | the arguments/ demos | one level of indexing off a pointer-to-pointer; supportable, or v1 targets stdin-only demos first. Q4. |
-| `static` | 62 uses (file-scope buffers/tables + function-local) | file-scope statics → `.data`/`.space`; function-local statics: only if a demo needs one — check. |
-| structs/typedef/enum/goto | **zero anywhere** | omitted, confirmed |
-| function pointers | libstdlib demos only | omitted, confirmed |
-
-Required expression surface (from reading the demos): int/char/unsigned arithmetic incl.
-`%`, comparisons, `&& || !`, bitwise `& | ^ ~ << >>` (cksum), arrays (global and local),
-pointer deref/index/arith, `&x` (read_int_from_stdin takes `int*`), string/char literals
-with escapes, recursion, `sizeof(buf)` (a few sites — constant-foldable at parse time).
-
-The io surface the compiler treats as externs is exactly 9 functions (io.h/os.h), all
-already hand-written in asm.
+## Research findings (2026-07-07)
 
 ### Prior art worth stealing from
 
@@ -237,9 +208,104 @@ compiler compiles the demo set with identical output to stage 1.
 
 ## Relation to other tasks
 
-- `tasks/multi-file-load.md` / `tasks/archive/2026/09/02/libstr.md` — provides the
-  runtime-library linking model the compiler's output relies on.
+- `tasks/archive/2026/12/22/multi-file-load.md` / `tasks/archive/2026/09/02/libstr.md` —
+  provides the runtime-library linking model the compiler's output relies on.
 - [`timing-model.md`](timing-model.md) — a compiled-vs-hand-written demo comparison
   becomes a nice performance lesson once both exist.
 - `pgu/` — the book builds up exactly the C→asm mental model the student needs before
   attempting this; this task is the capstone after it.
+
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-22)
+
+The construct inventory above is from 2026-07-07 and is stale (for example,
+`for (int …)` declarations are down from 37 sites to 1); it is refreshed first.
+
+0. Route B: the compiler is written in SpimC first, verified natively with clang, then
+   hand-translated to asm.
+1. `++`/`--` in statement position only.
+2. Compound assignment (`+=` family) is supported; ternaries are rewritten to if/else.
+3. `unsigned int` is supported (cksum's CRC): one flag on the symbol choosing
+   `srl`/`sltu`.
+4. v1 compiles the stdin demos; the `argv` demos come in v2.
+5. It lives in `examples/src/lang/spimcc/`, next to `calc` and `forth`.
+6. Codegen: everything on the stack, one fixed template per construct, no register
+   allocation.
+7. The compiler's output follows the teaching style of
+   `tasks/reference/mips-asm-teaching-style.md`: a SYMBOL TABLE per procedure, the
+   SYMBOL TABLE (global) block, and a `-.`/`|`/`-'` bracket around each C statement's
+   instructions, so it can be compared line by line with the hand-written demos.
+8. Tonight's scope: refresh the inventory, write the SpimC subset definition, the
+   subset-conformance pass over the example C (one demo per commit, goldens proving
+   behaviour unchanged), then build the compiler through as many demos as the night
+   allows, in curriculum order. Stage 2 (self-hosting) is a later session.
+9. The maintainer's note: while working, look at all of the examples to decide on ways
+   of writing the example C that make the compiler easier to write; the conformance pass
+   is where those choices are applied, each recorded in the SpimC definition.
+
+## Progress (2026-12-22 overnight batch)
+
+- **Inventory and SpimC.** The construct inventory above was refreshed from clang's AST
+  (`tasks/adhoc/mini-c-compiler/inventory.py`), and SpimC is defined in
+  `tasks/reference/spimc-subset.md`: the language, what it leaves out, five conformance
+  rules for the example C, and the demos kept outside it on purpose (`increment-ints`,
+  the floating-point rungs, the function-pointer library demos). Two choices went
+  against the 2026-07-07 plan, each recorded there: `do ... while` stays in SpimC
+  (`print-out-ascii` is about that loop, and it is the easiest loop to translate), and
+  function prototypes are allowed (the compiler's own source needs forward calls).
+- **Conformance pass, started.** `bubble-sort`, `rpn-1-stack` and `rpn-2-ops` were
+  rewritten to rule 2 (`++`/`--` as statements), one commit each, asm brackets split to
+  match; goldens, canonical runs and documented commands unchanged.
+- **The compiler**, `examples/src/lang/spimcc/spimcc.c` (about 2,200 lines after
+  clang-format), written in SpimC: a one-pass recursive-descent translator in Crenshaw's
+  style. Every expression leaves its value in `$t0`, a binary operator pushes its left
+  operand, every local has a `-N($fp)` slot laid out from the declarations, and a `for`
+  step is compiled after the body by moving the lexer back to it. The output has a
+  SYMBOL TABLE per routine, the global table, and a `-.`/`|`/`-'` bracket around each C
+  statement's instructions, with the statement's source text on the first line. The
+  `io.h`/`os.h` calls become the demos' syscalls; other calls are `jal`. meson builds it
+  (`spimcc`, not installed) and the meson test `spimcc` runs
+  `examples/src/lang/spimcc/test-spimcc.sh`.
+- **Demos compiled**, each matching its hand-written asm's output and exit status under
+  spimulator: `exit`, `helloworld`, `print1through10`, `clear`, `tr`, `rot13`,
+  `commaAndPeriodCounter`, `print-out-ascii`. `increment-ints` is refused with a
+  line-numbered error.
+- **It compiles itself.** `spimcc` compiles `spimcc.c`; that output, run under
+  spimulator (`-ldata 8000000`, with `lib/libstr/libstr.asm` loaded first), compiles
+  each demo above and `spimcc.c` itself to the same assembly as the native build: a
+  fixed point (`test-spimcc.sh ... --self-host`, about two minutes). This is the
+  "compile it with itself" route of stage 2, reached early because the compiler was
+  written in SpimC from the start; the hand translation that decision 0 chose for the
+  asm original is still to do.
+- **Found on the way:** spimulator assembles `.asciiz "\\n"` as a backslash and a
+  newline (`tasks/asciiz-backslash-escape.md`, proposed); `spimcc` writes a string
+  holding a backslash as a `.byte` list, which works either way.
+
+## Stopped here, and the next step
+
+Stopped after the eight demos above and the self-host check, 2026-12-22. Next, in this
+order:
+
+1. **Widen the compiler to the next stdin demos in curriculum order**:
+   `bubble-sort-1-fixed` (file-scope `int` array with an initializer, a function with
+   parameters, `int *`), `head-1-count`, `rpn-1-stack`, `rpn-2-ops`, `calc-2-addsub`,
+   `calc-4-parens`, `calc-5-neg`, `strings`, `get-char-from-user`, `cksum-1-stdin`
+   (`unsigned int`, the 256-entry table, shifts), `nologin`. For each: add it to the
+   `cases` list in `examples/src/lang/spimcc/test-spimcc.sh`, run
+   `meson test -C builddir spimcc` in the container, fix what fails. Untested so far:
+   calls to functions with parameters, pointers and arrays in expressions, `unsigned`,
+   `%`, shifts, `break`/`continue`, `for`, file-scope initializers,
+   `read_int_from_stdin` (not yet a builtin; its syscall is 5 with the status in `$a3`).
+2. **Continue the conformance pass** (one demo per commit, goldens unchanged, asm
+   brackets updated): rule 2 in `rpn-3-float`, `rpn`, `rpn-eval`, `rpn-eval-test`,
+   `calc-eval`, `tee`, `tee-dynamic`, `cksum-core`, `comm`, `base64`, `cut`, `tac`,
+   `tail`, `tail-dynamic`, `uniq` (the `x[n++] = c` sites listed by
+   `git grep -nE '\[[a-z_]+(\+\+|--)\]'`); rule 1 (`?:`) in `tee`, `tee-dynamic`, `cat`,
+   `cp`, `str-demo`, `base64`, `tail`, `tail-dynamic`; rule 3 in `binary-search`, `seq`,
+   `fibonacci`; rule 4 (`static` locals) in `tee`, `tee-dynamic`, `cat`, `cksum`,
+   `cksum-core`, `cp`; rule 5 in the `*-test` demos' `sizeof` counts.
+3. **v2, the argv demos** (decision 4): `int my_main(int argc, char **argv)` and
+   `char **` indexing, then the curriculum's argv demos.
+4. **Stage 2, the hand translation** of `spimcc.c` to a teaching-style `spimcc.asm`,
+   function by function (decision 0), with the self-compiled output as a reference.
+   Making the output less verbose (no push/pop around a constant operand) is optional
+   and would change every compiled demo's text, not its behaviour.

@@ -204,11 +204,22 @@ lists the registers. A flag that only records which way nested tests went (`open
 in the fileio/transforms demos) is the branch taken, not a stored value; the table row
 says so.
 
-**Shared leaf helpers stay register-based.** `atoi`/`print_uint` take their arg in
-`$a0`, return in `$v0`, call nothing, and are repeated verbatim across demos by the
-self-contained convention. They keep their register implementation and say so in their
-table header (`routine: atoi — leaf helper, register-based`); the teaching focus is
-`main`.
+**Shared leaf helpers stay register-based, in shared files.** The routines many demos
+call live once each, as the asm half of their C helper: `parse_int` in
+`examples/src/string-to-int.asm`, `print_uint` in `print-uint.asm`, `print_double` in
+`print-double.asm`, and the musl-derived `lib/libstr.asm` (`strcmp`, …). A demo loads
+the file before its own (`spimulator -f ../../string-to-int.asm -f gcd.asm 48 18`) and
+`jal`s the routine by its C name; each documented command, `run-demo.sh` case and
+`#CANONICAL` `load:` line names the files. The helpers take their argument in `$a0` (or
+`$f12`), return in `$v0`, call nothing, and say so in their table header
+(`routine: parse_int — leaf helper, register-based`); the teaching focus is the demo's
+own procedures. A demo whose lesson is the routine keeps a private copy, recorded in its
+header: `arguments/factorial` (its `atoi` walkthrough), `algorithms/rpn/rpn-3-float` and
+`lang/calc/calc-6-float` (the rungs that introduce `print_double`), and
+`extras/testStringsForEquality` (string equality is its subject). A shared file's
+internal labels start with its routine's name (`parse_int_loop`), so they cannot collide
+with a demo's labels (William Emerison Six <billsix@gmail.com>, 2026-12-22;
+`tasks/archive/2026/12/22/multi-file-load.md`).
 
 ## The SYMBOL TABLE (one per routine, plus the global one)
 
@@ -289,13 +300,14 @@ under spim and fails on a mismatch:
 #  | 120
 ```
 
-`stdin: <path rel to examples/src>` replaces `args:` for stdin-driven demos, and
-`status: N` pins a canonical run that exits nonzero (the error-path runs of `cp.asm` and
-`touch.asm`; the default is 0). The checker compares stdout and the exit status, and
-fails when it finds no block. It guarantees the canonical run's **final output** — the
-anchor the snapshot values are derived from. The intermediate slot/register values in
-the diagram remain **human-traced from that same canonical run** and human-reviewed; the
-checker does not single-step them. Run it with
+`load: ../../string-to-int.asm …` names the shared files to load first (paths relative
+to the demo's folder), `stdin: <path rel to examples/src>` replaces `args:` for
+stdin-driven demos, and `status: N` pins a canonical run that exits nonzero (the
+error-path runs of `cp.asm` and `touch.asm`; the default is 0). The checker compares
+stdout and the exit status, and fails when it finds no block. It guarantees the
+canonical run's **final output** — the anchor the snapshot values are derived from. The
+intermediate slot/register values in the diagram remain **human-traced from that same
+canonical run** and human-reviewed; the checker does not single-step them. Run it with
 `SPIM=builddir/spimulator python3 tools/check_asm_canonical.py <files>` (or `--all`). It
 is not wired into the meson/CI gate (proposed, not auto-added).
 

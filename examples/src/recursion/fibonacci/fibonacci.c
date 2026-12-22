@@ -52,7 +52,7 @@
  *          overflow comes from the type, not the algorithm.
  *
  *          Invocation:
- *              spimulator -f fibonacci.asm 10
+ *              spimulator -f ../../string-to-int.asm -f fibonacci.asm 10
  *              ./fibonacci-1 10                       # on Linux
  */
 
@@ -60,20 +60,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o fibonacci fibonacci.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o fibonacci fibonacci.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./fibonacci 10
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f fibonacci.asm 10
+ *     $ spimulator -f ../../string-to-int.asm -f fibonacci.asm 10
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f fibonacci.asm 10
+ *     $ spimulator-python -f ../../string-to-int.asm -f fibonacci.asm 10
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f fibonacci.asm 10
+ *     $ spimulator-haskell -f ../../string-to-int.asm -f fibonacci.asm 10
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f fibonacci.asm 10
+ *     $ spimulator-rust -f ../../string-to-int.asm -f fibonacci.asm 10
  */
 /* clang-format on */
 

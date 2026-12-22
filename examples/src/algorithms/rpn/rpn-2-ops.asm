@@ -123,18 +123,18 @@ pn_loop:
         move $s3, $v0                # -'
         j    pn_loop
 pn_push:
-        addi $sp, $sp, -4            # -.  stack[depth++] = value;
-        sw   $t2, 0($sp)             #  |  push the integer (4 bytes)
-        addi $s2, $s2, 1             # -'  depth++
+        addi $sp, $sp, -4            # -.  stack[depth] = value;
+        sw   $t2, 0($sp)             # -'  push the integer (4 bytes)
+        addi $s2, $s2, 1             # depth++;
         j    read_loop               # continue;  (c holds the lookahead)
 
 # ---- apply a binary operator: pop two, apply, push one ----
 do_op:
-        lw   $t5, 0($sp)             # -.  right = stack[--depth];
+        lw   $t5, 0($sp)             # -.  depth--;  right = stack[depth];
         addi $sp, $sp, 4             # -'  pop
-        lw   $t4, 0($sp)             # -.  left = stack[--depth];
+        lw   $t4, 0($sp)             # -.  depth--;  left = stack[depth];
         addi $sp, $sp, 4             # -'  pop
-        addi $s2, $s2, -2            # (both --depth at once)
+        addi $s2, $s2, -2            # (both depth-- at once)
         li   $t0, '+'                # -.  if (c == '+')
         beq  $s3, $t0, op_add        # -'
         li   $t0, '-'                # -.  else if (c == '-')
@@ -152,9 +152,9 @@ op_sub:
 op_mul:
         mul  $t4, $t4, $t5           # result = left * right;
 op_store:
-        addi $sp, $sp, -4            # -.  stack[depth++] = result;
-        sw   $t4, 0($sp)             #  |  push
-        addi $s2, $s2, 1             # -'  depth++
+        addi $sp, $sp, -4            # -.  stack[depth] = result;
+        sw   $t4, 0($sp)             # -'  push
+        addi $s2, $s2, 1             # depth++;
         li   $v0, 12                 # -.  c = read_char();
         syscall                      #  |
         move $s3, $v0                # -'

@@ -56,7 +56,7 @@
  *          deep — well past anything humans would type.
  *
  *          Invocation:
- *              spimulator -f hanoi.asm 3
+ *              spimulator -f ../../string-to-int.asm -f hanoi.asm 3
  *              ./hanoi-1 3                            # on Linux
  */
 
@@ -64,20 +64,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o hanoi hanoi.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o hanoi hanoi.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./hanoi 3
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f hanoi.asm 3
+ *     $ spimulator -f ../../string-to-int.asm -f hanoi.asm 3
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f hanoi.asm 3
+ *     $ spimulator-python -f ../../string-to-int.asm -f hanoi.asm 3
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f hanoi.asm 3
+ *     $ spimulator-haskell -f ../../string-to-int.asm -f hanoi.asm 3
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f hanoi.asm 3
+ *     $ spimulator-rust -f ../../string-to-int.asm -f hanoi.asm 3
  */
 /* clang-format on */
 

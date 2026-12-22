@@ -37,40 +37,28 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o head head.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o head head.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./head -n 3 head.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f head.asm -n 3 head.input
+ *     $ spimulator -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f head.asm -n 3 head.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f head.asm -n 3 head.input
+ *     $ spimulator-python -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f head.asm -n 3 head.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f head.asm -n 3 head.input
+ *     $ spimulator-haskell -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f head.asm -n 3 head.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f head.asm -n 3 head.input
+ *     $ spimulator-rust -f ../../string-to-int.asm -f ../../lib/libstr/libstr.asm -f head.asm -n 3 head.input
  */
 /* clang-format on */
 
 #include "io.h"
+#include "lib/libstr/libstr.h" /* strcmp */
 #include "crt0.h"
 
 #define DEFAULT_N 10
-
-static int str_eq(const char* left, const char* right) {
-  while (*left == *right) {
-    if (*left == 0) return 1;
-    left++;
-    right++;
-  }
-  return 0;
-}
-
-static int is_dash(const char* string) {
-  return string[0] == '-' && string[1] == 0;
-}
 
 int my_main(int argc, char** argv) {
   int fd = STDIN;
@@ -85,9 +73,9 @@ int my_main(int argc, char** argv) {
     /* head : stdin, N=10 */
   } else if (argc == 2) {
     file_arg = argv[1]; /* "-" or filename */
-  } else if (argc == 3 && str_eq(argv[1], "-n")) {
+  } else if (argc == 3 && strcmp(argv[1], "-n") == 0) {
     n = parse_int(argv[2]); /* head -n N : stdin */
-  } else if (argc == 4 && str_eq(argv[1], "-n")) {
+  } else if (argc == 4 && strcmp(argv[1], "-n") == 0) {
     n = parse_int(argv[2]);
     file_arg = argv[3]; /* head -n N FILE|- */
   } else {
@@ -95,7 +83,7 @@ int my_main(int argc, char** argv) {
     return 1;
   }
 
-  if (file_arg && !is_dash(file_arg)) {
+  if (file_arg && strcmp(file_arg, "-") != 0) {
     fd = (int)os_open(file_arg, OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string("head: cannot open ");

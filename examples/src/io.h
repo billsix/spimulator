@@ -6,8 +6,8 @@
  * it makes.  The mapping to a hand-written .asm version of the
  * same demo is direct:
  *
- *     print_string(s)  ->  count chars + os_write
- *     print_int(v)     ->  integer2string + count chars + os_write
+ *     print_string(s)  ->  strlen (lib/libstr) + os_write
+ *     print_int(v)     ->  digits right-to-left + os_write
  *     print_char(c)    ->  os_write of one byte
  *     read_char()      ->  os_read of one byte
  *
@@ -20,7 +20,6 @@
 
 #include "os.h"
 
-int count_chars(const char* string);
 void integer2string(int value, char* buffer);
 int parse_int(const char* string);
 

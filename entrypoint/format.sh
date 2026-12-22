@@ -15,7 +15,8 @@ status=0
 
 # pgu/upstreamSource/ holds third-party sources kept byte-identical to
 # upstream -- never reformat them (William Emerison Six <billsix@gmail.com>, 2026-07-29).
-find . -path ./pgu/upstreamSource -prune -o \( -iname "*.c" -o -iname "*.cpp" -o -iname "*.h" -o -iname "*.hpp" \) -print0 | xargs -0 clang-format -i || status=1
+# deps/ holds the vendored ncurses and libedit sources, third-party too.
+find . \( -path ./pgu/upstreamSource -o -path ./deps \) -prune -o \( -iname "*.c" -o -iname "*.cpp" -o -iname "*.h" -o -iname "*.hpp" \) -print0 | xargs -0 clang-format -i || status=1
 
 # Python port: ruff's safe fixes (import order and the like), then the formatter.
 # --exit-zero: lint findings that need a hand edit are port-python-lint's job, not

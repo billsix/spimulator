@@ -40,20 +40,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o pascals-triangle pascals-triangle.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o pascals-triangle pascals-triangle.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./pascals-triangle 5
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f pascals-triangle.asm 5
+ *     $ spimulator -f ../../string-to-int.asm -f pascals-triangle.asm 5
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f pascals-triangle.asm 5
+ *     $ spimulator-python -f ../../string-to-int.asm -f pascals-triangle.asm 5
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f pascals-triangle.asm 5
+ *     $ spimulator-haskell -f ../../string-to-int.asm -f pascals-triangle.asm 5
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f pascals-triangle.asm 5
+ *     $ spimulator-rust -f ../../string-to-int.asm -f pascals-triangle.asm 5
  */
 /* clang-format on */
 

@@ -23,8 +23,9 @@
 #          have the global one.  A bracket in the comment column (-. | -')
 #          joins the instructions of one C statement, its C on the first line.
 #
-#          STACK-VISIBLE STYLE: main's C locals fd and the argv[1] path live in
-#          stack slots.  The line buffers (curLine/prevLine) and their lengths
+#          STACK-VISIBLE STYLE: main's C locals fd, the argv[1] path and the
+#          read byte c (os_read gets its address) live in stack slots.  The
+#          line buffers (curLine/prevLine) and their lengths
 #          (curLen/prevLen) are file-scope state, so they stay in .data — shared
 #          between main and emit_if_new.  main makes `jal emit_if_new` and
 #          emit_if_new makes `jal lines_equal`, so both save $ra; emit_if_new
@@ -42,7 +43,6 @@
 #  nlMsg       | nlMsg (.data)    | —        | char[]     |   2   | "\n", after a line and the file name
 #  prev_line[] | prevLine (.data) | —        | char[1024] | 1024  | file-scope previous line
 #  cur_line[]  | curLine (.data)  | —        | char[1024] | 1024  | file-scope current line
-#  c           | oneByte (.data)  | —        | char       |   1   | main's read byte; os_read fills it
 #  prev_len    | prevLen (.data)  | —        | int        |   4   | file-scope; -1 = "no previous line yet"
 #  cur_len     | curLen (.data)   | —        | int        |   4   | file-scope; bytes in cur_line
 #
@@ -54,6 +54,7 @@
 #  argc        | —                | $a0        | int        |   4   | entry only; tested by the dispatch
 #  fd          | -12($fp)         | $t0 (copy) | int        |   4   | STDIN (0) or opened file descriptor
 #  argv1       | -16($fp)         | $t0 (copy) | char *     |   4   | argv[1]; "-"/FILE, kept for error msg
+#  c           | -20($fp)         | —          | char       |   1   | read byte's stack slot; &c passed to os_read
 #  bytes_read  | —                | $v0        | long       |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)          | —          | code addr  |   4   | jal emit_if_new
 #  (saved $fp) | -8($fp)          | —          | frame ptr  |   4   | caller's frame pointer
@@ -71,7 +72,6 @@ errMsg:     .asciiz "uniq: cannot open "
 nlMsg:      .asciiz "\n"
 prevLine:   .space 1024
 curLine:    .space 1024
-oneByte:    .space 1
 prevLen:    .word -1                 # -1 = no previous line yet
 curLen:     .word 0
 
@@ -79,10 +79,10 @@ curLen:     .word 0
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -16
-        sw $ra, 12($sp)              # -> -4($fp)
-        sw $fp, 8($sp)               # -> -8($fp)
-        addiu $fp, $sp, 16
+        addiu $sp, $sp, -20
+        sw $ra, 16($sp)              # -> -4($fp)
+        sw $fp, 12($sp)              # -> -8($fp)
+        addiu $fp, $sp, 20
 
         li $t0, 0                    # -.  int fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
@@ -111,12 +111,12 @@ do_open:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -20          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, after_read         # if (bytes_read <= 0) break;
 
-        lb $t0, oneByte              # -.  if (c == '\n')
+        lb $t0, -20($fp)             # -.  if (c == '\n')
         bne $t0, '\n', append        # -'  (else: append)
 
         # newline: emit_if_new; curLen = 0
@@ -152,7 +152,7 @@ exit_ok:
         li $v0, 0                    # -.  return 0;  (__start exits with it)
         lw $ra, -4($fp)              #  |  restore $ra
         lw $fp, -8($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 16           #  |  pop the frame
+        addiu $sp, $sp, 20           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:

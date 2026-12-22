@@ -1,0 +1,153 @@
+# SpimC: the C subset the mini C compiler accepts
+
+**Reference document.** Read before writing or changing an example program's C under
+`examples/src/`, or the mini C compiler in `examples/src/lang/spimcc/`
+(`tasks/mini-c-compiler.md`). It defines SpimC, the subset of C that the compiler
+accepts, and records each way the example C is written so the compiler stays small.
+Defined 2026-12-22 under that task's decisions (William Emerison Six
+<billsix@gmail.com>, 2026-12-22), from a clang-AST inventory of the 77 teaching demos
+(the table in `tasks/mini-c-compiler.md`, "Construct inventory").
+
+## Compared with what you know
+
+SpimC is to C what the example asm is to MIPS: the plain part a student has already read
+in every demo, and nothing else. It is close to K&R C without `struct`: words, bytes,
+pointers, one-dimensional arrays, functions, and the statements `if`, `while`, `for`,
+`break`, `continue` and `return`. Every SpimC program is also a C23 program that gcc and
+clang compile unchanged, so a demo's native build is the compiler's oracle.
+
+The software ALU follows a different subset, `tasks/reference/teaching-c-subset.md`
+(apue's: declare at first use); SpimC keeps the examples' rule of declaring every local
+at the top of its function, because the compiler lays out the stack frame from those
+declarations before it reads the first statement.
+
+## The language
+
+**A file** is a sequence of:
+
+- **Preprocessor lines.** The compiler skips every line that starts with `#`, except
+  `#define NAME INTEGER`, which names a constant (an optional comment may follow the
+  integer). The `#include` lines name `io.h`, `os.h` and the other headers whose
+  functions the compiler knows as builtins (below); `<limits.h>`'s `CHAR_MIN`,
+  `CHAR_MAX`, `INT_MIN` and `INT_MAX` are known constants.
+- **File-scope variables**, optionally `static` and `const`, optionally initialized: a
+  scalar with a constant, an array with a brace list of constants, a `char` array or
+  `const char *` with a string literal.
+- **Functions.** A definition gives each parameter a type and a name; at most four
+  parameters (the four argument registers `$a0`..`$a3`). `static` is accepted and
+  changes nothing: every routine in the output is file-local except `main`.
+- **Function declarations** (a prototype ending in `;`), so a function can call one
+  defined further down; the compiler records the name and emits nothing.
+
+**The entry point** is `void _start(void)` (prefixed by `__attribute__((noreturn))`,
+which the compiler accepts and ignores) for a stdin program, or
+`int my_main(int argc, char **argv)` for an argv program (v2). Either is emitted as the
+routine `main`.
+
+**Types** (`unsigned` alone means `unsigned int`):
+
+| SpimC type | bytes | notes |
+| -- | -: | -- |
+| `int`, `long` | 4 | `long` is `int` under MIPS32; the `os_*` calls return it |
+| `unsigned int` | 4 | divides, shifts right and compares unsigned (`divu`, `srl`, `sltu`) |
+| `char`, `unsigned char` | 1 | loaded with `lb` / `lbu` |
+| `T *`, `T **` | 4 | a pointer to any of the above; `void *` only as a parameter |
+| `T[N]` | N × size | one dimension; N an integer or a `#define` constant |
+
+`const` is accepted anywhere a type is and changes nothing.
+
+**Declarations.** Every local is declared at the top of its function body, before the
+first statement, one declarator per declaration (`int i;` then `int j;`, not
+`int i, j;`). A local may have an initializer, which the compiler emits as the first
+statements of the body, in order.
+
+**Statements:** a block `{ ... }`; `if` / `else`; `while`; `do ... while`;
+`for (init; test; step)` with each part optional and no declaration in `init`; `break`;
+`continue`; `return` with or without a value; and an expression statement, which is one
+of:
+
+- an assignment, `lvalue = expression;`
+- a compound assignment, `lvalue op= expression;` for `+ - * / % & | ^ << >>`
+- `lvalue++;`, `lvalue--;`, `++lvalue;`, `--lvalue;` (also as a `for` step)
+- a call, `f(...)`, its value discarded
+- `(void)expression;`, which evaluates nothing when the expression is a name (the demos
+  use it to mark `argc` or `argv` unused)
+
+**Expressions**, loosest to tightest binding:
+
+| level | operators |
+| -- | -- |
+| logical or / and | `\|\|`, `&&` (short-circuit) |
+| bitwise | `\|`, `^`, `&` |
+| equality, relational | `==`, `!=`, `<`, `<=`, `>`, `>=` |
+| shift | `<<`, `>>` |
+| additive, multiplicative | `+`, `-`, `*`, `/`, `%` |
+| unary | `-`, `!`, `~`, `*p`, `&lvalue`, `(type) e`, `sizeof name`, `sizeof(type)` |
+| postfix | `a[i]`, `f(args)` |
+| primary | a name, an integer, a character, a string literal, `( e )` |
+
+Integer literals are decimal or hexadecimal. Character and string literals take the
+escapes `\n \t \r \0 \\ \' \"`. Pointer arithmetic scales by the pointed-to size, as in
+C. `sizeof` is folded to a constant by the compiler.
+
+**Builtins.** The `io.h` and `os.h` functions (`print_string`, `print_int`,
+`print_char`, `read_char`, `os_read`, `os_write`, `os_open`, `os_close`, `os_exit`) are
+not compiled from C: each call becomes the syscall the hand-written demos use for it
+(`print_string` is syscall 4), so the compiler's output reads like a demo's asm. Other
+shared routines (`parse_int`, `strcmp`, …) are called with `jal`, and the output is run
+with their shared `.asm` loaded first with `-f`, as the hand-written demos are.
+
+## What SpimC leaves out
+
+Each exclusion is a construct the compiler would need a new mechanism for, and that the
+demos can say another way (or that only a few demos use, listed in "Demos outside
+SpimC").
+
+- `struct`, `union`, `typedef`, `enum`, `switch`, `goto`, the conditional operator `?:`
+  and the comma operator.
+- `float` and `double`.
+- Function pointers.
+- `static` locals (a function's persistent buffer is a file-scope `static`).
+- Arrays of more than one dimension; initialized local arrays.
+- `++` / `--` and `=` used as a value inside a larger expression (decision 1 of
+  `tasks/mini-c-compiler.md`); a statement is the only place they appear.
+- More than one declarator per declaration; a declaration after a statement, in a nested
+  block or in a `for`.
+- More than four parameters; variadic functions; inline asm; any `__attribute__` other
+  than `((noreturn))` on `_start`; `#if`, and `#define` of anything but an integer.
+
+## How the example C is written for the compiler (the conformance rules)
+
+Where a demo strayed from SpimC, the subset-conformance pass of
+`tasks/mini-c-compiler.md` rewrote it, one demo per commit, with its asm updated so it
+still mirrors the C and the goldens proving its behaviour unchanged. The rules, each
+chosen to save the compiler a mechanism:
+
+1. **`?:` becomes `if` / `else`** assigning a local. Saves the compiler a third kind of
+   branch join inside an expression.
+2. **`stack[sp++] = v;` becomes `stack[sp] = v;` then `sp++;`** (and the same for `--`
+   and for a pre-increment). Saves keeping an old value in a temporary across the rest
+   of the expression; the asm already did the two steps.
+3. **One declarator per declaration.** The parser reads a type, then one name; the
+   SYMBOL TABLE has one row per declaration.
+4. **A `static` local becomes a file-scope `static`** next to the function that uses it.
+   The compiler then puts every local in the stack frame and every `static` in `.data`;
+   the asm already placed those buffers in `.data`.
+5. **`#define` names an integer only**, on one line; a computed count
+   (`sizeof cases / sizeof cases[0]`) is written as its number, with the computation in
+   a comment.
+
+`do` ... `while` stays in SpimC: `extras/print-out-ascii` is about the loop that tests
+at the bottom, and the construct is the easiest loop to translate (a label, the body,
+one conditional branch back).
+
+## Demos outside SpimC (kept as they are, on purpose)
+
+- `intro/increment-ints`: its lesson is the value of `++a` and `b++` inside an
+  expression, so rewriting it would remove the lesson. The compiler rejects it with a
+  line-numbered error.
+- The floating-point rungs and their successors (`rpn-3-float`, `rpn`, `rpn-eval`,
+  `rpn-eval-test`, `calc-6-float`, `calc-sdt`, `calc-tree`, `calc-eval`,
+  `calc-eval-test`): `double` is outside SpimC.
+- The library demos under `lib/` that pass a function pointer (`bsearch-demo`,
+  `atexit-demo`).

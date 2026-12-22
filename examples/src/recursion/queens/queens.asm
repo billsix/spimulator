@@ -23,9 +23,9 @@
 
 
 # Invocations:
-#   spimulator -f queens.asm           # 8-queens (92 solutions, default)
-#   spimulator -f queens.asm 6         # 6-queens (4 solutions)
-#   spimulator -f queens.asm 12        # 12-queens (14200; max)
+#   spimulator -f ../../string-to-int.asm -f queens.asm           # 8-queens (92 solutions, default)
+#   spimulator -f ../../string-to-int.asm -f queens.asm 6         # 6-queens (4 solutions)
+#   spimulator -f ../../string-to-int.asm -f queens.asm 12        # 12-queens (14200; max)
 
 
 #PURPOSE:  N-Queens with N from argv.  Default 8 (92 solutions).
@@ -65,8 +65,8 @@
 #  C variable  | memory addr      | register   | C type    | bytes | role / notes
 #  ------------+------------------+------------+-----------+-------+---------------------------
 #  argc        | —                | $a0        | int       |   4   | entry only; 2 -> parse N, > 2 -> usage, else default 8
-#  argv        | —                | $a1        | char **   |   4   | entry only; argv[1] fetched for atoi
-#  (saved $ra) | -4($fp)          | —          | code addr |   4   | jal atoi / jal solve
+#  argv        | —                | $a1        | char **   |   4   | entry only; argv[1] fetched for parse_int
+#  (saved $ra) | -4($fp)          | —          | code addr |   4   | jal parse_int / jal solve
 #  (saved $fp) | -8($fp)          | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -120,9 +120,9 @@ main:
         j run                        # (otherwise N_global stays 8)
 
 parse_n:
-        # N = atoi(argv[1]);   (argv arrives in $a1)
+        # N = parse_int(argv[1]);   (argv arrives in $a1)
         lw $a0, 4($a1)               # -.  N_global = parse_int(argv[1]);
-        jal atoi                     #  |  argv[1] in $a0
+        jal parse_int                #  |  argv[1] in $a0
         blez $v0, usage              #  |  if (N_global < 1 ||
         li $t0, 12                   #  |      N_global > MAX_N) usage
         bgt $v0, $t0, usage          #  |
@@ -350,39 +350,3 @@ ps_done:
         lw $fp, -4($fp)              # -.  return;
         addiu $sp, $sp, 8            #  |  pop the frame
         jr $ra                       # -'
-
-
-# ---------- atoi subroutine -----------------------------------------
-# Shared leaf helper (string -> signed int), kept register-based.
-#
-#  SYMBOL TABLE (routine: atoi — leaf helper, register-based)
-#
-#  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+------------------------------
-#  (arg) str  | —           | $a0      | char * |   4   | address of the string, walked
-#  value      | —           | $v0      | int    |   4   | accumulator; becomes the return
-#  sign       | —           | $t1      | int    |   4   | +1 or -1
-#  digit      | —           | $t0      | int    |   4   | one byte decoded to 0..9
-#  ten        | —           | $t2      | int    |   4   | constant multiplier
-atoi:
-        li $v0, 0
-        li $t1, 1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

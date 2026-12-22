@@ -7,7 +7,7 @@
 
 
 # Invocation:
-#   spimulator -f comm.asm A.sorted B.sorted
+#   spimulator -f ../../lib/libstr/libstr.asm -f comm.asm A.sorted B.sorted
 #
 #          Each input must be sorted; comm compares line-by-line.
 #          Try: seq 1 5 > /tmp/a; seq 3 7 > /tmp/b; comm /tmp/a /tmp/b
@@ -20,16 +20,16 @@
 #          STACK-VISIBLE STYLE: main's C locals — argv, the two file
 #          descriptors fa/fb, and the two current-line lengths la/lb —
 #          live in stack slots; a scratch register holds only a working
-#          COPY.  main makes `jal read_line`/`jal line_cmp`, so it
+#          COPY.  main makes `jal read_line`/`jal strcmp`, so it
 #          saves $ra.  The line buffers line_a/line_b are `static` in
 #          C, so they stay in .data.
 #
-#          ONE PROCEDURE PER C FUNCTION: the C's read_line and line_cmp
-#          are the procedures read_line and line_cmp below, reached by
-#          `jal`; my_main is main.  read_line has its own stack frame
-#          (its locals, and the byte c whose address it passes to
-#          read, live in -N($fp) slots); line_cmp is a small leaf
-#          comparison kept register-based, like atoi/streq.  A bracket
+#          ONE PROCEDURE PER C FUNCTION: the C's read_line is the
+#          procedure read_line below, reached by `jal`; my_main is
+#          main.  read_line has its own stack frame (its locals, and
+#          the byte c whose address it passes to read, live in -N($fp)
+#          slots).  strcmp, from lib/libstr, is the shared
+#          ../../lib/libstr/libstr.asm, loaded first.  A bracket
 #          in the comment column (-. | -') joins the instructions of
 #          one C statement, its C on the first line.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
@@ -63,8 +63,8 @@
 #  fb          | -20($fp)      | $t0 (copy) | int       |    4  | file B descriptor
 #  la          | -24($fp)      | $t0 (copy) | int       |    4  | current line length of A (-1 at EOF)
 #  lb          | -28($fp)      | $t1 (copy) | int       |    4  | current line length of B (-1 at EOF)
-#  c           | —             | $v0        | int       |    4  | line_cmp result; tested at once (transient)
-#  (saved $ra) | -4($fp)       | —          | code addr |    4  | jal read_line / jal line_cmp
+#  c           | —             | $v0        | int       |    4  | strcmp result; tested at once (transient)
+#  (saved $ra) | -4($fp)       | —          | code addr |    4  | jal read_line / jal strcmp
 #  (saved $fp) | -8($fp)       | —          | frame ptr |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -83,7 +83,7 @@
 #   +----------------------------+
 #         $sp = $fp - 28
 #
-#   line_cmp("apple","banana") < 0, so "apple" prints (only-A) and A
+#   strcmp("apple","banana") < 0, so "apple" prints (only-A) and A
 #   advances.  Final output: apple / \t\tbanana / \t\tcherry / \tdate.
 
         .data
@@ -152,9 +152,9 @@ loop:
         bltz $t1, only_a             # else if (lb < 0) -> only in A
 
         # both valid: compare
-        la $a0, lineA                # -.  c = line_cmp(line_a, line_b);
+        la $a0, lineA                # -.  c = strcmp(line_a, line_b);
         la $a1, lineB                #  |
-        jal line_cmp                 # -'  c stays in $v0
+        jal strcmp                   # -'  c stays in $v0
         bltz $v0, only_a             # else if (c < 0) -> only in A
         bgtz $v0, only_b             # else (c > 0) -> only in B
 
@@ -356,33 +356,4 @@ rl_eof_empty:
         li $v0, -1                   # -.  return -1;
         lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 32           #  |  pop the frame
-        jr $ra                       # -'
-
-
-# static int line_cmp(const char* left, const char* right)
-#
-# Leaf helper (no jal): byte-compare two NUL-terminated strings; return
-# negative/zero/positive like strcmp.  Pointers walked in place.
-#
-#  SYMBOL TABLE (routine: line_cmp — leaf helper, register-based)
-#
-#  C variable     | memory addr | register | C type       | bytes | role / notes
-#  ---------------+-------------+----------+--------------+-------+------------------------------
-#  (arg) left     | —           | $a0      | const char * |   4   | walked in place over string left
-#  (arg) right    | —           | $a1      | const char * |   4   | walked in place over string right
-#  *left / *right | —           | $t0/$t1  | char         |   4   | the two bytes this pass
-#  return value   | —           | $v0      | int          |   4   | *left - *right at first difference, else 0
-line_cmp:
-        lb $t0, ($a0)                # -.  while (*left && *left == *right)
-        lb $t1, ($a1)                #  |
-        beq $t0, $t1, lc_advance     # -'  (equal: lc_advance tests *left)
-        sub $v0, $t0, $t1            # -.  return *left - *right;
-        jr $ra                       # -'
-lc_advance:
-        beq $t0, $0, lc_equal        # (*left == 0 ends the loop)
-        addi $a0, $a0, 1             # left++
-        addi $a1, $a1, 1             # right++
-        j line_cmp
-lc_equal:
-        li $v0, 0                    # -.  return 0;  (*left - *right, both 0)
         jr $ra                       # -'

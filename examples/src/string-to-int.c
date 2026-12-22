@@ -6,9 +6,11 @@
  *
  *          Used by demos that receive numeric values via argv.
  *
- *          The spim equivalent lives as a small `atoi:` subroutine
- *          inside each demo file (matching the pgu pattern of
- *          self-contained .asm files).
+ *          The spim equivalent is parse_int in string-to-int.asm,
+ *          which a demo loads with `-f ../../string-to-int.asm`
+ *          before its own file.  arguments/factorial keeps a
+ *          private `atoi:` of its own: walking through it is that
+ *          demo's lesson.
  */
 
 #include "io.h"

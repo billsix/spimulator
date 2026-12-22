@@ -85,6 +85,7 @@ changed error paths.
 - Eleven transforms (`base64`, `cut`, `expand`, `head`, `nl`, `od`, `rev`, `tac`,
   `tail`, `tail-dynamic`, `uniq`) keep the C's `char c` read byte, a local whose address
   goes to `os_read`, in `.data` as `oneByte`. The style guide says such a local gets a
-  stack slot (`wc` does it). Proposed as `tasks/example-asm-read-byte-in-frame.md`.
+  stack slot (`wc` does it). Done in
+  `tasks/archive/2026/12/22/example-asm-read-byte-in-frame.md`.
 - `cksum.asm` adds `n` to `len` before its byte loop; the C does it after. The output is
   the same and the asm comment says so.

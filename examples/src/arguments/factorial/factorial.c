@@ -43,20 +43,20 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o factorial factorial.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o factorial factorial.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
  *     $ ./factorial 10
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f factorial.asm 10
+ *     $ spimulator -f ../../print-uint.asm -f factorial.asm 10
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f factorial.asm 10
+ *     $ spimulator-python -f ../../print-uint.asm -f factorial.asm 10
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f factorial.asm 10
+ *     $ spimulator-haskell -f ../../print-uint.asm -f factorial.asm 10
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f factorial.asm 10
+ *     $ spimulator-rust -f ../../print-uint.asm -f factorial.asm 10
  */
 /* clang-format on */
 

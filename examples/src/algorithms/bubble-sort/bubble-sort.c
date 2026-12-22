@@ -47,7 +47,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o bubble-sort bubble-sort.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-int.c ../../count-chars.c ../../read-char.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o bubble-sort bubble-sort.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-int.c ../../lib/libstr/libstr.c ../../read-char.c
  *     $ ./bubble-sort < bubble-sort.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -113,7 +113,8 @@ int my_main(int argc, char** argv) {
   while (n < MAX_N) {
     status = read_int_from_stdin(&value);
     if (status != 0) break; /* end of input */
-    data[n++] = value;
+    data[n] = value;
+    n++;
   }
 
   bubble_sort(data, n);

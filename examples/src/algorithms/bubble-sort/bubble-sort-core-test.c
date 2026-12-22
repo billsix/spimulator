@@ -42,7 +42,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o bubble-sort-core-test bubble-sort-core-test.c ../../print-char.c ../../print-int.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o bubble-sort-core-test bubble-sort-core-test.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./bubble-sort-core-test
  *
  *   the paired MIPS assembly, in spimulator:

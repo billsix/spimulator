@@ -29,3 +29,6 @@ __pycache__/
 
 # clangd background index
 .cache/
+
+# The static musl binary `make static` copies out of the image.
+output/spimulator-static

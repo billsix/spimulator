@@ -98,7 +98,7 @@ or the template) carries a BUILD AND RUN comment block just before its first `#i
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o echo echo.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o echo echo.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./echo hello world
  *
  *   the paired MIPS assembly, in spimulator:
@@ -116,8 +116,10 @@ or the template) carries a BUILD AND RUN comment block just before its first `#i
   and `-nostdlib` (each demo has its own `_start`).
 - A demo whose assembly comes in numbered versions (`NAME-1.asm`, `NAME-2.asm`) lists
   one spimulator line per version; library demos load the library `.asm` files first, in
-  the order `examples/tests/run-demo.sh` uses. A version whose run is not meant to match
-  the C says why in a note under its line.
+  the order `examples/tests/run-demo.sh` uses, and so does a demo that calls a shared
+  helper (`-f ../../string-to-int.asm` for `parse_int`; the asm style guide's "Shared
+  leaf helpers"). A version whose run is not meant to match the C says why in a note
+  under its line.
 - After the spimulator line(s), each finished port of the engine (`port/README.md`)
   repeats them with its own command (`spimulator-python`), under "the same assembly, in
   the Python port:" ("the same assembly versions" when there are several); a new port

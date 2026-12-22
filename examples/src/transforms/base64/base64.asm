@@ -18,9 +18,10 @@
 #
 #          STACK-VISIBLE STYLE: the three input bytes of the current group
 #          (b0/b1/b2) and the count `filled` live in main's stack frame, not in
-#          registers held across the four emit calls.  fd and the argv[1] path
-#          are homed too.  The wrap counter `out_col` is the C's file-scope
-#          variable, shared between main and emit, so it lives in .data.
+#          registers held across the four emit calls.  fd, the argv[1] path and
+#          the read byte `c` (os_read gets its address) are homed too.  The
+#          wrap counter `out_col` is the C's file-scope variable, shared
+#          between main and emit, so it lives in .data.
 #
 #          ONE PROCEDURE PER C FUNCTION: the C's emit is the procedure emit
 #          below (its character in a stack slot), which main calls with
@@ -37,7 +38,6 @@
 #  nlMsg       | nlMsg (.data)    | —        | char[]   |   2   | "\n", after the failed path
 #  alpha[]     | alpha (.data)    | —        | char[65] |  65   | the 64-symbol base64 alphabet
 #  out_col     | out_col (.data)  | —        | int      |   4   | output column (shared by main and emit; wrap at 76)
-#  c           | oneByte (.data)  | —        | char     |   1   | main's byte buffer for os_read(fd, &c, 1)
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -52,6 +52,7 @@
 #  b0          | -24($fp)      | $t0        | int       |   4   | first input byte of the group
 #  b1          | -28($fp)      | $t1        | int       |   4   | second input byte
 #  b2          | -32($fp)      | $t2        | int       |   4   | third input byte
+#  c           | -36($fp)      | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  n           | —             | $v0        | long      |   4   | os_read's return; <= 0 ends the group
 #  (saved $ra) | -4($fp)       | —          | code addr |   4   | jal emit
 #  (saved $fp) | -8($fp)       | —          | frame ptr |   4   | caller's frame pointer
@@ -67,16 +68,15 @@ errMsg:     .asciiz "base64: cannot open "
 nlMsg:      .asciiz "\n"
 alpha:      .asciiz "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 out_col:    .word 0
-oneByte:    .space 1
 
         .text
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -32
-        sw $ra, 28($sp)              # -> -4($fp)
-        sw $fp, 24($sp)              # -> -8($fp)
-        addiu $fp, $sp, 32
+        addiu $sp, $sp, -36
+        sw $ra, 32($sp)              # -> -4($fp)
+        sw $fp, 28($sp)              # -> -8($fp)
+        addiu $fp, $sp, 36
 
         li $t0, 0                    # -.  int fd = STDIN;
         sw $t0, -12($fp)             # -'  fd = STDIN (0)
@@ -113,11 +113,11 @@ trio_loop:
         # Read byte 0
         li $v0, 14                   # -.  n = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -36          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, after_b0           # if (n <= 0) break;  (then filled == 0)
-        lbu $t0, oneByte             # -.  b0 = trio[0] = c;
+        lbu $t0, -36($fp)            # -.  b0 = trio[0] = c;
         sw $t0, -24($fp)             # -'
         li $t0, 1                    # -.  filled++  (filled = 1)
         sw $t0, -20($fp)             # -'
@@ -125,11 +125,11 @@ trio_loop:
         # Read byte 1
         li $v0, 14                   # -.  n = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -36          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, encode             # if (n <= 0) break;
-        lbu $t0, oneByte             # -.  b1 = trio[1] = c;
+        lbu $t0, -36($fp)            # -.  b1 = trio[1] = c;
         sw $t0, -28($fp)             # -'
         li $t0, 2                    # -.  filled++  (filled = 2)
         sw $t0, -20($fp)             # -'
@@ -137,11 +137,11 @@ trio_loop:
         # Read byte 2
         li $v0, 14                   # -.  n = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -36          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, encode             # if (n <= 0) break;
-        lbu $t0, oneByte             # -.  b2 = trio[2] = c;
+        lbu $t0, -36($fp)            # -.  b2 = trio[2] = c;
         sw $t0, -32($fp)             # -'
         li $t0, 3                    # -.  filled++  (filled = 3)
         sw $t0, -20($fp)             # -'
@@ -233,7 +233,7 @@ exit_ok:
         li $v0, 0                    # -.  return 0;
         lw $ra, -4($fp)              #  |  restore $ra
         lw $fp, -8($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 32           #  |  pop the frame
+        addiu $sp, $sp, 36           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:

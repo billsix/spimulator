@@ -23,9 +23,9 @@
 
 
 # Invocations:
-#   spimulator -f seq.asm 5            # 1..5
-#   spimulator -f seq.asm 10 15        # 10..15
-#   spimulator -f seq.asm 5 1          # 5..1 (descending -> prints nothing)
+#   spimulator -f ../../string-to-int.asm -f seq.asm 5            # 1..5
+#   spimulator -f ../../string-to-int.asm -f seq.asm 10 15        # 10..15
+#   spimulator -f ../../string-to-int.asm -f seq.asm 5 1          # 5..1 (descending -> prints nothing)
 
 
 #PURPOSE:  seq with 1- or 2-arg form.  Pure argv → loop → stdout.
@@ -34,13 +34,13 @@
 #          STACK-VISIBLE STYLE: the C locals `m`, `n`, and the loop
 #          counter `i` live in stack slots; a scratch register holds
 #          only a working COPY.  `argv` also gets a slot because it is
-#          read across the `jal atoi` calls (and in the 2-arg form it
-#          must survive the first atoi to reach argv[2]); argc is used
+#          read across the `jal parse_int` calls (and in the 2-arg form it
+#          must survive the first parse_int to reach argv[2]); argc is used
 #          once at entry, so it stays in $a0.  This routine makes
-#          `jal atoi`, so it saves $ra on the stack.
+#          `jal parse_int`, so it saves $ra on the stack.
 #
 #          The C's one function, my_main, is main (the C's parse_int, from
-#          string-to-int.c, is the shared atoi helper below); the .data
+#          string-to-int.c, is the shared ../../string-to-int.asm); the .data
 #          string has the global SYMBOL TABLE.  A bracket in the comment
 #          column (-. | -') joins the instructions of one C statement, its C
 #          on the first line.
@@ -58,11 +58,11 @@
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; selects 1- or 2-arg form
-#  argv        | -12($fp)    | $t0 (copy) | char **   |   4   | homed on entry; survives the atoi calls
+#  argv        | -12($fp)    | $t0 (copy) | char **   |   4   | homed on entry; survives the parse_int calls
 #  m           | -16($fp)    | $t0 (copy) | int       |   4   | range start (1, or argv[1])
 #  n           | -20($fp)    | $t1 (copy) | int       |   4   | range end (argv[1] or argv[2])
 #  i           | -24($fp)    | $t0 (copy) | int       |   4   | loop counter m..n
-#  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime (atoi uses jal)
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime (parse_int uses jal)
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -82,6 +82,7 @@
 #   Prints 10..15, one per line, then exits 0.
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../string-to-int.asm
 #  args: 10 15
 #  stdout:
 #  | 10
@@ -103,7 +104,7 @@ main:
         sw $ra, 20($sp)              # save $ra          -> -4($fp)
         sw $fp, 16($sp)              # save caller's $fp -> -8($fp)
         addiu $fp, $sp, 24           # $fp = top of our frame
-        sw $a1, -12($fp)             # argv (needed across the atoi calls)
+        sw $a1, -12($fp)             # argv (needed across the parse_int calls)
 
         # dispatch on argc (argc arrives in $a0)
         li $t0, 2                    # -.  if (argc == 2)
@@ -119,7 +120,7 @@ one_arg:
         # n = parse_int(argv[1]);
         lw $t0, -12($fp)             # -.  n = parse_int(argv[1]);
         lw $a0, 4($t0)               #  |  argv[1]
-        jal atoi                     #  |  parse_int is atoi here
+        jal parse_int                #  |
         sw $v0, -20($fp)             # -'
         j run
 
@@ -127,12 +128,12 @@ two_arg:
         # m = parse_int(argv[1]);
         lw $t0, -12($fp)             # -.  m = parse_int(argv[1]);
         lw $a0, 4($t0)               #  |  argv[1]
-        jal atoi                     #  |
+        jal parse_int                #  |
         sw $v0, -16($fp)             # -'
         # n = parse_int(argv[2]);
         lw $t0, -12($fp)             # -.  n = parse_int(argv[2]);
-        lw $a0, 8($t0)               #  |  argv[2]  (argv reloaded: atoi
-        jal atoi                     #  |  may clobber $t0)
+        lw $a0, 8($t0)               #  |  argv[2]  (argv reloaded: parse_int
+        jal parse_int                #  |  may clobber $t0)
         sw $v0, -20($fp)             # -'
 
 run:
@@ -175,39 +176,3 @@ usage:
         li $a0, 1                    # -.  return 1;
         li $v0, 17                   #  |  exit(1)
         syscall                      # -'
-
-# ---------- atoi subroutine -----------------------------------------
-# Shared leaf helper (string -> signed int), kept register-based: arg
-# in $a0, return in $v0, calls nothing, so it needs no frame.
-#
-#  SYMBOL TABLE (routine: atoi — leaf helper, register-based)
-#
-#  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+------------------------------
-#  (arg) str  | —           | $a0      | char * |   4   | address of the string, walked
-#  value      | —           | $v0      | int    |   4   | accumulator; becomes the return
-#  sign       | —           | $t1      | int    |   4   | +1 or -1
-#  digit      | —           | $t0      | int    |   4   | one byte decoded to 0..9
-#  ten        | —           | $t2      | int    |   4   | constant multiplier
-atoi:
-        li $v0, 0
-        li $t1, 1
-        lb $t0, ($a0)
-        bne $t0, '-', atoi_loop
-        li $t1, -1
-        addi $a0, $a0, 1
-atoi_loop:
-        lb $t0, ($a0)
-        blt $t0, '0', atoi_done
-        bgt $t0, '9', atoi_done
-        addi $t0, $t0, -48
-        li $t2, 10
-        mult $v0, $t2
-        mflo $v0
-        add $v0, $v0, $t0
-        addi $a0, $a0, 1
-        j atoi_loop
-atoi_done:
-        mult $v0, $t1
-        mflo $v0
-        jr $ra

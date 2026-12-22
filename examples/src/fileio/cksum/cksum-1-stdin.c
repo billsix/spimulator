@@ -42,16 +42,16 @@
  *     $ ./cksum-1-stdin < cksum-1-stdin.input
  *
  *   the paired MIPS assembly, in spimulator:
- *     $ spimulator -f cksum-1-stdin.asm < cksum-1-stdin.input
+ *     $ spimulator -f ../../print-uint.asm -f cksum-1-stdin.asm < cksum-1-stdin.input
  *
  *   the same assembly, in the Python port:
- *     $ spimulator-python -f cksum-1-stdin.asm < cksum-1-stdin.input
+ *     $ spimulator-python -f ../../print-uint.asm -f cksum-1-stdin.asm < cksum-1-stdin.input
  *
  *   the same assembly, in the GHC Haskell port:
- *     $ spimulator-haskell -f cksum-1-stdin.asm < cksum-1-stdin.input
+ *     $ spimulator-haskell -f ../../print-uint.asm -f cksum-1-stdin.asm < cksum-1-stdin.input
  *
  *   the same assembly, in the Rust port:
- *     $ spimulator-rust -f cksum-1-stdin.asm < cksum-1-stdin.input
+ *     $ spimulator-rust -f ../../print-uint.asm -f cksum-1-stdin.asm < cksum-1-stdin.input
  */
 /* clang-format on */
 

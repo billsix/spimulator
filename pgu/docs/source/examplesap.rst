@@ -173,7 +173,7 @@ helloworld
 .. literalinclude:: ../../../examples/src/intro/helloworld/helloworld.asm
    :language: gas
    :start-at: main:
-   :end-at: jr $ra                       # return to the runtime
+   :end-at: jr $ra
    :caption: intro/helloworld/helloworld.asm — main
 
 The ``print_string(...)`` call is ``print_string`` syscall 4: ``$v0`` =
@@ -365,7 +365,7 @@ forever:
 .. literalinclude:: ../../../examples/src/intro/yes/yes.asm
    :language: gas
    :start-at: main:
-   :end-at: j forever                    # ... and again
+   :end-at: j forever
    :caption: intro/yes/yes.asm — main
 
 The MIPS shows a small optimization the C compiler would also find:
@@ -389,7 +389,7 @@ fizzbuzz
 
 .. literalinclude:: ../../../examples/src/algorithms/fizzbuzz/fizzbuzz.asm
    :language: gas
-   :lines: 99-135
+   :lines: 101-137
    :caption: algorithms/fizzbuzz/fizzbuzz.asm — the Fizz/Buzz ladder
 
 The interesting MIPS detail is the modulo test. MIPS has **no remainder
@@ -401,7 +401,7 @@ at ``-16($fp)``); then ``i % 15 == 0`` is ``bnez $t2, try3`` (branch if
 the remainder is non-zero) to the next test. The three tests cascade
 exactly as the C's ``if/else if`` ladder does::
 
-   $ spimulator -f .../fizzbuzz.asm 15
+   $ spimulator -f .../string-to-int.asm -f .../fizzbuzz.asm 15
    1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz
 
 sieve
@@ -429,7 +429,7 @@ uses ``lbu`` (load byte unsigned) to test a flag and ``sb`` (store byte)
 to mark a composite, rather than the word ``lw``/``sw``. The ``i * i``
 bound is computed with ``mult``/``mflo`` (the product's low word)::
 
-   $ spimulator -f .../sieve.asm 30
+   $ spimulator -f .../string-to-int.asm -f .../sieve.asm 30
    2 3 5 7 11 13 17 19 23 29
 
 bubble-sort
@@ -440,20 +440,20 @@ and sorts them in place:
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.c
    :language: c
-   :lines: 96-126
+   :lines: 96-127
    :caption: algorithms/bubble-sort/bubble-sort.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.asm
    :language: gas
-   :start-at: bne $a0, $t0, usage
-   :end-at: sw $t0, -8($fp)              # n++
+   :start-at: # if (argc != 1) usage
+   :end-at: j    read_loop
    :caption: algorithms/bubble-sort/bubble-sort.asm — reading the input
 
 Reading is the instructive part. ``read_int`` (syscall 5) returns the
 integer in ``$v0`` *and* sets ``$a3`` to 1 at end of file — so
 ``bnez $a3, after_read`` ends the input loop. Each value is stored into
 the ``data`` array at index ``n`` (whose home is the frame slot
-``-8($fp)``): because the elements are words, ``sll $t1, $t0, 2``
+``-12($fp)``): because the elements are words, ``sll $t1, $t0, 2``
 multiplies the index by 4 (shift left by 2) to turn it into a byte
 offset, which is then added to the array's base — the
 manual index arithmetic MIPS requires (it has no scaled-index mode). The
@@ -553,20 +553,21 @@ with an ``-n N`` flag:
 
 .. literalinclude:: ../../../examples/src/transforms/head/head.c
    :language: c
-   :lines: 75-118
+   :start-at: int my_main
    :caption: transforms/head/head.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/head/head.asm
    :language: gas
-   :start-at: main:
-   :end-at: sw $v0, -16($fp)             # n
+   :start-at: read_setup:
+   :end-at: j read_loop
    :caption: transforms/head/head.asm — the line-counting loop
 
-It parses ``-n N`` from ``argv`` (its own tiny ``atoi``), then copies
-bytes while counting newlines, stopping once the line count reaches the
-limit::
+It parses ``-n N`` from ``argv`` (``strcmp`` from ``lib/libstr`` finds
+the flag, and ``parse_int`` from the shared ``string-to-int.asm`` reads
+the number), then copies bytes while counting newlines, stopping once the
+line count reaches the limit::
 
-   $ printf 'a\nb\nc\nd\n' | spimulator -f .../head.asm -n 2
+   $ printf 'a\nb\nc\nd\n' | spimulator -f .../string-to-int.asm -f .../libstr.asm -f .../head.asm -n 2
    a
    b
 
@@ -792,7 +793,7 @@ bytes a file holds::
 **tail** (``transforms/tail``) keeps only the last N lines, using a ring
 buffer so it never has to hold the whole input in memory::
 
-   $ printf '1\n2\n3\n4\n5\n6\n' | spimulator -f .../tail.asm -n 3
+   $ printf '1\n2\n3\n4\n5\n6\n' | spimulator -f .../string-to-int.asm -f .../libstr.asm -f .../tail.asm -n 3
    4
    5
    6
@@ -877,7 +878,7 @@ by 8. It is a good study in keeping a running value in a stack slot
 (``ck`` at ``-20($fp)``, loaded and stored back on every byte) across a
 byte loop, and in indexing a ``.word`` table::
 
-   $ printf 'hello\n' | spimulator -f .../cksum.asm
+   $ printf 'hello\n' | spimulator -f .../print-uint.asm -f .../cksum.asm
    3015617425 6
 
 touch
@@ -894,7 +895,7 @@ followed immediately by close:
 .. literalinclude:: ../../../examples/src/fileio/touch/touch.asm
    :language: gas
    :start-at: main:
-   :end-at: lw $a0, -12($fp)             # fd
+   :end-at: jr $ra
    :caption: fileio/touch/touch.asm — main
 
 ``open`` with ``O_WRONLY | O_CREAT`` (flag ``65``) brings the file into
@@ -912,7 +913,8 @@ indent), only in the second (one tab), and common to both (two tabs):
 
 .. literalinclude:: ../../../examples/src/fileio/comm/comm.c
    :language: c
-   :lines: 80-148
+   :start-at: int my_main
+   :end-at: return 0;
    :caption: fileio/comm/comm.c — my_main
 
 It keeps two open descriptors and a one-line buffer for each, reading a
@@ -931,7 +933,11 @@ how many tabs are printed before it::
 Part 5 — Command-line arguments
 -------------------------------
 
-These take ``argv``; the numeric ones parse it with an ``atoi`` routine.
+These take ``argv``; the numeric ones parse it with ``parse_int``, whose
+assembly is the shared ``examples/src/string-to-int.asm``: a demo loads it
+with ``-f`` before its own file, and its ``jal parse_int`` resolves across
+the two. ``factorial``, the first of them, keeps a private copy named
+``atoi`` so that it can walk through it.
 
 echo
 ~~~~
@@ -982,7 +988,7 @@ storing both back to their slots on every pass. Past 12! the product
 overflows 32 bits and the output goes wrong — a worthwhile thing to
 observe rather than hide::
 
-   $ spimulator -f .../factorial.asm 5
+   $ spimulator -f .../print-uint.asm -f .../factorial.asm 5
    120
 
 gcd
@@ -1006,10 +1012,10 @@ The loop is wonderfully tight: while ``B`` is non-zero, replace the pair
 followed by ``mfhi`` (the remainder), and two ``sw`` instructions do the
 swap, writing ``b`` into ``a``'s slot and the remainder into ``b``'s.
 Note that ``a`` and ``b`` live in the frame, at ``-16($fp)`` and
-``-20($fp)`` — a stack slot survives the ``jal atoi`` that parsed the
+``-20($fp)`` — a stack slot survives the ``jal parse_int`` that parsed the
 second argument, where a ``$t`` register would not::
 
-   $ spimulator -f .../gcd.asm 48 36
+   $ spimulator -f .../string-to-int.asm -f .../gcd.asm 48 36
    12
 
 factor
@@ -1034,7 +1040,7 @@ before moving on. The ``d * d`` bound uses ``mult``/``mflo``; the
 divisibility test and the division both come from ``div`` (remainder via
 ``mfhi``, quotient via ``mflo``)::
 
-   $ spimulator -f .../factor.asm 60
+   $ spimulator -f .../string-to-int.asm -f .../factor.asm 60
    60: 2 2 3 5
 
 seq
@@ -1054,12 +1060,12 @@ seq
    :caption: arguments/seq/seq.asm — main
 
 With one argument it counts from 1 to N; with two it parses both
-(``atoi`` twice, ``m`` stored at ``-16($fp)`` before the second call and
+(``parse_int`` twice, ``m`` stored at ``-16($fp)`` before the second call and
 ``argv`` reloaded from ``-12($fp)`` after the first) and counts from
 ``m`` up to ``n``, printing each with ``print_int``. If the start is
 above the end it prints nothing::
 
-   $ spimulator -f .../seq.asm 1 5
+   $ spimulator -f .../string-to-int.asm -f .../seq.asm 1 5
    1 2 3 4 5
 
 tee
@@ -1096,14 +1102,13 @@ Part 6 — Recursion
 number both iteratively and recursively; its ``fib_rec`` is genuinely
 recursive::
 
-   $ spimulator -f .../fibonacci.asm 10
+   $ spimulator -f .../string-to-int.asm -f .../fibonacci.asm 10
    iter: 55
    rec:  55
 
 .. literalinclude:: ../../../examples/src/recursion/fibonacci/fibonacci.asm
    :language: gas
    :start-at: fib_rec:
-   :end-before: # ---------- atoi subroutine -----------------------------------------
    :caption: recursion/fibonacci/fibonacci.asm — fib_rec (the recursive function)
 
 Watch one call descend into the next under ``-explain=1`` (run it as
@@ -1136,7 +1141,7 @@ Two recursive calls per frame: ``hanoi``
 **hanoi** (``recursion/hanoi``) prints the moves for the Towers of
 Hanoi. The C is the textbook three-line solution::
 
-   $ spimulator -f .../hanoi.asm 3
+   $ spimulator -f .../string-to-int.asm -f .../hanoi.asm 3
    Move disk from A to C
    Move disk from A to B
    Move disk from C to B
@@ -1177,7 +1182,7 @@ Backtracking: ``queens``
 recursive backtracking, printing each solution as the column chosen in
 each row::
 
-   $ spimulator -f .../queens.asm 6
+   $ spimulator -f .../string-to-int.asm -f .../queens.asm 6
    1 3 5 0 2 4   2 5 1 4 0 3   3 0 4 1 5 2   4 2 0 5 3 1
 
 .. literalinclude:: ../../../examples/src/recursion/queens/queens.c

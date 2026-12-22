@@ -36,22 +36,6 @@ edu_link_args = ['-nostdlib']
 # See tasks/examples-install-location.md.
 example_install_dir = get_option('libexecdir') / 'spimulator'
 
-# Static lib of the small IO helpers shared across every demo.
-io_lib = static_library('examples_io',
-  files(
-    'count-chars.c',
-    'integer-to-string.c',
-    'string-to-int.c',
-    'print-string.c',
-    'print-int.c',
-    'print-uint.c',
-    'print-char.c',
-    'read-char.c',
-    'read-int.c',
-  ),
-  c_args: edu_args,
-)
-
 # libctype — ASCII character classification + case conversion.
 # Adapted from musl libc src/ctype/.  See src/lib/libctype/LICENSE-musl.
 libctype_lib = static_library('libctype',
@@ -68,6 +52,23 @@ libstr_lib = static_library('libstr',
   c_args: edu_args,
 )
 libstr_inc = include_directories('lib/libstr')
+
+# Static lib of the small IO helpers shared across every demo.
+io_lib = static_library('examples_io',
+  files(
+    'integer-to-string.c',
+    'string-to-int.c',
+    'print-string.c',
+    'print-int.c',
+    'print-double.c',
+    'print-uint.c',
+    'print-char.c',
+    'read-char.c',
+    'read-int.c',
+  ),
+  link_with: libstr_lib, # print_string's strlen
+  c_args: edu_args,
+)
 
 # libstdlib — atoi (and, growing: abs, labs, bsearch, _Exit).
 # Adapted from musl libc src/stdlib/ and src/exit/.
@@ -316,6 +317,23 @@ endforeach
 # This runs each documented command verbatim from the demo's directory
 # (in a scratch copy) and checks the native and spimulator runs agree.
 # tools/check_example_commands.py; takes about a second.
+# spimcc, the mini C compiler (tasks/mini-c-compiler.md): a native build
+# (not installed), checked against the hand-written asm of every demo it
+# compiles so far.
+spimcc_exe = executable('spimcc',
+  'lang/spimcc/spimcc.c',
+  include_directories: inc,
+  link_with: [io_lib, libstr_lib],
+  c_args: edu_args,
+  link_args: edu_link_args,
+)
+test('spimcc',
+  files('lang/spimcc/test-spimcc.sh'),
+  args: [spimulator_exe.full_path(), spimcc_exe.full_path()],
+  depends: [spimulator_exe, spimcc_exe],
+  suite: 'examples',
+)
+
 python3 = find_program('python3')
 test('documented-commands',
   python3,

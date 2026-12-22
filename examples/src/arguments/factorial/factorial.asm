@@ -20,7 +20,7 @@
 
 
 # C source — see factorial.c
-# Invocation: spimulator -f factorial.asm 5
+# Invocation: spimulator -f ../../print-uint.asm -f factorial.asm 5
 
 
 #PURPOSE:  Compute factorial(N) where N comes from argv[1].  First
@@ -47,8 +47,11 @@
 #          "where this C variable lives"; the register column is
 #          "which temporary is holding a copy of it right now".  main
 #          makes `jal`s, so it saves $ra; factorial makes none, so it
-#          saves only $fp.  (atoi and print_uint are shared leaf
-#          helpers, kept register-based — see their own tables.)
+#          saves only $fp.  (print_uint is the shared leaf helper in
+#          ../../print-uint.asm.  atoi, the C's parse_int, stays in this
+#          file on purpose: walking through it is this demo's lesson, so
+#          it keeps its own SYMBOL TABLE below.  The demos after this one
+#          load the shared copy, ../../string-to-int.asm.)
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
@@ -57,7 +60,6 @@
 #  C variable | memory addr       | register | C type   | bytes | role / notes
 #  -----------+-------------------+----------+----------+-------+------------------------------------
 #  usageMsg   | usageMsg (.data)  | —        | char[20] |  20   | "usage: factorial N\n", string literal
-#  digitsBuf  | digitsBuf (.data) | —        | char[16] |  16   | print_uint's ASCII scratch buffer
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -89,13 +91,13 @@
 #     returns 120 in $v0 for main to print.
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
+#  load: ../../print-uint.asm
 #  args: 5
 #  stdout:
 #  | 120
 
         .data
 usageMsg:   .asciiz "usage: factorial N\n"
-digitsBuf:  .space 16
 
         .text
         .globl main
@@ -234,41 +236,4 @@ atoi_loop:
 atoi_done:
         mult $v0, $t1                # apply sign
         mflo $v0
-        jr $ra
-
-
-# ---------- print_uint subroutine -----------------------------------
-# Shared leaf helper.  Same shape as cksum's print_uint.  Avoids
-# $t1 collisions by using $t9 for the running value.
-#
-#  SYMBOL TABLE (routine: print_uint — leaf helper, register-based)
-#
-#  C variable | memory addr      | register | C type       | bytes | role / notes
-#  -----------+------------------+----------+--------------+-------+----------------------
-#  (arg) n    | —                | $a0->$t9 | unsigned int |   4   | value, divided down to 0
-#  base       | —                | $t3      | int          |   4   | constant 10
-#  ptr        | —                | $t2      | char *       |   4   | write cursor (into digitsBuf, global)
-#  digit      | —                | $t0      | int          |   4   | one remainder, 0..9
-#
-# Input:  $a0 = unsigned value to print
-print_uint:
-        la $t0, digitsBuf
-        addi $t9, $t0, 16
-        sb $0, ($t9)
-        move $t9, $a0
-        addi $t2, $t0, 15
-        li $t3, 10
-pu_loop:
-        divu $t9, $t3
-        mfhi $t0
-        mflo $t9
-        addi $t0, $t0, 48
-        sb $t0, ($t2)
-        beq $t9, $0, pu_done
-        addi $t2, $t2, -1
-        j pu_loop
-pu_done:
-        move $a0, $t2
-        li $v0, 4
-        syscall
         jr $ra

@@ -35,7 +35,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o rev rev.c ../../print-char.c ../../print-string.c ../../count-chars.c
+ *     $ gcc -std=gnu23 -nostdlib -I../.. -o rev rev.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./rev rev.input
  *
  *   the paired MIPS assembly, in spimulator:

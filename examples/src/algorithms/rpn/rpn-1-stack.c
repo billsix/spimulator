@@ -96,7 +96,8 @@ int my_main(int argc, char** argv) {
         value = value * 10 + (c - '0');
         c = read_char();
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue; /* c already holds the next unconsumed character */
     }
     c = read_char(); /* well-formed input assumed: nothing else appears yet */
