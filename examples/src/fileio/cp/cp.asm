@@ -44,7 +44,7 @@
 #  argv        | -8($fp)     | $t0 (copy) | char **    |    4  | homed on entry; argv[1]/argv[2] fetched
 #  src         | -12($fp)    | $t0 (copy) | int        |    4  | source fd (O_RDONLY)
 #  dst         | -16($fp)    | $t0 (copy) | int        |    4  | dest fd (O_WRONLY|O_CREAT|O_TRUNC)
-#  n           | -20($fp)    | $v0 (copy) | int        |    4  | bytes read this chunk
+#  n           | -20($fp)    | $v0 (copy) | int        |    4  | bytes read this chunk; < 0 on a read error
 #  (saved $fp) | -4($fp)     | —          | frame ptr  |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -61,7 +61,8 @@
 #   +----------------------------+
 #         $sp = $fp - 20
 #
-#   Loops read(src)->write(dst) until EOF, closes both, exits 0.
+#   Loops read(src)->write(dst) until EOF, closes both, exits 0 (1 if
+#   the last read failed).
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
 #  (Uses a nonexistent SRC so open() fails BEFORE any DST is created,
@@ -121,8 +122,8 @@ read_loop:
         la $a1, buf                  #  |
         li $a2, 4096                 #  |
         syscall                      #  |
-        blez $v0, close_and_exit     #  |  if (n <= 0) break;  (0 EOF, <0 error)
         sw $v0, -20($fp)             # -'  n
+        blez $v0, close_and_exit     # if (n <= 0) break;  (0 EOF, <0 error)
 
         # write(dst, buf, n);
         li $v0, 15                   # -.  os_write(dst, buf, n);
@@ -140,9 +141,10 @@ close_and_exit:
         li $v0, 16                   # -.  os_close(dst);
         lw $a0, -16($fp)             #  |  dst
         syscall                      # -'
-        # ---- epilogue (exit 0) -------------------------------------
-        li $v0, 0                    # -.  return n < 0 ? 1 : 0;
-        lw $fp, -4($fp)              #  |  (0 even when n < 0); restore $fp
+        # ---- epilogue -----------------------------------------------
+        lw $t0, -20($fp)             # -.  return n < 0 ? 1 : 0;
+        slt $v0, $t0, $zero          #  |  1 after a read error, 0 at EOF
+        lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 20           #  |  pop the frame
         jr $ra                       # -'
 
@@ -162,10 +164,6 @@ src_failed:
         syscall                      # -'
 
 dst_failed:
-        # close src first
-        li $v0, 16                   # -.  os_close(src);  (done first here)
-        lw $a0, -12($fp)             #  |  src
-        syscall                      # -'
         li $v0, 4                    # -.  print_string("cp: cannot create ");
         la $a0, openDstErr           #  |
         syscall                      # -'
@@ -175,6 +173,9 @@ dst_failed:
         syscall                      # -'
         li $v0, 4                    # -.  print_char('\n');
         la $a0, nlMsg                #  |
+        syscall                      # -'
+        li $v0, 16                   # -.  os_close(src);
+        lw $a0, -12($fp)             #  |  src
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit status 1)
         li $v0, 17                   #  |

@@ -57,13 +57,14 @@
 #  columns[]   | columns (.data)  | —        | int[12] |  48   | columns[r] = chosen column for row r
 #  N_global    | N_global (.data) | —        | int     |   4   | board size / recursion depth (default 8)
 #  usageMsg    | usageMsg (.data) | —        | char[]  |  36   | "usage: queens [N]   (1 <= N <= 12)\n"
+#  argsMsg     | argsMsg (.data)  | —        | char[]  |  19   | "usage: queens [N]\n" (too many arguments)
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr      | register   | C type    | bytes | role / notes
 #  ------------+------------------+------------+-----------+-------+---------------------------
-#  argc        | —                | $a0        | int       |   4   | entry only; 1 -> default 8, 2 -> parse N
+#  argc        | —                | $a0        | int       |   4   | entry only; 2 -> parse N, > 2 -> usage, else default 8
 #  argv        | —                | $a1        | char **   |   4   | entry only; argv[1] fetched for atoi
 #  (saved $ra) | -4($fp)          | —          | code addr |   4   | jal atoi / jal solve
 #  (saved $fp) | -8($fp)          | —          | frame ptr |   4   | caller's frame pointer
@@ -99,6 +100,7 @@
 columns:    .word 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 N_global:   .word 8
 usageMsg:   .asciiz "usage: queens [N]   (1 <= N <= 12)\n"
+argsMsg:    .asciiz "usage: queens [N]\n"
 
         .text
         .globl main
@@ -112,11 +114,12 @@ main:
 
         # argc dispatch   (argc arrives in $a0); N_global = DEFAULT_N is
         # the .data initial value
-        li $t0, 1                    # -.  if (argc == 2) ...
-        beq $a0, $t0, run            #  |  argc == 1 -> default 8
-        li $t0, 2                    #  |
-        bne $a0, $t0, usage          # -'  else if (argc > 2) usage
+        li $t0, 2                    # -.  if (argc == 2)
+        beq $a0, $t0, parse_n        # -'
+        bgt $a0, $t0, too_many       # else if (argc > 2)
+        j run                        # (otherwise N_global stays 8)
 
+parse_n:
         # N = atoi(argv[1]);   (argv arrives in $a1)
         lw $a0, 4($a1)               # -.  N_global = parse_int(argv[1]);
         jal atoi                     #  |  argv[1] in $a0
@@ -141,6 +144,14 @@ run:
 usage:
         li $v0, 4                    # -.  print_string("usage: ...");
         la $a0, usageMsg             #  |
+        syscall                      # -'
+        li $a0, 1                    # -.  return 1;  (exit(1))
+        li $v0, 17                   #  |
+        syscall                      # -'
+
+too_many:
+        li $v0, 4                    # -.  print_string("usage: queens [N]\n");
+        la $a0, argsMsg              #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit(1))
         li $v0, 17                   #  |

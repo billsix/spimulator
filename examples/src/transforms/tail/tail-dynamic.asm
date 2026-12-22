@@ -33,13 +33,13 @@
 #
 #          STACK-VISIBLE STYLE: all of main's C locals — fd, the line count n,
 #          the file_arg pointer, the argv vector, the ring write index `slot`,
-#          the `total` line count, the `cur_line_len`, and the two heap
-#          pointers ring_len and ring — live in stack slots;
-#          a scratch register holds only a working COPY.  Homing them also frees
+#          the `total` line count, and the two heap pointers ring_len and
+#          ring — live in stack slots; a scratch register holds only a
+#          working COPY.  Homing them also frees
 #          the emit phase's count/start/i to be plain transients (the old version
 #          had to juggle $s* registers there).  The ring and its per-slot
-#          lengths live in the heap; the current-line buffer is file-scope, so
-#          it stays in .data.  main makes jals (str_eq, is_dash, atoi), so it
+#          lengths live in the heap; the current-line buffer and its length
+#          cur_line_len are file-scope, so they stay in .data.  main makes jals (str_eq, is_dash, atoi), so it
 #          saves $ra.  str_eq keeps its two pointer parameters in its own frame
 #          and makes no jal, so it saves only $fp.  is_dash is a one-expression
 #          leaf predicate and atoi a shared leaf helper, both kept
@@ -48,15 +48,16 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable    | memory addr      | register | C type     | bytes | role / notes
-#  --------------+------------------+----------+------------+-------+---------------------------
-#  usageMsg      | usageMsg (.data) | —        | char[]     |  29   | "usage: tail [-n N] [FILE|-]\n"
-#  badNMsg       | badNMsg (.data)  | —        | char[]     |  28   | "tail: N must be at least 1\n"
-#  errMsg        | errMsg (.data)   | —        | char[]     |  19   | "tail: cannot open "
-#  nlMsg         | nlMsg (.data)    | —        | char[]     |   2   | "\n", after each line
-#  flagN         | flagN (.data)    | —        | char[]     |   3   | "-n", compared by str_eq
-#  c             | oneByte (.data)  | —        | char       |   1   | main's read byte; os_read fills it
-#  cur_line[]    | curLine (.data)  | —        | char[1024] | 1024  | file-scope current line
+#  C variable    | memory addr        | register | C type     | bytes | role / notes
+#  --------------+--------------------+----------+------------+-------+---------------------------
+#  usageMsg      | usageMsg (.data)   | —        | char[]     |  29   | "usage: tail [-n N] [FILE|-]\n"
+#  badNMsg       | badNMsg (.data)    | —        | char[]     |  28   | "tail: N must be at least 1\n"
+#  errMsg        | errMsg (.data)     | —        | char[]     |  19   | "tail: cannot open "
+#  nlMsg         | nlMsg (.data)      | —        | char[]     |   2   | "\n", after each line
+#  flagN         | flagN (.data)      | —        | char[]     |   3   | "-n", compared by str_eq
+#  c             | oneByte (.data)    | —        | char       |   1   | main's read byte; os_read fills it
+#  cur_line_len  | curLineLen (.data) | —        | int        |   4   | file-scope: bytes in the current line ($t8 copy)
+#  cur_line[]    | curLine (.data)    | —        | char[1024] | 1024  | file-scope current line
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -69,9 +70,8 @@
 #  argv          | -24($fp)       | $t0 (copy) | char **   |   4   | entry $a1, kept across the jals
 #  slot          | -28($fp)       | $t7 (copy) | int       |   4   | ring write index (mod n)
 #  total         | -32($fp)       | $t7 (copy) | int       |   4   | total lines committed
-#  cur_line_len  | -36($fp)       | $t8 (copy) | int       |   4   | bytes in the current line (file-scope in the C)
-#  ring_len      | -40($fp)       | $t2 (copy) | int *     |   4   | n line lengths, at the old break (heap)
-#  ring          | -44($fp)       | $t2 (copy) | char *    |   4   | n slots of 1024 bytes, after the lengths
+#  ring_len      | -36($fp)       | $t2 (copy) | int *     |   4   | n line lengths, at the old break (heap)
+#  ring          | -40($fp)       | $t2 (copy) | char *    |   4   | n slots of 1024 bytes, after the lengths
 #  line          | —              | $t2, $t7   | char *    |   4   | ring + slot * 1024, one slot
 #  bytes_read    | —              | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  i             | —              | $t4        | int       |   4   | transient: copy index, then emit index
@@ -96,16 +96,17 @@ errMsg:     .asciiz "tail: cannot open "
 nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
 oneByte:    .space 1
+curLineLen: .word 0                 # static int cur_line_len = 0;
 curLine:    .space 1024
 
         .text
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -48
-        sw $ra, 44($sp)              # -> -4($fp)
-        sw $fp, 40($sp)              # -> -8($fp)
-        addiu $fp, $sp, 48
+        addiu $sp, $sp, -44
+        sw $ra, 40($sp)              # -> -4($fp)
+        sw $fp, 36($sp)              # -> -8($fp)
+        addiu $fp, $sp, 44
 
         li $t0, 0                    # -.  int fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
@@ -169,11 +170,11 @@ after_argv:
         mflo $a0                     #  |  n * (4 + 1024) bytes
         li $v0, 9                    #  |  syscall 9 = sbrk; $v0 = old break
         syscall                      #  |
-        sw $v0, -40($fp)             # -'  ring_len = the old break
+        sw $v0, -36($fp)             # -'  ring_len = the old break
         lw $t1, -16($fp)             # -.  ring = (char*)(ring_len + n);
         sll $t1, $t1, 2              #  |  n * 4
         add $t0, $v0, $t1            #  |
-        sw $t0, -44($fp)             # -'
+        sw $t0, -40($fp)             # -'
 
         # if file_arg && !is_dash open
         lw $t0, -20($fp)             # -.  if (file_arg && !is_dash(file_arg))
@@ -194,7 +195,6 @@ read_setup:
         li $t0, 0                    # -.  slot = 0;
         sw $t0, -28($fp)             # -'
         sw $t0, -32($fp)             # total = 0;
-        sw $t0, -36($fp)             # cur_line_len = 0;  (its static init)
 
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
@@ -210,11 +210,11 @@ read_loop:
         # newline: commit cur_line to ring[slot]
         lw $t7, -28($fp)             # -.  line = ring + slot * LINEMAX;
         sll $t1, $t7, 10             #  |  slot * 1024
-        lw $t2, -44($fp)             #  |  ring
+        lw $t2, -40($fp)             #  |  ring
         add $t2, $t2, $t1            # -'  ($t2 holds line)
         la $t3, curLine              # -.  for (i = 0; i < cur_line_len; i++)
         li $t4, 0                    #  |  i = 0
-        lw $t8, -36($fp)             # -'  cur_line_len
+        lw $t8, curLineLen           # -'  cur_line_len
 copy_in:
         bge $t4, $t8, copy_in_done   # (leave the loop when i >= cur_line_len)
         add $t5, $t3, $t4            # -.  line[i] = cur_line[i];
@@ -227,9 +227,9 @@ copy_in_done:
         # ring_len[slot] = cur_line_len
         lw $t7, -28($fp)             # -.  ring_len[slot] = cur_line_len;
         sll $t1, $t7, 2              #  |  slot * 4
-        lw $t2, -40($fp)             #  |  ring_len
+        lw $t2, -36($fp)             #  |  ring_len
         add $t2, $t2, $t1            #  |  &ring_len[slot]
-        lw $t8, -36($fp)             #  |
+        lw $t8, curLineLen           #  |
         sw $t8, ($t2)                # -'
 
         # slot = (slot + 1) % n
@@ -241,19 +241,19 @@ copy_in_done:
         lw $t7, -32($fp)             # -.  total++;
         addi $t7, $t7, 1             #  |
         sw $t7, -32($fp)             # -'
-        sw $zero, -36($fp)           # cur_line_len = 0;
+        sw $zero, curLineLen         # cur_line_len = 0;
         j read_loop
 
 append_char:
         # if (cur_line_len < 1024) cur_line[cur_line_len++] = c
-        lw $t8, -36($fp)             # -.  else if (cur_line_len < LINEMAX)
+        lw $t8, curLineLen           # -.  else if (cur_line_len < LINEMAX)
         li $t1, 1024                 #  |
         bge $t8, $t1, read_loop      # -'
         la $t1, curLine              # -.  cur_line[cur_line_len++] = c;
         add $t1, $t1, $t8            #  |
         sb $t0, ($t1)                #  |  ($t0 still holds c)
         addi $t8, $t8, 1             #  |
-        sw $t8, -36($fp)             # -'
+        sw $t8, curLineLen           # -'
         j read_loop
 
 after_read:
@@ -281,10 +281,10 @@ emit_loop:
 
         # write line = ring + s * 1024, ring_len[s] bytes
         sll $t6, $t5, 10             # -.  line = ring + s * LINEMAX;
-        lw $t7, -44($fp)             #  |  ring
+        lw $t7, -40($fp)             #  |  ring
         add $t7, $t7, $t6            # -'  ($t7 holds line)
         sll $t6, $t5, 2              # -.  os_write(STDOUT, line, ring_len[s]);
-        lw $t8, -40($fp)             #  |  ring_len
+        lw $t8, -36($fp)             #  |  ring_len
         add $t8, $t8, $t6            #  |
         lw $t9, ($t8)                #  |  ring_len[s]
         li $v0, 15                   #  |
@@ -304,12 +304,12 @@ emit_loop:
 
 after_ring_emit:
         # Trailing partial line if any
-        lw $t8, -36($fp)             # -.  if (cur_line_len > 0)
+        lw $t8, curLineLen           # -.  if (cur_line_len > 0)
         blez $t8, close_and_exit     # -'
         li $v0, 15                   # -.  os_write(STDOUT, cur_line,
         li $a0, 1                    #  |           cur_line_len);
         la $a1, curLine              #  |
-        lw $a2, -36($fp)             #  |  cur_line_len
+        lw $a2, curLineLen           #  |  cur_line_len
         syscall                      # -'
         li $v0, 15                   # -.  os_write(STDOUT, "\n", 1);
         li $a0, 1                    #  |
@@ -327,7 +327,7 @@ exit_ok:
         li $v0, 0                    # -.  return 0;  (__start exits with it)
         lw $ra, -4($fp)              #  |  restore $ra
         lw $fp, -8($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 48           #  |  pop the frame
+        addiu $sp, $sp, 44           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:

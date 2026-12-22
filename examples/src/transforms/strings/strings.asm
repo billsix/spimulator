@@ -33,28 +33,22 @@
 #    printf 'Hi\0Hello\1World!' | spimulator -f strings.asm
 #
 #          STACK-VISIBLE STYLE: the C locals `run` (current printable-run length)
-#          and `ch` (the byte just read) live in stack slots; a scratch register
-#          holds only a working COPY (the flush index is a transient).  The 4-byte
-#          `pending` hold-back buffer (a local array in the C) is kept in .data,
-#          so it has the global table.  This
-#          demo makes NO `jal` (only syscalls, which preserve $ra), so it saves
-#          $fp but not $ra.
+#          and `ch` (the byte just read) live in stack slots, and so does the
+#          4-byte `pending` hold-back buffer, a local array in the C, at
+#          -16..-13($fp); a scratch register holds only a working COPY (the
+#          flush index is a transient).  This demo makes NO `jal` (only
+#          syscalls, which preserve $ra), so it saves $fp but not $ra.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
-#
-#  SYMBOL TABLE (global)
-#
-#  C variable  | memory addr     | register | C type  | bytes | role / notes
-#  ------------+-----------------+----------+---------+-------+---------------------------
-#  pending     | pending (.data) | —        | char[4] |   4   | first 4 bytes of a candidate run (a C local)
 #
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register   | C type    | bytes | role / notes
-#  ------------+-------------+------------+-----------+-------+---------------------------
-#  run         | -8($fp)     | $t1 (copy) | int       |   4   | current printable-run length
-#  ch          | -12($fp)    | $t0 (copy) | int       |   4   | byte from read_char (-1 at EOF)
-#  i           | —           | $t3        | int       |   4   | transient flush index
-#  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
+#  C variable  | memory addr     | register   | C type    | bytes | role / notes
+#  ------------+-----------------+------------+-----------+-------+---------------------------
+#  pending[]   | -16..-13($fp)   | —          | char[4]   |   4   | first 4 bytes of a candidate run; pending[0] at -16($fp)
+#  run         | -8($fp)         | $t1 (copy) | int       |   4   | current printable-run length
+#  ch          | -12($fp)        | $t0 (copy) | int       |   4   | byte from read_char (-1 at EOF)
+#  i           | —               | $t3        | int       |   4   | transient flush index
+#  (saved $fp) | -4($fp)         | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
 #  stdin: transforms/strings/strings.input
@@ -63,9 +57,6 @@
 #  | World!
 #  | Assembly rocks
 #  | tail
-
-        .data
-pending:    .space 4                     # first MINRUN bytes of a run
 
         .text
         .globl main
@@ -93,7 +84,7 @@ loop:
         # printable byte: if (run < 4) pending[run] = ch;
         lw $t1, -8($fp)              # -.  if (run < MINRUN)
         bge $t1, 4, past_pending     # -'
-        la $t2, pending              # -.  pending[run] = (char)ch;
+        addiu $t2, $fp, -16          # -.  pending[run] = (char)ch;
         add $t2, $t2, $t1            #  |  &pending[run]
         lw $t0, -12($fp)             #  |  ch
         sb $t0, ($t2)                # -'
@@ -115,7 +106,7 @@ flush_pending:
         # for (i = 0; i < 4; i++) print_char(pending[i]);   (i transient in $t3)
         li $t3, 0                    # i = 0
 flush_loop:
-        la $t2, pending              # -.  print_char(pending[i]);
+        addiu $t2, $fp, -16          # -.  print_char(pending[i]);
         add $t2, $t2, $t3            #  |  &pending[i]
         lbu $a0, ($t2)               #  |
         li $v0, 11                   #  |

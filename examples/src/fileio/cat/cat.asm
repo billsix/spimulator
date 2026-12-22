@@ -59,7 +59,7 @@
 #  open_file   | —           | (a branch) | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  fd          | -8($fp)     | $t0 (copy) | int        |    4  | STDIN (0) or the opened file descriptor
 #  argv1       | -12($fp)    | $t0 (copy) | char *     |    4  | argv[1]; "-"/FILE, kept for error msg
-#  n           | -16($fp)    | $v0 (copy) | int        |    4  | bytes read this chunk
+#  n           | -16($fp)    | $v0 (copy) | int        |    4  | bytes read this chunk; < 0 on a read error
 #  (saved $fp) | -4($fp)     | —          | frame ptr  |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -75,7 +75,8 @@
 #   +----------------------------+
 #         $sp = $fp - 16
 #
-#   Loops read->write until EOF; closes fd (unless STDIN); exits 0.
+#   Loops read->write until EOF; closes fd (unless STDIN); exits 0
+#   (1 if the last read failed).
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
 #  stdin: fileio/cat/cat.input
@@ -136,8 +137,8 @@ read_loop:
         la $a1, buf                  #  |
         li $a2, 4096                 #  |
         syscall                      #  |
-        blez $v0, close_and_exit     #  |  if (n <= 0) break;  (0 EOF, <0 error)
         sw $v0, -16($fp)             # -'  n
+        blez $v0, close_and_exit     # if (n <= 0) break;  (0 EOF, <0 error)
 
         # write(STDOUT, buf, n);
         li $v0, 15                   # -.  os_write(STDOUT, buf, n);
@@ -155,9 +156,10 @@ close_and_exit:
         lw $a0, -8($fp)              #  |  fd
         syscall                      # -'
 exit_ok:
-        # ---- epilogue (exit 0) -------------------------------------
-        li $v0, 0                    # -.  return n < 0 ? 1 : 0;
-        lw $fp, -4($fp)              #  |  (0 even when n < 0); restore $fp
+        # ---- epilogue -----------------------------------------------
+        lw $t0, -16($fp)             # -.  return n < 0 ? 1 : 0;
+        slt $v0, $t0, $zero          #  |  1 after a read error, 0 at EOF
+        lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 16           #  |  pop the frame
         jr $ra                       # -'
 

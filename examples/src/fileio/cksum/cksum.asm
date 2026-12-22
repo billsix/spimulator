@@ -234,14 +234,6 @@ fold_loop:
         j fold_loop
 
 after_fold:
-        # close fd if not STDIN
-        lw $t0, -12($fp)             # -.  if (fd != STDIN)
-        beqz $t0, do_print           # -'  (done before printing here)
-        li $v0, 16                   # -.  os_close(fd);
-        lw $a0, -12($fp)             #  |
-        syscall                      # -'
-
-do_print:
         lw $t0, -20($fp)             # -.  ck = ~ck;
         nor $t0, $t0, $0             #  |
         sw $t0, -20($fp)             # -'
@@ -268,6 +260,14 @@ no_filename:
         la $a0, newline              #  |
         syscall                      # -'
 
+        # close fd if not STDIN
+        lw $t0, -12($fp)             # -.  if (fd != STDIN)
+        beqz $t0, exit_ok            # -'
+        li $v0, 16                   # -.  os_close(fd);
+        lw $a0, -12($fp)             #  |
+        syscall                      # -'
+
+exit_ok:
         # ---- epilogue ----------------------------------------------
         li $v0, 0                    # -.  return 0;
         lw $ra, -4($fp)              #  |  (__start exits with $v0); restore $ra
