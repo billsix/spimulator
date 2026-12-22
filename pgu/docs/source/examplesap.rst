@@ -389,7 +389,7 @@ fizzbuzz
 
 .. literalinclude:: ../../../examples/src/algorithms/fizzbuzz/fizzbuzz.asm
    :language: gas
-   :lines: 99-135
+   :lines: 101-137
    :caption: algorithms/fizzbuzz/fizzbuzz.asm — the Fizz/Buzz ladder
 
 The interesting MIPS detail is the modulo test. MIPS has **no remainder
@@ -440,7 +440,7 @@ and sorts them in place:
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.c
    :language: c
-   :lines: 96-126
+   :lines: 96-127
    :caption: algorithms/bubble-sort/bubble-sort.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.asm
@@ -913,7 +913,8 @@ indent), only in the second (one tab), and common to both (two tabs):
 
 .. literalinclude:: ../../../examples/src/fileio/comm/comm.c
    :language: c
-   :lines: 80-148
+   :start-at: int my_main
+   :end-at: return 0;
    :caption: fileio/comm/comm.c — my_main
 
 It keeps two open descriptors and a one-line buffer for each, reading a
