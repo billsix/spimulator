@@ -1,78 +1,100 @@
 # A static spimulator binary linked against musl
 
-**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22,
-overnight batch)
-
-**Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch: the
-lowest priority of the ready tasks, and its vendoring of ncurses and libedit plus a new
-image stage needs repeated image builds, which would have competed with the batch's two
-`make ci-local` runs (one image build at a time). Next step unchanged: fetch and vendor
-the two sources.
-
-**Priority:** 8
-
-**Difficulty:** 5
+**Completed:** 2026-12-22 (William Emerison Six <billsix@gmail.com>; go-ahead in the
+2026-12-22 overnight batch, decisions of 2026-11-14)
 
 **Created:** 2026-11-14 (William Emerison Six <billsix@gmail.com>)
 
-## BLUF
+How it works and why: `tasks/reference/static-musl-binary.md`.
 
-Build `spimulator` as one statically linked binary against musl, with line editing, so
-it runs on any Linux with no shared libraries. libedit and ncurses are built from source
-against musl for it. Done means the image builds the static binary and fails unless the
-`regression` suite passes against it, and `make static` copies it to
-`output/spimulator-static` on the host.
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-11-14)
 
-## Decision (William Emerison Six <billsix@gmail.com>, 2026-11-14)
+- "Link against musl" meant a static `spimulator`; musl for the C examples was dropped.
+- Line editing stayed, so libedit and ncurses were built against musl.
+- Both were vendored by source, each with a `make update-<dep>` target and a
+  `tools/update-<dep>.sh` sourcing the shared `tools/update_dep_common.sh`; the image
+  builds them offline.
+- The image build gates on the `regression` suite passing against the static binary; the
+  sanitizer gate stayed on the glibc build.
+- `make static` copies the binary to `output/spimulator-static`, which is gitignored.
 
-"Link against musl" means (a) a static `spimulator`, "unless there's reasons not to".
-The other readings (musl for the C examples, more musl source in the examples) are
-dropped.
+## What was done
 
-- **Line editing stays: build libedit and ncurses against musl** (William Emerison Six
-  <billsix@gmail.com>, 2026-11-14). The static binary keeps the interactive prompt's
-  editing rather than shipping with `-Dline_editing=disabled`.
-- **Vendor the libedit and ncurses sources in the repo** (William Emerison Six
-  <billsix@gmail.com>, 2026-11-14), each with a `make update-libedit` /
-  `make update-ncurses` target and a `tools/update-<dep>.sh` script, the pattern for
-  third-party C deps vendored by source (two deps, so the scripts source the shared
-  `tools/update_dep_common.sh`; canonical in github.com/billsix/runClaudeInContainer
-  `tasks/reference/update_dep_common.sh`, and
-  `tasks/reference/vendoring-third-party-source-deps.md` there). The image builds them
-  offline from the vendored tree.
-- **The image build gates on the static binary** (William Emerison Six
-  <billsix@gmail.com>, 2026-11-14): the `regression` suite runs against it as it does
-  against the glibc build, and a failure fails the build.
-- **`make static` copies the binary to the host** (William Emerison Six
-  <billsix@gmail.com>, 2026-11-14), writing `output/spimulator-static`. `output/` is not
-  gitignored in this repo today (only `output/pgu/` is written by `make html`), so the
-  task adds `output/spimulator-static` to `.gitignore`.
+- `tools/update_dep_common.sh` was copied byte-identical from
+  github.com/billsix/runClaudeInContainer `tasks/reference/update_dep_common.sh`;
+  `tools/update-ncurses.sh` and `tools/update-libedit.sh` download the upstream release
+  tarball over anonymous HTTPS (curl, which never prompts for credentials) and replace
+  `deps/<name>` with it. `make update-ncurses NCURSES_REF=…` and
+  `make update-libedit LIBEDIT_REF=…` run them.
+- Vendored ncurses 6.6 and libedit 20260512-3.1, the versions Fedora 45 packages, each
+  in a commit whose subject is the pin. Re-running both scripts at those pins left
+  `git status deps` empty.
+- `deps/` was kept out of every formatter and sweep: `deps/.clang-format`
+  (`DisableFormat: true`), a prune in `entrypoint/format.sh`, `.mdformat-exclude`, the
+  skip set in `tools/check_asm_canonical.py`, and `linguist-vendored` in
+  `.gitattributes`.
+- `entrypoint/06-install-musl.sh` installs `musl-devel`, `musl-gcc`, `musl-libc-static`
+  (all 1.2.6-2.fc45, checked with `dnf info`), `ncurses` and `ncurses-base`.
+  `entrypoint/build-musl-deps.sh` builds both libraries static with `musl-gcc` into
+  `/opt/musl-deps`, from `deps/` bind-mounted into the layer.
+- The Dockerfile's "Static musl build" layer builds `spimulator` with `musl-gcc`,
+  `-static`, `-Dline_editing=enabled`, fails unless the binary has no `INTERP` header
+  and the regression suite passes, and installs it stripped as
+  `/usr/local/bin/spimulator-static`. `make static` copies it out.
+- musl 1.2.6 has no `<stdbit.h>`: `include/compat/stdbit.h` supplies
+  `stdc_leading_zeros` and `stdc_leading_ones`, on the include path only when
+  `cc.has_header('stdbit.h')` is false (`meson.build`).
+- `CLAUDE.md` (Status, Layout, the `make static` target), `README.md` (container
+  section) and `.gitignore` were updated.
 
-## What stands in the way (checked 2026-11-14)
+## Problems met, and what was chosen
 
-- **libedit.** The only shared library spimulator links besides libc and libm is libedit
-  (`meson.build`, `libedit_dep`, the `line_editing` option). Fedora 45 ships no static
-  libedit, and its glibc-built archives cannot link against musl anyway, so libedit and
-  ncurses (libedit's terminal dependency) are built from source with `musl-gcc` into a
-  separate prefix in the image.
-- **Sanitizers.** ASan and UBSan runtimes target glibc, so the `RUN_SANITIZERS` gate
-  stays on the glibc build; the static build is an extra build, not a replacement.
-- **Available packages.** `musl-gcc`, `musl-devel` and `musl-libc-static` (1.2.6) are in
-  Fedora 45, not installed in the image or the sandbox yet.
-- **No GUI binary today.** A future GUI (`tasks/gui-and-cli-parity-investigation.md`)
-  could not be fully static (OpenGL drivers load dynamically), so this is for the
-  command-line binary only.
+- **musl-clang** (Fedora's clang wrapper) was tried first, to match the image's clang
+  build. Its wrapper adds linker flags to every compile, and meson probes arguments with
+  `-Werror=unused-command-line-argument`, so every warning probe failed and the core's
+  conversion warnings silently dropped out; its `-nostdinc` also hid clang's
+  `<stdckdint.h>`. `musl-gcc` was used instead.
+- **gcc warns where clang does not**: 16 `-Wshadow` (parameters named after their
+  typedef in `src/explain-c.c` and `src/explain-views.c`), 2 `-Wformat-truncation` at
+  `-O3`, 2 `-Wsign-conversion` in musl's `FD_SET`. The static build runs with
+  `-Dcore_werror=false`; the clang build remains the warning gate. Follow-on task:
+  `tasks/core-warnings-under-gcc.md` (proposed).
+- **libedit under musl** needed `__STDC_ISO_10646__`, which gcc predefines only for
+  glibc; `build-musl-deps.sh` passes `-include stdc-predef.h` (musl's header). It also
+  touches libedit's generated automake files in order so make does not rerun automake.
+- **ncurses** headers had to go straight into `include/` (`--enable-overwrite`) for
+  libedit's configure to find `curses.h` and `termcap.h`.
 
-## What the repo does today (checked 2026-11-14)
+## Verification
 
-- Nothing links against musl, and no musl package is installed in the sandbox.
-- The C examples build with `-nostdlib` (`examples/src/meson.build`, `edu_link_args`)
-  and their own small I/O helpers. Three example libraries are **source adapted from
-  musl**, each with a `LICENSE-musl`: `examples/src/lib/libctype`, `libstdlib` and
-  `libstr` (`examples/READING-ORDER.md`).
-- When the examples were merged in from their own repository, its `musl/` directory was
-  pruned as not needed (`ChangeLog`, the examples merge entry).
+- In the sandbox (musl from Fedora 45, 2026-12-22): the static build linked, `file`
+  reported "statically linked", `ldd` "not a dynamic executable"; the regression suite
+  passed against it (62 tests; two Python checks timed out once under a load average of
+  14 and passed when rerun alone); `-file helloworld.s` printed `Hello World`; over a
+  pseudo-terminal with `TERM=xterm-256color`, the up arrow recalled the previous
+  command.
+- `make image` (all default flags, tagged `spimulator-musl` so the batch's other
+  spimulator worktree kept its `spimulator` image) passed: the static layer found
+  libedit 3.1 by pkg-config, took `include/compat` (`Has header "stdbit.h" : NO`), and
+  its regression run was 62 OK, 0 failed; the glibc suites (433 OK), the software-ALU
+  and sanitizer gates passed as before.
+- `make static` wrote `output/spimulator-static`: `file` says "statically linked,
+  stripped", 833,944 bytes; `ldd` says "not a dynamic executable"; it ran `helloworld.s`
+  and `examples/src/intro/print1through10/print1through10.asm` (exit status 0); with
+  `/usr/share/terminfo` hidden under an empty tmpfs (no terminfo database on the
+  machine), the up arrow still recalled the last command, so the compiled-in fallbacks
+  work.
+- `make ci-local` (with `MAKEFLAGS=CONTAINER_NAME=spimulator-musl`): queued behind the
+  batch's other builds when this record was written; its result is added below.
 
-## Open questions
+## Found and not fixed
 
-None.
+- The README's Linux build with gcc (`dnf install meson ninja-build gcc libedit-devel`,
+  `meson setup builddir`) fails: the core is built `-Werror`, and gcc reports the 16
+  `-Wshadow` warnings above with glibc too. `tasks/core-warnings-under-gcc.md`.
+- `ruff format --check tools/check_asm_canonical.py` (sandbox ruff 0.17.6) wants one
+  line rewrapped that predates this task; `entrypoint/format.sh` does not run ruff on
+  `tools/`.
+- Formatting was run by name on the changed files (mdformat from the batch's pinned
+  venv, clang-format on `include/compat/stdbit.h`, shellcheck on the three scripts),
+  because the worktree's container cannot run git.
