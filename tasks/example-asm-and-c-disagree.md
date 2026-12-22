@@ -1,6 +1,7 @@
 # Example asm that disagrees with its C original
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22,
+away batch)
 
 **Priority:** 5
 
@@ -28,8 +29,10 @@ comment.
 6. `strings`: `pending`, a C local, lives in `.data`.
 7. `binary-search`: reads its array from stdin; the C has a static array.
 
-## Open questions
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-22)
 
-1. Make the asm match the C in all seven (changing their expected output where it
-   differs), rather than documenting any as deliberate? (Recommended: yes for 1–6; for 7
-   ask whether reading stdin was meant as part of the lesson.)
+1. Yes for items 1–6: the asm is made to match the C, and the `*.expected` files change
+   where the output does. Item 7 (binary-search) goes the other way: the maintainer
+   moved the examples to reading stdin on purpose (commit `28b31e36`, 2026-05-18,
+   "updated examples to read from stdinput or file") and `binary-search.c` was never
+   updated, so the C is changed to read its array from stdin like the asm.
