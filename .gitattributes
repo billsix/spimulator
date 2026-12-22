@@ -1,3 +1,6 @@
 # Vendored Emacs packages (downloaded from MELPA via `make update-emacs-packages`),
 # not project source: exclude from GitHub language statistics, collapse in diffs.
 entrypoint/dotfiles/.emacs.d/elpa/** linguist-vendored
+
+# Third-party sources vendored by tools/update-ncurses.sh and tools/update-libedit.sh.
+deps/** linguist-vendored

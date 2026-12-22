@@ -122,6 +122,21 @@ update-emacs-packages: ## USE_EMACS=1: rebuild image, wipe+reinstall elpa, strip
 	@echo "Done: reinstalled packages, stripped *.elc/*.eln, staged elpa -- review and commit."
 
 
+# The static musl build's line-editing libraries, vendored by source under deps/
+# (tasks/reference/static-musl-binary.md). Each target re-vendors one from its upstream
+# release tarball on the host; commit the result as '<dep> <version>', the pin. Pattern:
+# github.com/billsix/runClaudeInContainer tasks/reference/vendoring-third-party-source-deps.md.
+.PHONY: update-ncurses
+update-ncurses: ## Re-vendor ncurses into deps/ncurses: make update-ncurses NCURSES_REF=6.6
+	@[ -n "$(NCURSES_REF)" ] || { echo 'usage: make update-ncurses NCURSES_REF=<version, e.g. 6.6>'; exit 2; }
+	bash tools/update-ncurses.sh "$(NCURSES_REF)"
+
+.PHONY: update-libedit
+update-libedit: ## Re-vendor libedit into deps/libedit: make update-libedit LIBEDIT_REF=20260512-3.1
+	@[ -n "$(LIBEDIT_REF)" ] || { echo 'usage: make update-libedit LIBEDIT_REF=<version, e.g. 20260512-3.1>'; exit 2; }
+	bash tools/update-libedit.sh "$(LIBEDIT_REF)"
+
+
 .PHONY: generate
 # Runs on the EXISTING image, deliberately not `generate: image`: the image build checks
 # that the committed tables match include/opcodes.tsv, so after a .tsv edit `make image`
