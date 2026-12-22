@@ -1,6 +1,7 @@
 # Shared library .asm files for the demos (multi-file load follow-on)
 
-**Status:** re-scoped 2026-07-07 — the loading mechanism turned out to already be
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22,
+overnight batch); re-scoped 2026-07-07 — the loading mechanism turned out to already be
 shipped; what remains is the library work built on top of it.
 
 **Priority:** 5
@@ -75,12 +76,23 @@ paired C), and **extract the patterns already duplicated in existing demos** so 
 2. The duplication survey + de-dup sweep across existing demos.
 3. Any further musl tranches (strstr/strspn family, etc.) as wanted.
 
-## Open questions
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-22)
 
-- Label visibility: today all labels are global across files (SPIM tradition). Honoring
-  `.globl` for export with file-local non-globals would be a more realistic linking
-  lesson — worth a separate proposal if the de-dup sweep makes label collisions
-  annoying.
-- Where library `.asm` files live for invocation ergonomics: students typing two `-f`
-  paths per run may want a `%lib` search path or a Make target wrapping it. Decide
-  during the libstr demo work.
+Since 2026-12-21 every example's asm mirrors its C one procedure per C function
+(`tasks/reference/mips-asm-teaching-style.md`), which shapes the de-duplication.
+
+1. De-duplicate both sides together: the demo's C calls the shared library function and
+   its asm `jal`s the shared `.asm`. A demo whose lesson is the routine itself (e.g.
+   factorial's `atoi`) keeps its private copy, decided per demo and recorded.
+2. Fold `count_chars` into a shared `strlen` (it backs `print_string` in every demo;
+   every change proven by the goldens).
+3. `.globl` visibility: not now; a proposed task only if the sweep hits a real label
+   collision.
+4. No library search path: each demo's documented commands list its `-f` files.
+5. Further musl tranches: only those the mini C compiler (`tasks/mini-c-compiler.md`,
+   written in SpimC) needs and the library lacks (e.g. `strcmp`, `strncmp`, `strchr`,
+   `memcpy`, `isalpha`/`isdigit`/`isspace`, `atoi`), each adapted from musl 1.2.6 (the
+   version `tasks/static-musl-binary.md` pins) with a `LICENSE-musl`, paired C and
+   golden tests. Nothing beyond what the compiler uses.
+6. Done before the compiler step of `tasks/mini-c-compiler.md`, so the compiler has one
+   runtime to link against.

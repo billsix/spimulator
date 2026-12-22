@@ -1,6 +1,7 @@
 # A static spimulator binary linked against musl
 
-**Status:** proposed — questions answered; ready to start on go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22,
+overnight batch)
 
 **Deferred (the agent, 2026-12-10):** not started in the 2026-12-10 overnight batch: the
 lowest priority of the ready tasks, and its vendoring of ncurses and libedit plus a new
