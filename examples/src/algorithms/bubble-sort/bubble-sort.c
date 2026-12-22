@@ -113,7 +113,8 @@ int my_main(int argc, char** argv) {
   while (n < MAX_N) {
     status = read_int_from_stdin(&value);
     if (status != 0) break; /* end of input */
-    data[n++] = value;
+    data[n] = value;
+    n++;
   }
 
   bubble_sort(data, n);

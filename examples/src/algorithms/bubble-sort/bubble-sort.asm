@@ -101,13 +101,13 @@ read_loop:
         li   $v0, 5                  # -.  status = read_int_from_stdin(&value);
         syscall                      # -'  value in $v0, status in $a3
         bnez $a3, after_read         # if (status != 0) break;  (EOF)
-        lw   $t0, -12($fp)           # -.  data[n++] = value;
+        lw   $t0, -12($fp)           # -.  data[n] = value;
         sll  $t1, $t0, 2             #  |  n * 4
         la   $t2, data               #  |
         add  $t2, $t2, $t1           #  |  &data[n]
-        sw   $v0, ($t2)              #  |  data[n] = value
-        addi $t0, $t0, 1             #  |
-        sw   $t0, -12($fp)           # -'  n++
+        sw   $v0, ($t2)              # -'
+        addi $t0, $t0, 1             # -.  n++;  (n is still in $t0)
+        sw   $t0, -12($fp)           # -'
         j    read_loop
 
 after_read:
