@@ -31,11 +31,12 @@
 #PURPOSE:  expand with real-Unix argv handling.  Tab width is hard-coded to 8;
 #          the column counter resets to 0 on each '\n'.
 #
-#          STACK-VISIBLE STYLE: the C locals fd, the argv[1] path, and the output
-#          column `col` live in stack slots; a scratch register holds only a
-#          working COPY (the per-byte char and the tab-expansion countdown are
-#          transients).  This demo makes NO `jal` (only syscalls, which preserve
-#          $ra), so it saves $fp but not $ra.
+#          STACK-VISIBLE STYLE: the C locals fd, the argv[1] path, the output
+#          column `col` and the read byte `c` (os_read gets its address) live in
+#          stack slots; a scratch register holds only a working COPY (the tested
+#          copy of c and the tab-expansion countdown are transients).  This demo
+#          makes NO `jal` (only syscalls, which preserve $ra), so it saves $fp
+#          but not $ra.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (global)
@@ -45,7 +46,6 @@
 #  usageMsg    | usageMsg (.data) | —        | char[]  |  24   | "usage: expand [FILE|-]\n"
 #  errMsg      | errMsg (.data)   | —        | char[]  |  21   | "expand: cannot open "
 #  nlMsg       | nlMsg (.data)    | —        | char[]  |   2   | "\n", after the failed path
-#  c           | oneByte (.data)  | —        | char    |   1   | main's byte buffer for os_read(fd, &c, 1)
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -57,6 +57,7 @@
 #  fd          | -8($fp)     | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
 #  argv1       | -12($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  col         | -16($fp)    | $t0 (copy) | int       |   4   | current output column (resets at '\n')
+#  c           | -20($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  spaces, i   | —           | $t2        | int       |   4   | transient tab countdown (spaces - i)
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
@@ -68,15 +69,14 @@
 usageMsg:   .asciiz "usage: expand [FILE|-]\n"
 errMsg:     .asciiz "expand: cannot open "
 nlMsg:      .asciiz "\n"
-oneByte:    .space 1
 
         .text
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -16
-        sw $fp, 12($sp)              # save caller's $fp -> -4($fp)
-        addiu $fp, $sp, 16
+        addiu $sp, $sp, -20
+        sw $fp, 16($sp)              # save caller's $fp -> -4($fp)
+        addiu $fp, $sp, 20
 
         li $t0, 0                    # -.  int fd = STDIN;
         sw $t0, -8($fp)              # -'  fd = STDIN (0)
@@ -109,12 +109,12 @@ read_setup:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -8($fp)              #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -20          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, read_done          # if (bytes_read <= 0) break;
 
-        lb $t1, oneByte              # -.  if (c == '\t')
+        lb $t1, -20($fp)             # -.  if (c == '\t')
         beq $t1, '\t', is_tab        # -'
         beq $t1, '\n', is_newline    # else if (c == '\n')
 
@@ -161,7 +161,7 @@ read_done:
 exit_ok:
         li $v0, 0                    # -.  return 0;
         lw $fp, -4($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 16           #  |  pop the frame
+        addiu $sp, $sp, 20           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:

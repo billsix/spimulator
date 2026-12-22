@@ -24,11 +24,11 @@
 #          first line.
 #
 #          STACK-VISIBLE STYLE: main's C locals — fd, the argv[1] path, the
-#          running line number `line_num`, and the `line_started` flag — live in
-#          stack slots; a scratch register holds only a working COPY.  main makes
-#          `jal print_padded`, so it saves $ra.  print_padded keeps its two
-#          parameters and four locals in its own frame and makes no jal, so it
-#          saves only $fp.  The one-byte read pad for `char c` stays .data.
+#          running line number `line_num`, the `line_started` flag, and the read
+#          byte `c` (os_read gets its address) — live in stack slots; a scratch
+#          register holds only a working COPY.  main makes `jal print_padded`,
+#          so it saves $ra.  print_padded keeps its two parameters and four
+#          locals in its own frame and makes no jal, so it saves only $fp.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (global)
@@ -38,7 +38,6 @@
 #  usageMsg      | usageMsg (.data) | —        | char[]    |  20   | "usage: nl [FILE|-]\n"
 #  errMsg        | errMsg (.data)   | —        | char[]    |  17   | "nl: cannot open "
 #  nlMsg         | nlMsg (.data)    | —        | char[]    |   2   | "\n", after the file name
-#  c             | oneByte (.data)  | —        | char      |   1   | main's read byte; os_read fills it
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -50,6 +49,7 @@
 #  argv1         | -16($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  line_num      | -20($fp)    | $t0 (copy) | int       |   4   | current line number (1-based)
 #  line_started  | -24($fp)    | $t0 (copy) | int       |   4   | has the current line's number been printed?
+#  c             | -28($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  bytes_read    | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra)   | -4($fp)     | —          | code addr |   4   | jal print_padded
 #  (saved $fp)   | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
@@ -62,16 +62,15 @@
 usageMsg:   .asciiz "usage: nl [FILE|-]\n"
 errMsg:     .asciiz "nl: cannot open "
 nlMsg:      .asciiz "\n"
-oneByte:    .space 1
 
         .text
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -24
-        sw $ra, 20($sp)              # -> -4($fp)
-        sw $fp, 16($sp)              # -> -8($fp)
-        addiu $fp, $sp, 24
+        addiu $sp, $sp, -28
+        sw $ra, 24($sp)              # -> -4($fp)
+        sw $fp, 20($sp)              # -> -8($fp)
+        addiu $fp, $sp, 28
 
         li $t0, 0                    # -.  int fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
@@ -106,7 +105,7 @@ read_setup:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -28          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, after_read         # if (bytes_read <= 0) break;
@@ -124,7 +123,7 @@ read_loop:
         sw $t0, -24($fp)             # -'
 
 emit_char:
-        lb $a0, oneByte              # -.  print_char(c);
+        lb $a0, -28($fp)             # -.  print_char(c);
         li $v0, 11                   #  |
         syscall                      # -'
         bne $a0, '\n', read_loop     # if (c == '\n')
@@ -145,7 +144,7 @@ exit_ok:
         li $v0, 0                    # -.  return 0;
         lw $ra, -4($fp)              #  |  restore $ra
         lw $fp, -8($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 24           #  |  pop the frame
+        addiu $sp, $sp, 28           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:

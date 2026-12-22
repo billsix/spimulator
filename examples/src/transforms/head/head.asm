@@ -41,10 +41,10 @@
 #          first line.
 #
 #          STACK-VISIBLE STYLE: all of main's C locals — fd, the line limit n,
-#          the file_arg pointer, the argv vector, and the running line_count —
-#          live in stack slots; a scratch register holds only a working COPY.
-#          main makes jals (strcmp, parse_int), so it saves $ra.
-#          The one-byte read pad for `char c` stays .data.
+#          the file_arg pointer, the argv vector, the running line_count, and
+#          the read byte `c` (os_read gets its address) — live in stack slots;
+#          a scratch register holds only a working COPY.  main makes jals
+#          (strcmp, parse_int), so it saves $ra.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 #  SYMBOL TABLE (global)
@@ -56,7 +56,6 @@
 #  nlMsg       | nlMsg (.data)    | —        | char[]    |   2   | "\n", after the file name
 #  flagN       | flagN (.data)    | —        | char[]    |   3   | "-n", compared by strcmp
 #  dashStr     | dashStr (.data)  | —        | char[]    |   2   | "-", compared by strcmp
-#  c           | oneByte (.data)  | —        | char      |   1   | main's read byte; os_read fills it
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -68,6 +67,7 @@
 #  file_arg    | -20($fp)    | $t0 (copy) | char *    |   4   | NULL, "-", or FILE from argv
 #  argv        | -24($fp)    | $t0 (copy) | char **   |   4   | entry $a1, kept across the jals
 #  line_count  | -28($fp)    | $t0 (copy) | int       |   4   | newlines echoed so far (stop at n)
+#  c           | -32($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal strcmp / parse_int
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
@@ -93,7 +93,6 @@ errMsg:     .asciiz "head: cannot open "
 nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
 dashStr:    .asciiz "-"
-oneByte:    .space 1
 
         .text
         .globl main
@@ -184,11 +183,11 @@ read_loop:
         bge $t0, $t1, read_done      # -'
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -32          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, read_done          # if (bytes_read <= 0) break;
-        lb $a0, oneByte              # -.  print_char(c);
+        lb $a0, -32($fp)             # -.  print_char(c);
         li $v0, 11                   #  |
         syscall                      # -'
         bne $a0, '\n', read_loop     # if (c == '\n')

@@ -25,8 +25,9 @@
 #          statement, its C on the first line.
 #
 #          STACK-VISIBLE STYLE: main's C locals — fd, the argv[1] path, the
-#          running byte `offset`, and the within-row `col` — live in stack slots;
-#          a scratch register holds only a working COPY.  main makes jals
+#          running byte `offset`, the within-row `col`, and the read byte `c`
+#          (os_read gets its address) — live in stack slots; a scratch register
+#          holds only a working COPY.  main makes jals
 #          (print_offset, print_byte_c), so it saves $ra.  print_offset keeps
 #          offset, i and its 8-byte buf[] in its own frame; print_byte_c keeps
 #          byte in its frame and prints the esc_* strings from .data.  Neither
@@ -48,7 +49,6 @@
 #  esc_v       | esc_v (.data)    | —        | char[] |   5   | "  \v"
 #  esc_f       | esc_f (.data)    | —        | char[] |   5   | "  \f"
 #  esc_r       | esc_r (.data)    | —        | char[] |   5   | "  \r"
-#  c           | oneByte (.data)  | —        | char   |   1   | main's read byte; os_read fills it
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -60,6 +60,7 @@
 #  argv1       | -16($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
 #  offset      | -20($fp)    | $t1 (copy) | int       |   4   | bytes dumped so far
 #  col         | -24($fp)    | $t0 (copy) | int       |   4   | bytes in the current row (0..15)
+#  c           | -28($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal print_offset / print_byte_c
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
@@ -80,16 +81,15 @@ esc_n:      .asciiz "  \134n"
 esc_v:      .asciiz "  \134v"
 esc_f:      .asciiz "  \134f"
 esc_r:      .asciiz "  \134r"
-oneByte:    .space 1
 
         .text
         .globl main
 # int my_main(int argc, char** argv)
 main:
-        addiu $sp, $sp, -24
-        sw $ra, 20($sp)              # -> -4($fp)
-        sw $fp, 16($sp)              # -> -8($fp)
-        addiu $fp, $sp, 24
+        addiu $sp, $sp, -28
+        sw $ra, 24($sp)              # -> -4($fp)
+        sw $fp, 20($sp)              # -> -8($fp)
+        addiu $fp, $sp, 28
 
         li $t0, 0                    # -.  int fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
@@ -122,7 +122,7 @@ read_setup:
 read_loop:
         li $v0, 14                   # -.  bytes_read = os_read(fd, &c, 1);
         lw $a0, -12($fp)             #  |  fd
-        la $a1, oneByte              #  |  &c
+        addiu $a1, $fp, -28          #  |  &c
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, after_read         # if (bytes_read <= 0) break;
@@ -134,7 +134,7 @@ read_loop:
         jal print_offset             # -'
 
 after_offset:
-        lbu $a0, oneByte             # -.  print_byte_c((unsigned char)c);
+        lbu $a0, -28($fp)            # -.  print_byte_c((unsigned char)c);
         jal print_byte_c             # -'
 
         lw $t0, -24($fp)             # -.  col++;
@@ -178,7 +178,7 @@ exit_ok:
         li $v0, 0                    # -.  return 0;  (__start exits with it)
         lw $ra, -4($fp)              #  |  restore $ra
         lw $fp, -8($fp)              #  |  restore caller's $fp
-        addiu $sp, $sp, 24           #  |  pop the frame
+        addiu $sp, $sp, 28           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:
