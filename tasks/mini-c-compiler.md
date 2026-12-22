@@ -69,64 +69,37 @@ generality, performance, and even C fidelity. Concretely authorized:
 This principle also settles the Route A/B question's spirit: whichever route, the
 artifact students read must be small enough to read whole.
 
-## Investigation step 1: what C do the examples actually use?
+## Construct inventory (2026-12-22)
 
-The compiler's required surface = the constructs in `examples/src/**/*.c`. Initial
-census (2026-07-07, grep over the tree — the investigate phase should turn this into a
-precise per-construct inventory with file lists):
+`tasks/adhoc/mini-c-compiler/inventory.py` walks clang's JSON AST of each of the 77
+teaching demos (each `examples/src` `.c` with a BUILD AND RUN block) and counts every
+construct the demo's own file uses (not its headers). Run it in the project container:
+`python3 tasks/adhoc/mini-c-compiler/inventory.py`. The rows outside SpimC
+(`tasks/reference/spimc-subset.md`), with the demos that use them:
 
-| Construct | Files using it | v1 verdict (proposed) |
-| -- | -- | -- |
-| `struct` / `typedef` / `enum` / `goto` | **0** | omit entirely |
-| `switch` | 1 | identify the file; rewrite it as if/else or defer |
-| `float`/`double` | 1 | identify; exclude from scope (spim FP exists but skip) |
-| function pointers | libstdlib demos only (`bsearch` cmp, `atexit`) | exclude from v1; revisit for self-hosting needs |
-| `int`/`char`/`unsigned`, pointers, arrays | pervasive | required |
-| `if`/`while`/`for`, `&&`/\` |  | `/`!`, comparisons, arithmetic incl. `%\` |
-| functions, recursion (fibonacci/hanoi/queens), `static` (27 files) | pervasive | required |
-| string literals, char literals, `\n` escapes | pervasive | required |
-| preprocessor | `#include "io.h"/"os.h"/"crt0.h"` + `#if` arch blocks in crt0/os | see below — sidestep, don't implement |
+| Construct | Uses | Demos |
+| -- | -: | -- |
+| `++` / `--` as a value | 38 | 19: the rpn ladder (`stack[sp++]`), bubble-sort, increment-ints and others |
+| `?:` | 11 | 8: tee, tee-dynamic, cat, cp, str-demo, base64 and two more |
+| `do` ... `while` | 1 | print-out-ascii |
+| several declarators in one declaration | 4 | binary-search, seq, increment-ints, fibonacci |
+| `static` local | 8 | 7: tee, tee-dynamic, cat, cksum, cksum-core, cp and one more |
+| `=` as a value | 1 | increment-ints |
+| `switch`, `struct`, `typedef` | 1 each | calc-tree |
+| `enum` | 3 | rpn-eval, rpn-eval-test, calc-tree |
+| floating literal, `double` | 59 | 9 floating-point rungs |
+| function with 4 parameters (the most) | 2 | hanoi, uniq |
+| two-dimensional array | 1 | tail |
+| `#define` other than an integer | 5 | the `*-test` demos (`sizeof` counts), and two continued lines |
 
-**The preprocessor/inline-asm question resolves itself for the spim target:**
-`os.h`/`crt0.h` exist to reach *Linux* syscalls via GNU inline asm. When the target is
-spim, the io surface (`print_string`, `print_int`, `read_char`, `os_read`, `os_write`,
-…) is already implemented as hand-written MIPS in the demo/library tree. So the compiler
-treats those functions as **externs** and the output links against the existing asm
-library via the (working) multi-file load — no preprocessor, no inline asm, no libc. The
-compiler compiles the `my_main`-and-helpers portion of each demo only. This ties
-directly into `tasks/archive/2026/12/22/multi-file-load.md`'s shared-library direction:
-the library is the runtime, the mini-compiler emits calls into it.
+None of the demos declares a local after a statement, in a nested block or in a `for`
+(the 2026-07-07 count of 37 `for (int ...)` sites is gone; the one left is in
+`lib/libstdlib/libstdlib.c`, which is not a demo). Casts (to `int`, `char`,
+`unsigned char`, `void` and pointers), `sizeof`, `&`, `*`, `a[i]`, `&&`/`||`, the
+bitwise operators, compound assignment, `break`/`continue`, file-scope initializers and
+`long` locals are all common and all in SpimC.
 
-Investigation must also decide the **input convention**: real `.c` files have the
-`#include` lines and arch `#if` blocks — simplest is a pre-pass rule ("strip `#`-lines;
-treat io/os functions as known externs"), so the student compiles the same files they've
-been reading all along.
-
-## Research findings (2026-07-07, overnight session)
-
-### Precise construct inventory (grep-verified)
-
-| Construct | Where | SpimC verdict proposed |
-| -- | -- | -- |
-| `switch` | **only** `lib/libstdlib/libstdlib.c` — zero in demos proper | omit from SpimC (libs stay hand-written asm anyway) |
-| `float`/`double` | **zero real uses** (the one grep hit is the word "doubles" in a hanoi comment) | omit, confirmed |
-| `for (int i = …)` loop-scoped decls | 37 sites across 23 files | the bulk of the decls-first rewrite: hoist to function top |
-| `++`/`--` | 83 uses, pervasive | support in **statement position only** (`i++;` and `for(...; i++)`) — trivial in SDT; as an expression *value* it needs temporaries. Q1 below. |
-| compound assign `+= -= *= /=` | 9 uses | either support (cheap: `lhs = lhs op rhs` rewrite in the parser) or rewrite away. Q2. |
-| ternary `?:` | ~10 uses | rewrite to if/else (SDT-simplest). Q2. |
-| `unsigned` | ~19 files mention; **cksum's CRC needs real unsigned ops** (`srl` vs `sra`, unsigned compare) | support `unsigned int` as a type (one bit on the symbol entry choosing sra/srl, slt/sltu) or exclude cksum. Q3. |
-| `char** argv` | the arguments/ demos | one level of indexing off a pointer-to-pointer; supportable, or v1 targets stdin-only demos first. Q4. |
-| `static` | 62 uses (file-scope buffers/tables + function-local) | file-scope statics → `.data`/`.space`; function-local statics: only if a demo needs one — check. |
-| structs/typedef/enum/goto | **zero anywhere** | omitted, confirmed |
-| function pointers | libstdlib demos only | omitted, confirmed |
-
-Required expression surface (from reading the demos): int/char/unsigned arithmetic incl.
-`%`, comparisons, `&& || !`, bitwise `& | ^ ~ << >>` (cksum), arrays (global and local),
-pointer deref/index/arith, `&x` (read_int_from_stdin takes `int*`), string/char literals
-with escapes, recursion, `sizeof(buf)` (a few sites — constant-foldable at parse time).
-
-The io surface the compiler treats as externs is exactly 9 functions (io.h/os.h), all
-already hand-written in asm.
+## Research findings (2026-07-07)
 
 ### Prior art worth stealing from
 
