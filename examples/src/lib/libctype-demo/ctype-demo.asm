@@ -65,6 +65,7 @@ msg_q_nl:    .asciiz "'\n"
 
         .text
         .globl  main
+# doc-region-begin first test
 # void _start(void)
 main:
         # ---- prologue: build main's 16-byte stack frame ------------
@@ -96,6 +97,7 @@ loop:
         jal     isalpha             #  |  isalpha(c) -> $v0
         move    $a0, $v0            #  |  the result is print_int's argument
         jal     _pi                 # -'
+# doc-region-end first test
 
         # ---- " alnum=" + isalnum(c) ----
         la      $a0, msg_alnum      # -.  print_string(msg_alnum);

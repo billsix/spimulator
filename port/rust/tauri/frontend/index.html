@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>spimulator (Rust)</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="main">
+    <nav>
+      <details name="menu">
+        <summary>File</summary>
+        <div class="menu">
+          <button id="open-other">Open...</button>
+          <div id="demos"></div>
+        </div>
+      </details>
+      <details name="menu">
+        <summary>Settings</summary>
+        <div class="menu">
+          <p class="quiet">A change restarts the program.</p>
+          <div id="settings"></div>
+        </div>
+      </details>
+      <details name="menu">
+        <summary>View</summary>
+        <div class="menu">
+          <label><input type="checkbox" id="practice" /> Practice: hide what
+            each step did</label>
+          <label><input type="checkbox" id="addresses" /> Addresses in the
+            program</label>
+          <button id="show-assembler">What the assembler did</button>
+        </div>
+      </details>
+      <details name="menu">
+        <summary>Help</summary>
+        <div class="menu" id="help"></div>
+      </details>
+    </nav>
+
+    <section id="program">
+      <h2>Program</h2>
+      <div class="controls">
+        <button id="step" title="F10">Step</button>
+        <button id="statement" title="F11: to the next line of C">
+          Statement
+        </button>
+        <button id="run" title="F5">Run</button>
+        <button id="back" title="F9: look at the step before">Back</button>
+        <button id="latest" title="Stop looking back">Latest</button>
+        <button id="restart" title="F2">Restart</button>
+        <span id="where" class="quiet"></span>
+      </div>
+      <div id="source" class="scroll"></div>
+    </section>
+
+    <section id="this-step">
+      <h2>This step</h2>
+      <div id="step-text" class="scroll"></div>
+    </section>
+
+    <section id="output">
+      <h2>Output</h2>
+      <pre id="printed" class="scroll"></pre>
+      <form id="input-form">
+        <input id="input" autocomplete="off" placeholder="Input" />
+        <button type="button" id="end-input"
+          title="Ctrl-D in a terminal: there is nothing more to read.">
+          End of input
+        </button>
+      </form>
+    </section>
+
+    <section id="registers">
+      <h2>Registers</h2>
+      <div class="controls">
+        <select id="register-format" aria-label="Register format"></select>
+      </div>
+      <div id="register-values" class="scroll"></div>
+    </section>
+
+    <section id="memory">
+      <h2>Memory</h2>
+      <div class="controls">
+        <select id="region" aria-label="Region of memory">
+          <option>stack</option>
+          <option>data</option>
+          <option>program</option>
+          <option>an address</option>
+        </select>
+        <select id="memory-format" aria-label="Memory format"></select>
+        <input id="address" value="10010000" size="9" maxlength="8"
+          aria-label="Address, in hex" hidden />
+        <span id="stack-link"></span>
+      </div>
+      <div id="memory-note" class="quiet"></div>
+      <div id="words" class="scroll"></div>
+    </section>
+
+    <dialog id="open-dialog">
+      <form method="dialog">
+        <label>Program <input id="open-path" size="60" /></label>
+        <label>Arguments <input id="open-arguments" size="60" /></label>
+        <p class="quiet">Several files are loaded in the order given.</p>
+        <p id="open-problem" class="problem"></p>
+        <button id="open-load" value="load">Load</button>
+        <button value="cancel" formnovalidate>Cancel</button>
+      </form>
+    </dialog>
+
+    <dialog id="assembler">
+      <form method="dialog"><button>Close</button></form>
+      <h3>Syntax tree</h3>
+      <pre id="tree"></pre>
+      <h3>Listing</h3>
+      <pre id="listing"></pre>
+    </dialog>
+
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

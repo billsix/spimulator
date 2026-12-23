@@ -33,16 +33,16 @@
 #  ------------------+----------------+----------+----------+-------+----------------------------
 #  (subcase labels)  | lbl_* (.data)  | —        | char[]   |       | the name strings passed to report
 #  (string literals) | s_* (.data)    | —        | char[]   |       | the test inputs, plus "=PASS\n" / "=FAIL\n"
-#  buf[]             | buf (.data)    | —        | char[16] |   16  | main's buf: the strcpy/strncpy/memcpy/memset target
-#  fwd[]             | mm_fwd (.data) | —        | char[7]  |   7   | main's fwd (s_abcdef), memmove forward overlap
-#  bwd[]             | mm_bwd (.data) | —        | char[7]  |   7   | main's bwd (s_abcdef), memmove backward overlap
-#  dst2[]            | mm_dst (.data) | —        | char[8]  |   8   | main's dst2, memmove non-overlapping target
+#  buf[]             | buf (.data)    | —        | char[16] |   16  | file scope: the strcpy/strncpy/memcpy/memset target
+#  mm_fwd[]          | mm_fwd (.data) | —        | char[7]  |   7   | file scope: abcdef, memmove forward overlap
+#  mm_bwd[]          | mm_bwd (.data) | —        | char[7]  |   7   | file scope: abcdef, memmove backward overlap
+#  mm_dst[]          | mm_dst (.data) | —        | char[8]  |   8   | file scope: memmove non-overlapping target
 #
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register | C type    | bytes | role / notes
 #  ------------+-------------+----------+-----------+-------+----------------------------
-#  (none)      | —           | —        | —         |   —   | no stack locals: the C's buf/fwd/bwd/dst2 are .data buffers (global table), its s and m are s_hello
+#  (none)      | —           | —        | —         |   —   | no stack locals: the C's buffers are file-scope (global table), its s and m are s_hello
 #  (saved $ra) | -4($fp)     | —        | code addr |   4   | across the many jal <libstr fn> / jal report
 #  (saved $fp) | -8($fp)     | —        | frame ptr |   4   | caller's frame pointer
 
@@ -356,32 +356,32 @@ main:
         jal     report              # -'
 
         # ---- memmove_fwd_overlap: memmove(mm_fwd, mm_fwd+1, 4) -> "bcdeef" ----
-        la      $a0, mm_fwd         # -.  memmove(fwd, fwd + 1, 4);
+        la      $a0, mm_fwd         # -.  memmove(mm_fwd, mm_fwd + 1, 4);
         la      $a1, mm_fwd         #  |
         addiu   $a1, $a1, 1         #  |
         li      $a2, 4              #  |
         jal     memmove             # -'  memmove(...): result unused
         la      $t3, mm_fwd         # -.  report(lbl_memmove_fwd, ...);
-        lbu     $t0, 0($t3)         #  |  fwd[0]
+        lbu     $t0, 0($t3)         #  |  mm_fwd[0]
         li      $t1, 'b'            #  |
         seq     $a1, $t0, $t1       #  |  == 'b'
-        lbu     $t0, 1($t3)         #  |  fwd[1]
+        lbu     $t0, 1($t3)         #  |  mm_fwd[1]
         li      $t1, 'c'            #  |
         seq     $t2, $t0, $t1       #  |  == 'c'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 2($t3)         #  |  fwd[2]
+        lbu     $t0, 2($t3)         #  |  mm_fwd[2]
         li      $t1, 'd'            #  |
         seq     $t2, $t0, $t1       #  |  == 'd'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 3($t3)         #  |  fwd[3]
+        lbu     $t0, 3($t3)         #  |  mm_fwd[3]
         li      $t1, 'e'            #  |
         seq     $t2, $t0, $t1       #  |  == 'e'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 4($t3)         #  |  fwd[4]
+        lbu     $t0, 4($t3)         #  |  mm_fwd[4]
         li      $t1, 'e'            #  |
         seq     $t2, $t0, $t1       #  |  == 'e'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 5($t3)         #  |  fwd[5]
+        lbu     $t0, 5($t3)         #  |  mm_fwd[5]
         li      $t1, 'f'            #  |
         seq     $t2, $t0, $t1       #  |  == 'f'
         and     $a1, $a1, $t2       #  |  &&
@@ -389,32 +389,32 @@ main:
         jal     report              # -'
 
         # ---- memmove_bwd_overlap: memmove(mm_bwd+1, mm_bwd, 4) -> "aabcdf" ----
-        la      $a0, mm_bwd         # -.  memmove(bwd + 1, bwd, 4);
+        la      $a0, mm_bwd         # -.  memmove(mm_bwd + 1, mm_bwd, 4);
         addiu   $a0, $a0, 1         #  |
         la      $a1, mm_bwd         #  |
         li      $a2, 4              #  |
         jal     memmove             # -'  memmove(...): result unused
         la      $t3, mm_bwd         # -.  report(lbl_memmove_bwd, ...);
-        lbu     $t0, 0($t3)         #  |  bwd[0]
+        lbu     $t0, 0($t3)         #  |  mm_bwd[0]
         li      $t1, 'a'            #  |
         seq     $a1, $t0, $t1       #  |  == 'a'
-        lbu     $t0, 1($t3)         #  |  bwd[1]
+        lbu     $t0, 1($t3)         #  |  mm_bwd[1]
         li      $t1, 'a'            #  |
         seq     $t2, $t0, $t1       #  |  == 'a'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 2($t3)         #  |  bwd[2]
+        lbu     $t0, 2($t3)         #  |  mm_bwd[2]
         li      $t1, 'b'            #  |
         seq     $t2, $t0, $t1       #  |  == 'b'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 3($t3)         #  |  bwd[3]
+        lbu     $t0, 3($t3)         #  |  mm_bwd[3]
         li      $t1, 'c'            #  |
         seq     $t2, $t0, $t1       #  |  == 'c'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 4($t3)         #  |  bwd[4]
+        lbu     $t0, 4($t3)         #  |  mm_bwd[4]
         li      $t1, 'd'            #  |
         seq     $t2, $t0, $t1       #  |  == 'd'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 5($t3)         #  |  bwd[5]
+        lbu     $t0, 5($t3)         #  |  mm_bwd[5]
         li      $t1, 'f'            #  |
         seq     $t2, $t0, $t1       #  |  == 'f'
         and     $a1, $a1, $t2       #  |  &&
@@ -422,23 +422,23 @@ main:
         jal     report              # -'
 
         # ---- memmove_nonoverlap: memmove(mm_dst,s_xyz,4) -> "xyz\0" ----
-        la      $a0, mm_dst         # -.  memmove(dst2, s_xyz, 4);
+        la      $a0, mm_dst         # -.  memmove(mm_dst, s_xyz, 4);
         la      $a1, s_xyz          #  |
         li      $a2, 4              #  |
         jal     memmove             # -'  memmove(...): result unused
         la      $t3, mm_dst         # -.  report(lbl_memmove_nonoverlap, ...);
-        lbu     $t0, 0($t3)         #  |  dst2[0]
+        lbu     $t0, 0($t3)         #  |  mm_dst[0]
         li      $t1, 'x'            #  |
         seq     $a1, $t0, $t1       #  |  == 'x'
-        lbu     $t0, 1($t3)         #  |  dst2[1]
+        lbu     $t0, 1($t3)         #  |  mm_dst[1]
         li      $t1, 'y'            #  |
         seq     $t2, $t0, $t1       #  |  == 'y'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 2($t3)         #  |  dst2[2]
+        lbu     $t0, 2($t3)         #  |  mm_dst[2]
         li      $t1, 'z'            #  |
         seq     $t2, $t0, $t1       #  |  == 'z'
         and     $a1, $a1, $t2       #  |  &&
-        lbu     $t0, 3($t3)         #  |  dst2[3]
+        lbu     $t0, 3($t3)         #  |  mm_dst[3]
         seq     $t2, $t0, $zero     #  |  == 0
         and     $a1, $a1, $t2       #  |  &&
         la      $a0, lbl_memmove_nonoverlap #  |  "memmove_nonoverlap"

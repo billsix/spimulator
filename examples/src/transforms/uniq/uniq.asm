@@ -77,6 +77,7 @@ curLen:     .word 0
 
         .text
         .globl main
+# doc-region-begin main to newline
 # int my_main(int argc, char** argv)
 main:
         addiu $sp, $sp, -20
@@ -123,6 +124,7 @@ read_loop:
         jal emit_if_new              # emit_if_new();
         sw $zero, curLen             # cur_len = 0;
         j read_loop
+# doc-region-end main to newline
 
 append:
         # if (cur_len < 1024) cur_line[cur_len] = c; cur_len++

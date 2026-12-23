@@ -130,6 +130,7 @@ do_open:
         bltz $v0, open_failed        #  |  if (fd < 0), tested before the store
         sw $v0, -8($fp)              # -'  fd
 
+# doc-region-begin read loop
 read_loop:
         # n = read(fd, buf, 4096);
         li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
@@ -148,6 +149,7 @@ read_loop:
         syscall                      # -'
 
         j read_loop
+# doc-region-end read loop
 
 close_and_exit:
         lw $t0, -8($fp)              # -.  if (fd != STDIN)

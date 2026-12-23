@@ -145,7 +145,8 @@ code. In C it is a single call:
 
 .. literalinclude:: ../../../examples/src/intro/exit/exit.c
    :language: c
-   :lines: 66
+   :start-after: doc-region-begin start
+   :end-before: doc-region-end start
    :caption: intro/exit/exit.c
 
 .. literalinclude:: ../../../examples/src/intro/exit/exit.asm
@@ -166,14 +167,14 @@ helloworld
 
 .. literalinclude:: ../../../examples/src/intro/helloworld/helloworld.c
    :language: c
-   :start-at: __attribute__((noreturn)) void _start(void) {
-   :end-before: // doc-region-end main
+   :start-after: doc-region-begin main
+   :end-before: doc-region-end main
    :caption: intro/helloworld/helloworld.c
 
 .. literalinclude:: ../../../examples/src/intro/helloworld/helloworld.asm
    :language: gas
-   :start-at: main:
-   :end-at: jr $ra
+   :start-after: doc-region-begin main
+   :end-before: doc-region-end main
    :caption: intro/helloworld/helloworld.asm — main
 
 The ``print_string(...)`` call is ``print_string`` syscall 4: ``$v0`` =
@@ -195,13 +196,14 @@ print1through10
 
 .. literalinclude:: ../../../examples/src/intro/print1through10/print1through10.c
    :language: c
-   :lines: 50-62
+   :start-after: doc-region-begin start
+   :end-before: doc-region-end start
    :caption: intro/print1through10/print1through10.c
 
 .. literalinclude:: ../../../examples/src/intro/print1through10/print1through10.asm
    :language: gas
-   :start-at: main:
-   :end-at: jr $ra                       # $ra untouched (we made no `jal`)
+   :start-after: doc-region-begin main
+   :end-before: doc-region-end main
    :caption: intro/print1through10/print1through10.asm — main
 
 ``main`` builds an 8-byte frame (the caller's ``$fp`` and one slot), and
@@ -332,13 +334,14 @@ pre- versus post-increment:
 
 .. literalinclude:: ../../../examples/src/intro/increment-ints/increment-ints.c
    :language: c
-   :lines: 51-63
+   :start-after: doc-region-begin start
+   :end-before: doc-region-end start
    :caption: intro/increment-ints/increment-ints.c
 
 .. literalinclude:: ../../../examples/src/intro/increment-ints/increment-ints-1.asm
    :language: gas
-   :start-at: main:
-   :end-at: # print_string(nl);
+   :start-after: doc-region-begin print pre-increment
+   :end-before: doc-region-end print pre-increment
    :caption: intro/increment-ints/increment-ints-1.asm — first computation
 
 The C ``++a + 5`` increments ``a`` *first* (to 6) then adds 5, giving
@@ -359,13 +362,14 @@ forever:
 
 .. literalinclude:: ../../../examples/src/intro/yes/yes.c
    :language: c
-   :lines: 57-59
+   :start-after: doc-region-begin start
+   :end-before: doc-region-end start
    :caption: intro/yes/yes.c
 
 .. literalinclude:: ../../../examples/src/intro/yes/yes.asm
    :language: gas
-   :start-at: main:
-   :end-at: j forever
+   :start-after: doc-region-begin main
+   :end-before: doc-region-end main
    :caption: intro/yes/yes.asm — main
 
 The MIPS shows a small optimization the C compiler would also find:
@@ -384,12 +388,14 @@ fizzbuzz
 
 .. literalinclude:: ../../../examples/src/algorithms/fizzbuzz/fizzbuzz.c
    :language: c
-   :lines: 70-98
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: algorithms/fizzbuzz/fizzbuzz.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/fizzbuzz/fizzbuzz.asm
    :language: gas
-   :lines: 101-137
+   :start-after: doc-region-begin fizz buzz ladder
+   :end-before: doc-region-end fizz buzz ladder
    :caption: algorithms/fizzbuzz/fizzbuzz.asm — the Fizz/Buzz ladder
 
 The interesting MIPS detail is the modulo test. MIPS has **no remainder
@@ -412,13 +418,14 @@ Eratosthenes:
 
 .. literalinclude:: ../../../examples/src/algorithms/sieve/sieve.c
    :language: c
-   :lines: 73-115
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: algorithms/sieve/sieve.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/sieve/sieve.asm
    :language: gas
-   :start-at: # sbrk(limit + 1) — returns base of new region in $v0
-   :end-at: j mark_outer
+   :start-after: doc-region-begin allocate and mark
+   :end-before: doc-region-end allocate and mark
    :caption: algorithms/sieve/sieve.asm — allocate and mark
 
 Two MIPS techniques stand out. First, **dynamic allocation**: ``sbrk``
@@ -440,13 +447,14 @@ and sorts them in place:
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.c
    :language: c
-   :lines: 98-129
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: algorithms/bubble-sort/bubble-sort.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.asm
    :language: gas
-   :start-at: # if (argc != 1) usage
-   :end-at: j    read_loop
+   :start-after: doc-region-begin read loop
+   :end-before: doc-region-end read loop
    :caption: algorithms/bubble-sort/bubble-sort.asm — reading the input
 
 Reading is the instructive part. ``read_int`` (syscall 5) returns the
@@ -468,13 +476,14 @@ for the target in it both ways:
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.c
    :language: c
-   :lines: 124-148
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: algorithms/binary-search/binary-search.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.asm
    :language: gas
-   :start-at: sll $t4, $t3, 2
-   :end-at: bs_high:
+   :start-after: doc-region-begin compare and halve
+   :end-before: doc-region-end compare and halve
    :caption: algorithms/binary-search/binary-search.asm — the binary search
 
 The binary search keeps its ``lo``, ``hi`` and ``mid`` indexes in its
@@ -503,13 +512,14 @@ tr
 
 .. literalinclude:: ../../../examples/src/transforms/tr/tr.c
    :language: c
-   :lines: 54-62
+   :start-after: doc-region-begin start
+   :end-before: doc-region-end start
    :caption: transforms/tr/tr.c
 
 .. literalinclude:: ../../../examples/src/transforms/tr/tr.asm
    :language: gas
-   :start-at: main:
-   :end-at: done:
+   :start-after: doc-region-begin main loop
+   :end-before: doc-region-end main loop
    :caption: transforms/tr/tr.asm
 
 ``read_char`` (syscall 12) returns one byte in ``$v0``, or -1 at end of
@@ -528,13 +538,14 @@ transform — rotate each letter 13 places, wrapping around:
 
 .. literalinclude:: ../../../examples/src/transforms/rot13/rot13.c
    :language: c
-   :lines: 82-94
+   :start-after: doc-region-begin start
+   :end-before: doc-region-end start
    :caption: transforms/rot13/rot13.c
 
 .. literalinclude:: ../../../examples/src/transforms/rot13/rot13.asm
    :language: gas
-   :start-at: main:
-   :end-before: j loop
+   :start-after: doc-region-begin main loop
+   :end-before: doc-region-end main loop
    :caption: transforms/rot13/rot13.asm
 
 The wraparound is ``(ch - 'a' + 13) % 26``, and the ``% 26`` is again a
@@ -553,13 +564,14 @@ with an ``-n N`` flag:
 
 .. literalinclude:: ../../../examples/src/transforms/head/head.c
    :language: c
-   :start-at: int my_main
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: transforms/head/head.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/head/head.asm
    :language: gas
-   :start-at: read_setup:
-   :end-at: j read_loop
+   :start-after: doc-region-begin read loop
+   :end-before: doc-region-end read loop
    :caption: transforms/head/head.asm — the line-counting loop
 
 It parses ``-n N`` from ``argv`` (``strcmp`` from ``lib/libstr`` finds
@@ -578,13 +590,14 @@ rev
 
 .. literalinclude:: ../../../examples/src/transforms/rev/rev.c
    :language: c
-   :lines: 72-119
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: transforms/rev/rev.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/rev/rev.asm
    :language: gas
-   :start-at: main:
-   :end-at: beq $t0, '\n', flush_line
+   :start-after: doc-region-begin main to flush
+   :end-before: doc-region-end main to flush
    :caption: transforms/rev/rev.asm
 
 Unlike a pure streaming filter, ``rev`` must hold a whole line before it
@@ -603,13 +616,14 @@ columns aligned:
 
 .. literalinclude:: ../../../examples/src/transforms/expand/expand.c
    :language: c
-   :lines: 61-113
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: transforms/expand/expand.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/expand/expand.asm
    :language: gas
-   :start-at: main:
-   :end-before: blez $v0, read_done          # if (bytes_read <= 0) break
+   :start-after: doc-region-begin main to first read
+   :end-before: doc-region-end main to first read
    :caption: transforms/expand/expand.asm
 
 The trick is a *column counter*, ``col``, kept in the frame slot
@@ -625,13 +639,14 @@ uniq
 
 .. literalinclude:: ../../../examples/src/transforms/uniq/uniq.c
    :language: c
-   :lines: 79-123
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: transforms/uniq/uniq.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/uniq/uniq.asm
    :language: gas
-   :start-at: main:
-   :end-at: jal emit_if_new
+   :start-after: doc-region-begin main to newline
+   :end-before: doc-region-end main to newline
    :caption: transforms/uniq/uniq.asm
 
 It keeps the *previous* line in a buffer; each new line is compared to it
@@ -649,13 +664,14 @@ nl
 
 .. literalinclude:: ../../../examples/src/transforms/nl/nl.c
    :language: c
-   :lines: 64-114
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: transforms/nl/nl.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/nl/nl.asm
    :language: gas
-   :start-at: main:
-   :end-at: li $a0, '\t'
+   :start-after: doc-region-begin main to line number
+   :end-before: doc-region-end main to line number
    :caption: transforms/nl/nl.asm
 
 A ``line_started`` flag (at ``-24($fp)``) remembers whether the current
@@ -671,13 +687,14 @@ base64
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.c
    :language: c
-   :lines: 63-136
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: transforms/base64/base64.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.asm
    :language: gas
-   :start-at: main:
-   :end-before: # Read byte 1
+   :start-after: doc-region-begin main to first byte
+   :end-before: doc-region-end main to first byte
    :caption: transforms/base64/base64.asm
 
 It reads three input bytes at a time (24 bits) and repacks them as four
@@ -698,13 +715,14 @@ first:
 
 .. literalinclude:: ../../../examples/src/transforms/tac/tac.c
    :language: c
-   :lines: 55-133
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: transforms/tac/tac.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/tac/tac.asm
    :language: gas
-   :start-at: main:
-   :end-at: li $a0, 4096
+   :start-after: doc-region-begin main to buffer growth
+   :end-before: doc-region-end main to buffer growth
    :caption: transforms/tac/tac.asm
 
 Because the input can be any size, ``tac`` grows its buffer with
@@ -729,18 +747,19 @@ paired with a C version, so you can read the two side by side:
 
 .. literalinclude:: ../../../examples/src/transforms/wc/wc.c
    :language: c
-   :lines: 62-112
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: transforms/wc/wc.c — my_main
 
 And the hand-written MIPS that implements it:
 
 .. literalinclude:: ../../../examples/src/transforms/wc/wc.asm
    :language: gas
-   :start-at: main:
-   :end-at: jr $ra
+   :start-after: doc-region-begin main
+   :end-before: doc-region-end main
    :caption: transforms/wc/wc.asm — main
 
-*Choosing the input (lines 99-130).* ``main`` first builds a 24-byte
+*Choosing the input (up to* ``read_loop``\ *).* ``main`` first builds a 24-byte
 frame (it makes no ``jal``, so ``$ra`` stays untouched and needs no
 slot) and gives each C local a home in it: ``fd`` at ``-8($fp)``,
 ``byte_count`` at ``-12($fp)``, ``line_count`` at ``-16($fp)``,
@@ -754,7 +773,7 @@ two arguments it loads ``argv[1]`` and peeks at its first byte: a lone
 negative return means the open failed, and it branches to
 ``open_failed``.
 
-*The read loop (lines 136-153).* This is the heart of the program.
+*The read loop (from* ``read_loop``\ *).* This is the heart of the program.
 ``read`` (syscall 14) is asked for **one byte** into ``c``'s own stack
 slot (``addiu $a1, $fp, -24`` is ``&c``); it returns the count actually
 read in ``$v0``, and ``blez`` (branch if less-than-or-equal zero) leaves
@@ -769,7 +788,7 @@ every ``syscall`` clobbers ``$v0`` (and reading needs ``$a0``–``$a2``),
 so each pass reloads what it needs with ``lw`` and stores a counter
 straight back with ``sw``, using ``$t0`` only as a working copy.
 
-*Reporting (lines 155-188).* At end of file it closes the descriptor
+*Reporting (after the loop).* At end of file it closes the descriptor
 (syscall 16), but only if it isn't standard input, then prints the two
 tallies with ``print_int`` (syscall 1) and their labels with
 ``print_string`` (syscall 4), pops the frame and returns 0. The
@@ -812,13 +831,14 @@ cat
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.c
    :language: c
-   :lines: 64-102
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: fileio/cat/cat.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.asm
    :language: gas
-   :start-at: read_loop:
-   :end-before: j read_loop
+   :start-after: doc-region-begin read loop
+   :end-before: doc-region-end read loop
    :caption: fileio/cat/cat.asm — the copy loop
 
 Where ``wc`` read one byte at a time, ``cat`` reads in **blocks**: each
@@ -839,13 +859,14 @@ loop, but with *two* descriptors:
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.c
    :language: c
-   :lines: 52-89
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: fileio/cp/cp.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.asm
    :language: gas
-   :start-at: # src = open(argv[1], O_RDONLY);
-   :end-at: # -'  dst fd
+   :start-after: doc-region-begin open both files
+   :end-before: doc-region-end open both files
    :caption: fileio/cp/cp.asm — opening source and destination
 
 The source is opened ``O_RDONLY`` (flag 0) and its descriptor saved in
@@ -864,8 +885,8 @@ cksum
 
 .. literalinclude:: ../../../examples/src/fileio/cksum/cksum.asm
    :language: gas
-   :start-at: byte_loop:
-   :end-at: j byte_loop
+   :start-after: doc-region-begin byte loop
+   :end-before: doc-region-end byte loop
    :caption: fileio/cksum/cksum.asm — the CRC update
 
 This is the most arithmetic-heavy file demo. It carries a precomputed
@@ -889,13 +910,14 @@ followed immediately by close:
 
 .. literalinclude:: ../../../examples/src/fileio/touch/touch.c
    :language: c
-   :lines: 62-78
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: fileio/touch/touch.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/touch/touch.asm
    :language: gas
-   :start-at: main:
-   :end-at: jr $ra
+   :start-after: doc-region-begin main
+   :end-before: doc-region-end main
    :caption: fileio/touch/touch.asm — main
 
 ``open`` with ``O_WRONLY | O_CREAT`` (flag ``65``) brings the file into
@@ -913,8 +935,8 @@ indent), only in the second (one tab), and common to both (two tabs):
 
 .. literalinclude:: ../../../examples/src/fileio/comm/comm.c
    :language: c
-   :start-at: int my_main
-   :end-at: return 0;
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: fileio/comm/comm.c — my_main
 
 It keeps two open descriptors and a one-line buffer for each, reading a
@@ -946,12 +968,14 @@ echo
 
 .. literalinclude:: ../../../examples/src/arguments/echo/echo.c
    :language: c
-   :lines: 65-76
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: arguments/echo/echo.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/echo/echo.asm
    :language: gas
-   :lines: 91-122
+   :start-after: doc-region-begin argv loop
+   :end-before: doc-region-end argv loop
    :caption: arguments/echo/echo.asm — the argv loop
 
 This is the clearest look at how ``argv`` is walked. ``argv`` is an
@@ -972,13 +996,14 @@ factorial
 
 .. literalinclude:: ../../../examples/src/arguments/factorial/factorial.c
    :language: c
-   :lines: 78-89
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: arguments/factorial/factorial.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/factorial/factorial.asm
    :language: gas
-   :start-at: main:
-   :end-before: factorial_done:
+   :start-after: doc-region-begin main and loop
+   :end-before: doc-region-end main and loop
    :caption: arguments/factorial/factorial.asm — main
 
 ``main`` saves ``$ra`` in its frame (it calls ``jal atoi``), parses
@@ -998,13 +1023,14 @@ gcd
 
 .. literalinclude:: ../../../examples/src/arguments/gcd/gcd.c
    :language: c
-   :lines: 80-93
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: arguments/gcd/gcd.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/gcd/gcd.asm
    :language: gas
-   :start-at: gcd_loop:
-   :end-at: j gcd_loop
+   :start-after: doc-region-begin gcd loop
+   :end-before: doc-region-end gcd loop
    :caption: arguments/gcd/gcd.asm — the Euclid loop
 
 The loop is wonderfully tight: while ``B`` is non-zero, replace the pair
@@ -1025,13 +1051,14 @@ factor
 
 .. literalinclude:: ../../../examples/src/arguments/factor/factor.c
    :language: c
-   :lines: 47-91
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: arguments/factor/factor.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/factor/factor.asm
    :language: gas
-   :start-at: main:
-   :end-at: # print_char(' '); print_int(d);
+   :start-after: doc-region-begin main to print factor
+   :end-before: doc-region-end main to print factor
    :caption: arguments/factor/factor.asm — main
 
 Trial division: for each candidate divisor ``d`` from 2 while
@@ -1050,13 +1077,14 @@ seq
 
 .. literalinclude:: ../../../examples/src/arguments/seq/seq.c
    :language: c
-   :lines: 62-80
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: arguments/seq/seq.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/seq/seq.asm
    :language: gas
-   :start-at: main:
-   :end-at: syscall
+   :start-after: doc-region-begin main to print number
+   :end-before: doc-region-end main to print number
    :caption: arguments/seq/seq.asm — main
 
 With one argument it counts from 1 to N; with two it parses both
@@ -1076,13 +1104,14 @@ tee
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.c
    :language: c
-   :lines: 81-119
+   :start-after: doc-region-begin my_main
+   :end-before: doc-region-end my_main
    :caption: arguments/tee/tee.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.asm
    :language: gas
-   :start-at: main:
-   :end-at: la $a1, buf
+   :start-after: doc-region-begin main to first read
+   :end-before: doc-region-end main to first read
    :caption: arguments/tee/tee.asm — main
 
 This shows a *variable* number of file descriptors. First it walks
@@ -1108,7 +1137,8 @@ recursive::
 
 .. literalinclude:: ../../../examples/src/recursion/fibonacci/fibonacci.asm
    :language: gas
-   :start-at: fib_rec:
+   :start-after: doc-region-begin fib_rec
+   :end-before: doc-region-end fib_rec
    :caption: recursion/fibonacci/fibonacci.asm — fib_rec (the recursive function)
 
 Watch one call descend into the next under ``-explain=1`` (run it as
@@ -1118,15 +1148,15 @@ Watch one call descend into the next under ``-explain=1`` (run it as
 appears again, one level deeper, the frames nesting on the stack::
 
    fr_recurse:
-     250  addiu $sp, $sp, -16        sp = sp - 16;                  sp = an address
-     251  sw $ra, 12($sp)            *(int *)(sp + 12) = ra;        *(int *)(sp + 12) = an address
-     252  sw $fp, 8($sp)             *(int *)(sp + 8) = fp;         *(int *)(sp + 8): 55 -> an address
-     253  addiu $fp, $sp, 16         fp = sp + 16;                  fp = an address
-     254  sw $a0, -12($fp)           (arg) n = a0;                  (arg) n: 89 -> 10
+     266  addiu $sp, $sp, -16        sp = sp - 16;                  sp = an address
+     267  sw $ra, 12($sp)            *(int *)(sp + 12) = ra;        *(int *)(sp + 12) = an address
+     268  sw $fp, 8($sp)             *(int *)(sp + 8) = fp;         *(int *)(sp + 8): 55 -> an address
+     269  addiu $fp, $sp, 16         fp = sp + 16;                  fp = an address
+     270  sw $a0, -12($fp)           n = a0;                        n: 89 -> 10
    fib_rec(n - 1)
-     257  lw $a0, -12($fp)           a0 = (arg) n;                  a0 = 10
-     258  addi $a0, $a0, -1          a0 = a0 - 1;                   a0: 10 -> 9
-     259  jal fib_rec                fib_rec();                     call fib_rec (line 244)
+     273  lw $a0, -12($fp)           a0 = n;                        a0 = 10
+     274  addi $a0, $a0, -1          a0 = a0 - 1;                   a0: 10 -> 9
+     275  jal fib_rec                fib_rec();                     call fib_rec (line 260)
    ...
 
 (The old values a store replaces, 55 and 89 here, are whatever an
@@ -1150,14 +1180,14 @@ Hanoi. The C is the textbook three-line solution::
 
 .. literalinclude:: ../../../examples/src/recursion/hanoi/hanoi.c
    :language: c
-   :start-at: void hanoi(int n, char src, char dst, char tmp) {
-   :end-before: int my_main(int argc, char** argv) {
+   :start-after: doc-region-begin hanoi
+   :end-before: doc-region-end hanoi
    :caption: recursion/hanoi/hanoi.c — the recursive function
 
 .. literalinclude:: ../../../examples/src/recursion/hanoi/hanoi.asm
    :language: gas
-   :start-at: hanoi:
-   :end-before: h_done:
+   :start-after: doc-region-begin hanoi
+   :end-before: doc-region-end hanoi
    :caption: recursion/hanoi/hanoi.asm — hanoi(n, src, dst, tmp)
 
 This is the cleanest demonstration in the tree of *why* you save
@@ -1187,14 +1217,14 @@ each row::
 
 .. literalinclude:: ../../../examples/src/recursion/queens/queens.c
    :language: c
-   :start-at: void solve(int row) {
-   :end-before: int my_main(int argc, char** argv) {
+   :start-after: doc-region-begin solve
+   :end-before: doc-region-end solve
    :caption: recursion/queens/queens.c — solve(row)
 
 .. literalinclude:: ../../../examples/src/recursion/queens/queens.asm
    :language: gas
-   :start-at: solve:
-   :end-at: solve_done:
+   :start-after: doc-region-begin solve
+   :end-before: doc-region-end solve
    :caption: recursion/queens/queens.asm — solve(row), the backtracking core
 
 Backtracking is recursion with a loop inside each frame, and the MIPS
@@ -1278,14 +1308,14 @@ over every printable byte::
 
 .. literalinclude:: ../../../examples/src/lib/libctype-demo/ctype-demo.c
    :language: c
-   :start-at: __attribute__((noreturn)) void _start(void) {
-   :end-at: print_int(isdigit(c));
+   :start-after: doc-region-begin first tests
+   :end-before: doc-region-end first tests
    :caption: lib/libctype-demo/ctype-demo.c — the printing loop (excerpt)
 
 .. literalinclude:: ../../../examples/src/lib/libctype-demo/ctype-demo.asm
    :language: gas
-   :start-at: main:
-   :end-before: # ---- " alnum=" + isalnum(c) ----
+   :start-after: doc-region-begin first test
+   :end-before: doc-region-end first test
    :caption: lib/libctype-demo/ctype-demo.asm — main's loop head
 
 The point of this demo is what survives the storm of calls. ``main``
@@ -1319,14 +1349,14 @@ calls back::
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib-demo/bsearch-demo.asm
    :language: gas
-   :start-at: int_cmp:
-   :end-at: jr      $ra
+   :start-after: doc-region-begin int_cmp
+   :end-before: doc-region-end int_cmp
    :caption: lib/libstdlib-demo/bsearch-demo.asm — the comparator
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib/libstdlib.asm
    :language: gas
-   :start-at: bsearch_loop:
-   :end-at: # element_count = element_count / 2  (key < *try, search lower half)
+   :start-after: doc-region-begin bsearch loop
+   :end-before: doc-region-end bsearch loop
    :caption: lib/libstdlib/libstdlib.asm — bsearch's loop, with the indirect call
 
 The comparator ``int_cmp`` is an ordinary function: load the two ints it
@@ -1355,12 +1385,14 @@ registration::
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib-demo/atexit-demo.c
    :language: c
-   :lines: 39-55
+   :start-after: doc-region-begin handlers and start
+   :end-before: doc-region-end handlers and start
    :caption: lib/libstdlib-demo/atexit-demo.c — handlers and _start
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib/libstdlib.asm
    :language: gas
-   :lines: 408-420
+   :start-after: doc-region-begin exit loop
+   :end-before: doc-region-end exit loop
    :caption: lib/libstdlib/libstdlib.asm — exit's reverse-walk loop
 
 ``atexit`` simply appends each handler's address to a ``handlers[]``

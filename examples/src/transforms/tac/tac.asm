@@ -75,6 +75,7 @@ nlMsg:      .asciiz "\n"
 
         .text
         .globl main
+# doc-region-begin main to buffer growth
 # int my_main(int argc, char** argv)
 main:
         addiu $sp, $sp, -32
@@ -132,6 +133,7 @@ read_loop:
         li $a0, 4096                 # -.  os_brk(buf + capacity);
         li $v0, 9                    #  |  sbrk(GROW_BY): the break
         syscall                      # -'  moves up by 4096
+# doc-region-end main to buffer growth
 
 store_byte:
         # buf[total] = c

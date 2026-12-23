@@ -233,6 +233,26 @@ _pass_announced: bool = False
 
 _preamble_shown: set[Depth] = set()
 
+# Who takes each step's facts in place of the text narration, or None.
+_recorder: Callable[[StepFacts], None] | None = None
+
+
+def record_steps(recorder: Callable[[StepFacts], None] | None) -> None:
+    """Hand every step's facts to recorder instead of printing the narration.
+
+    A graphical front end reads the facts this way.  The count of each
+    instruction's runs starts again.  The teaching mode must be on
+    (:data:`level`) for a step to be recorded.
+
+    Args:
+        recorder: called with each step's facts, its outcomes described; None
+            to print the narration again.
+    """
+    global _recorder
+    _recorder = recorder
+    _run_counts.clear()
+
+
 # `watch`: the register (WATCH_NONE for none) or the C variable ("" for none)
 # whose steps alone are narrated.
 WATCH_NONE: int = -1
@@ -2069,6 +2089,9 @@ def _narrate(facts: StepFacts, at_exit: bool) -> None:
     depth: Depth = _depth_of_level(_effective_level())
     _describe_outcomes(facts, Depth.INSTRUCTION if practice != Practice.OFF else depth)
     _last_step = facts
+    if _recorder is not None:
+        _recorder(facts)
+        return
 
     # The unmarked practice view shows every step, as a debugger does.
     if not unmarked_practice and not _is_narrated(facts):
@@ -2107,6 +2130,8 @@ def explain_program_exit(instruction: Instruction) -> None:
     if not explain_active():
         return
     _narrate(_gather(instruction), True)
+    if _recorder is not None:
+        return
     _flush_skipped(True)
     status: int = (
         128 + traps.first_bad_exception

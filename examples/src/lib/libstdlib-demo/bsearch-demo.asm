@@ -106,11 +106,13 @@ fmt_nl:  .asciiz "\n"
 #  teaching mode can find.
 #--------------------------------------------------------------
         .globl  int_cmp
+# doc-region-begin int_cmp
 int_cmp:
         lw      $t0, 0($a0)         # int ia = *(const int*)a;
         lw      $t1, 0($a1)         # int ib = *(const int*)b;
         subu    $v0, $t0, $t1       # -.  return ia - ib;
         jr      $ra                 # -'
+# doc-region-end int_cmp
 
 #--------------------------------------------------------------
 # main — loop over keys[], call bsearch on each, print the

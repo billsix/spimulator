@@ -80,6 +80,12 @@ const char lbl_memmove_bwd[] = "memmove_bwd_overlap";
 const char s_xyz[] = "xyz";
 const char lbl_memmove_nonoverlap[] = "memmove_nonoverlap";
 
+/* The buffers the copying routines write into. */
+char buf[16];
+char mm_fwd[] = "abcdef"; /* changed in place by memmove */
+char mm_bwd[] = "abcdef"; /* changed in place by memmove */
+char mm_dst[8];
+
 /* Print "<name>=PASS\n" or "<name>=FAIL\n". */
 void report(const char* name, int ok) {
   print_string(name);
@@ -91,12 +97,8 @@ void report(const char* name, int ok) {
 }
 
 __attribute__((noreturn)) void _start(void) {
-  char buf[16];
   const char* s;
   const char* m;
-  char fwd[8] = {'a', 'b', 'c', 'd', 'e', 'f', 0, 0};
-  char bwd[8] = {'a', 'b', 'c', 'd', 'e', 'f', 0, 0};
-  char dst2[8];
 
   /* ---- strlen: byte loop to the NUL sentinel ---- */
   report(lbl_strlen_empty, strlen(s_empty) == 0);
@@ -150,17 +152,18 @@ __attribute__((noreturn)) void _start(void) {
   report(lbl_memset_zero, buf[0] == 0 && buf[1] == 0 && buf[2] == 0);
 
   /* ---- memmove: overlap-aware copy ---- */
-  memmove(fwd, fwd + 1, 4); /* dst<src, forward -> "bcdeef" */
+  memmove(mm_fwd, mm_fwd + 1, 4); /* dst<src, forward -> "bcdeef" */
   report(lbl_memmove_fwd,
-         fwd[0] == 'b' && fwd[1] == 'c' && fwd[2] == 'd' && fwd[3] == 'e' &&
-             fwd[4] == 'e' && fwd[5] == 'f');
-  memmove(bwd + 1, bwd, 4); /* dst>src, backward -> "aabcdf" */
+         mm_fwd[0] == 'b' && mm_fwd[1] == 'c' && mm_fwd[2] == 'd' &&
+             mm_fwd[3] == 'e' && mm_fwd[4] == 'e' && mm_fwd[5] == 'f');
+  memmove(mm_bwd + 1, mm_bwd, 4); /* dst>src, backward -> "aabcdf" */
   report(lbl_memmove_bwd,
-         bwd[0] == 'a' && bwd[1] == 'a' && bwd[2] == 'b' && bwd[3] == 'c' &&
-             bwd[4] == 'd' && bwd[5] == 'f');
-  memmove(dst2, s_xyz, 4); /* non-overlapping -> "xyz\0" */
+         mm_bwd[0] == 'a' && mm_bwd[1] == 'a' && mm_bwd[2] == 'b' &&
+             mm_bwd[3] == 'c' && mm_bwd[4] == 'd' && mm_bwd[5] == 'f');
+  memmove(mm_dst, s_xyz, 4); /* non-overlapping -> "xyz\0" */
   report(lbl_memmove_nonoverlap,
-         dst2[0] == 'x' && dst2[1] == 'y' && dst2[2] == 'z' && dst2[3] == '\0');
+         mm_dst[0] == 'x' && mm_dst[1] == 'y' && mm_dst[2] == 'z' &&
+             mm_dst[3] == '\0');
 
   os_exit(0);
 }

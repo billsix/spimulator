@@ -26,13 +26,14 @@
 //! assert_eq!(close_fd(fd), -1); // already closed
 //! ```
 
-use std::ffi::{c_char, c_int, c_short, c_void, CString};
+use std::ffi::{c_char, c_int, c_short, c_ulong, c_void, CString};
+use std::os::fd::{FromRawFd, OwnedFd};
 
 use crate::machine::{error, write_stdout, RunErrorUnwind};
 
 /// The C library functions the console needs (POSIX).
 mod sys {
-    use std::ffi::{c_char, c_int, c_short, c_void};
+    use std::ffi::{c_char, c_int, c_short, c_ulong, c_void};
 
     /// One descriptor to watch, for `poll`.
     #[repr(C)]
@@ -55,12 +56,93 @@ mod sys {
         pub fn open(path: *const c_char, flags: c_int, ...) -> c_int;
         /// `close(2)`: close a descriptor.
         pub fn close(fd: c_int) -> c_int;
+        /// `dup(2)`: a new descriptor for the same file.
+        pub fn dup(fd: c_int) -> c_int;
+        /// `dup2(2)`: make `to` a descriptor for the file `from` is open on.
+        pub fn dup2(from: c_int, to: c_int) -> c_int;
+        /// `pipe(2)`: the two ends of a new pipe, the reader first.
+        pub fn pipe(fds: *mut c_int) -> c_int;
+        /// `ioctl(2)`, with a pointer to an int as its argument.
+        pub fn ioctl(fd: c_int, request: c_ulong, ...) -> c_int;
         /// `poll(2)`: wait up to `timeout` milliseconds for an event on
         /// one of `nfds` descriptors.
         pub fn poll(fds: *mut PollFd, nfds: u64, timeout: c_int) -> c_int;
         /// `signal(2)`: set a signal's disposition; returns the old one.
         pub fn signal(signum: c_int, handler: usize) -> usize;
     }
+}
+
+/// `ioctl`'s "how many bytes are there to read".
+const FIONREAD: c_ulong = 0x541b;
+
+/// A new descriptor for the file `fd` is open on.
+///
+/// # Panics
+///
+/// When the process has no descriptor left.
+///
+/// # Examples
+///
+/// ```
+/// use std::os::fd::{AsRawFd, OwnedFd};
+///
+/// let copy: OwnedFd = spimulator::console::duplicate(2);
+/// assert!(copy.as_raw_fd() > 2);
+/// ```
+pub fn duplicate(fd: i32) -> OwnedFd {
+    // SAFETY: dup takes no pointers; the descriptor it returns is new, so
+    // nothing else owns it.
+    unsafe {
+        let copy: c_int = sys::dup(fd as c_int);
+        assert!(copy >= 0, "dup({fd}) failed");
+        OwnedFd::from_raw_fd(copy)
+    }
+}
+
+/// Make `to` a descriptor for the file `from` is open on.
+///
+/// Its callers are in [`crate::session`]: redirecting a standard descriptor
+/// in an example would take the test runner's.
+pub fn duplicate_onto(from: i32, to: i32) {
+    // SAFETY: dup2 takes no pointers.
+    unsafe {
+        sys::dup2(from as c_int, to as c_int);
+    }
+}
+
+/// The two ends of a new pipe, the reader first.
+///
+/// # Panics
+///
+/// When the process has no descriptor left.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::console::{close_fd, open_pipe, unread_bytes, write_fd};
+///
+/// let [reader, writer]: [i32; 2] = open_pipe();
+/// assert_eq!(write_fd(writer, b"abc"), 3);
+/// assert_eq!(unread_bytes(reader), 3);
+/// assert_eq!((close_fd(reader), close_fd(writer)), (0, 0));
+/// ```
+pub fn open_pipe() -> [i32; 2] {
+    let mut ends: [c_int; 2] = [0; 2];
+    // SAFETY: ends is an array of the two ints pipe fills in.
+    let status: c_int = unsafe { sys::pipe(ends.as_mut_ptr()) };
+    assert!(status == 0, "pipe() failed");
+    ends
+}
+
+/// How many bytes can be read from `fd` now.  The example of [`open_pipe`]
+/// shows it.
+pub fn unread_bytes(fd: i32) -> usize {
+    let mut count: c_int = 0;
+    // SAFETY: FIONREAD writes one int through the pointer.
+    unsafe {
+        sys::ioctl(fd as c_int, FIONREAD, &raw mut count);
+    }
+    usize::try_from(count).unwrap_or(0)
 }
 
 /// `poll`'s "data to read" event.

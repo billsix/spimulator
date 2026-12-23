@@ -79,6 +79,7 @@
 
 #include "io.h"
 
+// doc-region-begin start
 __attribute__((noreturn)) void _start(void) {
   int ch;
   while (1) {
@@ -92,3 +93,4 @@ __attribute__((noreturn)) void _start(void) {
   }
   os_exit(0);
 }
+// doc-region-end start

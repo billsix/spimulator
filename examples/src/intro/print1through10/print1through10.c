@@ -47,6 +47,7 @@
 
 const char nl[] = "\n";
 
+// doc-region-begin start
 __attribute__((noreturn)) void _start(void) {
   /* initialise */
   int i = 0;
@@ -60,3 +61,4 @@ __attribute__((noreturn)) void _start(void) {
   }
   os_exit(0);
 }
+// doc-region-end start

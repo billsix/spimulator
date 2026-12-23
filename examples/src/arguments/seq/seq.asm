@@ -97,6 +97,7 @@ usageMsg:   .asciiz "usage: seq N | seq M N\n"
 
         .text
         .globl main
+# doc-region-begin main to print number
 # int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 24-byte stack frame ------------
@@ -150,6 +151,7 @@ loop:
         lw $a0, -24($fp)             # -.  print_int(i);
         li $v0, 1                    #  |
         syscall                      # -'
+# doc-region-end main to print number
         # print_char('\n');
         li $a0, '\n'                 # -.  print_char('\n');
         li $v0, 11                   #  |

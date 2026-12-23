@@ -95,6 +95,7 @@ main:
         # argv is in $a1; home it.
         sw $a1, -8($fp)              # argv
 
+# doc-region-begin open both files
         # src = open(argv[1], O_RDONLY);
         lw $t0, -8($fp)              # -.  src = os_open(argv[1], O_RDONLY, 0);
         lw $a0, 4($t0)               #  |  argv[1]
@@ -114,6 +115,7 @@ main:
         syscall                      #  |
         bltz $v0, dst_failed         #  |  if (dst < 0), tested before the store
         sw $v0, -16($fp)             # -'  dst fd
+# doc-region-end open both files
 
 read_loop:
         # n = read(src, buf, 4096);

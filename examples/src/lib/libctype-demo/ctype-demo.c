@@ -49,6 +49,7 @@ const char msg_up_q[] = "  up='";
 const char msg_q_lo_q[] = "' lo='";
 const char msg_q_nl[] = "'\n";
 
+// doc-region-begin first tests
 __attribute__((noreturn)) void _start(void) {
   int c;
 
@@ -63,6 +64,7 @@ __attribute__((noreturn)) void _start(void) {
     print_int(isalnum(c));
     print_string(msg_digit);
     print_int(isdigit(c));
+    // doc-region-end first tests
     print_string(msg_upper);
     print_int(isupper(c));
     print_string(msg_lower);

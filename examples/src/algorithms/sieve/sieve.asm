@@ -91,6 +91,7 @@ main:
         blt $t0, $t1, usage          # -'
 
 alloc:
+# doc-region-begin allocate and mark
         # sbrk(limit + 1) — returns base of new region in $v0
         lw $t0, -12($fp)             # -.  sieve = os_brk(0); os_brk(...);
         addi $a0, $t0, 1             #  |  limit + 1 bytes
@@ -135,6 +136,7 @@ mark_next_i:
         addi $t0, $t0, 1             #  |
         sw $t0, -20($fp)             # -'
         j mark_outer
+# doc-region-end allocate and mark
 
 after_mark:
         # ---- Print survivors ----

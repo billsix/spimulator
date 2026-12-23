@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": true,
+    "noImplicitAny": true,
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ]
+  },
+  "lint": {
+    "include": [
+      "text.js",
+      "main.js",
+      "explain.js"
+    ]
+  },
+  "fmt": {
+    "include": [
+      "*.js",
+      "*.html",
+      "*.css"
+    ]
+  }
+}

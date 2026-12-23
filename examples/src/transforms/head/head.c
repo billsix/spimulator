@@ -65,6 +65,7 @@ const char usageMsg[] = "usage: head [-n N] [FILE|-]\n";
 const char dashStr[] = "-";
 const char errMsg[] = "head: cannot open ";
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int fd = STDIN;
   int n = DEFAULT_N;
@@ -109,3 +110,4 @@ int my_main(int argc, char** argv) {
   if (fd != STDIN) os_close(fd);
   return 0;
 }
+// doc-region-end my_main

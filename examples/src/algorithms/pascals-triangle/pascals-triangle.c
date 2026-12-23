@@ -61,12 +61,13 @@
 #include "crt0.h"
 
 #define MAX_ROWS 34
+#define ROW_CELLS 35 /* MAX_ROWS + 1 */
 #define DEFAULT_ROWS 10
 
 const char usageMsg[] = "usage: pascals-triangle [N]   (1 <= N <= 34)\n";
 
 /* MAX_ROWS+1 cells so the last row's rightmost value lands. */
-int row[MAX_ROWS + 1] = {1};
+int row[ROW_CELLS] = {1};
 
 int my_main(int argc, char** argv) {
   int rows = DEFAULT_ROWS;

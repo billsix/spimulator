@@ -1,0 +1,815 @@
+[
+ {
+  "topic": "algorithms",
+  "name": "binary-search",
+  "files": [
+   "string-to-int.asm",
+   "algorithms/binary-search/binary-search.asm"
+  ],
+  "arguments": [
+   "5"
+  ]
+ },
+ {
+  "topic": "algorithms",
+  "name": "bubble-sort-1-fixed",
+  "files": [
+   "algorithms/bubble-sort/bubble-sort-1-fixed.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "bubble-sort-core-test",
+  "files": [
+   "algorithms/bubble-sort/bubble-sort-core-test.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "bubble-sort-dynamic",
+  "files": [
+   "algorithms/bubble-sort/bubble-sort-dynamic.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "bubble-sort",
+  "files": [
+   "algorithms/bubble-sort/bubble-sort.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "fizzbuzz",
+  "files": [
+   "string-to-int.asm",
+   "algorithms/fizzbuzz/fizzbuzz.asm"
+  ],
+  "arguments": [
+   "15"
+  ]
+ },
+ {
+  "topic": "algorithms",
+  "name": "pascals-triangle",
+  "files": [
+   "string-to-int.asm",
+   "algorithms/pascals-triangle/pascals-triangle.asm"
+  ],
+  "arguments": [
+   "5"
+  ]
+ },
+ {
+  "topic": "algorithms",
+  "name": "rpn-1-stack",
+  "files": [
+   "algorithms/rpn/rpn-1-stack.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "rpn-2-ops",
+  "files": [
+   "algorithms/rpn/rpn-2-ops.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "rpn-3-float",
+  "files": [
+   "algorithms/rpn/rpn-3-float.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "rpn-eval-test",
+  "files": [
+   "print-double.asm",
+   "algorithms/rpn/rpn-eval-test.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "rpn-eval",
+  "files": [
+   "algorithms/rpn/rpn-eval.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "rpn-eval",
+  "files": [
+   "print-double.asm",
+   "algorithms/rpn/rpn-eval.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "rpn",
+  "files": [
+   "print-double.asm",
+   "algorithms/rpn/rpn.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "algorithms",
+  "name": "sieve",
+  "files": [
+   "string-to-int.asm",
+   "algorithms/sieve/sieve.asm"
+  ],
+  "arguments": [
+   "30"
+  ]
+ },
+ {
+  "topic": "arguments",
+  "name": "echo",
+  "files": [
+   "arguments/echo/echo.asm"
+  ],
+  "arguments": [
+   "hello",
+   "world"
+  ]
+ },
+ {
+  "topic": "arguments",
+  "name": "factor",
+  "files": [
+   "string-to-int.asm",
+   "arguments/factor/factor.asm"
+  ],
+  "arguments": [
+   "360"
+  ]
+ },
+ {
+  "topic": "arguments",
+  "name": "factorial",
+  "files": [
+   "print-uint.asm",
+   "arguments/factorial/factorial.asm"
+  ],
+  "arguments": [
+   "10"
+  ]
+ },
+ {
+  "topic": "arguments",
+  "name": "gcd",
+  "files": [
+   "string-to-int.asm",
+   "arguments/gcd/gcd.asm"
+  ],
+  "arguments": [
+   "48",
+   "18"
+  ]
+ },
+ {
+  "topic": "arguments",
+  "name": "seq",
+  "files": [
+   "string-to-int.asm",
+   "arguments/seq/seq.asm"
+  ],
+  "arguments": [
+   "1",
+   "5"
+  ]
+ },
+ {
+  "topic": "arguments",
+  "name": "tee-dynamic",
+  "files": [
+   "arguments/tee/tee-dynamic.asm"
+  ],
+  "arguments": [
+   "t1",
+   "t2",
+   "t3",
+   "t4",
+   "t5",
+   "t6",
+   "t7",
+   "t8",
+   "t9"
+  ]
+ },
+ {
+  "topic": "arguments",
+  "name": "tee",
+  "files": [
+   "arguments/tee/tee.asm"
+  ],
+  "arguments": [
+   "tee-copy.txt"
+  ]
+ },
+ {
+  "topic": "extras",
+  "name": "commaAndPeriodCounter",
+  "files": [
+   "extras/commaAndPeriodCounter/commaAndPeriodCounter.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "extras",
+  "name": "print-out-ascii-1",
+  "files": [
+   "extras/print-out-ascii/print-out-ascii-1.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "extras",
+  "name": "subrountines-1",
+  "files": [
+   "extras/subrountines/subrountines-1.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "extras",
+  "name": "subrountines-2",
+  "files": [
+   "extras/subrountines/subrountines-2.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "extras",
+  "name": "testStringsForEquality-1",
+  "files": [
+   "extras/testStringsForEquality/testStringsForEquality-1.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "fileio",
+  "name": "cat",
+  "files": [
+   "fileio/cat/cat.asm"
+  ],
+  "arguments": [
+   "cat.input"
+  ]
+ },
+ {
+  "topic": "fileio",
+  "name": "cksum-1-stdin",
+  "files": [
+   "fileio/cksum/cksum-1-stdin.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "fileio",
+  "name": "cksum-1-stdin",
+  "files": [
+   "print-uint.asm",
+   "fileio/cksum/cksum-1-stdin.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "fileio",
+  "name": "cksum-core-test",
+  "files": [
+   "print-uint.asm",
+   "fileio/cksum/cksum-core-test.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "fileio",
+  "name": "cksum-core",
+  "files": [
+   "fileio/cksum/cksum-core.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "fileio",
+  "name": "cksum-core",
+  "files": [
+   "print-uint.asm",
+   "fileio/cksum/cksum-core.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "fileio",
+  "name": "cksum",
+  "files": [
+   "print-uint.asm",
+   "fileio/cksum/cksum.asm"
+  ],
+  "arguments": [
+   "cksum.input"
+  ]
+ },
+ {
+  "topic": "fileio",
+  "name": "comm",
+  "files": [
+   "lib/libstr/libstr.asm",
+   "fileio/comm/comm.asm"
+  ],
+  "arguments": [
+   "comm.c",
+   "comm.c"
+  ]
+ },
+ {
+  "topic": "fileio",
+  "name": "cp",
+  "files": [
+   "fileio/cp/cp.asm"
+  ],
+  "arguments": [
+   "cp.c",
+   "cp-copy.c"
+  ]
+ },
+ {
+  "topic": "fileio",
+  "name": "nologin",
+  "files": [
+   "fileio/nologin/nologin.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "fileio",
+  "name": "touch",
+  "files": [
+   "fileio/touch/touch.asm"
+  ],
+  "arguments": [
+   "touched.txt"
+  ]
+ },
+ {
+  "topic": "intro",
+  "name": "clear",
+  "files": [
+   "intro/clear/clear.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "intro",
+  "name": "exit",
+  "files": [
+   "intro/exit/exit.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "intro",
+  "name": "helloworld",
+  "files": [
+   "intro/helloworld/helloworld.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "intro",
+  "name": "increment-ints-1",
+  "files": [
+   "intro/increment-ints/increment-ints-1.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "intro",
+  "name": "print1through10",
+  "files": [
+   "intro/print1through10/print1through10.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "intro",
+  "name": "yes",
+  "files": [
+   "intro/yes/yes.asm"
+  ],
+  "arguments": [
+   "|",
+   "head",
+   "-3"
+  ]
+ },
+ {
+  "topic": "lang",
+  "name": "calc-1-numbers",
+  "files": [
+   "lang/calc/calc-1-numbers.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-2-addsub",
+  "files": [
+   "lang/calc/calc-2-addsub.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-3-muldiv",
+  "files": [
+   "lang/calc/calc-3-muldiv.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-4-parens",
+  "files": [
+   "lang/calc/calc-4-parens.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-5-neg",
+  "files": [
+   "lang/calc/calc-5-neg.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-6-float",
+  "files": [
+   "lang/calc/calc-6-float.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-eval-test",
+  "files": [
+   "print-double.asm",
+   "lang/calc/calc-eval-test.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-eval",
+  "files": [
+   "lang/calc/calc-eval.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-eval",
+  "files": [
+   "print-double.asm",
+   "lang/calc/calc-eval.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-sdt",
+  "files": [
+   "lang/calc/calc-sdt.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-sdt",
+  "files": [
+   "print-double.asm",
+   "lang/calc/calc-sdt.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-tree",
+  "files": [
+   "lang/calc/calc-tree.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lang",
+  "name": "calc-tree",
+  "files": [
+   "print-double.asm",
+   "lang/calc/calc-tree.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lib",
+  "name": "ctype-demo",
+  "files": [
+   "lib/libctype/libctype.asm",
+   "lib/libctype-demo/ctype-demo.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lib",
+  "name": "abs-demo",
+  "files": [
+   "lib/libctype/libctype.asm",
+   "lib/libstdlib/libstdlib.asm",
+   "lib/libstdlib-demo/abs-demo.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lib",
+  "name": "atexit-demo",
+  "files": [
+   "lib/libctype/libctype.asm",
+   "lib/libstdlib/libstdlib.asm",
+   "lib/libstdlib-demo/atexit-demo.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lib",
+  "name": "atoi-demo",
+  "files": [
+   "lib/libctype/libctype.asm",
+   "lib/libstdlib/libstdlib.asm",
+   "lib/libstdlib-demo/atoi-demo.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lib",
+  "name": "bsearch-demo",
+  "files": [
+   "lib/libctype/libctype.asm",
+   "lib/libstdlib/libstdlib.asm",
+   "lib/libstdlib-demo/bsearch-demo.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lib",
+  "name": "exit-demo",
+  "files": [
+   "lib/libctype/libctype.asm",
+   "lib/libstdlib/libstdlib.asm",
+   "lib/libstdlib-demo/exit-demo.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "lib",
+  "name": "str-demo",
+  "files": [
+   "lib/libstr/libstr.asm",
+   "lib/libstr-demo/str-demo.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "recursion",
+  "name": "fibonacci",
+  "files": [
+   "string-to-int.asm",
+   "recursion/fibonacci/fibonacci.asm"
+  ],
+  "arguments": [
+   "10"
+  ]
+ },
+ {
+  "topic": "recursion",
+  "name": "get-char-from-user-1",
+  "files": [
+   "recursion/get-char-from-user/get-char-from-user-1.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "recursion",
+  "name": "get-char-from-user-2",
+  "files": [
+   "recursion/get-char-from-user/get-char-from-user-2.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "recursion",
+  "name": "hanoi",
+  "files": [
+   "string-to-int.asm",
+   "recursion/hanoi/hanoi.asm"
+  ],
+  "arguments": [
+   "3"
+  ]
+ },
+ {
+  "topic": "recursion",
+  "name": "queens",
+  "files": [
+   "string-to-int.asm",
+   "recursion/queens/queens.asm"
+  ],
+  "arguments": [
+   "6"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "base64",
+  "files": [
+   "transforms/base64/base64.asm"
+  ],
+  "arguments": [
+   "base64.input"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "cut",
+  "files": [
+   "transforms/cut/cut.asm"
+  ],
+  "arguments": [
+   "-c",
+   "2-4",
+   "cut.input"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "expand",
+  "files": [
+   "transforms/expand/expand.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "transforms",
+  "name": "head-1-count",
+  "files": [
+   "transforms/head/head-1-count.asm"
+  ],
+  "arguments": [
+   "(first",
+   "10"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "head-1-count",
+  "files": [
+   "transforms/head/head-1-count.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "transforms",
+  "name": "head",
+  "files": [
+   "string-to-int.asm",
+   "lib/libstr/libstr.asm",
+   "transforms/head/head.asm"
+  ],
+  "arguments": [
+   "-n",
+   "3",
+   "head.input"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "nl",
+  "files": [
+   "transforms/nl/nl.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "transforms",
+  "name": "od",
+  "files": [
+   "transforms/od/od.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "transforms",
+  "name": "rev",
+  "files": [
+   "transforms/rev/rev.asm"
+  ],
+  "arguments": [
+   "rev.input"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "rot13",
+  "files": [
+   "transforms/rot13/rot13.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "transforms",
+  "name": "strings",
+  "files": [
+   "transforms/strings/strings.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "transforms",
+  "name": "tac",
+  "files": [
+   "transforms/tac/tac.asm"
+  ],
+  "arguments": [
+   "tac.input"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "tail-dynamic",
+  "files": [
+   "string-to-int.asm",
+   "lib/libstr/libstr.asm",
+   "transforms/tail/tail-dynamic.asm"
+  ],
+  "arguments": [
+   "-n",
+   "70",
+   "tail-dynamic.input"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "tail",
+  "files": [
+   "string-to-int.asm",
+   "lib/libstr/libstr.asm",
+   "transforms/tail/tail.asm"
+  ],
+  "arguments": [
+   "-n",
+   "3",
+   "tail.input"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "tr",
+  "files": [
+   "transforms/tr/tr.asm"
+  ],
+  "arguments": []
+ },
+ {
+  "topic": "transforms",
+  "name": "uniq",
+  "files": [
+   "transforms/uniq/uniq.asm"
+  ],
+  "arguments": [
+   "uniq.input"
+  ]
+ },
+ {
+  "topic": "transforms",
+  "name": "wc",
+  "files": [
+   "transforms/wc/wc.asm"
+  ],
+  "arguments": [
+   "wc.input"
+  ]
+ }
+]

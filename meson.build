@@ -213,11 +213,21 @@ test('man_page_coverage', find_program('python3'),
 test('generated_opcode_tables', find_program('python3'),
      args: [meson.current_source_dir() / 'tools' / 'gen_opcodes.py', '--check'],
      suite: 'regression')
+# So must the explanation pages of the graphical teaching mode (tools/gen_gui_pages.py).
+test('generated_gui_pages', find_program('python3'),
+     args: [meson.current_source_dir() / 'tools' / 'gen_gui_pages.py', '--check'],
+     suite: 'regression')
 # Every SYMBOL TABLE comment block in the repo's assembly has the shape the
 # teaching mode reads (src/explain-source.c): tools/check_asm_canonical.py.
 test('symbol_tables', find_program('python3'),
      args: [meson.current_source_dir() / 'tools' / 'check_asm_canonical.py',
             '--symbol-tables'],
+     suite: 'regression')
+# Every listing in the pgu book names a doc-region of an example, never a line
+# number, and the region is there: tools/check_sphinx_regions.py.
+test('book_regions', find_program('python3'),
+     args: [meson.current_source_dir() / 'tools' / 'check_sphinx_regions.py',
+            meson.current_source_dir() / 'pgu' / 'docs' / 'source'],
      suite: 'regression')
 
 # The C coding standard's dispatch rules (every switch has a default, every

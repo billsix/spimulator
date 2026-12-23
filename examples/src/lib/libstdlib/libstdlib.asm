@@ -346,6 +346,7 @@ bsearch:
         move    $s3, $a3            # element_size
         move    $s4, $t0            # compare
 
+# doc-region-begin bsearch loop
 bsearch_loop:
         beqz    $s2, bsearch_null   # while (element_count > 0)
 
@@ -371,6 +372,7 @@ bsearch_less:
         # element_count = element_count / 2  (key < *try, search lower half)
         srl     $s2, $s2, 1         # element_count /= 2;
         j       bsearch_loop
+# doc-region-end bsearch loop
 
 bsearch_greater:
         # array = try + element_size,  element_count -= (nel/2 + 1)
@@ -501,6 +503,7 @@ exit:
         sw      $s2, 12($sp)
 
         move    $s1, $a0            # status (arrives in $a0)
+# doc-region-begin exit loop
         lw      $s0, handler_count  # -.  int i = handler_count - 1;
         addiu   $s0, $s0, -1        # -'
         la      $s2, handlers       # &handlers[0], the loop's base
@@ -525,3 +528,4 @@ exit_done:
         # transfers control to the kernel).
         move    $a0, $s1            # -.  _Exit(status);
         j       _Exit               # -'  tail call: _Exit never returns
+# doc-region-end exit loop

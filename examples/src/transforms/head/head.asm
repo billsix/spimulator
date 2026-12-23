@@ -173,6 +173,7 @@ open_if_needed:
         lw $t0, -12($fp)             # -.  if (fd < 0)
         bltz $t0, open_failed        # -'
 
+# doc-region-begin read loop
 read_setup:
         li $t0, 0                    # -.  line_count = 0;
         sw $t0, -28($fp)             # -'
@@ -195,6 +196,7 @@ read_loop:
         addi $t0, $t0, 1             #  |
         sw $t0, -28($fp)             # -'
         j read_loop
+# doc-region-end read loop
 
 read_done:
         lw $t0, -12($fp)             # -.  if (fd != STDIN) os_close(fd);

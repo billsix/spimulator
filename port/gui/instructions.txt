@@ -1,0 +1,230 @@
+# What each instruction and directive does, for the explanation pages of the graphical
+# front ends.  tools/gen_gui_pages.py reads this file; run `make generate` after an edit.
+#
+# One entry on a line:   name | what its letters stand for | one sentence | in C
+#
+# The sentence is what a front end shows beside a step, so it must be true wherever the
+# instruction is used.  In the C column rd, rs and rt stand for the registers, imm for
+# the constant and label for a place.  Floating-point arithmetic has no entries: the
+# generator writes those pages from the names.
+
+add | add | Adds two registers; an exception stops the program if the signed result does not fit in 32 bits. | rd = rs + rt;
+addu | add unsigned | Adds two registers; a result too big for 32 bits wraps around. | rd = rs + rt;
+addi | add immediate | Adds a constant to a register; an exception stops the program if the signed result does not fit in 32 bits. | rt = rs + imm;
+addiu | add immediate unsigned | Adds a constant to a register; a result too big for 32 bits wraps around. | rt = rs + imm;
+sub | subtract | Subtracts one register from another; an exception stops the program if the signed result does not fit in 32 bits. | rd = rs - rt;
+subu | subtract unsigned | Subtracts one register from another; a result too big for 32 bits wraps around. | rd = rs - rt;
+mul | multiply | Multiplies two registers and keeps the low 32 bits of the product. | rd = rs * rt;
+mult | multiply | Multiplies two signed registers; the 64-bit product goes to HI and LO. | (hi, lo) = rs * rt;
+multu | multiply unsigned | Multiplies two unsigned registers; the 64-bit product goes to HI and LO. | (hi, lo) = rs * rt;
+div | divide | Divides two signed registers; the quotient goes to LO and the remainder to HI. | lo = rs / rt; hi = rs % rt;
+divu | divide unsigned | Divides two unsigned registers; the quotient goes to LO and the remainder to HI. | lo = rs / rt; hi = rs % rt;
+madd | multiply and add | Multiplies two signed registers and adds the product to HI and LO. | (hi, lo) += rs * rt;
+maddu | multiply and add unsigned | Multiplies two unsigned registers and adds the product to HI and LO. | (hi, lo) += rs * rt;
+msub | multiply and subtract | Multiplies two signed registers and subtracts the product from HI and LO. | (hi, lo) -= rs * rt;
+msubu | multiply and subtract unsigned | Multiplies two unsigned registers and subtracts the product from HI and LO. | (hi, lo) -= rs * rt;
+mfhi | move from HI | Copies HI, the upper half of a product or the remainder of a division, to a register. | rd = hi;
+mflo | move from LO | Copies LO, the lower half of a product or the quotient of a division, to a register. | rd = lo;
+mthi | move to HI | Copies a register to HI. | hi = rs;
+mtlo | move to LO | Copies a register to LO. | lo = rs;
+and | and | Keeps the bits that are 1 in both registers. | rd = rs & rt;
+andi | and immediate | Keeps the bits that are 1 in both the register and the constant. | rt = rs & imm;
+or | or | Sets the bits that are 1 in either register. | rd = rs | rt;
+ori | or immediate | Sets the bits that are 1 in either the register or the constant. | rt = rs | imm;
+xor | exclusive or | Sets the bits that differ between two registers. | rd = rs ^ rt;
+xori | exclusive or immediate | Sets the bits that differ between the register and the constant. | rt = rs ^ imm;
+nor | not or | Sets the bits that are 0 in both registers. | rd = ~(rs | rt);
+sll | shift left logical | Moves the bits left by a fixed number of places and fills with 0; each place multiplies by 2. | rd = rt << shamt;
+srl | shift right logical | Moves the bits right by a fixed number of places and fills with 0; each place divides an unsigned number by 2. | rd = (unsigned)rt >> shamt;
+sra | shift right arithmetic | Moves the bits right by a fixed number of places and fills with copies of the sign bit, so a negative number stays negative. | rd = rt >> shamt;
+sllv | shift left logical variable | Moves the bits left by the number of places a register holds, and fills with 0. | rd = rt << rs;
+srlv | shift right logical variable | Moves the bits right by the number of places a register holds, and fills with 0. | rd = (unsigned)rt >> rs;
+srav | shift right arithmetic variable | Moves the bits right by the number of places a register holds, and fills with copies of the sign bit. | rd = rt >> rs;
+rotr | rotate right | Moves the bits right by a fixed number of places; those that fall off come back on the left. |
+rotrv | rotate right variable | Moves the bits right by the number of places a register holds; those that fall off come back on the left. |
+clo | count leading ones | Counts the 1 bits before the first 0, from the left. |
+clz | count leading zeros | Counts the 0 bits before the first 1, from the left. |
+seb | sign-extend byte | Widens the low 8 bits to 32 by copying their sign bit. | rd = (signed char)rt;
+seh | sign-extend halfword | Widens the low 16 bits to 32 by copying their sign bit. | rd = (short)rt;
+wsbh | word swap bytes within halfwords | Swaps the two bytes in each half of a word. |
+ext | extract bit field | Copies a run of bits out of a register, down to bit 0. |
+ins | insert bit field | Replaces a run of bits in a register with the low bits of another. |
+slt | set on less than | Writes 1 if the first signed register is less than the second, and 0 if not. | rd = rs < rt;
+sltu | set on less than unsigned | Writes 1 if the first unsigned register is less than the second, and 0 if not. | rd = (unsigned)rs < (unsigned)rt;
+slti | set on less than immediate | Writes 1 if the signed register is less than the constant, and 0 if not. | rt = rs < imm;
+sltiu | set on less than immediate unsigned | Writes 1 if the unsigned register is less than the constant, and 0 if not. | rt = (unsigned)rs < (unsigned)imm;
+movn | move if not zero | Copies a register if another register is not 0. | if (rt != 0) rd = rs;
+movz | move if zero | Copies a register if another register is 0. | if (rt == 0) rd = rs;
+movf | move if false | Copies a register if a floating-point comparison was false. |
+movt | move if true | Copies a register if a floating-point comparison was true. |
+lui | load upper immediate | Puts a 16-bit constant in the upper half of a register and 0 in the lower half; no memory is read. | rt = imm << 16;
+lw | load word | Copies 4 bytes from memory to a register. | rt = *(int *)(base + offset);
+lh | load halfword | Copies 2 bytes from memory to a register, keeping the sign. | rt = *(short *)(base + offset);
+lhu | load halfword unsigned | Copies 2 bytes from memory to a register, filling the rest with 0. | rt = *(unsigned short *)(base + offset);
+lb | load byte | Copies 1 byte from memory to a register, keeping the sign. | rt = *(signed char *)(base + offset);
+lbu | load byte unsigned | Copies 1 byte from memory to a register, filling the rest with 0. | rt = *(unsigned char *)(base + offset);
+sw | store word | Copies the 4 bytes in a register to memory. | *(int *)(base + offset) = rt;
+sh | store halfword | Copies the low 2 bytes of a register to memory. | *(short *)(base + offset) = rt;
+sb | store byte | Copies the low byte of a register to memory. | *(char *)(base + offset) = rt;
+lwl | load word left | Reads the left part of a word that is not aligned; `lwr` reads the rest. |
+lwr | load word right | Reads the right part of a word that is not aligned; `lwl` reads the rest. |
+swl | store word left | Writes the left part of a word that is not aligned; `swr` writes the rest. |
+swr | store word right | Writes the right part of a word that is not aligned; `swl` writes the rest. |
+ll | load linked | Copies a word from memory and marks the address, so that `sc` can tell whether it was changed since. | rt = *(int *)(base + offset);
+sc | store conditional | Writes a word only if nothing has changed it since `ll` read it, and says in the register whether it did. |
+beq | branch if equal | Goes to the label if two registers are equal; otherwise the next instruction runs. | if (rs == rt) goto label;
+bne | branch if not equal | Goes to the label if two registers differ; otherwise the next instruction runs. | if (rs != rt) goto label;
+bgez | branch if greater than or equal to zero | Goes to the label if the register is 0 or more. | if (rs >= 0) goto label;
+bgtz | branch if greater than zero | Goes to the label if the register is more than 0. | if (rs > 0) goto label;
+blez | branch if less than or equal to zero | Goes to the label if the register is 0 or less. | if (rs <= 0) goto label;
+bltz | branch if less than zero | Goes to the label if the register is less than 0. | if (rs < 0) goto label;
+bgezal | branch if greater than or equal to zero and link | Calls the function at the label if the register is 0 or more. | if (rs >= 0) label();
+bltzal | branch if less than zero and link | Calls the function at the label if the register is less than 0. | if (rs < 0) label();
+bc1f | branch if coprocessor 1 false | Goes to the label if the last floating-point comparison was false. |
+bc1t | branch if coprocessor 1 true | Goes to the label if the last floating-point comparison was true. |
+bc2f | branch if coprocessor 2 false | Goes to the label if coprocessor 2's condition is false. |
+bc2t | branch if coprocessor 2 true | Goes to the label if coprocessor 2's condition is true. |
+j | jump | Goes to the label, always. | goto label;
+jal | jump and link | Calls a function: saves the address to come back to in $ra, then goes to the label. | label();
+jr | jump register | Goes to the address in a register; `jr $ra` returns from a function. | return;
+jalr | jump and link register | Calls the function whose address is in a register, saving the address to come back to. | (*rs)();
+jr.hb | jump register, hazard barrier | Goes to the address in a register, once earlier changes have taken effect. | return;
+jalr.hb | jump and link register, hazard barrier | Calls the function whose address is in a register, once earlier changes have taken effect. | (*rs)();
+syscall | system call | Asks the operating system for a service; the number in $v0 says which. |
+break | breakpoint | Raises a breakpoint exception, which debuggers use to stop a program. |
+teq | trap if equal | Raises an exception if two registers are equal. | if (rs == rt) trap();
+teqi | trap if equal immediate | Raises an exception if the register equals the constant. | if (rs == imm) trap();
+tne | trap if not equal | Raises an exception if two registers differ. | if (rs != rt) trap();
+tnei | trap if not equal immediate | Raises an exception if the register differs from the constant. | if (rs != imm) trap();
+tge | trap if greater or equal | Raises an exception if the first signed register is not less than the second. | if (rs >= rt) trap();
+tgei | trap if greater or equal immediate | Raises an exception if the signed register is not less than the constant. | if (rs >= imm) trap();
+tgeu | trap if greater or equal unsigned | Raises an exception if the first unsigned register is not less than the second. | if (rs >= rt) trap();
+tgeiu | trap if greater or equal immediate unsigned | Raises an exception if the unsigned register is not less than the constant. | if (rs >= imm) trap();
+tlt | trap if less than | Raises an exception if the first signed register is less than the second. | if (rs < rt) trap();
+tlti | trap if less than immediate | Raises an exception if the signed register is less than the constant. | if (rs < imm) trap();
+tltu | trap if less than unsigned | Raises an exception if the first unsigned register is less than the second. | if (rs < rt) trap();
+tltiu | trap if less than immediate unsigned | Raises an exception if the unsigned register is less than the constant. | if (rs < imm) trap();
+mfc0 | move from coprocessor 0 | Copies a register of coprocessor 0, which holds the state of exceptions, to a register. |
+mtc0 | move to coprocessor 0 | Copies a register to coprocessor 0, which holds the state of exceptions. |
+mfc1 | move from coprocessor 1 | Copies the 32 bits of a floating-point register to a register, without converting them. |
+mtc1 | move to coprocessor 1 | Copies the 32 bits of a register to a floating-point register, without converting them. |
+mfc2 | move from coprocessor 2 | Copies a register of coprocessor 2 to a register. |
+mtc2 | move to coprocessor 2 | Copies a register to coprocessor 2. |
+mfhc1 | move from high half of coprocessor 1 | Copies the upper 32 bits of a floating-point register to a register. |
+mthc1 | move to high half of coprocessor 1 | Copies a register to the upper 32 bits of a floating-point register. |
+mfhc2 | move from high half of coprocessor 2 | Copies the upper 32 bits of a coprocessor 2 register to a register. |
+mthc2 | move to high half of coprocessor 2 | Copies a register to the upper 32 bits of a coprocessor 2 register. |
+cfc0 | control from coprocessor 0 | Copies a control register of coprocessor 0 to a register. |
+cfc1 | control from coprocessor 1 | Copies a floating-point control register to a register. |
+cfc2 | control from coprocessor 2 | Copies a control register of coprocessor 2 to a register. |
+ctc0 | control to coprocessor 0 | Copies a register to a control register of coprocessor 0. |
+ctc1 | control to coprocessor 1 | Copies a register to a floating-point control register. |
+ctc2 | control to coprocessor 2 | Copies a register to a control register of coprocessor 2. |
+cop2 | coprocessor 2 operation | Gives coprocessor 2 an operation of its own. |
+lwc1 | load word to coprocessor 1 | Copies 4 bytes from memory to a floating-point register. |
+swc1 | store word from coprocessor 1 | Copies the 4 bytes in a floating-point register to memory. |
+ldc1 | load doubleword to coprocessor 1 | Copies 8 bytes from memory to a pair of floating-point registers. |
+sdc1 | store doubleword from coprocessor 1 | Copies the 8 bytes in a pair of floating-point registers to memory. |
+lwc2 | load word to coprocessor 2 | Copies 4 bytes from memory to coprocessor 2. |
+swc2 | store word from coprocessor 2 | Copies 4 bytes from coprocessor 2 to memory. |
+ldc2 | load doubleword to coprocessor 2 | Copies 8 bytes from memory to coprocessor 2. |
+sdc2 | store doubleword from coprocessor 2 | Copies 8 bytes from coprocessor 2 to memory. |
+lwxc1 | load word indexed to coprocessor 1 | Copies 4 bytes from memory, at the sum of two registers, to a floating-point register. |
+swxc1 | store word indexed from coprocessor 1 | Copies a floating-point register to memory, at the sum of two registers. |
+ldxc1 | load doubleword indexed to coprocessor 1 | Copies 8 bytes from memory, at the sum of two registers, to floating-point registers. |
+sdxc1 | store doubleword indexed from coprocessor 1 | Copies 8 bytes of floating-point registers to memory, at the sum of two registers. |
+luxc1 | load doubleword indexed unaligned | Copies 8 bytes from memory to floating-point registers, ignoring the lowest bits of the address. |
+suxc1 | store doubleword indexed unaligned | Copies 8 bytes of floating-point registers to memory, ignoring the lowest bits of the address. |
+cache | cache operation | Tells the processor's cache what to do with a line of memory; it changes nothing here. |
+pref | prefetch | Hints that memory will be needed soon; it changes nothing here. |
+prefx | prefetch indexed | Hints that memory will be needed soon; it changes nothing here. |
+sync | synchronize | Waits until earlier loads and stores are complete; it changes nothing here. |
+synci | synchronize instructions | Makes newly written instructions visible to the processor; it is for programs that write programs. |
+di | disable interrupts | Stops the processor from taking interrupts. |
+ei | enable interrupts | Lets the processor take interrupts. |
+eret | exception return | Goes back to the program from an exception handler. |
+rfe | restore from exception | Restores the state before an exception; `eret` has replaced it. |
+deret | debug exception return | Goes back to the program from a debugger's exception. |
+sdbbp | software debug breakpoint | Stops the program for a hardware debugger. |
+ehb | execution hazard barrier | Waits until earlier changes to the processor's state have taken effect. |
+ssnop | superscalar no operation | Does nothing, and lets no other instruction run beside it. |
+rdhwr | read hardware register | Copies a register that describes the hardware, such as its cycle counter. |
+rdpgpr | read previous register set | Copies a register from the set that an interrupted program was using. |
+wrpgpr | write previous register set | Copies to a register in the set that an interrupted program was using. |
+tlbp | probe the TLB | Looks for an address in the table that translates virtual addresses. |
+tlbr | read the TLB | Reads an entry of the table that translates virtual addresses. |
+tlbwi | write the TLB, indexed | Writes a chosen entry of the table that translates virtual addresses. |
+tlbwr | write the TLB, random | Writes some entry of the table that translates virtual addresses. |
+
+# Pseudo-instructions: the engine's own text says what each expands to.
+abs | absolute value | Writes the number without its sign. | rd = rs < 0 ? -rs : rs;
+b | branch | Goes to the label, always. | goto label;
+bal | branch and link | Calls the function at the label. | label();
+beqz | branch if equal to zero | Goes to the label if the register is 0. | if (rs == 0) goto label;
+bnez | branch if not equal to zero | Goes to the label if the register is not 0. | if (rs != 0) goto label;
+bge | branch if greater than or equal | Goes to the label if the first signed value is not less than the second. | if (rs >= rt) goto label;
+bgeu | branch if greater than or equal unsigned | Goes to the label if the first unsigned value is not less than the second. | if ((unsigned)rs >= (unsigned)rt) goto label;
+bgt | branch if greater than | Goes to the label if the first signed value is greater than the second. | if (rs > rt) goto label;
+bgtu | branch if greater than unsigned | Goes to the label if the first unsigned value is greater than the second. | if ((unsigned)rs > (unsigned)rt) goto label;
+ble | branch if less than or equal | Goes to the label if the first signed value is not greater than the second. | if (rs <= rt) goto label;
+bleu | branch if less than or equal unsigned | Goes to the label if the first unsigned value is not greater than the second. | if ((unsigned)rs <= (unsigned)rt) goto label;
+blt | branch if less than | Goes to the label if the first signed value is less than the second. | if (rs < rt) goto label;
+bltu | branch if less than unsigned | Goes to the label if the first unsigned value is less than the second. | if ((unsigned)rs < (unsigned)rt) goto label;
+la | load address | Puts the address of a label in a register; no memory is read. | rd = &label;
+li | load immediate | Puts a constant in a register; no memory is read. | rd = imm;
+li.s | load immediate, single | Puts a constant in a floating-point register. |
+li.d | load immediate, double | Puts a constant in a pair of floating-point registers. |
+l.s | load, single | Copies a float from memory to a floating-point register. |
+l.d | load, double | Copies a double from memory to a pair of floating-point registers. |
+s.s | store, single | Copies a floating-point register to memory. |
+s.d | store, double | Copies a pair of floating-point registers to memory. |
+ld | load doubleword | Copies 8 bytes from memory to a pair of registers. |
+sd | store doubleword | Copies a pair of registers to 8 bytes of memory. |
+mfc1.d | move double from coprocessor 1 | Copies a pair of floating-point registers to a pair of registers. |
+mtc1.d | move double to coprocessor 1 | Copies a pair of registers to a pair of floating-point registers. |
+move | move | Copies one register to another; the first one keeps its value. | rd = rs;
+mulo | multiply with overflow check | Multiplies two signed registers; an exception stops the program if the product does not fit in 32 bits. | rd = rs * rt;
+mulou | multiply unsigned with overflow check | Multiplies two unsigned registers; an exception stops the program if the product does not fit in 32 bits. | rd = rs * rt;
+neg | negate | Changes the sign of a number; an exception stops the program if the result does not fit. | rd = -rs;
+negu | negate unsigned | Changes the sign of a number, with no overflow check. | rd = -rs;
+nop | no operation | Does nothing. | ;
+not | not | Turns every 0 bit into 1 and every 1 bit into 0. | rd = ~rs;
+rem | remainder | Writes the remainder of a signed division. | rd = rs % rt;
+remu | remainder unsigned | Writes the remainder of an unsigned division. | rd = (unsigned)rs % (unsigned)rt;
+rol | rotate left | Moves the bits left; those that fall off come back on the right. |
+ror | rotate right | Moves the bits right; those that fall off come back on the left. |
+seq | set if equal | Writes 1 if two registers are equal, and 0 if not. | rd = rs == rt;
+sne | set if not equal | Writes 1 if two registers differ, and 0 if not. | rd = rs != rt;
+sge | set if greater than or equal | Writes 1 if the first signed register is not less than the second, and 0 if not. | rd = rs >= rt;
+sgeu | set if greater than or equal unsigned | Writes 1 if the first unsigned register is not less than the second, and 0 if not. | rd = (unsigned)rs >= (unsigned)rt;
+sgt | set if greater than | Writes 1 if the first signed register is greater than the second, and 0 if not. | rd = rs > rt;
+sgtu | set if greater than unsigned | Writes 1 if the first unsigned register is greater than the second, and 0 if not. | rd = (unsigned)rs > (unsigned)rt;
+sle | set if less than or equal | Writes 1 if the first signed register is not greater than the second, and 0 if not. | rd = rs <= rt;
+sleu | set if less than or equal unsigned | Writes 1 if the first unsigned register is not greater than the second, and 0 if not. | rd = (unsigned)rs <= (unsigned)rt;
+ulw | unaligned load word | Copies 4 bytes from memory at any address, aligned or not. |
+ulh | unaligned load halfword | Copies 2 bytes from memory at any address, keeping the sign. |
+ulhu | unaligned load halfword unsigned | Copies 2 bytes from memory at any address, filling the rest with 0. |
+usw | unaligned store word | Copies 4 bytes to memory at any address, aligned or not. |
+ush | unaligned store halfword | Copies 2 bytes to memory at any address. |
+
+# Directives: orders to the assembler, not instructions.
+.data | data | What follows goes in the data segment. |
+.text | text | What follows goes in the text segment, where the instructions are. |
+.rdata | read-only data | What follows goes in the data segment; this simulator does not make it read-only. |
+.sdata | small data | What follows goes in the data segment, in the part $gp reaches. |
+.kdata | kernel data | What follows goes in the kernel's data segment. |
+.ktext | kernel text | What follows goes in the kernel's text segment, where the exception handler is. |
+.word | word | Stores 4-byte numbers, one after another. |
+.half | halfword | Stores 2-byte numbers, one after another. |
+.byte | byte | Stores 1-byte numbers, one after another. |
+.float | float | Stores 4-byte floating-point numbers. |
+.double | double | Stores 8-byte floating-point numbers. |
+.ascii | ASCII | Stores the characters of a string, with no zero byte after them. |
+.asciiz | ASCII, zero | Stores the characters of a string and a zero byte, which is how C ends a string. |
+.space | space | Leaves room for a number of bytes, filled with 0. |
+.align | align | Moves on to an address that is a multiple of a power of 2: `.align 2` means a multiple of 4. |
+.globl | global | Lets other files use a label. |
+.extern | external | Says that a label's data is in another file, and how big it is. |
+.comm | common | Leaves room for global data that several files may declare. |
+.lcomm | local common | Leaves room for data that only this file uses. |
+.set | set | Changes a setting of the assembler, such as whether you may use $at. |

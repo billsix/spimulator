@@ -54,6 +54,8 @@
 
 const char yesString[] = "y\n";
 
+// doc-region-begin start
 __attribute__((noreturn)) void _start(void) {
   while (true) print_string(yesString);
 }
+// doc-region-end start

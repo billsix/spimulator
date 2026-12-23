@@ -73,6 +73,7 @@ nl:    .asciiz     "\n"
 
         .text
         .globl main
+# doc-region-begin print pre-increment
 main:
         # ---- prologue: build a 12-byte frame (no $ra: no `jal`) ----
         addiu $sp, $sp, -12          # allocate the frame
@@ -91,6 +92,7 @@ main:
         addiu $a0, $t0, 5           # a + 5   (with the new a)
         li $v0, 1                   # syscall 1 = print_int
         syscall
+# doc-region-end print pre-increment
 
         # print_string(nl);
         li $v0, 4

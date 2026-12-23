@@ -100,6 +100,7 @@ void print_solution(void) {
   print_char('\n');
 }
 
+// doc-region-begin solve
 void solve(int row) {
   int col;
 
@@ -114,6 +115,7 @@ void solve(int row) {
     }
   }
 }
+// doc-region-end solve
 
 int my_main(int argc, char** argv) {
   N_global = DEFAULT_N;

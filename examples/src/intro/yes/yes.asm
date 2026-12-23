@@ -62,6 +62,7 @@ yesString:
 
         .text
         .globl main
+# doc-region-begin main
 # void _start(void)
 main:
         li $v0, 4                    # syscall 4 = print_string (set ONCE)
@@ -70,3 +71,4 @@ main:
 forever:
         syscall                      # -.  while (true) print_string(yesString);
         j forever                    # -'  ... and again
+# doc-region-end main

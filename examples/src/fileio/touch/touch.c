@@ -59,6 +59,7 @@
 const char usageMsg[] = "usage: touch FILE\n";
 const char errMsg[] = "touch: cannot create ";
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int fd;
 
@@ -76,3 +77,4 @@ int my_main(int argc, char** argv) {
   os_close(fd);
   return 0;
 }
+// doc-region-end my_main

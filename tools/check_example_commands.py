@@ -84,7 +84,7 @@ NOT_DEMOS: tuple[str, ...] = (
     "lib/libstdlib/",
     "lib/libstr/",
     # The mini C compiler: no hand-written .asm twin yet; the meson test
-    # `spimcc` (lang/spimcc/test-spimcc.sh) checks it.
+    # `spimcc` (lang/spimcc/test_spimcc.py) checks it.
     "lang/spimcc/",
     "template/",
 )

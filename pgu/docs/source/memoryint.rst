@@ -152,8 +152,8 @@ current top:
 
 .. literalinclude:: ../../src/alloc.asm
    :language: gas
-   :start-after: doc-region-begin allocate_init
-   :end-before: doc-region-end allocate_init
+   :start-after: doc-region-begin record heap start
+   :end-before: doc-region-end record heap start
    :caption: alloc.asm — allocate_init
 
 ``allocate`` walks the managed regions looking for a free one big

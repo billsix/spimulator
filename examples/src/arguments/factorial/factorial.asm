@@ -101,6 +101,7 @@ usageMsg:   .asciiz "usage: factorial N\n"
 
         .text
         .globl main
+# doc-region-begin main and loop
 # int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 12-byte stack frame ------------
@@ -185,6 +186,7 @@ factorial_loop:
         addiu $t0, $t0, -1           #  |
         sw $t0, -8($fp)              # -'  (store back)
         j factorial_loop
+# doc-region-end main and loop
 
 factorial_done:
         lw $v0, -12($fp)             # -.  return result;

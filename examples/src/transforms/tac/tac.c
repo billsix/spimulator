@@ -52,6 +52,7 @@ const char usageMsg[] = "usage: tac [FILE|-]\n";
 const char errMsg[] = "tac: cannot open ";
 const char nlMsg[] = "\n";
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
@@ -131,3 +132,4 @@ int my_main(int argc, char** argv) {
   }
   return 0;
 }
+// doc-region-end my_main

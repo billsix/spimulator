@@ -55,8 +55,8 @@
  *                ../../lib/libstr/libstr.c
  *            $ ./spimcc < ../../intro/helloworld/helloworld.c > hello.asm
  *            $ spimulator -f hello.asm
- *          examples/src/lang/spimcc/test-spimcc.sh runs every demo the
- *          compiler handles so far against its hand-written asm.
+ *          examples/src/lang/spimcc/test_spimcc.py runs every demo
+ *          against its hand-written asm.
  */
 
 #include "io.h" /* print_string, print_char, read_char, os_exit */
@@ -103,6 +103,7 @@
 #define SYMBOL_LOCAL 2
 #define SYMBOL_FUNCTION 3
 #define SYMBOL_CONSTANT 4
+#define SYMBOL_MACRO 5 /* a #define of an expression */
 
 /* Where the expression just parsed is: its value in $t0, or an lvalue not
    yet loaded (a frame slot, a .data label, or an address in $t0). */
@@ -147,7 +148,8 @@ int symbol_kind[SYMBOLS_MAX];     /* SYMBOL_* */
 int symbol_base[SYMBOLS_MAX];     /* BASE_* */
 int symbol_depth[SYMBOLS_MAX];    /* pointer depth */
 int symbol_count_of[SYMBOLS_MAX]; /* array length, 0 if not an array */
-int symbol_value[SYMBOLS_MAX];    /* frame offset, or constant value */
+int symbol_value[SYMBOLS_MAX];    /* frame offset, constant value, or a macro's
+                                     offset in source */
 
 /* ---- the expression just parsed ---- */
 int place;         /* PLACE_* */
@@ -286,13 +288,16 @@ int escape(void) {
   return c; /* \\ \' \" */
 }
 
-/* Record `#define NAME INTEGER` as a constant. */
+/* Record `#define NAME INTEGER` as a constant, and `#define NAME EXPRESSION`
+   by where its expression starts, to be compiled at each use. */
 void add_symbol(const char* name, int kind, int base, int depth);
 
 void read_define(void) {
   char name[WORD_MAX];
   int length;
   int value;
+  int start;
+  token_line = line; /* for fail() */
   while (peek(0) == ' ') advance();
   length = 0;
   while (is_letter(peek(0)) || is_digit(peek(0))) {
@@ -304,17 +309,33 @@ void read_define(void) {
   }
   name[length] = 0;
   while (peek(0) == ' ') advance();
-  if (!is_digit(peek(0))) fail("#define must name an integer");
+  if (peek(0) == '\\') fail("a #define must fit on one line");
+  start = position;
   value = 0;
   while (is_digit(peek(0))) {
     value = value * 10 + (peek(0) - '0');
     advance();
   }
-  add_symbol(name, SYMBOL_CONSTANT, BASE_INT, 0);
-  symbol_value[symbol_count - 1] = value;
+  while (peek(0) == ' ') advance();
+  if (position > start && (peek(0) == '\n' || peek(0) == '/')) {
+    add_symbol(name, SYMBOL_CONSTANT, BASE_INT, 0);
+    symbol_value[symbol_count - 1] = value;
+  } else {
+    add_symbol(name, SYMBOL_MACRO, BASE_INT, 0);
+    symbol_value[symbol_count - 1] = start;
+  }
 }
 
 /* Skip blanks, comments and preprocessor lines (reading #define). */
+void skip_comment(void) {
+  advance();
+  advance();
+  while (position < source_length && !(peek(0) == '*' && peek(1) == '/'))
+    advance();
+  advance();
+  advance();
+}
+
 void skip_blanks(void) {
   int at_line_start;
   char word[WORD_MAX];
@@ -327,12 +348,7 @@ void skip_blanks(void) {
     } else if (peek(0) == ' ' || peek(0) == '\t' || peek(0) == '\r') {
       advance();
     } else if (peek(0) == '/' && peek(1) == '*') {
-      advance();
-      advance();
-      while (position < source_length && !(peek(0) == '*' && peek(1) == '/'))
-        advance();
-      advance();
-      advance();
+      skip_comment();
     } else if (peek(0) == '/' && peek(1) == '/') {
       while (position < source_length && peek(0) != '\n') advance();
     } else if (peek(0) == '#' && at_line_start) {
@@ -347,7 +363,13 @@ void skip_blanks(void) {
       }
       word[length] = 0;
       if (strcmp(word, "define") == 0) read_define();
-      while (position < source_length && peek(0) != '\n') advance();
+      while (position < source_length && peek(0) != '\n') {
+        if (peek(0) == '/' && peek(1) == '*') {
+          skip_comment(); /* which may run on over several lines */
+        } else {
+          advance();
+        }
+      }
     } else {
       return;
     }
@@ -1066,6 +1088,36 @@ void read_type(void) {
   type_is_array = 0;
 }
 
+/* os_brk(address), its argument in $a0: the new end of the heap, or the
+   present one for 0.  spim's syscall 9 takes a byte count to add instead,
+   and returns the old end. */
+void os_brk_call(void) {
+  char label[LABEL_MAX];
+  label_number++;
+  make_label("brk", label_number, "_end", label);
+  op("move $t1, $a0");
+  note("the end asked for");
+  done();
+  emit("li $a0, 0");
+  op("li $v0, 9");
+  note("syscall 9 = sbrk; adding 0 gives the present end");
+  done();
+  emit("syscall");
+  emit("move $t0, $v0");
+  op("beqz $t1, ");
+  op_text(label);
+  done();
+  op("subu $a0, $t1, $t0");
+  note("the bytes to add");
+  done();
+  emit("li $v0, 9");
+  emit("syscall");
+  emit("move $t0, $t1");
+  emit_label(label);
+  type_base = BASE_VOID;
+  type_depth = 1;
+}
+
 /* A call: arguments pushed left to right, popped into $a0..$a3. */
 void call(const char* name) {
   int count;
@@ -1151,6 +1203,21 @@ void call(const char* name) {
     emit("li $v0, 13");
   } else if (strcmp(callee, "os_close") == 0) {
     emit("li $v0, 16");
+  } else if (strcmp(callee, "os_brk") == 0) {
+    os_brk_call();
+    return;
+  } else if (strcmp(callee, "read_int_from_stdin") == 0) {
+    op("li $v0, 5");
+    note("syscall 5 = read_int");
+    done();
+    emit("syscall");
+    op("sw $v0, 0($a0)");
+    note("the number, through the pointer");
+    done();
+    op("move $t0, $a3");
+    note("0, or not 0 at EOF");
+    done();
+    return;
   } else {
     op("jal ");
     op_text(callee);
@@ -1167,9 +1234,32 @@ void call(const char* name) {
   emit("move $t0, $v0");
 }
 
-/* A name: a constant's value, a call, or a variable (left unloaded). */
+/* A use of `#define NAME EXPRESSION`: go back to the expression in the
+   source, compile it here, and come back. */
+void macro_use(int macro) {
+  int saved_position;
+  int saved_line;
+  int saved_length;
+  saved_position = token_start;
+  saved_line = token_line;
+  saved_length = source_length;
+  position = symbol_value[macro];
+  source_length = position; /* the expression ends with its line */
+  while (source_length < saved_length && source[source_length] != '\n')
+    source_length++;
+  next();
+  expression();
+  load();
+  if (token != TOKEN_END) fail("a #define must be one expression");
+  source_length = saved_length;
+  rewind_to(saved_position, saved_line);
+}
+
+/* A name: a constant's value, a call, a function's address, or a variable
+   (left unloaded). */
 void name_reference(void) {
   char name[WORD_MAX];
+  char message[TEXT_MAX];
   int index;
   strcpy(name, token_text);
   next();
@@ -1193,7 +1283,26 @@ void name_reference(void) {
     return;
   }
   index = find_symbol(name);
-  if (index < 0) fail("undeclared name");
+  if (index < 0) {
+    strcpy(message, "undeclared name ");
+    strcpy(&message[strlen(message)], name);
+    fail(message);
+  }
+  if (symbol_kind[index] == SYMBOL_MACRO) {
+    macro_use(index);
+    return;
+  }
+  if (symbol_kind[index] == SYMBOL_FUNCTION) {
+    op("la $t0, ");
+    op_text(name);
+    note("the function's address");
+    done();
+    place = PLACE_VALUE;
+    type_base = BASE_VOID;
+    type_depth = 1;
+    type_is_array = 0;
+    return;
+  }
   if (symbol_kind[index] == SYMBOL_CONSTANT) {
     op("li $t0, ");
     op_number(symbol_value[index]);
@@ -1396,8 +1505,6 @@ void unary(void) {
 }
 
 /* Is the parsed value unsigned (for /, %, >>, and the comparisons)? */
-int left_unsigned;
-
 int is_unsigned_type(void) { return type_depth > 0 || type_base == BASE_UINT; }
 
 /* Emit "OP $t0, $t1, $t0" for a binary operator, $t1 the left operand. */
@@ -1455,12 +1562,24 @@ int operator_level(void) {
   return 0;
 }
 
+/* Multiply the index in a register by the size of the element a pointer of
+   this type points at. */
+void scale_index(const char* instruction, int base, int depth) {
+  if (element_size(base, depth) == 4) {
+    op(instruction);
+    note("scale by the element size");
+    done();
+  }
+}
+
 /* Operators at level and tighter: left operand pushed, right in $t0. */
 void binary(int level) {
   char symbol[4];
   int left_base;
   int left_depth;
-  int scale;
+  int left_unsigned;
+  int use_unsigned;
+  int is_sum;
   if (level == 0) {
     unary();
     return;
@@ -1476,31 +1595,33 @@ void binary(int level) {
     push_t0();
     binary(level - 1);
     load();
-    scale = 0;
-    if ((strcmp(symbol, "+") == 0 || strcmp(symbol, "-") == 0) &&
-        left_depth > 0 && type_depth == 0)
-      scale = element_size(left_base, left_depth);
-    if (scale == 4) {
-      op("sll $t0, $t0, 2");
-      note("scale by the element size");
-      done();
-    }
-    if (scale == 0 && left_depth > 0) {
-      left_base = type_base; /* int + pointer, or pointer - pointer */
-    }
+    is_sum = strcmp(symbol, "+") == 0 || strcmp(symbol, "-") == 0;
+    use_unsigned = left_unsigned || is_unsigned_type();
+    if (level == 3) use_unsigned = left_unsigned; /* a shift: only the left */
+    if (is_sum && left_depth > 0 && type_depth == 0)
+      scale_index("sll $t0, $t0, 2", left_base, left_depth);
     pop_t1();
-    binary_op(symbol, left_unsigned || is_unsigned_type());
-    if (left_depth > 0 && type_depth == 0 && scale > 0) {
-      type_base = left_base;
+    if (is_sum && left_depth == 0 && type_depth > 0)
+      scale_index("sll $t1, $t1, 2", type_base, type_depth);
+    binary_op(symbol, use_unsigned);
+    if (is_sum && left_depth > 0 && type_depth > 0) {
+      if (element_size(left_base, left_depth) == 4) {
+        op("sra $t0, $t0, 2");
+        note("bytes to elements");
+        done();
+      }
+      type_base = BASE_INT; /* pointer - pointer */
+      type_depth = 0;
+    } else if (is_sum && left_depth > 0) {
+      type_base = left_base; /* pointer + int */
       type_depth = left_depth;
-    } else if (level >= 4) {
-      type_base = BASE_INT;
-      type_depth = 0;
-    } else if (left_unsigned || is_unsigned_type()) {
-      type_base = BASE_UINT;
-      type_depth = 0;
+    } else if (is_sum && type_depth > 0) {
+      type_is_array = 0; /* int + pointer: the type is the right one's */
     } else {
       type_base = BASE_INT;
+      if (level < 4 || level > 5) {
+        if (use_unsigned) type_base = BASE_UINT;
+      }
       type_depth = 0;
     }
     place = PLACE_VALUE;
@@ -1574,6 +1695,7 @@ void expression_statement(const char* terminator) {
   int start;
   int end;
   int step;
+  int use_unsigned;
   start = token_start;
   if (is("++") || is("--")) {
     strcpy(symbol, token_text);
@@ -1625,8 +1747,13 @@ void expression_statement(const char* terminator) {
     push_t0();
     expression();
     load();
+    if (target_depth > 0)
+      scale_index("sll $t0, $t0, 2", target_base, target_depth);
     pop_t1();
-    binary_op(symbol, target_base == BASE_UINT || is_unsigned_type());
+    use_unsigned = target_base == BASE_UINT;
+    if (symbol[0] != '<' && symbol[0] != '>' && is_unsigned_type())
+      use_unsigned = 1; /* a shift looks only at the variable */
+    binary_op(symbol, use_unsigned);
   }
   if (target_place == PLACE_ADDRESS) pop_t1();
   store(target_place, target_symbol, target_base, target_depth);
@@ -1991,8 +2118,8 @@ void function_definition(const char* name, int return_base, int return_depth) {
   next();
   if (parameters > 4) fail("more than four parameters");
   if (is(";")) { /* a declaration only: the name is known from here on */
-    next();
     symbol_count = global_symbol_count;
+    next();
     return;
   }
   expect("{");
@@ -2085,6 +2212,7 @@ void function_definition(const char* name, int return_base, int return_depth) {
     if (token == TOKEN_END) fail("missing }");
     statement_or_block();
   }
+  symbol_count = global_symbol_count; /* before next() reads a #define */
   next();
   strcpy(title, function_name);
   strcpy(&title[strlen(title)], "_return");
@@ -2094,7 +2222,6 @@ void function_definition(const char* name, int return_base, int return_depth) {
   emit("lw $fp, -8($sp)");
   emit("jr $ra");
   flush("epilogue: pop the frame and return");
-  symbol_count = global_symbol_count;
 }
 
 void global_row(int symbol);
@@ -2104,6 +2231,7 @@ void global_variable(int symbol) {
   char number[16];
   int count;
   int element;
+  int negative;
   char label[LABEL_MAX];
   /* Every file-scope variable starts on a word boundary, so an int after
      a string or a char array is aligned for lw and sw. */
@@ -2141,19 +2269,31 @@ void global_variable(int symbol) {
     count = 0;
     if (is("{")) next();
     while (!is(";") && !is("}")) {
-      if (is("-")) {
+      if (is("(")) { /* a cast: the table's own type decides */
         next();
-        token_value = -token_value;
+        while (is_type_word() || is("*")) next();
+        expect(")");
       }
+      negative = is("-");
+      if (negative) next();
       if (token == TOKEN_WORD) {
         element = find_symbol(token_text);
-        if (element < 0 || symbol_kind[element] != SYMBOL_CONSTANT)
-          fail("an initializer must be a constant");
+        if (element < 0 || symbol_kind[element] == SYMBOL_MACRO ||
+            (symbol_kind[element] == SYMBOL_GLOBAL &&
+             symbol_count_of[element] == 0))
+          fail("an initializer must be a constant or an array's name");
         token_value = symbol_value[element];
+      } else if (token != TOKEN_NUMBER && token != TOKEN_CHARACTER) {
+        fail("an initializer must be a constant or an array's name");
       }
+      if (negative) token_value = -token_value;
       if (count > 0) append(data, &data_length, DATA_MAX, ", ");
-      decimal(token_value, number);
-      append(data, &data_length, DATA_MAX, number);
+      if (token == TOKEN_WORD && symbol_kind[element] != SYMBOL_CONSTANT) {
+        append(data, &data_length, DATA_MAX, token_text); /* its address */
+      } else {
+        decimal(token_value, number);
+        append(data, &data_length, DATA_MAX, number);
+      }
       count++;
       next();
       if (is(",")) next();
@@ -2191,6 +2331,26 @@ void global_row(int symbol) {
   set_cell(global_rows, 2, "—");
   describe(global_rows, symbol, "file scope");
   global_rows++;
+}
+
+/* A constant whose #define is in a header, which spimcc does not read. */
+void header_constant(const char* name, int value) {
+  add_symbol(name, SYMBOL_CONSTANT, BASE_INT, 0);
+  symbol_value[symbol_count - 1] = value;
+}
+
+void header_constants(void) {
+  header_constant("true", 1);
+  header_constant("false", 0);
+  header_constant("NULL", 0);
+  header_constant("STDIN", 0);
+  header_constant("STDOUT", 1);
+  header_constant("STDERR", 2);
+  /* spim hands the open flags to Linux, so they are Linux's. */
+  header_constant("OS_O_RDONLY", 0);
+  header_constant("OS_O_WRONLY", 1);
+  header_constant("OS_O_CREAT", 64);
+  header_constant("OS_O_TRUNC", 512);
 }
 
 /* The file: declarations of variables and functions. */
@@ -2246,6 +2406,7 @@ __attribute__((noreturn)) void _start(void) {
     c = read_char();
   }
   line = 1;
+  header_constants();
   translation_unit();
   text_end = code_length;
   if (global_rows == 0) {

@@ -26,14 +26,16 @@ declarations before it reads the first statement.
 **A file** is a sequence of:
 
 - **Preprocessor lines.** The compiler skips every line that starts with `#`, except
-  `#define NAME INTEGER`, which names a constant (an optional comment may follow the
-  integer). The `#include` lines name `io.h`, `os.h` and the other headers whose
-  functions the compiler knows as builtins (below); `<limits.h>`'s `CHAR_MIN`,
-  `CHAR_MAX`, `INT_MIN` and `INT_MAX` are known constants.
+  `#define NAME INTEGER`, which names a constant, and `#define NAME EXPRESSION`, whose
+  expression is compiled again at each use. Both fit on one line; a comment may follow.
+  The compiler does not read the headers, so it knows their names itself: the functions
+  below, and the constants `STDIN`, `STDOUT`, `STDERR`, `OS_O_RDONLY`, `OS_O_WRONLY`,
+  `OS_O_CREAT`, `OS_O_TRUNC`, `true`, `false` and `NULL`.
 - **File-scope variables**, optionally `const`, optionally initialized: a scalar with a
-  constant, an array with a brace list of constants, a `char` array or `const char *`
-  with a string literal. An initialized array may be written `[]`, and takes its length
-  from the initializer.
+  constant, an array with a brace list of constants or of arrays' names (a table of
+  addresses, each with an optional cast), a `char` array or `const char *` with a string
+  literal. An initialized array may be written `[]`, and takes its length from the
+  initializer.
 - **Functions.** A definition gives each parameter a type and a name; at most four
   parameters (the four argument registers `$a0`..`$a3`). Every routine in the output is
   file-local except `main`.
@@ -91,14 +93,16 @@ of:
 
 Integer literals are decimal or hexadecimal. Character and string literals take the
 escapes `\n \t \r \0 \\ \' \"`. Pointer arithmetic scales by the pointed-to size, as in
-C. `sizeof` is folded to a constant by the compiler.
+C, and the difference of two pointers is a count of elements. A function's name on its
+own is its address. `sizeof` is folded to a constant by the compiler.
 
 **Builtins.** The `io.h` and `os.h` functions (`print_string`, `print_int`,
-`print_char`, `read_char`, `os_read`, `os_write`, `os_open`, `os_close`, `os_exit`) are
-not compiled from C: each call becomes the syscall the hand-written demos use for it
-(`print_string` is syscall 4), so the compiler's output reads like a demo's asm. Other
-shared routines (`parse_int`, `strcmp`, …) are called with `jal`, and the output is run
-with their shared `.asm` loaded first with `-f`, as the hand-written demos are.
+`print_char`, `read_char`, `read_int_from_stdin`, `os_brk`, `os_read`, `os_write`,
+`os_open`, `os_close`, `os_exit`) are not compiled from C: each call becomes the syscall
+the hand-written demos use for it (`print_string` is syscall 4), so the compiler's
+output reads like a demo's asm. Other shared routines (`parse_int`, `strcmp`, …) are
+called with `jal`, and the output is run with their shared `.asm` loaded first with
+`-f`, as the hand-written demos are.
 
 ## What SpimC leaves out
 
@@ -109,15 +113,17 @@ SpimC").
 - `struct`, `union`, `typedef`, `enum`, `switch`, `goto`, the conditional operator `?:`
   and the comma operator.
 - `float` and `double`.
-- Function pointers.
+- Calling through a function pointer (a function's address can be passed, as
+  `atexit-demo` does).
 - `static` locals (a function's persistent buffer is a file-scope variable).
 - Arrays of more than one dimension; initialized local arrays.
 - `++` / `--` and `=` used as a value inside a larger expression (decision 1 of
   `tasks/mini-c-compiler.md`); a statement is the only place they appear.
 - More than one declarator per declaration; a declaration after a statement, in a nested
   block or in a `for`.
-- More than four parameters; variadic functions; inline asm; any `__attribute__` other
-  than `((noreturn))` on `_start`; `#if`, and `#define` of anything but an integer.
+- More than four parameters, or arguments in a call; variadic functions; inline asm; any
+  `__attribute__` other than `((noreturn))` on `_start`; `#if`; a `#define` with
+  parameters or over several lines.
 
 ## How the example C is written for the compiler (the conformance rules)
 
@@ -140,9 +146,9 @@ chosen to save the compiler a mechanism:
    The compiler then puts every local in the stack frame and every file-scope variable
    in `.data`; the asm already placed those buffers in `.data`.
 
-5. **`#define` names an integer only**, on one line. A computed count is a variable set
-   from the calculation: `case_count = (int)(sizeof(cases) / sizeof(cases[0]));`. The
-   library demos, which SpimC does not cover, put theirs in a `#define`.
+5. **`#define` names an integer**, on one line. A computed count is a variable set from
+   the calculation: `case_count = (int)(sizeof(cases) / sizeof(cases[0]));`. The library
+   demos put theirs in a `#define`, which the compiler also accepts.
 
 6. **A string is a named file-scope `char` array** (2026-12-23), as the assembly has it.
    The compiler still accepts a string literal in an expression, for programs a student
@@ -161,5 +167,9 @@ one conditional branch back).
 - The floating-point rungs and their successors (`rpn-3-float`, `rpn`, `rpn-eval`,
   `rpn-eval-test`, `calc-6-float`, `calc-sdt`, `calc-tree`, `calc-eval`,
   `calc-eval-test`): `double` is outside SpimC.
-- The library demos under `lib/` that pass a function pointer (`bsearch-demo`,
-  `atexit-demo`).
+- `bsearch-demo`: it calls `bsearch` with five arguments, one more than the argument
+  registers hold.
+
+`examples/src/lang/spimcc/test_spimcc.py` (the meson test `spimcc`) checks this list: it
+compiles every other demo, runs it as the demo's header documents, and compares it with
+the hand-written assembly. A new demo is checked without a change to the test.

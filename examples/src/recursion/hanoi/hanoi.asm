@@ -163,6 +163,7 @@ usage:
 #
 # Input:  $a0=n, $a1=src, $a2=dst, $a3=tmp.  Recursive: each call owns
 # a 24-byte frame holding $ra, $fp, and all four args.
+# doc-region-begin hanoi
 hanoi:
         beqz $a0, h_done             # if (n == 0) return;  (before any frame)
 
@@ -213,6 +214,7 @@ hanoi:
         lw $ra, -4($fp)              # restore $ra
         lw $fp, -8($fp)              # restore caller's $fp
         addiu $sp, $sp, 24           # pop the frame
+# doc-region-end hanoi
 
 h_done:
         jr $ra                       # return to the caller

@@ -59,8 +59,10 @@
 
 const char usageMsg[] = "usage: seq N | seq M N\n";
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int m, n;
+  int m;
+  int n;
   int i;
   if (argc == 2) {
     m = 1;
@@ -78,3 +80,4 @@ int my_main(int argc, char** argv) {
   }
   return 0;
 }
+// doc-region-end my_main

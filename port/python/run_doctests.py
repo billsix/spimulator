@@ -12,7 +12,12 @@ import pkgutil
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import spimulator_gui
 import spimulator_py
+
+# This one draws the window, with packages only the spimulator-gui image has;
+# `make gui-check` runs its doctests.
+NEEDS_A_WINDOW: str = "spimulator_gui.app"
 
 
 def main() -> int:
@@ -23,10 +28,15 @@ def main() -> int:
     """
     failed: int = 0
     attempted: int = 0
-    for info in pkgutil.iter_modules(spimulator_py.__path__):
-        result: doctest.TestResults = doctest.testmod(
-            importlib.import_module(f"spimulator_py.{info.name}")
-        )
+    names: list[str] = [
+        f"{package.__name__}.{info.name}"
+        for package in (spimulator_py, spimulator_gui)
+        for info in pkgutil.iter_modules(package.__path__)
+    ]
+    for name in names:
+        if name == NEEDS_A_WINDOW:
+            continue
+        result: doctest.TestResults = doctest.testmod(importlib.import_module(name))
         failed += result.failed
         attempted += result.attempted
     print(f"doctests: {attempted} run, {failed} failed")

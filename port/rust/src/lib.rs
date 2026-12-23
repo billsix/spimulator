@@ -31,6 +31,8 @@
 //! | [`cformat`]     | (glibc `printf`)                  | C's float formatting             |
 //! | [`arith`]       | (C conversions)                   | where Rust and C differ          |
 //! | [`machine`]     | (the globals)                     | the machine; error reporting     |
+//! | [`session`]     | (none)                            | a program stepped by a window    |
+//! | [`json`]        | (none)                            | what the session gives a window  |
 
 pub mod arith;
 pub mod ast;
@@ -44,6 +46,7 @@ pub mod explain_c;
 pub mod explain_source;
 pub mod explain_views;
 pub mod instruction;
+pub mod json;
 pub mod listing;
 pub mod machine;
 pub mod memory;
@@ -55,6 +58,7 @@ pub mod pseudo_op;
 pub mod registers;
 pub mod run;
 pub mod scanner;
+pub mod session;
 pub mod spim_utils;
 pub mod symbol_table;
 pub mod syscall;

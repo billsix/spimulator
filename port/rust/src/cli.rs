@@ -170,7 +170,7 @@ struct Engine {
 /// The process environment as `NAME=value` strings, in order.
 ///
 /// It reads the environment of the process, so it has no test.
-fn environment() -> Vec<Vec<u8>> {
+pub(crate) fn environment() -> Vec<Vec<u8>> {
     use std::os::unix::ffi::OsStrExt;
     let mut variables: Vec<Vec<u8>> = Vec::new();
     for (name, value) in std::env::vars_os() {

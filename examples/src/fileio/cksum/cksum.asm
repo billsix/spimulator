@@ -198,6 +198,7 @@ read_loop:
         la $t2, buf                  # -.  for (i = 0; ...)  i as a cursor
         add $t3, $t2, $v0            # -'  end = buf + n
 
+# doc-region-begin byte loop
 byte_loop:
         beq $t2, $t3, read_loop      # i < n, else read the next block
         lw $t0, -20($fp)             # -.  ck = (ck<<8) ^ crctab[...];
@@ -213,6 +214,7 @@ byte_loop:
         sw $t0, -20($fp)             # -'  ck updated
         addi $t2, $t2, 1             # i++
         j byte_loop
+# doc-region-end byte loop
 
 after_read:
         # fold len into ck, one byte at a time (on a transient copy)

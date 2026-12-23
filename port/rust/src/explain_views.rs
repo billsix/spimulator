@@ -66,13 +66,24 @@ enum Depth {
 
 /// A register a step read or wrote, with its value before and after.
 #[derive(Clone, Copy, Debug, Default)]
-struct RegisterFact {
+pub(crate) struct RegisterFact {
     /// The register.
-    number: usize,
+    pub(crate) number: usize,
     /// Its value before the step.
-    before: i32,
+    pub(crate) before: i32,
     /// Its value after the step.
-    after: i32,
+    pub(crate) after: i32,
+}
+
+/// A step kept for a graphical front end, with what later steps overwrite.
+#[derive(Clone, Debug)]
+pub(crate) struct RecordedStep {
+    /// What the instruction did.
+    pub(crate) facts: StepFacts,
+    /// The machine view's prose about it.
+    pub(crate) prose: Vec<u8>,
+    /// [`Machine::register_words`] after it.
+    pub(crate) registers: [u32; 35],
 }
 
 /// What one instruction did, gathered once and rendered by any view
@@ -80,84 +91,84 @@ struct RegisterFact {
 #[derive(Clone, Debug, Default)]
 pub struct StepFacts {
     /// The instruction.
-    instruction: Instruction,
+    pub(crate) instruction: Instruction,
     /// Its address.
-    program_counter: u32,
+    pub(crate) program_counter: u32,
     /// The address that runs next.
-    next_program_counter: u32,
+    pub(crate) next_program_counter: u32,
     /// How many times this instruction has now run.
-    execution_count: i32,
+    pub(crate) execution_count: i32,
     /// The file it came from (0 for none).
-    file: i32,
+    pub(crate) file: i32,
     /// Its source line, or 0.
-    line: i32,
+    pub(crate) line: i32,
     /// The source line parsed.
-    has_source: bool,
+    pub(crate) has_source: bool,
     /// The instruction as the student wrote it.
-    source_text: Vec<u8>,
+    pub(crate) source_text: Vec<u8>,
     /// The source line as a statement.
-    source: Statement,
+    pub(crate) source: Statement,
     /// It is the last real instruction its source line became.
-    ends_line: bool,
+    pub(crate) ends_line: bool,
     /// Its 1-based place among them.
-    part: i32,
+    pub(crate) part: i32,
     /// How many real instructions the line became.
-    part_count: i32,
+    pub(crate) part_count: i32,
     /// The source line is a pseudo-instruction.
-    from_pseudo: bool,
+    pub(crate) from_pseudo: bool,
     /// The real instruction, as text.
-    real_text: Vec<u8>,
+    pub(crate) real_text: Vec<u8>,
     /// The real instruction as a statement.
-    real: Statement,
+    pub(crate) real: Statement,
     /// Its operands could be rebuilt.
-    has_real: bool,
+    pub(crate) has_real: bool,
     /// The registers it read.
-    reads: Vec<RegisterFact>,
+    pub(crate) reads: Vec<RegisterFact>,
     /// It read memory.
-    reads_memory: bool,
+    pub(crate) reads_memory: bool,
     /// Every register that changed, plus its destination when that kept
     /// its value.
-    writes: Vec<RegisterFact>,
+    pub(crate) writes: Vec<RegisterFact>,
     /// It wrote memory.
-    writes_memory: bool,
+    pub(crate) writes_memory: bool,
     /// The memory it read or wrote.
-    memory_address: u32,
+    pub(crate) memory_address: u32,
     /// The width of that memory, or 0 for none.
-    memory_width: i32,
+    pub(crate) memory_width: i32,
     /// The base register of the address.
-    memory_base: usize,
+    pub(crate) memory_base: usize,
     /// The offset of the address.
-    memory_offset: i32,
+    pub(crate) memory_offset: i32,
     /// The memory before.
-    memory_before: i32,
+    pub(crate) memory_before: i32,
     /// The memory after.
-    memory_after: i32,
+    pub(crate) memory_after: i32,
     /// HI changed.
-    high_changed: bool,
+    pub(crate) high_changed: bool,
     /// LO changed.
-    low_changed: bool,
+    pub(crate) low_changed: bool,
     /// The registers when its source line began, for the line's outcome.
-    line_registers: [i32; 32],
+    pub(crate) line_registers: [i32; 32],
     /// Control did not fall through to the next instruction.
-    transfers: bool,
+    pub(crate) transfers: bool,
     /// It ran between a branch and the branch's effect.
-    in_delay_slot: bool,
+    pub(crate) in_delay_slot: bool,
     /// It is a `syscall`.
-    is_syscall: bool,
+    pub(crate) is_syscall: bool,
     /// `$v0` before it ran.
-    syscall_number: i32,
+    pub(crate) syscall_number: i32,
     /// It raised an exception.
-    raised_exception: bool,
+    pub(crate) raised_exception: bool,
     /// The exception code.
-    exception_code: i32,
+    pub(crate) exception_code: i32,
     /// The real instruction as C; empty for none.
-    real_c: Vec<u8>,
+    pub(crate) real_c: Vec<u8>,
     /// The source line as C; empty for none.
-    source_c: Vec<u8>,
+    pub(crate) source_c: Vec<u8>,
     /// The real instruction's outcome.
-    real_outcome: Vec<u8>,
+    pub(crate) real_outcome: Vec<u8>,
     /// The source line's outcome.
-    line_outcome: Vec<u8>,
+    pub(crate) line_outcome: Vec<u8>,
 }
 
 /// The terms the narration explains the first time each appears
@@ -397,6 +408,9 @@ const FRAME_BYTES_MAX: u32 = 0x10000;
 /// it, not even `reinitialize`.
 #[derive(Clone, Debug)]
 pub struct Session {
+    /// The steps made since [`Session::take_recorded`], when they are kept
+    /// for a graphical front end instead of being narrated.
+    recorded: Option<Vec<RecordedStep>>,
     /// The step narrated last, for `more`.
     last_step: Option<Box<StepFacts>>,
     /// How deep the last step has been shown.
@@ -451,6 +465,7 @@ impl Default for Session {
     /// A session that has said nothing.
     fn default() -> Self {
         Session {
+            recorded: None,
             last_step: None,
             last_depth: Depth::C,
             line_start_registers: [0; 32],
@@ -770,6 +785,20 @@ fn depth_of_level(level: i32) -> Depth {
 }
 
 impl Session {
+    /// Keep every step from now on for [`Session::take_recorded`], and
+    /// print no narration.
+    pub(crate) fn record_steps(&mut self) {
+        self.recorded = Some(Vec::new());
+    }
+
+    /// The steps recorded since the last call.
+    pub(crate) fn take_recorded(&mut self) -> Vec<RecordedStep> {
+        self.recorded
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
+    }
+
     /// `-explain-only=LABELS`: narrate only the routines named in the
     /// comma-separated list, and summarize the rest (`explain_only`).
     /// Empty names are skipped; at most 16 are kept in all.
@@ -799,6 +828,21 @@ impl Session {
 }
 
 impl Machine {
+    /// `$0` to `$31`, then PC, HI and LO.
+    pub(crate) fn register_words(&self) -> [u32; 35] {
+        let mut words: [u32; 35] = [0; 35];
+        for (word, value) in words
+            .iter_mut()
+            .zip(self.registers.general_purpose_registers)
+        {
+            *word = value as u32;
+        }
+        words[32] = self.registers.program_counter;
+        words[33] = self.registers.hi as u32;
+        words[34] = self.registers.lo as u32;
+        words
+    }
+
     /// True when `value` reads as an address: it lies in a part of the
     /// text, data or stack segments that is in use, or in the kernel's.
     fn looks_like_address(&self, value: i32) -> bool {
@@ -2323,6 +2367,17 @@ impl Machine {
                 depth
             },
         );
+        if self.explain.session.recorded.is_some() {
+            let step: RecordedStep = RecordedStep {
+                prose: self.machine_prose(&facts.instruction),
+                registers: self.register_words(),
+                facts,
+            };
+            if let Some(recorded) = &mut self.explain.session.recorded {
+                recorded.push(step);
+            }
+            return;
+        }
         self.explain.session.last_step = Some(Box::new(facts.clone()));
 
         // The unmarked practice view shows every step, as a debugger does.
@@ -2374,6 +2429,9 @@ impl Machine {
         }
         let facts: StepFacts = self.gather(instruction);
         self.narrate(facts, true);
+        if self.explain.session.recorded.is_some() {
+            return;
+        }
         self.flush_skipped(true);
         let status: i32 = if self.first_bad_exception != -1 && self.return_value == 0 {
             128 + self.first_bad_exception

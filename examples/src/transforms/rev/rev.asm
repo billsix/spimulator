@@ -88,6 +88,7 @@ buf:        .space 256
 
         .text
         .globl main
+# doc-region-begin main to flush
 # int my_main(int argc, char** argv)
 main:
         addiu $sp, $sp, -24
@@ -133,6 +134,7 @@ read_loop:
 
         lb $t0, -24($fp)             # -.  if (c == '\n')
         beq $t0, '\n', flush_line    # -'
+# doc-region-end main to flush
 
         # else if (len < 256) buf[len] = c; len++
         li $t1, 256                  # -.  else if (len < BUFSIZE)

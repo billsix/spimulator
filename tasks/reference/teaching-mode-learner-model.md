@@ -282,8 +282,8 @@ line 89   bgt $t0, 10, endOfLoop       (2 of 2: beq $at, $zero, endOfLoop)
 - **`more`** (REPL) narrates the step just shown one view deeper: L1 → L2 → L3 → the
   field box → the decode frames. The learner steps at a terse level and pulls detail for
   the one instruction that puzzles them. It needs a step's facts kept in a structure and
-  rendered from it, which is also what a GUI needs
-  (`tasks/explain-gui-python-imgui-and-rust-tauri.md`).
+  rendered from it, which the graphical teaching modes use too
+  (`tasks/reference/explain-gui-design.md`).
 - **`-explain-only=LABEL[,LABEL]`** narrates only the named routines and prints one line
   for each run of anything else (`[main ran 9 instructions, not narrated]`). A run is
   one kind of code: the startup code, the exception handler, or one routine, so a
