@@ -8,7 +8,8 @@ or by a line of code. The rule: github.com/billsix/runClaudeInContainer
 line number".
 
 - **The test** `book_regions` (suite `regression`) runs `tools/check_sphinx_regions.py`,
-  vendored from runClaudeInContainer. The Dockerfile copies the book's pages in for it.
+  vendored from runClaudeInContainer. The Dockerfile copies the book's pages and all of
+  `pgu/src` in for it.
 - **Mechanical part:** a script put the markers in and rewrote the page, and compared
   what every listing showed before and after. Listings that start at a routine now also
   show the comment with its C signature.
@@ -23,3 +24,5 @@ line number".
   moved. The `fibonacci` quotation was already stale and was taken again.
 - **Prose** that named line ranges of `wc.asm`, also stale, names the loop's label
   instead.
+- **Checked:** `make html` on the committed branch. The image passed all 437 tests, the
+  sanitizer and software-ALU runs included, and Sphinx built the book with no warning.
