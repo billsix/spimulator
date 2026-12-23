@@ -137,25 +137,13 @@ def _exception_files() -> str | None:
 # --- the -listing trace ---------------------------------------------------------
 
 
-def _listing_observer(event: Event) -> None:
-    """Write one assemble-time event to the listing file.
-
-    Nothing is written when there is no listing file.  ``-listing -`` writes
-    the lines to stderr.
+def listing_line(event: Event) -> str:
+    r"""The line ``-listing`` writes for one assemble-time event.
 
     Example:
-        >>> from spimulator_py import spim
-        >>> spim._listing = io.BytesIO()
-        >>> _listing_observer(Event(Kind.DATA_WORD, 3, 0x10010000, value=-1))
-        >>> label: Event = Event(Kind.LABEL_DEFINITION, 4, 0x00400000, "main", True)
-        >>> _listing_observer(label)
-        >>> print(spim._listing.getvalue().decode(), end="")
-        line    3  data   0x10010000  word    0xffffffff
-        line    4  label  main                     defined at 0x00400000  (global)
-        >>> spim._listing = None
+        >>> listing_line(Event(Kind.DATA_WORD, 3, 0x10010000, value=-1))
+        'line    3  data   0x10010000  word    0xffffffff\n'
     """
-    if _listing is None:
-        return
     line: str = f"line {event.source_line:4d}  "
     match event.kind:
         case Kind.LABEL_DEFINITION:
@@ -197,6 +185,29 @@ def _listing_observer(event: Event) -> None:
             )
         case _:
             assert_never(event.kind)
+    return line
+
+
+def _listing_observer(event: Event) -> None:
+    """Write one assemble-time event to the listing file.
+
+    Nothing is written when there is no listing file.  ``-listing -`` writes
+    the lines to stderr.
+
+    Example:
+        >>> from spimulator_py import spim
+        >>> spim._listing = io.BytesIO()
+        >>> _listing_observer(Event(Kind.DATA_WORD, 3, 0x10010000, value=-1))
+        >>> label: Event = Event(Kind.LABEL_DEFINITION, 4, 0x00400000, "main", True)
+        >>> _listing_observer(label)
+        >>> print(spim._listing.getvalue().decode(), end="")
+        line    3  data   0x10010000  word    0xffffffff
+        line    4  label  main                     defined at 0x00400000  (global)
+        >>> spim._listing = None
+    """
+    if _listing is None:
+        return
+    line: str = listing_line(event)
     if _listing is sys.stderr.buffer:
         console.error(line)
     else:

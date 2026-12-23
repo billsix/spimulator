@@ -1,0 +1,7 @@
+# Everything the Python graphical front end (port/python/spimulator_gui/app.py) needs,
+# the whole resolved set.  numpy is not used directly: imgui-bundle hands its font
+# texture over as a numpy array.
+glfw==2.11.0
+imgui-bundle==1.93.0
+numpy==2.5.5
+PyOpenGL==4.0.0

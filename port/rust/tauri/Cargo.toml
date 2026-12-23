@@ -1,0 +1,33 @@
+# The graphical teaching mode of the Rust port: a Tauri window over ../src/session.rs.
+#
+# The empty [workspace] keeps this crate out of the engine's build, which uses the
+# standard library only and is built offline; this one downloads Tauri.
+[workspace]
+
+[package]
+name = "spimulator-rust-gui"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "The graphical teaching mode of the spimulator Rust port"
+license = "BSD-3-Clause"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+spimulator-rust = { path = ".." }
+tauri = { version = "2", features = [] }
+
+[lints.rust]
+missing_docs = "warn"
+
+[lints.clippy]
+missing_docs_in_private_items = "warn"
+
+[profile.release]
+# As in the engine's own Cargo.toml: it unwinds to its top level, and an unexpected
+# overflow must not pass.
+panic = "unwind"
+overflow-checks = true

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# The graphical teaching mode of the Python port (spimulator_gui/app.py).  It needs the
+# packages in port/gui/requirements.txt: `make gui-python` runs it where they are.
+here="$(dirname "$(readlink -f "$0")")"
+python=/venv/bin/python
+[ -x "$python" ] || python=python3
+PYTHONPATH="$here" exec "$python" -m spimulator_gui.app "$@"

@@ -10,6 +10,6 @@ status=0
 # ty reads its configuration from port/python/pyproject.toml, so run it there.
 (cd "$here" && ty check) || status=1
 # The annotation checker is run from the repository root, two levels up.
-(cd "$here/../.." && python3 tools/check_local_annotations.py --include-module port/python/spimulator_py) || status=1
+(cd "$here/../.." && python3 tools/check_local_annotations.py --include-module port/python/spimulator_py port/python/spimulator_gui) || status=1
 python3 "$here/run_doctests.py" || status=1
 exit $status

@@ -1,153 +1,85 @@
-# The teaching mode as a GUI: design for review
+# The graphical teaching modes: how they work and why
 
-**Reference document.** The design for
-`tasks/explain-gui-python-imgui-and-rust-tauri.md`, steps 1 and 2 (2026-12-23).
-**Nothing here is built.** The sketches wait for the maintainer; the questions are in
-the task.
+**Reference document.** Two programs show the teaching mode in windows: one on the
+Python port with Dear ImGui (`port/python/spimulator_gui/`), one on the Rust port with
+Tauri (`port/rust/tauri/`). They look and behave alike. How to run them is in
+`README.md`, "The graphical teaching mode". Built 2026-12-23; the record is
+`tasks/archive/2026/12/23/explain-gui-python-imgui-and-rust-tauri.md`.
 
-The text mode is read from top to bottom, so it has to say everything in place. A GUI
-can keep still and show one step at a time: **what the instruction did stays on screen,
-and everything that explains it is a link.** The learner and the wording are the text
-mode's (`tasks/reference/teaching-mode-learner-model.md`).
+The text mode is read from top to bottom, so it says everything in place. A window can
+keep still and show one step at a time: **what the instruction did stays on screen, and
+what explains it is behind a link.** The learner is the text mode's
+(`tasks/reference/teaching-mode-learner-model.md`).
 
-## The windows
+## The parts
 
-`_underlined_` marks a link. The values are those of
-`examples/src/intro/print1through10/print1through10.asm` as it reaches line 91.
+| Part | Python | Rust |
+| -- | -- | -- |
+| the engine, with a recorder in its teaching mode | `spimulator_py/explain_views.py`, `record_steps` | `src/explain_views.rs`, `record_steps` |
+| the session: load, step, run, look; answers as data | `spimulator_gui/session.py` | `src/session.rs` |
+| the window | `spimulator_gui/app.py` | `tauri/src/main.rs` and `tauri/frontend/` |
+| the explanation pages and the list of demos | `port/gui/pages.json`, `port/gui/demos.json` | the same files |
 
-### 1. The main window
+- **The engine is not changed by being watched.** The teaching mode already gathers the
+  facts of each step in one structure and then prints them. With a recorder set, it
+  hands them over and prints nothing.
+- **The session is the contract between the two.** It takes the same commands in both
+  ports and answers with the same JSON. `port/harness/compare_sessions.py` (the meson
+  test `gui-sessions`) runs every example program through both and fails on any
+  difference, and on any link to a page that does not exist. So the windows can hold no
+  knowledge of the machine, and most of the work is tested without a display.
+- **The pages are generated.** `tools/gen_gui_pages.py` (`make generate`) writes them
+  from `include/opcodes.tsv`, the Python port's glossary and
+  `port/gui/instructions.txt`, which has one sentence for each instruction. It also
+  writes `port/gui/pages.html`, the same pages for a browser, and `demos.json`, from the
+  commands in the demos' header comments. The meson test `generated_gui_pages` fails
+  when a committed file is out of date.
 
-```
-+- print1through10.asm ------------------------------------------------------+
-| File   View   Help          [Step] [C line] [Back] [Run to line] [Run]     |
-| -------------------------------------------------------------------------- |
-| int i;                               main  | i = t0;                       |
-|    85  addiu $sp, $sp, -8                  |                               |
-|    86  sw $fp, 4($sp)                      | i is now 0                    |
-|    87  addiu $fp, $sp, 8                   |                               |
-| i = 0;                                     | sw copies a register to       |
-|    90  li $t0, 0                           | memory.  _learn more_         |
-| => 91  sw $t0, -8($fp)                     |                               |
-| while (i <= 10) {                          | _-8($fp)_    _$t0_            |
-|    95  lw $t0, -8($fp)                     | _the bits_   _the stack_      |
-|    96  bgt $t0, 10, endOfLoop              |                               |
-| -------------------------------------------------------------------------- |
-| Changed: i = 0                             | Output                        |
-|  _all registers_   _all memory_            | (nothing printed yet)         |
-+----------------------------------------------------------------------------+
-```
+## What is in the window
 
-- **Left: the program**, grouped under its C statements as in the text mode's C view.
-- **Right: this step**, in at most three short statements: the instruction as C, what
-  changed, and one sentence on the instruction. That is all that shows without a click.
-- **Links under it** are the operands and the two larger pictures. `learn more` is there
-  the first few times an instruction appears, then goes; its name in the program still
-  links.
-- **Back** re-reads an earlier step from a stored list. It does not undo the program.
+- **Program:** the source, with the next line and the line of the step shown marked. A
+  click on a line number sets a breakpoint; a right-click runs to the line.
+- **This step:** the C statement, the instruction, the instruction as C, what changed,
+  and one sentence. "In detail" adds the registers read and written, the bits of the
+  instruction and the machine's rules.
+- **Registers** and **Memory**, in decimal, hex, binary or as characters. The stack is
+  drawn with the highest address on top, so that it grows downward on the screen.
+- **Output**, with a line to type into. A program that is about to read more than it has
+  been given waits, instead of blocking the window.
+- **Explanations:** a link opens its page in one explanation window, which has a Back
+  button; Ctrl-click opens another.
+- **View:** practice hides what each step did until asked, as `-practice` does. "What
+  the assembler did" shows the syntax tree and the assembler's listing.
+- **Settings:** the command line's machine options. A change restarts the program.
 
-### 2. A static page: the same text whatever the program does
+**Back** re-reads an earlier step from a list of the last 1,000. It does not undo the
+program, so the memory window says that it shows memory as it is now.
 
-```
-+- sw: store word -------------------------------------------------------+
-| sw $t0, -8($fp)            *(int *)(fp - 8) = t0;                      |
-|                                                                        |
-| Copies the 4 bytes in a register to memory. The address must be a      |
-| multiple of 4.   _alignment_                                           |
-|                                                                        |
-| Bits:  | op 101011 | rs (base) | rt (source) | offset (16 bits) |      |
-|          _op_         _rs_        _rt_          _offset_               |
-|                                                                        |
-| Others like it:  _sb_  _sh_  _lw_             _the whole opcode table_ |
-+------------------------------------------------------------------------+
-```
+## Decisions
 
-One page for each instruction, register, system call, field name and glossary term, and
-one for each whole table (opcodes, registers, system calls).
+- **The glossary stays in the engines** rather than moving to a data file they are
+  generated from. The pages take it from the Python port, and the port suites already
+  fail if that port's text differs from the C engine's, so the pages and the text mode
+  cannot differ either. A data file would have changed all four engines for the same
+  result.
+- **An image of its own** (`port/gui/Dockerfile`, `make gui-image`). The simulator's
+  image is the test gate and needs neither a web engine nor OpenGL.
+- **Only the Wayland socket is mounted**, not the whole of `XDG_RUNTIME_DIR`, which also
+  holds the ssh and gpg agents' sockets. The Makefile follows WSL's link for it, and
+  leaves Wayland out when there is no socket, so the windows open through X11.
+- **The Tauri crate has its own workspace**, outside the Rust port's build, which uses
+  the standard library only and is built offline.
+- **The Rust engine runs on one thread of its own.** Its state cannot move between
+  threads, and it takes over the process's stdin and stdout while it runs. For the same
+  reason, a message that the web engine prints during a step can end up in Output.
+- **A fatal error in the engine** ends the command-line program. A session catches it
+  and shows the message, so a bad program does not close the window.
+- **Running to a place stops after 20,000 instructions** and says so, because a program
+  that never gets there would freeze the window.
 
-### 3. A page with a live part
+## Checking a change
 
-```
-+- -8($fp) -------------------------------------------------------------+
-| -8($fp) means: the memory 8 bytes below the address in $fp.           |
-|                                                                       |
-|   Here:  $fp        0x7ffffea8                                        |
-|          minus 8    0x7ffffea0   <- i lives here                      |
-|                                                                       |
-| This is called base + offset addressing. A function finds each of its |
-| variables this way, because $fp stays put while the function runs.    |
-|                                                                       |
-| See also:  _$fp_   _the stack_   _lw_   _sw_                          |
-+-----------------------------------------------------------------------+
-```
-
-A static explanation with the present step's numbers put in. Without a running program
-the "Here" part is left out.
-
-### 4. The memory window: live
-
-```
-+- Memory -------------------------------------------------------------------+
-| Show:  (*) the stack  ( ) my data  ( ) the program    Go to: [__________]  |
-| Values:  (*) decimal  ( ) hex  ( ) binary  ( ) characters   [x] follow $sp |
-| -------------------------------------------------------------------------- |
-|   address       value   name                  higher addresses             |
-|   0x7ffffea8        1   argc                  <- $fp                       |
-|   0x7ffffea4        0   saved $fp                                          |
-| * 0x7ffffea0        0   i                     <- $sp    just written       |
-|   0x7ffffe9c        0                         below the stack: not in use  |
-|                                               lower addresses              |
-+----------------------------------------------------------------------------+
-```
-
-It follows the program as it steps. The register window works the same way, with 32
-rows, and shares the choice of decimal, hex or binary.
-
-## What goes where
-
-| The text mode prints | In the GUI | Kind | Source |
-| -- | -- | -- | -- |
-| the `=>` outcome line and `in C` | the step panel | live | `line_outcome`, `source_c` in the step's facts |
-| the C statement headings | the program panel | live | `explain_source` |
-| `read`, `wrote` | the changed line; the rest in the register and memory windows | live | `reads`, `writes`, `memory_*` in the step's facts |
-| `next` | the arrow in the program panel | live | `next_program_counter` |
-| `new here` terms | a link to the term's page | static | the glossary, `_GLOSSARY` in `explain_views.py` |
-| instruction-class notes and level 3's machine rules | the instruction's page | static, with a live "Here" part | `explain.py` |
-| the bit-field box | the instruction's page, and `the bits` with this instruction's own | both | `include/opcodes.tsv`; the encoding views |
-| the decode frames | the opcode-table page, with the path to this instruction lit | both | `include/opcodes.tsv` |
-| the stack pictures | the memory window on the stack | live | the machine's memory |
-| `try` hints, `more`, `watch` | not needed: the windows show it |  |  |
-| `-practice` | View menu: hide the step panel, unmark the changes | live |  |
-| repeated and startup steps, shortened to a line | Run to line; startup skipped, with a menu item to see it |  |  |
-
-## Opening a link
-
-- **Python (imgui):** a second window inside the program's window. A link followed from
-  it replaces its page, with a Back button; holding Ctrl opens another. Every page is
-  drawn by the program.
-- **Rust (Tauri):** a real second window, reused in the same way. The static pages are
-  HTML files the program carries, so they also open in a browser on their own.
-
-## How it is built
-
-- **One source for the pages.** A generator writes the static pages from
-  `include/opcodes.tsv` and the glossary as Markdown, committed like the opcode tables.
-  Each GUI renders the same files. The glossary is written out three times today, in C,
-  Python and Rust; it would become a data file that all of them are generated from.
-- **One seam in each port.** `explain_after` gathers a step's facts and then prints
-  them. A GUI needs the first half alone: a public function that returns the facts of
-  the step just run. The text mode calls the same function, so its output does not
-  change.
-- **Stepping** is `run_program` with a step count of 1, which the REPL already uses.
-- **Reading input** blocks inside the engine. The engine therefore runs on its own
-  thread, and the output panel turns into an input box when the program asks to read.
-- **Fatal errors** end the process in both ports. The GUI has to catch that and show the
-  message, so that a bad program does not close the window.
-- **Where it lives:** `port/python/spimulator_gui/`, with imgui-bundle and glfw as
-  towersofhanoi has them, and `port/rust/tauri/`, a crate of its own. Neither port's
-  text build gains a dependency.
-
-## The first slice
-
-Step `print1through10` in Python, with the main window, the pages for `sw`, `$fp` and
-`-8($fp)`, and the memory window. It is enough to judge the amount of text on screen,
-which is what this design is about, before the other pages are generated.
+- `make image` runs the comparison, the linters and the doctests.
+- `make gui-check` runs the Tauri crate's and the web page's linters, then opens both
+  windows on a virtual display, steps a demo in each, and fails if the picture does not
+  change. It does not run in CI: its image takes long to build.

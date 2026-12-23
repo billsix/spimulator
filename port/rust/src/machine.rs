@@ -34,6 +34,7 @@
 use std::io::Write;
 use std::panic::{self, AssertUnwindSafe};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 use crate::ast::AstNode;
@@ -391,7 +392,25 @@ pub fn run_error(message: &str) -> ! {
 /// It ends the process, so it has no example.
 pub fn fatal_error(message: &str) -> ! {
     error(message);
+    if FATAL_ERRORS_UNWIND.load(Ordering::Relaxed) {
+        panic::panic_any(FatalErrorUnwind(255))
+    }
     std::process::exit(255)
+}
+
+/// Whether [`fatal_error`] unwinds instead of ending the process.
+static FATAL_ERRORS_UNWIND: AtomicBool = AtomicBool::new(false);
+
+/// The panic payload of a [`fatal_error`] that unwinds: the exit status.
+#[derive(Debug)]
+pub struct FatalErrorUnwind(pub i32);
+
+/// Make [`fatal_error`] unwind with [`FatalErrorUnwind`], so that a bad
+/// program does not close the window it is shown in.
+///
+/// It changes the whole process, so it has no example.
+pub fn set_fatal_errors_unwind(unwind: bool) {
+    FATAL_ERRORS_UNWIND.store(unwind, Ordering::Relaxed);
 }
 
 /// Run `body`; if it stops with a [`run_error`], return `None` instead of
@@ -429,7 +448,7 @@ pub fn install_panic_hook() {
     let default_hook: Box<dyn Fn(&panic::PanicHookInfo<'_>) + Sync + Send + 'static> =
         panic::take_hook();
     panic::set_hook(Box::new(move |info: &panic::PanicHookInfo<'_>| {
-        if !info.payload().is::<RunErrorUnwind>() {
+        if !info.payload().is::<RunErrorUnwind>() && !info.payload().is::<FatalErrorUnwind>() {
             default_hook(info);
         }
     }));

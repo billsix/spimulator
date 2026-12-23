@@ -29,6 +29,13 @@ Each port's opcode table is generated from `include/opcodes.tsv` by
 adds an emitter there: `tasks/reference/opcode-table-generator.md`, "Adding an engine
 port in a new language".
 
+The Python and Rust ports also have a graphical teaching mode, `make gui-python` and
+`make gui-rust` (`README.md`, "The graphical teaching mode"). Each is a window over a
+session layer, `port/python/spimulator_gui/session.py` and `port/rust/src/session.rs`;
+the two must answer alike, which the meson test `gui-sessions` checks. **A change to a
+port's teaching mode shows up there too.** `make gui-check` opens both windows on a
+virtual display. Design: `tasks/reference/explain-gui-design.md`.
+
 ## Testing a port
 
 ```

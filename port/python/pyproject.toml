@@ -31,4 +31,11 @@ ignore = [
 convention = "google"
 
 [tool.ty.src]
-include = ["spimulator_py"]
+include = ["spimulator_py", "spimulator_gui"]
+
+# The window's packages are in the spimulator-gui image, not where the ports are
+# linted; the rest of the file is checked all the same.
+[[tool.ty.overrides]]
+include = ["spimulator_gui/app.py"]
+[tool.ty.overrides.rules]
+import-not-found = "ignore"

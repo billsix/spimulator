@@ -1,0 +1,266 @@
+:root {
+  color-scheme: dark;
+  --back: #1e1f26;
+  --panel: #282a33;
+  --line: #3d404d;
+  --text: #e8e8ec;
+  --quiet: #a2a3ad;
+  --link: #7db7ff;
+  --strong: #ffd98c;
+  --changed: #ffbf4d;
+  --problem: #ff8a80;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--back);
+  color: var(--text);
+  font: 15px/1.4 "DejaVu Sans Mono", ui-monospace, monospace;
+}
+
+body.main {
+  display: grid;
+  grid-template: "menu menu menu" auto "program step step" 2fr
+    "program registers memory" 2fr "output registers memory" minmax(9rem, 1fr) /
+    46% 1fr 1fr;
+  gap: 4px;
+  height: 100vh;
+  overflow: hidden;
+}
+
+nav {
+  grid-area: menu;
+  display: flex;
+  gap: 1rem;
+  padding: 0 0.6rem;
+  background: var(--panel);
+}
+
+nav summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.2rem 0.4rem;
+}
+
+.menu {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  max-height: 85vh;
+  overflow: auto;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.menu button {
+  width: 100%;
+  border: none;
+  background: none;
+  text-align: left;
+}
+
+.menu label {
+  display: block;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 0.5rem 0.4rem;
+  background: var(--panel);
+}
+
+#program {
+  grid-area: program;
+}
+#this-step {
+  grid-area: step;
+}
+#output {
+  grid-area: output;
+}
+#registers {
+  grid-area: registers;
+}
+#memory {
+  grid-area: memory;
+}
+
+h2 {
+  margin: 0.2rem 0;
+  color: var(--quiet);
+  font-size: 0.85rem;
+  font-weight: normal;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-bottom: 0.3rem;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+button,
+select,
+input {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #34476b;
+  color: var(--text);
+  font: inherit;
+}
+
+select,
+input {
+  background: var(--back);
+}
+
+button:hover:enabled {
+  background: #45609a;
+}
+
+button:disabled {
+  opacity: 0.45;
+}
+
+a {
+  color: var(--link);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+pre {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+td,
+th {
+  padding: 0 0.7rem 0 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.quiet {
+  color: var(--quiet);
+}
+.strong {
+  color: var(--strong);
+}
+.changed {
+  color: var(--changed);
+}
+.problem {
+  color: var(--problem);
+}
+
+#source table {
+  width: 100%;
+}
+
+#source td {
+  white-space: pre;
+}
+
+#source td:last-child {
+  width: 100%;
+}
+
+#source td.stop {
+  color: var(--quiet);
+  cursor: pointer;
+}
+
+#source td.stop.set {
+  color: var(--problem);
+}
+
+#source tr.next {
+  background: #2f5236;
+}
+
+#source tr.shown {
+  background: #5c4c24;
+}
+
+#step-text p {
+  margin: 0.25rem 0;
+}
+
+.registers {
+  columns: 2;
+}
+
+.registers.wide {
+  columns: 1;
+}
+
+.registers div {
+  break-inside: avoid;
+}
+
+.registers a {
+  display: inline-block;
+  width: 4.2rem;
+}
+
+.bits td,
+.bits th {
+  border: 1px solid var(--line);
+  padding: 0 0.4rem;
+}
+
+#input-form {
+  display: flex;
+  gap: 0.4rem;
+  padding-top: 0.3rem;
+}
+
+#input {
+  flex: 1;
+}
+
+dialog {
+  max-width: 85vw;
+  max-height: 85vh;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+
+dialog label {
+  display: block;
+  margin: 0.4rem 0;
+}
+
+dialog pre {
+  white-space: pre;
+}
+
+body.explain {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 0.6rem;
+}

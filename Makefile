@@ -160,7 +160,7 @@ STATIC_BINARY = /usr/local/bin/spimulator-static
 # that the committed tables match include/opcodes.tsv, so after a .tsv edit `make image`
 # fails until the tables are regenerated. The image's Python and clang-format don't
 # depend on the table.
-generate: ## Regenerate every opcode table from include/opcodes.tsv (tools/gen_opcodes.py) on the existing image; commit the result
+generate: ## Regenerate every opcode table from include/opcodes.tsv (tools/gen_opcodes.py), and the GUI's explanation pages (tools/gen_gui_pages.py), on the existing image; commit the result
 	@$(CONTAINER_CMD) image inspect $(CONTAINER_NAME) >/dev/null 2>&1 || { \
 		echo "make generate: no $(CONTAINER_NAME) image yet. Run 'make image' first (before editing"; \
 		echo "include/opcodes.tsv), or run 'python3 tools/gen_opcodes.py' on the host (needs clang-format, ruff and rustfmt)."; \
@@ -169,7 +169,7 @@ generate: ## Regenerate every opcode table from include/opcodes.tsv (tools/gen_o
 		--entrypoint /bin/bash \
 		$(FILES_TO_MOUNT) \
 		$(CONTAINER_NAME) \
-		-c 'cd $(REPO_MOUNT) && python3 tools/gen_opcodes.py'
+		-c 'cd $(REPO_MOUNT) && python3 tools/gen_opcodes.py && python3 tools/gen_gui_pages.py'
 
 
 .PHONY: format
@@ -274,6 +274,51 @@ image-export: ## export the OCI image to a timestamped tar in the repo root
 .PHONY: image-import
 image-import: ## import an OCI image tar: make image-import FILE=foo.tar
 	$(CONTAINER_CMD) load -i $(FILE)
+
+# --- The graphical teaching mode (README.md).  It has an image of its own, with the
+# window libraries that the simulator does not need; the code is mounted, not copied.
+GUI_CONTAINER_NAME = spimulator-gui
+# The display: X11, and Wayland when its socket is there.  Only the socket is mounted,
+# never the whole of XDG_RUNTIME_DIR, which also holds the ssh and gpg agents' sockets.
+# realpath follows WSL's link into /mnt/wslg, and is empty when there is no socket; the
+# windows then open through X11.
+WAYLAND_SOCKET := $(if $(WAYLAND_DISPLAY),$(realpath $(XDG_RUNTIME_DIR)/$(WAYLAND_DISPLAY)))
+GUI_DISPLAY_FLAGS = --security-opt label=type:container_runtime_t \
+	-e DISPLAY=$(DISPLAY) \
+	$(if $(wildcard /tmp/.X11-unix),-v /tmp/.X11-unix:/tmp/.X11-unix) \
+	-e XDG_RUNTIME_DIR=/tmp/runtime \
+	$(if $(WAYLAND_SOCKET),-e WAYLAND_DISPLAY=wayland-0 -v $(WAYLAND_SOCKET):/tmp/runtime/wayland-0) \
+	$(if $(wildcard /dev/dri),--device /dev/dri)
+# Cargo's downloads and build, kept on the mount so that only the first run is slow.
+GUI_RUN = $(PODMAN_RUN_FLAGS) --rm \
+	--entrypoint /bin/bash \
+	-v $(CURDIR):/spimulator/:Z \
+	-e CARGO_HOME=/spimulator/port/rust/tauri/.container-cargo \
+	-e CARGO_TARGET_DIR=/spimulator/port/rust/tauri/.container-target
+REQUIRE_GUI_IMAGE = @$(CONTAINER_CMD) image exists $(GUI_CONTAINER_NAME) || \
+	{ echo "no '$(GUI_CONTAINER_NAME)' image: run 'make gui-image' first"; exit 2; }
+
+.PHONY: gui-image
+gui-image: ## Build the image of the graphical teaching modes
+	$(CONTAINER_CMD) build -t $(GUI_CONTAINER_NAME) -f port/gui/Dockerfile .
+
+.PHONY: gui-python
+gui-python: ## Open the graphical teaching mode in Python (Dear ImGui): make gui-python [PROGRAM='FILE.asm -- ARGUMENTS']
+	$(REQUIRE_GUI_IMAGE)
+	$(CONTAINER_CMD) run -it $(GUI_RUN) $(GUI_DISPLAY_FLAGS) $(GUI_CONTAINER_NAME) \
+		-c 'cd /spimulator && exec port/python/spimulator-python-gui $(PROGRAM)'
+
+.PHONY: gui-rust
+gui-rust: ## Open the graphical teaching mode in Rust (Tauri): make gui-rust [PROGRAM='FILE.asm -- ARGUMENTS']
+	$(REQUIRE_GUI_IMAGE)
+	$(CONTAINER_CMD) run -it $(GUI_RUN) $(GUI_DISPLAY_FLAGS) $(GUI_CONTAINER_NAME) \
+		-c 'cd /spimulator && exec cargo run --quiet --release --locked --manifest-path port/rust/tauri/Cargo.toml -- $(PROGRAM)'
+
+.PHONY: gui-check
+gui-check: ## Lint the graphical teaching modes and start both on a virtual display
+	$(REQUIRE_GUI_IMAGE)
+	$(CONTAINER_CMD) run $(GUI_RUN) $(GUI_CONTAINER_NAME) \
+		-c 'cd /spimulator && exec bash port/gui/check.sh'
 
 # Every `make` line in .github/workflows/, run here the way CI runs it, each
 # image built without the layer cache, then a PASS/FAIL line per job. Local only:

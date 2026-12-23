@@ -32,3 +32,9 @@ __pycache__/
 
 # The static musl binary `make static` copies out of the image.
 output/spimulator-static
+
+# Cargo's downloads and build of the Tauri front end (make gui-rust), and what Tauri
+# generates.
+port/rust/tauri/.container-cargo/
+port/rust/tauri/.container-target/
+port/rust/tauri/gen/
