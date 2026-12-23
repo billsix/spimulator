@@ -1,55 +1,63 @@
 # spimcc against every example: fix the compiler, or the example
 
-**Status:** in progress on branch `spimcc-against-every-example`
+**Status:** done 2026-12-23 (asked for by William Emerison Six <billsix@gmail.com>)
 
-**Priority:** 2
+`spimcc`, the mini C compiler for the examples, did not work for all of them, and its
+test hid that: it covered nine demos. Run on all 91 C files of `examples/src`, the
+compiler accepted 36, and some of those compiled to wrong assembly without an error.
 
-**Difficulty:** 5
+It now compiles 66 of the 77 demos, and each gives the same output, exit status and
+files as its hand-written assembly. The other 11 are refused on purpose. It still
+compiles itself to the same assembly it is built from.
 
-**Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
+## What was at fault, and why it was fixed there
 
-## BLUF
+The rule: when the C was ordinary for these examples, the compiler changed; when it used
+something its own assembly does not have, or broke a rule already written in
+`tasks/reference/spimc-subset.md`, the example changed.
 
-The maintainer thought `spimcc`, the mini C compiler for the examples, does not work for
-all of them, and asked whether the compiler or an example needs to change. It does not:
-its test covered nine demos. Done means the test runs every demo the way its header
-documents, each one either gives the output of its hand-written assembly or is refused
-for a recorded reason, and each difference is fixed on the right side.
+**The compiler:**
 
-## Findings (2026-12-23)
+- It did not know `STDIN`, `STDOUT`, `STDERR`, the `OS_O_*` flags, `true`, `false` or
+  `NULL`, because it does not read headers. This alone stopped about 25 demos. The names
+  are now built in, as the `io.h` functions already were; reading headers would need a
+  preprocessor.
+- `read_int_from_stdin` and `os_brk` became calls to routines that no assembly file has.
+  Each is now its system call.
+- Refused, now accepted: a table of addresses (`const char* cases[] = {in0, in1}`), and
+  a `#define` of an expression, which is compiled again at each use.
+- Wrong code with no error: a function's name as a value loaded its first instruction,
+  not its address; `pointer += n` and `n + pointer` did not scale by the element size;
+  `pointer - pointer` was in bytes; whether a division, shift or comparison was unsigned
+  was kept in one global that an operand's own operators overwrote.
+- A comment that began on a directive's line and ended on a later one was compiled as
+  code, and a `#define` straight after a function was forgotten.
+- "undeclared name" now says which name.
 
-`spimcc` was run on all 91 C files of `examples/src`; it accepted 36. Accepting is not
-enough: some of the 36 compile to assembly that is wrong.
+**The examples:**
 
-**The compiler is at fault:**
-
-- `STDIN`, `STDOUT`, `STDERR`, the `OS_O_*` flags, `true` and `false` are unknown to it,
-  because it skips `#include`. This alone stops about 25 demos.
-- `read_int_from_stdin` becomes a call to a routine no assembly file has.
-- An array of addresses (`const char* cases[] = {in0, in1}`) is refused.
-- A `#define` of an expression, such as the `sizeof` counts, is refused.
-- A function's name used as a value (`atexit(h1)`) loads the function's first
-  instruction instead of its address: wrong code, no error.
-- `pointer += n` and `n + pointer` do not scale by the element size, and
-  `pointer - pointer` does not divide by it: wrong code, no error.
-- Some errors name line 0, and "undeclared name" does not say which name.
-
-**The example is at fault,** by the rules already in `tasks/reference/spimc-subset.md`
-and `tasks/reference/example-c-teaching-style.md`:
-
-- Two names in one declaration: `binary-search`, `seq`, `fibonacci`.
-- An array of two dimensions: `tail`. Its assembly has one block of bytes and multiplies
-  the slot by 1024.
-- An array length that is a sum: `pascals-triangle`.
-- A `#define` whose comment runs over two lines: `cksum-core`.
-- Local arrays with initializers: `str-demo`. Its assembly has them in `.data`.
+- `binary-search`, `seq`, `fibonacci`: one name per declaration (rule 3).
+- `tail`: its two-dimensional ring is one block of bytes, as its assembly has it.
+- `str-demo`: its buffers are file-scope, as its assembly has them, so the C and the
+  assembly now share the names `mm_fwd`, `mm_bwd` and `mm_dst`.
+- `cksum-core`, `pascals-triangle`: a plain `#define` on one line.
 
 **Refused on purpose:** `increment-ints` (its lesson is `++a` as a value), the nine
 demos that use `double`, and `bsearch-demo` (a call with five arguments).
 
-## Plan
+## The test
 
-- [ ] Make the test cover every demo, from the commands in its header.
-- [ ] Fix the compiler, then the examples with their assembly comments.
-- [ ] Update `tasks/reference/spimc-subset.md` and `tasks/mini-c-compiler.md`.
-- [ ] Run the self-compile check, the examples suite and `make ci-local`.
+`examples/src/lang/spimcc/test_spimcc.py` replaced `test-spimcc.sh`. It finds the demos
+itself and runs each by the command in its header, so a new demo is checked without a
+change. `expressions.c` beside it covers the wrong code that no demo would show; it is
+compared with the native build. So are `get-char-from-user` and
+`testStringsForEquality`, whose assembly differs from their C by design.
+
+## Checked
+
+The test passed 79 of 79, and 80 of 80 with `--self-host`; the examples suite 49 of 49;
+the SYMBOL TABLE check found no problem in 228 files. The book's line ranges for
+`binary-search.c` and `seq.c` were moved with the code; the first had been one line off.
+
+What is left of the compiler, its translation to assembly by hand, is in
+`tasks/mini-c-compiler.md`.

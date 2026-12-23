@@ -284,8 +284,8 @@ The construct inventory above is from 2026-07-07 and is stale (for example,
 
 On 2026-12-23 the compiler was widened to every demo inside SpimC, the argv demos of v2
 included, and the conformance pass was finished
-(`tasks/spimcc-against-every-example.md`). `test_spimcc.py` replaced `test-spimcc.sh`.
-What is left:
+(`tasks/archive/2026/12/23/spimcc-against-every-example.md`). `test_spimcc.py` replaced
+`test-spimcc.sh`. What is left:
 
 1. **Stage 2, the hand translation** of `spimcc.c` to a teaching-style `spimcc.asm`,
    function by function (decision 0), with the self-compiled output as a reference.
