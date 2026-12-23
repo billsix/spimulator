@@ -115,11 +115,12 @@ static const unsigned int crctab[256] = {
 };
 /* clang-format on */
 
+static unsigned char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
   const char* filename = 0;
-  static unsigned char buf[BUFSIZE];
   unsigned int ck;
   unsigned int len;
   long n;
@@ -154,7 +155,7 @@ int my_main(int argc, char** argv) {
   ck = 0;
   len = 0;
   while (1) {
-    n = os_read(fd, buf, sizeof(buf));
+    n = os_read(fd, buf, BUFSIZE);
     if (n <= 0) break; /* end of input */
     for (i = 0; i < n; i++) ck = (ck << 8) ^ crctab[(ck >> 24) ^ buf[i]];
     len = len + (unsigned int)n;

@@ -50,7 +50,7 @@
 #  C variable  | memory addr        | register | C type    | bytes | role / notes
 #  ------------+--------------------+----------+-----------+-------+---------------------------
 #  path        | path (.data)       | —        | char[]    |   17  | "/etc/nologin.txt" (a string literal in C)
-#  alt[]       | altMessage (.data) | —        | char[]    |   39  | static fallback message
+#  altMessage  | altMessage (.data) | —        | char[]    |   39  | static fallback message
 #  buf         | buf (.data)        | —        | char[256] |  256  | static read buffer (C `static` -> .data)
 #
 # ------------------------------------------------------------------
@@ -102,7 +102,7 @@ main:
 
 read_loop:
         # n = read(fd, buf, 256);
-        li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
+        li $v0, 14                   # -.  n = os_read(fd, buf, BUFSIZE);
         lw $a0, -8($fp)              #  |  fd
         la $a1, buf                  #  |
         li $a2, 256                  #  |
@@ -131,7 +131,7 @@ close_and_exit:
 
 open_failed:
         # print the fallback string, then exit2(1)
-        li $v0, 4                    # -.  os_write(STDOUT, alt, ...);
+        li $v0, 4                    # -.  print_string(altMessage);
         la $a0, altMessage           #  |
         syscall                      # -'
         li $a0, 1                    # -.  os_exit(1);

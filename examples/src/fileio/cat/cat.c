@@ -59,10 +59,11 @@
 static const char usageMsg[] = "usage: cat [FILE|-]\n";
 static const char errMsg[] = "cat: cannot open ";
 
+static char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
-  static char buf[BUFSIZE];
   long n;
 
   if (argc > 2) {
@@ -90,7 +91,7 @@ int my_main(int argc, char** argv) {
   }
 
   while (1) {
-    n = os_read(fd, buf, sizeof(buf));
+    n = os_read(fd, buf, BUFSIZE);
     if (n <= 0) break; /* end of input */
     os_write(STDOUT, buf, n);
   }

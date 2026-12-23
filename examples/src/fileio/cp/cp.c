@@ -47,10 +47,11 @@ static const char usageMsg[] = "usage: cp SRC DST\n";
 static const char openSrcErr[] = "cp: cannot open ";
 static const char openDstErr[] = "cp: cannot create ";
 
+static char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
   int src;
   int dst;
-  static char buf[BUFSIZE];
   long n;
 
   if (argc != 3) {
@@ -76,7 +77,7 @@ int my_main(int argc, char** argv) {
   }
 
   while (1) {
-    n = os_read(src, buf, sizeof(buf));
+    n = os_read(src, buf, BUFSIZE);
     if (n <= 0) break; /* end of input */
     os_write(dst, buf, n);
   }

@@ -93,8 +93,8 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 7                  # -.  case_count = (int)(sizeof(lens) /
-        sw   $t0, -12($fp)           # -'                sizeof(lens[0]));  7
+        li   $t0, 7                  # -.  case_count = N;
+        sw   $t0, -12($fp)           # -'  N is 7
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
 mt_loop:

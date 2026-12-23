@@ -137,8 +137,9 @@ unsigned int cksum_of(const unsigned char* data, unsigned int length) {
   return ~ck;
 }
 
+static unsigned char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
-  static unsigned char buf[BUFSIZE];
   unsigned int len;
   int c;
   unsigned int ck;

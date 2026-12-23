@@ -132,7 +132,7 @@ do_open:
 
 read_loop:
         # n = read(fd, buf, 4096);
-        li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
+        li $v0, 14                   # -.  n = os_read(fd, buf, BUFSIZE);
         lw $a0, -8($fp)              #  |  fd
         la $a1, buf                  #  |
         li $a2, 4096                 #  |

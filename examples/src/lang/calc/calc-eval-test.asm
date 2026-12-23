@@ -65,7 +65,7 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | sizeof(cases) / sizeof(cases[0]) = 8
+#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | the number of cases, 8
 #  i           | -16($fp)    | $t0 (copy) | int       |   4   | case index
 #  value       | -24($fp)    | $f0 (copy) | double    |   8   | eval's result, held across the prints
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
@@ -112,8 +112,8 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 8                  # -.  case_count = (int)(sizeof(cases)
-        sw   $t0, -12($fp)           # -'    / sizeof(cases[0]));  (8)
+        li   $t0, 8                  # -.  case_count = N;
+        sw   $t0, -12($fp)           # -'     N is 8
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
 mt_loop:

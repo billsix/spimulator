@@ -812,7 +812,7 @@ cat
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.c
    :language: c
-   :lines: 62-100
+   :lines: 64-101
    :caption: fileio/cat/cat.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.asm
@@ -839,7 +839,7 @@ loop, but with *two* descriptors:
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.c
    :language: c
-   :lines: 50-87
+   :lines: 52-88
    :caption: fileio/cp/cp.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.asm
@@ -1076,7 +1076,7 @@ tee
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.c
    :language: c
-   :lines: 79-115
+   :lines: 81-116
    :caption: arguments/tee/tee.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.asm

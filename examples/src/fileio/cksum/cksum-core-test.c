@@ -166,7 +166,7 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
+  case_count = 5;
   for (i = 0; i < case_count; i++) {
     ck = cksum_of(datas[i], lens[i]);
     print_string(labels[i]);
