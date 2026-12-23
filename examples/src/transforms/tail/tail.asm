@@ -46,7 +46,7 @@
 #  nlMsg         | nlMsg (.data)      | —        | char[]         |   2   | "\n", after each line
 #  flagN         | flagN (.data)      | —        | char[]         |   3   | "-n", compared by strcmp
 #  dashStr       | dashStr (.data)    | —        | char[]         |   2   | "-", compared by strcmp
-#  ring[][]      | ring (.data)       | —        | char[64][1024] | 65536 | file-scope ring of line slots
+#  ring[]        | ring (.data)       | —        | char[65536]    | 65536 | file-scope: 64 line slots of 1024 bytes
 #  ring_len[]    | ringLen (.data)    | —        | int[64]        |  256  | file-scope per-slot lengths
 #  cur_line_len  | curLineLen (.data) | —        | int            |   4   | file-scope: bytes in the current line ($t8 copy)
 #  cur_line[]    | curLine (.data)    | —        | char[1024]     | 1024  | file-scope current line
@@ -190,17 +190,17 @@ read_loop:
         lb $t0, -36($fp)             # -.  if (c == '\n')
         bne $t0, '\n', append_char   # -'  (else: append_char)
 
-        # newline: commit cur_line to ring[slot]
+        # newline: commit cur_line to the ring at `slot`
         lw $t7, -28($fp)             # -.  for (i = 0; i < cur_line_len; i++)
         sll $t1, $t7, 10             #  |  slot * 1024
         la $t2, ring                 #  |
-        add $t2, $t2, $t1            #  |  &ring[slot]
+        add $t2, $t2, $t1            #  |  &ring[slot * LINEMAX]
         la $t3, curLine              #  |
         li $t4, 0                    #  |  i = 0
         lw $t8, curLineLen           # -'  cur_line_len
 copy_in:
         bge $t4, $t8, copy_in_done   # (leave the loop when i >= cur_line_len)
-        add $t5, $t3, $t4            # -.  ring[slot][i] = cur_line[i];
+        add $t5, $t3, $t4            # -.  ring[slot * LINEMAX + i] = cur_line[i];
         lb $t6, ($t5)                #  |  cur_line[i]
         add $t5, $t2, $t4            #  |
         sb $t6, ($t5)                # -'
@@ -263,9 +263,9 @@ emit_loop:
         rem $t5, $t5, $t7            # -'
 
         # write ring[s], ringLen[s] bytes
-        sll $t6, $t5, 10             # -.  os_write(STDOUT, ring[s],
+        sll $t6, $t5, 10             # -.  os_write(STDOUT, &ring[s * LINEMAX],
         la $t7, ring                 #  |           ring_len[s]);
-        add $t7, $t7, $t6            #  |  &ring[s]
+        add $t7, $t7, $t6            #  |  &ring[s * LINEMAX]
         sll $t6, $t5, 2              #  |
         la $t8, ringLen              #  |
         add $t8, $t8, $t6            #  |

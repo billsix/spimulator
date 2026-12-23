@@ -264,7 +264,7 @@ The construct inventory above is from 2026-07-07 and is stale (for example,
   statement's instructions, with the statement's source text on the first line. The
   `io.h`/`os.h` calls become the demos' syscalls; other calls are `jal`. meson builds it
   (`spimcc`, not installed) and the meson test `spimcc` runs
-  `examples/src/lang/spimcc/test-spimcc.sh`.
+  `examples/src/lang/spimcc/test-spimcc.sh` (now `test_spimcc.py`).
 - **Demos compiled**, each matching its hand-written asm's output and exit status under
   spimulator: `exit`, `helloworld`, `print1through10`, `clear`, `tr`, `rot13`,
   `commaAndPeriodCounter`, `print-out-ascii`. `increment-ints` is refused with a
@@ -272,7 +272,7 @@ The construct inventory above is from 2026-07-07 and is stale (for example,
 - **It compiles itself.** `spimcc` compiles `spimcc.c`; that output, run under
   spimulator (`-ldata 8000000`, with `lib/libstr/libstr.asm` loaded first), compiles
   each demo above and `spimcc.c` itself to the same assembly as the native build: a
-  fixed point (`test-spimcc.sh ... --self-host`, about two minutes). This is the
+  fixed point (`test_spimcc.py ... --self-host`, about two minutes). This is the
   "compile it with itself" route of stage 2, reached early because the compiler was
   written in SpimC from the start; the hand translation that decision 0 chose for the
   asm original is still to do.
@@ -282,27 +282,12 @@ The construct inventory above is from 2026-07-07 and is stale (for example,
 
 ## Stopped here, and the next step
 
-Stopped after the eight demos above and the self-host check, 2026-12-22. Next, in this
-order:
+On 2026-12-23 the compiler was widened to every demo inside SpimC, the argv demos of v2
+included, and the conformance pass was finished
+(`tasks/spimcc-against-every-example.md`). `test_spimcc.py` replaced `test-spimcc.sh`.
+What is left:
 
-1. **Widen the compiler to the next stdin demos in curriculum order**:
-   `bubble-sort-1-fixed` (file-scope `int` array with an initializer, a function with
-   parameters, `int *`), `head-1-count`, `rpn-1-stack`, `rpn-2-ops`, `calc-2-addsub`,
-   `calc-4-parens`, `calc-5-neg`, `strings`, `get-char-from-user`, `cksum-1-stdin`
-   (`unsigned int`, the 256-entry table, shifts), `nologin`. For each: add it to the
-   `cases` list in `examples/src/lang/spimcc/test-spimcc.sh`, run
-   `meson test -C builddir spimcc` in the container, fix what fails. Untested so far:
-   calls to functions with parameters, pointers and arrays in expressions, `unsigned`,
-   `%`, shifts, `break`/`continue`, `for`, file-scope initializers,
-   `read_int_from_stdin` (not yet a builtin; its syscall is 5 with the status in `$a3`).
-2. **Finish the conformance pass** (one demo per commit, goldens unchanged, asm brackets
-   updated): rule 3, one declarator per declaration, in `binary-search`, `seq` and
-   `fibonacci`. Rules 1, 2, 4, 5 and 6 were done in every demo on 2026-12-23
-   (`tasks/archive/2026/12/23/examples-c-match-the-assembly.md`), which also taught
-   `spimcc` file-scope arrays written `[]` with an initializer.
-3. **v2, the argv demos** (decision 4): `int my_main(int argc, char **argv)` and
-   `char **` indexing, then the curriculum's argv demos.
-4. **Stage 2, the hand translation** of `spimcc.c` to a teaching-style `spimcc.asm`,
+1. **Stage 2, the hand translation** of `spimcc.c` to a teaching-style `spimcc.asm`,
    function by function (decision 0), with the self-compiled output as a reference.
    Making the output less verbose (no push/pop around a constant operand) is optional
    and would change every compiled demo's text, not its behaviour.

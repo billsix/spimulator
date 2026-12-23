@@ -46,6 +46,7 @@
 
 #define MAX_N 64
 #define LINEMAX 1024
+#define RING_BYTES 65536 /* MAX_N * LINEMAX */
 
 const char flagN[] = "-n";
 const char usageMsg[] = "usage: tail [-n N] [FILE|-]\n";
@@ -54,7 +55,7 @@ const char dashStr[] = "-";
 const char errMsg[] = "tail: cannot open ";
 const char nlMsg[] = "\n";
 
-char ring[MAX_N][LINEMAX];
+char ring[RING_BYTES]; /* MAX_N slots of LINEMAX bytes */
 int ring_len[MAX_N];
 int cur_line_len = 0;
 char cur_line[LINEMAX];
@@ -109,7 +110,7 @@ int my_main(int argc, char** argv) {
     if (bytes_read <= 0) break; /* end of input, or an error */
     if (c == '\n') {
       /* Commit cur_line to the ring at `slot` */
-      for (i = 0; i < cur_line_len; i++) ring[slot][i] = cur_line[i];
+      for (i = 0; i < cur_line_len; i++) ring[slot * LINEMAX + i] = cur_line[i];
       ring_len[slot] = cur_line_len;
       slot = (slot + 1) % n;
       total++;
@@ -130,7 +131,7 @@ int my_main(int argc, char** argv) {
   }
   for (i = 0; i < count; i++) {
     s = (start + i) % n;
-    os_write(STDOUT, ring[s], ring_len[s]);
+    os_write(STDOUT, &ring[s * LINEMAX], ring_len[s]);
     os_write(STDOUT, nlMsg, 1);
   }
   /* Trailing partial line (no '\n') gets printed too if it's

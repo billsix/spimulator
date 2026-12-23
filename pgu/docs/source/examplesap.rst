@@ -468,7 +468,7 @@ for the target in it both ways:
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.c
    :language: c
-   :lines: 124-148
+   :lines: 126-150
    :caption: algorithms/binary-search/binary-search.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.asm
@@ -1050,7 +1050,7 @@ seq
 
 .. literalinclude:: ../../../examples/src/arguments/seq/seq.c
    :language: c
-   :lines: 62-80
+   :lines: 62-81
    :caption: arguments/seq/seq.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/seq/seq.asm

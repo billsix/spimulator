@@ -222,10 +222,10 @@ binary_search:
         sw $a0, -8($fp)              # target (arrives in $a0)
         sw $a1, -12($fp)             # n (arrives in $a1)
 
-        li $t0, 0                    # -.  int lo = 0, hi = n - 1;
-        sw $t0, -16($fp)             #  |  lo = 0
-        lw $t1, -12($fp)             #  |
-        addi $t0, $t1, -1            #  |  hi = n - 1
+        li $t0, 0                    # -.  int lo = 0;
+        sw $t0, -16($fp)             # -'
+        lw $t1, -12($fp)             # -.  int hi = n - 1;
+        addi $t0, $t1, -1            #  |
         sw $t0, -20($fp)             # -'
 bs_loop:
         lw $t1, -16($fp)             # -.  while (lo <= hi)

@@ -60,7 +60,8 @@
 const char usageMsg[] = "usage: seq N | seq M N\n";
 
 int my_main(int argc, char** argv) {
-  int m, n;
+  int m;
+  int n;
   int i;
   if (argc == 2) {
     m = 1;

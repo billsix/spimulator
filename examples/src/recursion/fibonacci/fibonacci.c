@@ -85,7 +85,8 @@ const char iterMsg[] = "iter: ";
 const char recMsg[] = "rec:  ";
 
 int fib_iter(int n) {
-  int a = 0, b = 1;
+  int a = 0;
+  int b = 1;
   int i;
   int t;
   for (i = 0; i < n; i++) {

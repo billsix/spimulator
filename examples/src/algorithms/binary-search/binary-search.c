@@ -100,7 +100,8 @@ int linear_search(int target, int n) {
 }
 
 int binary_search(int target, int n) {
-  int lo = 0, hi = n - 1;
+  int lo = 0;
+  int hi = n - 1;
   int mid;
   while (lo <= hi) {
     mid = (lo + hi) / 2;

@@ -65,9 +65,8 @@
 #include "io.h"
 #include "crt0.h"
 
-#define BUFSIZE                                                              \
-  4096 /* input beyond this many bytes truncates (teaching inputs are small) \
-        */
+/* input beyond this many bytes truncates (teaching inputs are small) */
+#define BUFSIZE 4096
 
 /* A 256-entry table reads better packed in columns than one entry per line
    (.clang-format sets BinPackLongBracedList: false), so it is left as is. */
