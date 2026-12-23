@@ -1,6 +1,6 @@
 # Write SpimC in the C teaching mode's window, compile it, and step the result
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
 **Priority:** 7
 
@@ -64,8 +64,6 @@ and a mistake in it shows the compiler's message at its line.
 4. Test without a display: a session command compiles a program, and a test runs it on
    each demo in SpimC and on one bad program.
 
-## Open questions
+## Answers (William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
-1. Should compiling be only in the C program's window, or also in the Python and Rust
-   ones? Recommended: only the C one; the other two would each need the panel and the
-   call, and the request names only this one.
+1. Compiling is in the C program's window only, not the Python and Rust ones.

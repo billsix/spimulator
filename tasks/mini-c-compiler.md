@@ -291,11 +291,13 @@ included, and the conformance pass was finished
 (`tasks/archive/2026/12/23/spimcc-against-every-example.md`). `test_spimcc.py` replaced
 `test-spimcc.sh`. What is left:
 
-1. **Stage 2, the hand translation** of `spimcc.c` to a teaching-style `spimcc.asm`,
-   function by function (decision 0), with the self-compiled output as a reference.
-   Making the output less verbose (no push/pop around a constant operand) is optional
-   and would change every compiled demo's text, not its behaviour.
+1. **Stage 2, the hand translation** (go-ahead: William Emerison Six
+   <billsix@gmail.com>, 2026-12-23; the agent writes it) of `spimcc.c` to a
+   teaching-style `spimcc.asm`, function by function (decision 0), with the
+   self-compiled output as a reference. Making the output less verbose (no push/pop
+   around a constant operand) is optional and would change every compiled demo's text,
+   not its behaviour.
 2. **The native build command in `spimcc.c`'s header does not link** (found 2026-12-23,
    with clang in the project's image): it leaves out `../../print-char.c`, so
    `print_char` is undefined. With that file added it builds. meson links the whole io
-   library, so no test sees this.
+   library, so no test sees this. Fix the header, and have a test run it.

@@ -50,7 +50,8 @@ Most open tasks are independent. The ones that aren't:
   first version settled.
 
 - `explain-gui-c-imgui`, then `explain-gui-webassembly` and `explain-gui-compile-spimc`
-  in either order, then `explain-gui-web-file-system`, which needs both.
+  in either order, then `explain-gui-web-file-system`, which needs both, then
+  `explain-gui-github-pages`.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,
 `timing-model` and `software-alu` each have a ports step. The port suites fail until

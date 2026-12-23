@@ -1,6 +1,6 @@
 # The C teaching mode's window in a browser, as WebAssembly
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
 **Priority:** 7
 
@@ -85,8 +85,7 @@ window.
   changes the picture.
 - The maintainer opens it in a real browser.
 
-## Open questions
+## Answers (William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
-1. Is serving it on your own machine enough, or should the page also be published on the
-   project's GitHub Pages for students? Recommended: only your machine in this task;
-   publishing can be a task of its own once you have used the page.
+1. Serving the page on the maintainer's own machine is enough for this task. Publishing
+   it on GitHub Pages is `tasks/explain-gui-github-pages.md`.

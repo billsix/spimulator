@@ -65,9 +65,11 @@ choosing.
 4. Keep the first version unchanged: it is what builds the second, and what students
    read first.
 
-## Open questions
+## Answers (William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
-1. Is the second compiler's own source written in the first language (SpimC), so that
-   the first `spimcc` compiles it? Recommended: yes; it is how I read "use that first
-   version to develop a second version".
-2. Which constructs does the second language add? This can wait until the task starts.
+1. The second compiler's source is written in the first language (SpimC), and the first
+   `spimcc` compiles it. That happens only after the agent has hand-translated the C
+   `spimcc` to MIPS (`tasks/mini-c-compiler.md`, "Stopped here, and the next step").
+
+Still the maintainer's to decide before this starts: syntax-directed translation or an
+abstract syntax tree, and which constructs the second language adds.

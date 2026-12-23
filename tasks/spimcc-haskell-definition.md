@@ -1,6 +1,6 @@
 # A short spimcc in Haskell, the definition of the language
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
 **Priority:** 4
 
@@ -79,10 +79,7 @@ checks that.
 - `spimcc.c` itself compiles with the Haskell one, and the result compiles
   `helloworld.c` to the same assembly as the native `spimcc`.
 
-## Open questions
+## Answers (William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
-1. Must the Haskell version write the same assembly text as the C one, or only assembly
-   that behaves the same? (a) Same behaviour: plain assembly, without the SYMBOL TABLE
-   comments and the brackets, and free to use a syntax tree. (b) Same text, byte for
-   byte: the strictest check, but much of the program would then be about laying out
-   comments. Recommended: (a), because you asked for a concise one.
+1. The Haskell version writes assembly that behaves the same as the C one's, not the
+   same text. It may use a syntax tree.

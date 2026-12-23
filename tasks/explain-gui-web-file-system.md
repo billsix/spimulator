@@ -1,6 +1,6 @@
 # C and assembly files inside the browser version, with room for the user's own
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
 **Priority:** 8
 
@@ -56,8 +56,7 @@ save it under a new name, compile it with `spimcc`, and step it.
 5. Test under Node: every demo in SpimC compiles to the same assembly as with the native
    `spimcc`.
 
-## Open questions
+## Answers (William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
-1. Should the programs a user types in still be there after the page is reloaded? (a)
-   Yes, kept in that browser's storage. (b) No, gone unless downloaded. Recommended:
-   (a), since losing a program to a reload is a bad surprise for a student.
+1. The programs a user types in are still there after the page is reloaded, kept in that
+   browser's storage.

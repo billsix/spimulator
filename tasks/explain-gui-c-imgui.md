@@ -1,6 +1,6 @@
 # The graphical teaching mode on the C engine, with Dear ImGui
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
 **Priority:** 5
 
@@ -93,8 +93,7 @@ answers as the other two.
   the picture.
 - The maintainer opens `make gui-c` on a real display.
 
-## Open questions
+## Answers (William Emerison Six <billsix@gmail.com>, 2026-12-23)
 
-1. Should the C session answer in the same JSON as the Python and Rust ones and join
-   their comparison test? It costs a JSON writer in C, which the window itself does not
-   need. Recommended: yes; it tests nearly everything without a display.
+1. The C session answers in the same JSON as the Python and Rust ones, and joins their
+   comparison test.
