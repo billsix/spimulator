@@ -85,13 +85,13 @@
 /* STACK_MAX: maximum evaluation-stack depth. */
 #define STACK_MAX 64
 
-static const char overflowMsg[] = "stack overflow\n";
-static const char underflowMsg[] = "stack underflow\n";
-static const char badMsg[] = "bad input\n";
-static const char emptyMsg[] = "empty\n";
+const char overflowMsg[] = "stack overflow\n";
+const char underflowMsg[] = "stack underflow\n";
+const char badMsg[] = "bad input\n";
+const char emptyMsg[] = "empty\n";
 
 /* True for the four binary operators this calculator understands. */
-static int is_operator(int character) {
+int is_operator(int character) {
   int is_plus;
   int is_minus;
   int is_times;

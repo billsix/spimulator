@@ -44,8 +44,8 @@
 #
 #          STACK-VISIBLE STYLE: every C local lives in main's stack
 #          frame.  The fd list itself is in the heap; the frame holds
-#          the pointer `fds`, and &fds[k] = fds + 4*k.  `static char
-#          buf[4096]` stays in .data (C `static`).  Scratch registers
+#          the pointer `fds`, and &fds[k] = fds + 4*k.  `char
+#          buf[4096]` is file-scope, so it is in .data.  Scratch registers
 #          hold only working copies.  This demo issues NO `jal`
 #          (every call is a syscall, which preserves $ra), so it
 #          saves $fp but not $ra.
@@ -62,7 +62,7 @@
 #
 #  C variable  | memory addr       | register | C type     | bytes | role / notes
 #  ------------+-------------------+----------+------------+-------+---------------------------
-#  buf[4096]   | buf (.data)       | —        | char[4096] | 4096  | static read buffer (C `static` -> .data)
+#  buf[4096]   | buf (.data)       | —        | char[4096] | 4096  | file-scope read buffer
 #  openErr1    | openErr1 (.data)  | —        | char[18]   |   18  | string literal: the open-failure prefix
 #  newline     | newline (.data)   | —        | char[2]    |    2  | string literal: ends the open-failure line
 #
@@ -119,7 +119,7 @@
         .data
 openErr1:   .asciiz "tee: cannot open "
 newline:    .asciiz "\n"
-buf:        .space 4096                  # static char buf[4096] (C `static`)
+buf:        .space 4096                  # char buf[4096];
 
         .text
         .globl main

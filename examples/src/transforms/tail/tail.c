@@ -47,17 +47,17 @@
 #define MAX_N 64
 #define LINEMAX 1024
 
-static const char flagN[] = "-n";
-static const char usageMsg[] = "usage: tail [-n N] [FILE|-]\n";
-static const char badNMsg[] = "tail: N must be 1..64\n";
-static const char dashStr[] = "-";
-static const char errMsg[] = "tail: cannot open ";
-static const char nlMsg[] = "\n";
+const char flagN[] = "-n";
+const char usageMsg[] = "usage: tail [-n N] [FILE|-]\n";
+const char badNMsg[] = "tail: N must be 1..64\n";
+const char dashStr[] = "-";
+const char errMsg[] = "tail: cannot open ";
+const char nlMsg[] = "\n";
 
-static char ring[MAX_N][LINEMAX];
-static int ring_len[MAX_N];
-static int cur_line_len = 0;
-static char cur_line[LINEMAX];
+char ring[MAX_N][LINEMAX];
+int ring_len[MAX_N];
+int cur_line_len = 0;
+char cur_line[LINEMAX];
 
 int my_main(int argc, char** argv) {
   int n = 10;

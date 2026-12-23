@@ -90,7 +90,7 @@ fmt_nl:  .asciiz "\n"
 # C function: args in $a0 / $a1, result in $v0, $ra preserved.
 # Will be `jalr`d by bsearch (not jal'd).
 #
-# static int int_cmp(const void* a, const void* b)
+# int int_cmp(const void* a, const void* b)
 #
 #  SYMBOL TABLE (routine: int_cmp — leaf, register-based)
 #
@@ -103,7 +103,7 @@ fmt_nl:  .asciiz "\n"
 #  (return)   | —           | $v0      | int          |   4   | ia - ib: <0, 0 or >0
 #
 #  .globl only so this table names a routine the checker and the
-#  teaching mode can find; the C's int_cmp is static.
+#  teaching mode can find.
 #--------------------------------------------------------------
         .globl  int_cmp
 int_cmp:

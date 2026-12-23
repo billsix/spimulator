@@ -152,7 +152,7 @@ usage:
         syscall                      # -'
 
 
-# static int linear_search(int target, int n)
+# int linear_search(int target, int n)
 #
 #  SYMBOL TABLE (routine: linear_search)
 #
@@ -200,7 +200,7 @@ ls_no:
         jr $ra                       # -'
 
 
-# static int binary_search(int target, int n)
+# int binary_search(int target, int n)
 #
 #  SYMBOL TABLE (routine: binary_search)
 #
@@ -265,7 +265,7 @@ bs_no:
         jr $ra                       # -'
 
 
-# static void print_result(const char* prefix, int index)
+# void print_result(const char* prefix, int index)
 #
 #  SYMBOL TABLE (routine: print_result)
 #

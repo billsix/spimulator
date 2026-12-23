@@ -59,10 +59,10 @@
 #
 #  C variable   | memory addr          | register | C type         | bytes | role / notes
 #  -------------+----------------------+----------+----------------+-------+---------------------------
-#  stack[]      | opstack (.data)      | —        | double[64]     |  512  | eval's operand stack, kept static
+#  stack[]      | opstack (.data)      | —        | double[64]     |  512  | eval's operand stack, kept in .data
 #  cursor       | cursor (.data)       | —        | const char *   |   4   | read position within the buffer
 #  cur          | curchar (.data)      | —        | int            |   4   | lookahead (-1 at end of buffer)
-#  depth        | depth (.data)        | —        | int            |   4   | eval's stack depth, kept static
+#  depth        | depth (.data)        | —        | int            |   4   | eval's stack depth, kept in .data
 #  status       | status (.data)       | —        | int            |   4   | EVAL_* (codes above)
 #  arrow        | arrow (.data)        | —        | char[5]        |   5   | " => "
 #  underflowMsg | underflowMsg (.data) | —        | char[16]       |  16   | "stack underflow" (no newline)
@@ -198,8 +198,8 @@ mt_done:
 #  (saved $fp)         | -8($fp)     | —         | frame ptr    |   4   | caller's frame pointer
 #
 #  stack[] and depth, eval's locals in the C, are the .data `opstack` and
-#  `depth` (global table): a non-recursive routine's array behaves like
-#  static storage.  $t3 holds a working copy of depth, $t4 an &stack[depth].
+#  `depth` (global table): only one call of a non-recursive routine runs
+#  at a time, so one fixed copy is enough.  $t3 holds a working copy of depth, $t4 an &stack[depth].
 #  On an error eval sets `status` and returns with $f0 unset; the caller
 #  reads only `status` then.
 eval:
@@ -378,7 +378,7 @@ ev_ret:
         jr   $ra
 
 
-# static void advance(void)
+# void advance(void)
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
@@ -403,7 +403,7 @@ adv_eof:
         jr   $ra                     # return;
 
 
-# static int is_operator(int character)
+# int is_operator(int character)
 #
 #  SYMBOL TABLE (routine: is_operator — leaf, register-based)
 #

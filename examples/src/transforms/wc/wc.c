@@ -54,10 +54,10 @@
 #include "io.h"
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
-static const char usageMsg[] = "usage: wc [FILE|-]\n";
-static const char errMsg[] = "wc: cannot open ";
-static const char bytesText[] = " bytes, ";
-static const char linesText[] = " lines\n";
+const char usageMsg[] = "usage: wc [FILE|-]\n";
+const char errMsg[] = "wc: cannot open ";
+const char bytesText[] = " bytes, ";
+const char linesText[] = " lines\n";
 
 int my_main(int argc, char** argv) {
   int open_file;

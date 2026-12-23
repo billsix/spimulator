@@ -227,7 +227,7 @@ at_eof:
         jr   $ra                     # -'
 
 
-# static void print_double(double value)
+# void print_double(double value)
 #
 #  SYMBOL TABLE (routine: print_double — leaf, register-based)
 #
@@ -305,7 +305,7 @@ pd_done:
         jr   $ra                     # return;
 
 
-# static int is_operator(int character)
+# int is_operator(int character)
 #
 #  SYMBOL TABLE (routine: is_operator — leaf, register-based)
 #

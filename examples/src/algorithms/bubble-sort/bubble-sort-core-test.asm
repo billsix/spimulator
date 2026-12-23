@@ -140,7 +140,7 @@ mt_done:
         jr   $ra                     # -'
 
 
-# static void bubble_sort(int* array, int count)
+# void bubble_sort(int* array, int count)
 #
 #  SYMBOL TABLE (routine: bubble_sort)
 #
@@ -215,7 +215,7 @@ outer_done:
         jr   $ra                     # -'
 
 
-# static void print_ints(const int* array, int count)
+# void print_ints(const int* array, int count)
 #   (space-separated, no trailing space; nothing for count == 0)
 #
 #  SYMBOL TABLE (routine: print_ints)

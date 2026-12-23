@@ -150,7 +150,7 @@ usage:
         syscall                      # -'
 
 
-# static unsigned int factorial(int n)
+# unsigned int factorial(int n)
 #
 #  SYMBOL TABLE (routine: factorial)
 #

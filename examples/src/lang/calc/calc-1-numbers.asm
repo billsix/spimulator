@@ -34,7 +34,7 @@
 #           bracket in the comment column (-. | -') joins the instructions of
 #           one C statement, its C on the first line.
 #
-#           STACK-VISIBLE STYLE: the lookahead char `cur` is a C `static`
+#           STACK-VISIBLE STYLE: the lookahead char `cur` is a C
 #           GLOBAL, so it lives in .data (label `curchar`), shared by every
 #           procedure — not on any frame.  Each C local lives in a stack slot
 #           of its procedure's frame (main's and parse_number's `value`, each
@@ -112,7 +112,7 @@ main_done:
         jr   $ra                     # -'
 
 
-# static void advance(void)
+# void advance(void)
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
@@ -129,7 +129,7 @@ advance:
         jr   $ra                     # return;
 
 
-# static int parse_number(void)
+# int parse_number(void)
 #
 #  SYMBOL TABLE (routine: parse_number)
 #

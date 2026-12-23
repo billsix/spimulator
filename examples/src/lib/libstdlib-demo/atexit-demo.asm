@@ -47,9 +47,9 @@ msg_main:  .asciiz "main about to exit\n"
 # Three atexit handlers — each just prints a distinct line.
 # Leaf functions, no frame needed.  Each is .globl only so that
 # its SYMBOL TABLE names a routine the checker and the teaching
-# mode can find (the C's are static; nothing else links to them).
+# mode can find.
 #
-# static void h1(void)
+# void h1(void)
 #
 #  SYMBOL TABLE (routine: h1 — leaf, register-based)
 #
@@ -63,7 +63,7 @@ h1:
         syscall                     # -'
         jr      $ra                 # return;
 
-# static void h2(void)
+# void h2(void)
 #
 #  SYMBOL TABLE (routine: h2 — leaf, register-based)
 #
@@ -77,7 +77,7 @@ h2:
         syscall                     # -'
         jr      $ra                 # return;
 
-# static void h3(void)
+# void h3(void)
 #
 #  SYMBOL TABLE (routine: h3 — leaf, register-based)
 #

@@ -74,16 +74,16 @@
 #include "io.h"
 #include "print-double.h" /* print_double */
 
-static const char errMsg[] = "error";
+const char errMsg[] = "error";
 
-static int cur;       /* current lookahead character (-1 at EOF) */
-static int had_error; /* set when the current line fails to parse */
+int cur;       /* current lookahead character (-1 at EOF) */
+int had_error; /* set when the current line fails to parse */
 
-static void advance(void) { cur = read_char(); }
+void advance(void) { cur = read_char(); }
 
 /* Skip spaces and tabs WITHIN a line — a newline ends an expression, so it is
  * deliberately not skipped here. */
-static void skip_blanks(void) {
+void skip_blanks(void) {
   int is_space;
   int is_tab;
   int is_return;
@@ -103,10 +103,10 @@ static void skip_blanks(void) {
   }
 }
 
-static double parse_expr(void); /* forward decl for the '(' expr ')' rule */
+double parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := NUMBER | '-' factor | '(' expr ')' */
-static double parse_factor(void) {
+double parse_factor(void) {
   int at_least_zero;
   int at_most_nine;
   int is_digit;
@@ -172,7 +172,7 @@ static double parse_factor(void) {
 }
 
 /* term := factor (('*' | '/') factor)* */
-static double parse_term(void) {
+double parse_term(void) {
   double value = parse_factor();
   while (true) {
     skip_blanks();
@@ -189,7 +189,7 @@ static double parse_term(void) {
 }
 
 /* expr := term (('+' | '-') term)* */
-static double parse_expr(void) {
+double parse_expr(void) {
   double value = parse_term();
   while (true) {
     skip_blanks();

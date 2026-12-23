@@ -54,9 +54,9 @@
 
 #include "io.h"
 
-static const char chWas[] = "ch was ";
-static const char commaSpaceValue[] = ", value ";
-static const char nl[] = "\n";
+const char chWas[] = "ch was ";
+const char commaSpaceValue[] = ", value ";
+const char nl[] = "\n";
 
 __attribute__((noreturn)) void _start(void) {
   int ch = read_char();

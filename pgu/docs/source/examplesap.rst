@@ -1150,7 +1150,7 @@ Hanoi. The C is the textbook three-line solution::
 
 .. literalinclude:: ../../../examples/src/recursion/hanoi/hanoi.c
    :language: c
-   :start-at: static void hanoi(int n, char src, char dst, char tmp) {
+   :start-at: void hanoi(int n, char src, char dst, char tmp) {
    :end-before: int my_main(int argc, char** argv) {
    :caption: recursion/hanoi/hanoi.c — the recursive function
 
@@ -1187,7 +1187,7 @@ each row::
 
 .. literalinclude:: ../../../examples/src/recursion/queens/queens.c
    :language: c
-   :start-at: static void solve(int row) {
+   :start-at: void solve(int row) {
    :end-before: int my_main(int argc, char** argv) {
    :caption: recursion/queens/queens.c — solve(row)
 

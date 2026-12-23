@@ -23,7 +23,7 @@
  *          per line.
  *
  *          bubble-sort stops at 256 numbers: its array is a fixed
- *          `static int data[256]`.  This version has no limit.  Its
+ *          `int data[256]`.  This version has no limit.  Its
  *          array starts at the program's break (the end of its data
  *          segment) and grows by one int for each number read, so it
  *          is always exactly as long as the input and stays in one
@@ -62,7 +62,7 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char usageMsg[] =
+const char usageMsg[] =
     "usage: bubble-sort-dynamic   (reads ints from stdin)\n";
 
 int my_main(int argc, char** argv) {

@@ -82,12 +82,14 @@ A demo's C uses a construct only if its assembly has the same thing in the same 
 exceptions: `tasks/reference/example-c-assembly-mismatches.md`.
 
 - **A string is a named array at file scope,** never a literal in an expression:
-  `static const char usageMsg[] = "usage: tee FILE...\n";`, then
-  `print_string(usageMsg);`. The assembly puts the bytes under a label in `.data` and
-  loads the address. **Use the assembly's label as the name**, its spelling included, so
-  that one search finds both.
-- **No `static` local.** Its storage is a `.data` label the whole file can see, so
-  declare it at file scope.
+  `const char usageMsg[] = "usage: tee FILE...\n";`, then `print_string(usageMsg);`. The
+  assembly puts the bytes under a label in `.data` and loads the address. **Use the
+  assembly's label as the name**, its spelling included, so that one search finds both.
+- **Never write `static`.** The keyword will only confuse a new reader (William Emerison
+  Six <billsix@gmail.com>, 2026-12-23). A buffer that must be in `.data` is declared at
+  file scope, where the assembly has its label; a local would be on the stack. Two files
+  linked into one program then need different names. The one exception is `os.h`'s
+  `static inline` wrappers, which every file of a program includes.
 - **No `?:`;** write the `if` and `else` the assembly branches to.
 - **`++`, `--` and `=` are statements,** not values: `stack[depth] = value;` then
   `depth++;`.

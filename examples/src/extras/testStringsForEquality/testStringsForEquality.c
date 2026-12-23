@@ -52,14 +52,14 @@
 
 #include "io.h"
 
-static const char label12[] = "str1 compared to str2 is ";
-static const char nl[] = "\n";
-static const char label13[] = "str1 compared to str3 is ";
-static const char label23[] = "str2 compared to str3 is ";
+const char label12[] = "str1 compared to str2 is ";
+const char nl[] = "\n";
+const char label13[] = "str1 compared to str3 is ";
+const char label23[] = "str2 compared to str3 is ";
 
-static const char str1[] = "str1";
-static const char str2[] = "str2";
-static const char str3[] = "str1";
+const char str1[] = "str1";
+const char str2[] = "str2";
+const char str3[] = "str1";
 
 int str_eq(const char* left, const char* right) {
   while (*left == *right) {

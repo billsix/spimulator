@@ -64,9 +64,9 @@
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
-static const char usageMsg[] = "usage: factorial N\n";
+const char usageMsg[] = "usage: factorial N\n";
 
-static unsigned int factorial(int n) {
+unsigned int factorial(int n) {
   unsigned int result = 1;
   while (n > 1) {
     result = result * (unsigned int)n;

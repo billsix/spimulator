@@ -84,11 +84,11 @@
 #include "io.h"
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
-static const char moveMsg[] = "Move disk from ";
-static const char toMsg[] = " to ";
-static const char usageMsg[] = "usage: hanoi N\n";
+const char moveMsg[] = "Move disk from ";
+const char toMsg[] = " to ";
+const char usageMsg[] = "usage: hanoi N\n";
 
-static void hanoi(int n, char src, char dst, char tmp) {
+void hanoi(int n, char src, char dst, char tmp) {
   if (n == 0) return;
   hanoi(n - 1, src, tmp, dst);
   print_string(moveMsg);

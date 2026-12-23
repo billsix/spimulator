@@ -83,7 +83,7 @@
 #include "io.h"
 #include "print-double.h" /* print_double */
 
-static const char errMsg[] = "error";
+const char errMsg[] = "error";
 
 /* AST node kinds (the numeric values match calc-tree.asm's kind word). */
 #define NODE_NUM 0
@@ -98,14 +98,14 @@ typedef struct Node {
   struct Node* right; /* BINOP right operand */
 } Node;
 
-static int cur;       /* current lookahead character (-1 at EOF) */
-static int had_error; /* set when the current line fails to parse */
+int cur;       /* current lookahead character (-1 at EOF) */
+int had_error; /* set when the current line fails to parse */
 
-static void advance(void) { cur = read_char(); }
+void advance(void) { cur = read_char(); }
 
 /* Skip spaces and tabs WITHIN a line — a newline ends an expression, so it is
  * deliberately not skipped here. */
-static void skip_blanks(void) {
+void skip_blanks(void) {
   int is_space;
   int is_tab;
   int is_return;
@@ -128,27 +128,27 @@ static void skip_blanks(void) {
 /* Bump-allocate one node off the program break — the same allocator
  * calc-tree.asm implements with syscall 9 (sbrk).  os_brk(0) reads the current
  * break; os_brk(new) grows it.  Nodes are never freed. */
-static Node* new_node(void) {
+Node* new_node(void) {
   Node* n = (Node*)os_brk(0);
   os_brk((char*)n + sizeof(Node));
   return n;
 }
 
-static Node* make_num(double value) {
+Node* make_num(double value) {
   Node* n = new_node();
   n->kind = NODE_NUM;
   n->value = value;
   return n;
 }
 
-static Node* make_neg(Node* child) {
+Node* make_neg(Node* child) {
   Node* n = new_node();
   n->kind = NODE_NEG;
   n->left = child;
   return n;
 }
 
-static Node* make_binop(int operator, Node* left, Node* right) {
+Node* make_binop(int operator, Node* left, Node* right) {
   Node* n = new_node();
   n->kind = NODE_BINOP;
   n->op = operator;
@@ -157,10 +157,10 @@ static Node* make_binop(int operator, Node* left, Node* right) {
   return n;
 }
 
-static Node* parse_expr(void); /* forward decl for the '(' expr ')' rule */
+Node* parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := NUMBER | '-' factor | '(' expr ')' — returns the subtree. */
-static Node* parse_factor(void) {
+Node* parse_factor(void) {
   int at_least_zero;
   int at_most_nine;
   int is_digit;
@@ -227,7 +227,7 @@ static Node* parse_factor(void) {
 }
 
 /* term := factor (('*' | '/') factor)* — left-associative BINOP nesting. */
-static Node* parse_term(void) {
+Node* parse_term(void) {
   Node* node = parse_factor();
   while (true) {
     skip_blanks();
@@ -244,7 +244,7 @@ static Node* parse_term(void) {
 }
 
 /* expr := term (('+' | '-') term)* — left-associative BINOP nesting. */
-static Node* parse_expr(void) {
+Node* parse_expr(void) {
   Node* node = parse_term();
   while (true) {
     skip_blanks();
@@ -262,7 +262,7 @@ static Node* parse_expr(void) {
 
 /* Walk the finished tree, computing its value.  This is the whole point of the
  * tree architecture: parsing and evaluation are now two separate passes. */
-static double eval(Node* node) {
+double eval(Node* node) {
   double left;
   double right;
 

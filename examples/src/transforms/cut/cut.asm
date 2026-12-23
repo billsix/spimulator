@@ -235,7 +235,7 @@ usage:
         syscall                      # -'
 
 
-# static int parse_range(const char* text, int* low, int* high)
+# int parse_range(const char* text, int* low, int* high)
 #
 #  SYMBOL TABLE (routine: parse_range)
 #

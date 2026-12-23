@@ -87,7 +87,7 @@ nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
 ring:       .space 65536            # 64 lines * 1024 bytes
 ringLen:    .space 256              # 64 ints
-curLineLen: .word 0                 # static int cur_line_len = 0;
+curLineLen: .word 0                 # int cur_line_len = 0;
 curLine:    .space 1024
 dashStr:    .asciiz "-"               # last: ringLen above stays word-aligned
 

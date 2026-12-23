@@ -42,7 +42,7 @@ with its goldens unchanged.
 
 - [x] 1. Restore the `sizeof` calculations, in the C and the assembly comments; `spimcc`
   must read each form a demo it compiles uses.
-- [ ] 2. Remove `static` from the C, and from the comments that quote or explain it;
+- [x] 2. Remove `static` from the C, and from the comments that quote or explain it;
   rename where two files of one program then define the same name.
-- [ ] 3. Update the three reference documents and the book's line ranges.
+- [x] 3. Update the three reference documents and the book's line ranges.
 - [ ] 4. Run `make ci-local`, and build the book's HTML to check the line ranges.

@@ -57,12 +57,12 @@
 
 #define BUFSIZE 256
 
-static const char usageMsg[] = "usage: rev [FILE|-]\n";
-static const char errMsg[] = "rev: cannot open ";
+const char usageMsg[] = "usage: rev [FILE|-]\n";
+const char errMsg[] = "rev: cannot open ";
 
-static char buf[BUFSIZE];
+char buf[BUFSIZE];
 
-static void flush_reversed(int length) {
+void flush_reversed(int length) {
   int i;
 
   for (i = length - 1; i >= 0; i--) print_char(buf[i]);

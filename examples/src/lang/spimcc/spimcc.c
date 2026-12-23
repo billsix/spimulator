@@ -69,8 +69,8 @@
 #define WORD_MAX 64
 #define NAMES_MAX 16384
 #define SYMBOLS_MAX 512
-#define UNSIZED \
-  1000000000 /* the length of `[]` until its initializer is read */
+/* the length of `[]` until its initializer is read */
+#define UNSIZED 1000000000
 #define CELL_MAX 96
 #define ROWS_MAX 1088
 #define ROUTINE_ROW_FIRST 1024
@@ -112,70 +112,70 @@
 #define PLACE_ADDRESS 3
 
 /* ---- the source and the lexer ---- */
-static char source[SOURCE_MAX];
-static int source_length;
-static int position; /* next unread byte of source */
-static int line;     /* line of the next unread byte */
+char source[SOURCE_MAX];
+int source_length;
+int position; /* next unread byte of source */
+int line;     /* line of the next unread byte */
 
-static int token;                 /* TOKEN_* */
-static char token_text[WORD_MAX]; /* a word or a punctuator */
-static int token_value;           /* a number's or a character's value */
-static int token_start;           /* offset of the token in source */
-static int token_line;
-static char string_bytes[DATA_MAX]; /* a string literal's bytes, decoded */
-static int string_length;
+int token;                 /* TOKEN_* */
+char token_text[WORD_MAX]; /* a word or a punctuator */
+int token_value;           /* a number's or a character's value */
+int token_start;           /* offset of the token in source */
+int token_line;
+char string_bytes[DATA_MAX]; /* a string literal's bytes, decoded */
+int string_length;
 
 /* ---- the output ---- */
-static char code[CODE_MAX]; /* the .text section, routine by routine */
-static int code_length;
-static char data[DATA_MAX]; /* the .data section */
-static int data_length;
-static char statement[STATEMENT_MAX]; /* the current statement's lines */
-static int statement_length;
-static char line_text[256]; /* the instruction being built */
-static int line_text_length;
-static char note_text[128]; /* its note, after the bracket mark */
-static int note_text_length;
+char code[CODE_MAX]; /* the .text section, routine by routine */
+int code_length;
+char data[DATA_MAX]; /* the .data section */
+int data_length;
+char statement[STATEMENT_MAX]; /* the current statement's lines */
+int statement_length;
+char line_text[256]; /* the instruction being built */
+int line_text_length;
+char note_text[128]; /* its note, after the bracket mark */
+int note_text_length;
 
 /* ---- symbols: parallel arrays, one entry per name ---- */
-static char names[NAMES_MAX];
-static int names_length;
-static int symbol_count;
-static int global_symbol_count;          /* symbols below this are file scope */
-static int symbol_name[SYMBOLS_MAX];     /* offset into names */
-static int symbol_kind[SYMBOLS_MAX];     /* SYMBOL_* */
-static int symbol_base[SYMBOLS_MAX];     /* BASE_* */
-static int symbol_depth[SYMBOLS_MAX];    /* pointer depth */
-static int symbol_count_of[SYMBOLS_MAX]; /* array length, 0 if not an array */
-static int symbol_value[SYMBOLS_MAX];    /* frame offset, or constant value */
+char names[NAMES_MAX];
+int names_length;
+int symbol_count;
+int global_symbol_count;          /* symbols below this are file scope */
+int symbol_name[SYMBOLS_MAX];     /* offset into names */
+int symbol_kind[SYMBOLS_MAX];     /* SYMBOL_* */
+int symbol_base[SYMBOLS_MAX];     /* BASE_* */
+int symbol_depth[SYMBOLS_MAX];    /* pointer depth */
+int symbol_count_of[SYMBOLS_MAX]; /* array length, 0 if not an array */
+int symbol_value[SYMBOLS_MAX];    /* frame offset, or constant value */
 
 /* ---- the expression just parsed ---- */
-static int place;         /* PLACE_* */
-static int place_symbol;  /* for PLACE_LOCAL and PLACE_GLOBAL */
-static int type_base;     /* BASE_* */
-static int type_depth;    /* pointer depth */
-static int type_is_array; /* an array not yet decayed to a pointer */
+int place;         /* PLACE_* */
+int place_symbol;  /* for PLACE_LOCAL and PLACE_GLOBAL */
+int type_base;     /* BASE_* */
+int type_depth;    /* pointer depth */
+int type_is_array; /* an array not yet decayed to a pointer */
 
 /* ---- the function being compiled ---- */
-static char function_name[WORD_MAX];
-static int frame_size;
-static int label_number;
-static char break_labels[LOOP_LABELS_BYTES];
-static char continue_labels[LOOP_LABELS_BYTES];
-static int loop_depth;
+char function_name[WORD_MAX];
+int frame_size;
+int label_number;
+char break_labels[LOOP_LABELS_BYTES];
+char continue_labels[LOOP_LABELS_BYTES];
+int loop_depth;
 
 /* ---- the SYMBOL TABLE rows: six cells each; the global table's rows
    come first, the current routine's start at ROUTINE_ROW_FIRST ---- */
-static char cells[CELLS_BYTES];
-static int global_rows;
-static int routine_rows;
-static int string_count;
-static int text_started;
+char cells[CELLS_BYTES];
+int global_rows;
+int routine_rows;
+int string_count;
+int text_started;
 
 /* ---- small string helpers ---- */
 
 /* Report an error at the current token's line and stop. */
-static void fail(const char* message) {
+void fail(const char* message) {
   char number[16];
   int length;
   int value;
@@ -204,7 +204,7 @@ static void fail(const char* message) {
 }
 
 /* Append text to one of the output buffers. */
-static void append(char* buffer, int* length, int capacity, const char* text) {
+void append(char* buffer, int* length, int capacity, const char* text) {
   int index;
   index = 0;
   while (text[index] != 0) {
@@ -217,7 +217,7 @@ static void append(char* buffer, int* length, int capacity, const char* text) {
 }
 
 /* Write value in decimal into text (at least 16 bytes). */
-static void decimal(int value, char* text) {
+void decimal(int value, char* text) {
   char digits[16];
   int count;
   int index;
@@ -250,24 +250,24 @@ static void decimal(int value, char* text) {
 
 /* ---- the lexer ---- */
 
-static int is_letter(int c) {
+int is_letter(int c) {
   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
 }
 
-static int is_digit(int c) { return c >= '0' && c <= '9'; }
+int is_digit(int c) { return c >= '0' && c <= '9'; }
 
-static int peek(int offset) {
+int peek(int offset) {
   if (position + offset >= source_length) return 0;
   return source[position + offset];
 }
 
-static void advance(void) {
+void advance(void) {
   if (source[position] == '\n') line++;
   position++;
 }
 
 /* Read one escape sequence after a backslash; return the byte. */
-static int escape(void) {
+int escape(void) {
   int c;
   int value;
   c = peek(0);
@@ -287,9 +287,9 @@ static int escape(void) {
 }
 
 /* Record `#define NAME INTEGER` as a constant. */
-static void add_symbol(const char* name, int kind, int base, int depth);
+void add_symbol(const char* name, int kind, int base, int depth);
 
-static void read_define(void) {
+void read_define(void) {
   char name[WORD_MAX];
   int length;
   int value;
@@ -315,7 +315,7 @@ static void read_define(void) {
 }
 
 /* Skip blanks, comments and preprocessor lines (reading #define). */
-static void skip_blanks(void) {
+void skip_blanks(void) {
   int at_line_start;
   char word[WORD_MAX];
   int length;
@@ -355,12 +355,12 @@ static void skip_blanks(void) {
 }
 
 /* The punctuators, longest first, separated by spaces. */
-static const char* punctuators =
+const char* punctuators =
     "<<= >>= && || == != <= >= << >> ++ -- += -= *= /= %= &= |= ^= -> "
     "+ - * / % = < > ! ~ & | ^ ( ) [ ] { } ; , ? : .";
 
 /* Read the next token into token, token_text and token_value. */
-static void next(void) {
+void next(void) {
   int length;
   int index;
   int start;
@@ -467,12 +467,12 @@ static void next(void) {
   fail("unexpected character");
 }
 
-static int is(const char* text) {
+int is(const char* text) {
   return (token == TOKEN_PUNCT || token == TOKEN_WORD) &&
          strcmp(token_text, text) == 0;
 }
 
-static void expect(const char* text) {
+void expect(const char* text) {
   char message[TEXT_MAX];
   if (!is(text)) {
     strcpy(message, "expected ");
@@ -483,7 +483,7 @@ static void expect(const char* text) {
 }
 
 /* Move the lexer to a saved position and read the token there. */
-static void rewind_to(int saved_position, int saved_line) {
+void rewind_to(int saved_position, int saved_line) {
   position = saved_position;
   line = saved_line;
   next();
@@ -491,7 +491,7 @@ static void rewind_to(int saved_position, int saved_line) {
 
 /* ---- symbols ---- */
 
-static void add_symbol(const char* name, int kind, int base, int depth) {
+void add_symbol(const char* name, int kind, int base, int depth) {
   if (symbol_count >= SYMBOLS_MAX) fail("too many names");
   symbol_name[symbol_count] = names_length;
   append(names, &names_length, NAMES_MAX, name);
@@ -505,7 +505,7 @@ static void add_symbol(const char* name, int kind, int base, int depth) {
 }
 
 /* The newest symbol called name, or -1. */
-static int find_symbol(const char* name) {
+int find_symbol(const char* name) {
   int index;
   index = symbol_count - 1;
   while (index >= 0) {
@@ -515,18 +515,18 @@ static int find_symbol(const char* name) {
   return -1;
 }
 
-static int base_size(int base) {
+int base_size(int base) {
   if (base == BASE_CHAR || base == BASE_UCHAR) return 1;
   return 4;
 }
 
 /* Bytes of one element a pointer of this type points at. */
-static int element_size(int base, int depth) {
+int element_size(int base, int depth) {
   if (depth > 1) return 4;
   return base_size(base);
 }
 
-static int symbol_bytes(int index) {
+int symbol_bytes(int index) {
   int size;
   size = element_size(symbol_base[index], symbol_depth[index] + 1);
   if (symbol_count_of[index] > 0) return size * symbol_count_of[index];
@@ -534,7 +534,7 @@ static int symbol_bytes(int index) {
 }
 
 /* Write a type as C spells it ("unsigned int", "char *", "char[16]"). */
-static void type_name(int base, int depth, int count, char* text) {
+void type_name(int base, int depth, int count, char* text) {
   char number[16];
   text[0] = 0;
   if (base == BASE_VOID) strcpy(text, "void");
@@ -557,7 +557,7 @@ static void type_name(int base, int depth, int count, char* text) {
 
 /* ---- the SYMBOL TABLE writer ---- */
 
-static void set_cell(int row, int column, const char* text) {
+void set_cell(int row, int column, const char* text) {
   int offset;
   int index;
   if (row >= ROWS_MAX ||
@@ -572,17 +572,14 @@ static void set_cell(int row, int column, const char* text) {
   cells[offset + index] = 0;
 }
 
-static void add_row(int row,
-                    const char* name,
-                    const char* where,
-                    const char* type) {
+void add_row(int row, const char* name, const char* where, const char* type) {
   set_cell(row, 0, name);
   set_cell(row, 1, where);
   set_cell(row, 2, "—");
   set_cell(row, 3, type);
 }
 
-static int display_width(const char* text) {
+int display_width(const char* text) {
   int index;
   int width;
   index = 0;
@@ -594,7 +591,7 @@ static int display_width(const char* text) {
   return width;
 }
 
-static void pad(char* buffer, int* length, int capacity, int count) {
+void pad(char* buffer, int* length, int capacity, int count) {
   while (count > 0) {
     append(buffer, length, capacity, " ");
     count--;
@@ -602,7 +599,7 @@ static void pad(char* buffer, int* length, int capacity, int count) {
 }
 
 /* Write a table's header and rows first..first+count-1 into code. */
-static void write_table(const char* title, int first, int count) {
+void write_table(const char* title, int first, int count) {
   int widths[6];
   int column;
   int row;
@@ -681,39 +678,39 @@ static void write_table(const char* title, int first, int count) {
 /* ---- emitting instructions ---- */
 
 /* Start an instruction line. */
-static void op(const char* text) {
+void op(const char* text) {
   strcpy(line_text, text);
   line_text_length = (int)strlen(text);
   note_text[0] = 0;
   note_text_length = 0;
 }
 
-static void op_text(const char* text) {
+void op_text(const char* text) {
   strcpy(&line_text[line_text_length], text);
   line_text_length = line_text_length + (int)strlen(text);
 }
 
-static void op_number(int value) {
+void op_number(int value) {
   char number[16];
   decimal(value, number);
   op_text(number);
 }
 
-static void note_number(int value);
+void note_number(int value);
 
-static void note(const char* text) {
+void note(const char* text) {
   strcpy(&note_text[note_text_length], text);
   note_text_length = note_text_length + (int)strlen(text);
 }
 
-static void note_number(int value) {
+void note_number(int value) {
   char number[16];
   decimal(value, number);
   note(number);
 }
 
 /* Finish the instruction line: add it to the current statement. */
-static void done(void) {
+void done(void) {
   append(statement, &statement_length, STATEMENT_MAX, "I");
   append(statement, &statement_length, STATEMENT_MAX, line_text);
   append(statement, &statement_length, STATEMENT_MAX, "\t");
@@ -722,19 +719,19 @@ static void done(void) {
 }
 
 /* An instruction with no operands to build. */
-static void emit(const char* text) {
+void emit(const char* text) {
   op(text);
   done();
 }
 
-static void emit_label(const char* label) {
+void emit_label(const char* label) {
   append(statement, &statement_length, STATEMENT_MAX, "L");
   append(statement, &statement_length, STATEMENT_MAX, label);
   append(statement, &statement_length, STATEMENT_MAX, "\n");
 }
 
 /* Copy source[start..end) into text, each run of blanks as one space. */
-static void source_text(int start, int end, char* text, int capacity) {
+void source_text(int start, int end, char* text, int capacity) {
   int length;
   int blank;
   length = 0;
@@ -760,7 +757,7 @@ static void source_text(int start, int end, char* text, int capacity) {
 /* Write the current statement's lines into code: each run of instructions
    between labels is joined by a bracket, the first run's first line
    carrying the C text. */
-static void flush(const char* c_text) {
+void flush(const char* c_text) {
   int index;
   int end;
   int run_end;
@@ -846,20 +843,17 @@ static void flush(const char* c_text) {
 }
 
 /* Flush the statement whose source runs from start to end. */
-static void flush_range(int start, int end) {
+void flush_range(int start, int end) {
   char text[200];
   source_text(start, end, text, 200);
   flush(text);
 }
 
 /* Flush the statement whose source runs from start to the current token. */
-static void flush_source(int start) { flush_range(start, token_start); }
+void flush_source(int start) { flush_range(start, token_start); }
 
 /* Make a fresh label "kind_N" (with a suffix) in text. */
-static void make_label(const char* kind,
-                       int number,
-                       const char* suffix,
-                       char* text) {
+void make_label(const char* kind, int number, const char* suffix, char* text) {
   char digits[16];
   strcpy(text, kind);
   strcpy(&text[strlen(text)], "_");
@@ -868,14 +862,14 @@ static void make_label(const char* kind,
   strcpy(&text[strlen(text)], suffix);
 }
 
-static void push_t0(void) {
+void push_t0(void) {
   emit("addiu $sp, $sp, -4");
   op("sw $t0, 0($sp)");
   note("push");
   done();
 }
 
-static void pop_t1(void) {
+void pop_t1(void) {
   emit("lw $t1, 0($sp)");
   op("addiu $sp, $sp, 4");
   note("pop");
@@ -884,10 +878,10 @@ static void pop_t1(void) {
 
 /* ---- expressions ---- */
 
-static void expression(void);
+void expression(void);
 
 /* Load the parsed lvalue's value into $t0 (an array becomes its address). */
-static void load(void) {
+void load(void) {
   const char* load_op;
   load_op = "lw ";
   if (type_depth == 0 && type_base == BASE_CHAR) load_op = "lb ";
@@ -931,7 +925,7 @@ static void load(void) {
 
 /* Store $t0 into the lvalue whose address is in $t1 (PLACE_ADDRESS) or
    whose slot is place_symbol; size from the lvalue's type. */
-static void store(int target_place, int target_symbol, int base, int depth) {
+void store(int target_place, int target_symbol, int base, int depth) {
   const char* store_op;
   store_op = "sw ";
   if (depth == 0 && base_size(base) == 1) store_op = "sb ";
@@ -953,7 +947,7 @@ static void store(int target_place, int target_symbol, int base, int depth) {
 /* A string literal: its bytes go in .data, its address in $t0. */
 /* The string literal just read, as .data under label, with its row in the
    global SYMBOL TABLE. */
-static void string_data(const char* label) {
+void string_data(const char* label) {
   char where[TEXT_MAX];
   char number[16];
   char shown[CELL_MAX];
@@ -1031,7 +1025,7 @@ static void string_data(const char* label) {
   global_rows++;
 }
 
-static void string_literal(void) {
+void string_literal(void) {
   char label[LABEL_MAX];
   make_label("string", string_count, "", label);
   string_count++;
@@ -1046,13 +1040,13 @@ static void string_literal(void) {
 }
 
 /* Is the current token the first word of a type? */
-static int is_type_word(void) {
+int is_type_word(void) {
   return is("int") || is("char") || is("unsigned") || is("long") ||
          is("void") || is("const") || is("signed");
 }
 
 /* Read a type's base and the stars after it into type_base, type_depth. */
-static void read_type(void) {
+void read_type(void) {
   int unsigned_seen;
   unsigned_seen = 0;
   type_base = BASE_INT;
@@ -1073,7 +1067,7 @@ static void read_type(void) {
 }
 
 /* A call: arguments pushed left to right, popped into $a0..$a3. */
-static void call(const char* name) {
+void call(const char* name) {
   int count;
   int index;
   int function;
@@ -1174,7 +1168,7 @@ static void call(const char* name) {
 }
 
 /* A name: a constant's value, a call, or a variable (left unloaded). */
-static void name_reference(void) {
+void name_reference(void) {
   char name[WORD_MAX];
   int index;
   strcpy(name, token_text);
@@ -1220,7 +1214,7 @@ static void name_reference(void) {
 }
 
 /* primary: a literal, a name, or ( expression ). */
-static void primary(void) {
+void primary(void) {
   if (token == TOKEN_NUMBER || token == TOKEN_CHARACTER) {
     op("li $t0, ");
     op_number(token_value);
@@ -1245,7 +1239,7 @@ static void primary(void) {
 }
 
 /* postfix: primary, then any number of [index]. */
-static void postfix(void) {
+void postfix(void) {
   int base;
   int depth;
   primary();
@@ -1275,7 +1269,7 @@ static void postfix(void) {
 }
 
 /* unary: - ! ~ * & (type) sizeof, then postfix. */
-static void unary(void) {
+void unary(void) {
   int saved_position;
   int saved_line;
   int index;
@@ -1402,14 +1396,12 @@ static void unary(void) {
 }
 
 /* Is the parsed value unsigned (for /, %, >>, and the comparisons)? */
-static int left_unsigned;
+int left_unsigned;
 
-static int is_unsigned_type(void) {
-  return type_depth > 0 || type_base == BASE_UINT;
-}
+int is_unsigned_type(void) { return type_depth > 0 || type_base == BASE_UINT; }
 
 /* Emit "OP $t0, $t1, $t0" for a binary operator, $t1 the left operand. */
-static void binary_op(const char* symbol, int both_unsigned) {
+void binary_op(const char* symbol, int both_unsigned) {
   const char* mnemonic;
   mnemonic = "";
   if (strcmp(symbol, "+") == 0) mnemonic = "addu";
@@ -1450,7 +1442,7 @@ static void binary_op(const char* symbol, int both_unsigned) {
 }
 
 /* The binary operator levels, tightest first; level 0 is unary. */
-static int operator_level(void) {
+int operator_level(void) {
   if (token != TOKEN_PUNCT) return 0;
   if (is("*") || is("/") || is("%")) return 1;
   if (is("+") || is("-")) return 2;
@@ -1464,7 +1456,7 @@ static int operator_level(void) {
 }
 
 /* Operators at level and tighter: left operand pushed, right in $t0. */
-static void binary(int level) {
+void binary(int level) {
   char symbol[4];
   int left_base;
   int left_depth;
@@ -1516,7 +1508,7 @@ static void binary(int level) {
 }
 
 /* && and ||: the right operand is evaluated only when it decides. */
-static void logical(int is_or) {
+void logical(int is_or) {
   char false_label[LABEL_MAX];
   char end_label[LABEL_MAX];
   int number;
@@ -1564,16 +1556,16 @@ static void logical(int is_or) {
   }
 }
 
-static void expression(void) { logical(1); }
+void expression(void) { logical(1); }
 
 /* ---- statements ---- */
 
-static void statement_or_block(void);
+void statement_or_block(void);
 
 /* An expression statement: an assignment, a compound assignment, ++ or
    --, or a call (its value dropped), ending at terminator (";", or ")"
    for a for loop's step). */
-static void expression_statement(const char* terminator) {
+void expression_statement(const char* terminator) {
   int target_place;
   int target_symbol;
   int target_base;
@@ -1645,20 +1637,20 @@ static void expression_statement(const char* terminator) {
 }
 
 /* Branch to label when $t0 is zero (the test failed). */
-static void branch_if_false(const char* label) {
+void branch_if_false(const char* label) {
   op("beqz $t0, ");
   op_text(label);
   done();
 }
 
-static void jump(const char* label, const char* comment) {
+void jump(const char* label, const char* comment) {
   op("j ");
   op_text(label);
   done();
   flush(comment);
 }
 
-static void if_statement(void) {
+void if_statement(void) {
   char else_label[LABEL_MAX];
   char end_label[LABEL_MAX];
   int start;
@@ -1692,14 +1684,14 @@ static void if_statement(void) {
   flush("");
 }
 
-static void push_loop(const char* break_label, const char* continue_label) {
+void push_loop(const char* break_label, const char* continue_label) {
   if (loop_depth >= LOOPS_MAX) fail("loops nested too deeply");
   strcpy(&break_labels[loop_depth * LABEL_MAX], break_label);
   strcpy(&continue_labels[loop_depth * LABEL_MAX], continue_label);
   loop_depth++;
 }
 
-static void while_statement(void) {
+void while_statement(void) {
   char top_label[LABEL_MAX];
   char end_label[LABEL_MAX];
   int start;
@@ -1726,7 +1718,7 @@ static void while_statement(void) {
   flush("");
 }
 
-static void do_statement(void) {
+void do_statement(void) {
   char top_label[LABEL_MAX];
   char test_label[LABEL_MAX];
   char end_label[LABEL_MAX];
@@ -1761,7 +1753,7 @@ static void do_statement(void) {
 
 /* for (init; test; step) body: the step is compiled after the body by
    going back to it in the source. */
-static void for_statement(void) {
+void for_statement(void) {
   char test_label[LABEL_MAX];
   char step_label[LABEL_MAX];
   char end_label[LABEL_MAX];
@@ -1819,7 +1811,7 @@ static void for_statement(void) {
   rewind_to(after_position, after_line);
 }
 
-static void return_statement(void) {
+void return_statement(void) {
   int start;
   char label[LABEL_MAX];
   start = token_start;
@@ -1838,7 +1830,7 @@ static void return_statement(void) {
   flush_source(start);
 }
 
-static void statement_or_block(void) {
+void statement_or_block(void) {
   int start;
   if (is("{")) {
     next();
@@ -1889,7 +1881,7 @@ static void statement_or_block(void) {
 
 /* After a type: a name, and [N] for an array; the symbol is added. At file
    scope the array may be [], which takes its length from its initializer. */
-static void declarator(int kind) {
+void declarator(int kind) {
   char name[WORD_MAX];
   int count;
   int constant;
@@ -1918,10 +1910,10 @@ static void declarator(int kind) {
 }
 
 /* Round up to a multiple of 4. */
-static int word_round(int bytes) { return (bytes + 3) / 4 * 4; }
+int word_round(int bytes) { return (bytes + 3) / 4 * 4; }
 
 /* The type and role cells of a routine's or the global table's row. */
-static void describe(int row, int symbol, const char* role) {
+void describe(int row, int symbol, const char* role) {
   char text[CELL_MAX];
   char number[16];
   type_name(symbol_base[symbol],
@@ -1935,7 +1927,7 @@ static void describe(int row, int symbol, const char* role) {
 }
 
 /* A local's frame slot and its row in the routine's table. */
-static void place_local(int symbol, int* used, const char* role) {
+void place_local(int symbol, int* used, const char* role) {
   char where[32];
   *used = *used + word_round(symbol_bytes(symbol));
   symbol_value[symbol] = -*used;
@@ -1948,10 +1940,10 @@ static void place_local(int symbol, int* used, const char* role) {
   routine_rows++;
 }
 
-static void bookkeeping_row(const char* name,
-                            const char* where,
-                            const char* type,
-                            const char* role) {
+void bookkeeping_row(const char* name,
+                     const char* where,
+                     const char* type,
+                     const char* role) {
   add_row(ROUTINE_ROW_FIRST + routine_rows, name, where, type);
   set_cell(ROUTINE_ROW_FIRST + routine_rows, 4, "4");
   set_cell(ROUTINE_ROW_FIRST + routine_rows, 5, role);
@@ -1959,9 +1951,7 @@ static void bookkeeping_row(const char* name,
 }
 
 /* A function definition, its name and return type already read. */
-static void function_definition(const char* name,
-                                int return_base,
-                                int return_depth) {
+void function_definition(const char* name, int return_base, int return_depth) {
   int parameters;
   int used;
   int index;
@@ -2009,7 +1999,8 @@ static void function_definition(const char* name,
   /* The declarations at the top of the body lay out the frame. */
   initializer_count = 0;
   while (is_type_word() || is("static")) {
-    if (is("static")) fail("a static local is a file-scope static in SpimC");
+    if (is("static"))
+      fail("SpimC has no static local: declare it at file scope");
     start = token_start;
     read_type();
     declarator(SYMBOL_LOCAL);
@@ -2106,10 +2097,10 @@ static void function_definition(const char* name,
   symbol_count = global_symbol_count;
 }
 
-static void global_row(int symbol);
+void global_row(int symbol);
 
 /* A file-scope variable, its type and name read: its .data entry. */
-static void global_variable(int symbol) {
+void global_variable(int symbol) {
   char number[16];
   int count;
   int element;
@@ -2191,7 +2182,7 @@ static void global_variable(int symbol) {
 }
 
 /* A file-scope variable's row in the global SYMBOL TABLE. */
-static void global_row(int symbol) {
+void global_row(int symbol) {
   char where[TEXT_MAX];
   strcpy(where, &names[symbol_name[symbol]]);
   strcpy(&where[strlen(where)], " (.data)");
@@ -2203,7 +2194,7 @@ static void global_row(int symbol) {
 }
 
 /* The file: declarations of variables and functions. */
-static void translation_unit(void) {
+void translation_unit(void) {
   char name[WORD_MAX];
   int base;
   int depth;

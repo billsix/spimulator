@@ -57,7 +57,7 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char usageMsg[] = "usage: seq N | seq M N\n";
+const char usageMsg[] = "usage: seq N | seq M N\n";
 
 int my_main(int argc, char** argv) {
   int m, n;

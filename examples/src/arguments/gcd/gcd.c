@@ -64,9 +64,9 @@
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
-static const char usageMsg[] = "usage: gcd A B\n";
+const char usageMsg[] = "usage: gcd A B\n";
 
-static int gcd(int a, int b) {
+int gcd(int a, int b) {
   int t;
 
   while (b != 0) {

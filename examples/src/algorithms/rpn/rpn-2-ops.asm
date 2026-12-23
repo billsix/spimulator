@@ -174,7 +174,7 @@ at_eof:
         jr   $ra                     # -'
 
 
-# static int is_operator(int character)
+# int is_operator(int character)
 #
 #  SYMBOL TABLE (routine: is_operator — leaf, register-based)
 #

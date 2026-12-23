@@ -259,7 +259,7 @@ usage:
         syscall                      # -'
 
 
-# static void emit(char character)
+# void emit(char character)
 #
 #  SYMBOL TABLE (routine: emit)
 #

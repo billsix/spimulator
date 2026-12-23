@@ -4,7 +4,8 @@
 # output under spimulator, and require the same stdout and exit status as
 # the demo's hand-written .asm (NAME.asm, or NAME-1.asm for a demo whose
 # asm comes in numbered versions).  Then check that each demo outside
-# SpimC is refused with exit status 1.
+# SpimC is refused with exit status 1, and that spimcc accepts its own
+# source.
 #
 # With --self-host, it also compiles spimcc.c with spimcc, runs that
 # output under spimulator on spimcc.c again, and requires the same
@@ -92,6 +93,15 @@ for demo in $refused; do
     status=1
   fi
 done
+
+# spimcc.c stays inside SpimC: spimcc accepts its own source.  (Running
+# that output is --self-host, below.)
+if "$spimcc" < "$src/lang/spimcc/spimcc.c" > "$work/self.asm" 2>&1; then
+  echo "PASS: spimcc accepts spimcc.c"
+else
+  echo "FAIL: spimcc refuses spimcc.c: $(head -1 "$work/self.asm")"
+  status=1
+fi
 
 if [ -n "$self_host" ]; then
   # spimcc's arrays need more than spim's default 1 MB data segment; it

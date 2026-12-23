@@ -54,10 +54,10 @@
 
 #define BUFSIZE 256
 
-static const char path[] = "/etc/nologin.txt";
-static const char altMessage[] = "The account is currently unavailable.\n";
+const char path[] = "/etc/nologin.txt";
+const char altMessage[] = "The account is currently unavailable.\n";
 
-static char buf[BUFSIZE];
+char buf[BUFSIZE];
 
 __attribute__((noreturn)) void _start(void) {
   int fd = (int)os_open(path, OS_O_RDONLY, 0);

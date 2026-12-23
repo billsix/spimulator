@@ -58,7 +58,7 @@
 
 #include "io.h"
 
-static const char clearString[] = "\033[2J\033[H";
+const char clearString[] = "\033[2J\033[H";
 
 __attribute__((noreturn)) void _start(void) {
   print_string(clearString);

@@ -18,7 +18,7 @@
 #          two filenames and for error messages), the two file
 #          descriptors src/dst, and the per-chunk byte count n — all
 #          live in stack slots; a scratch register holds only a working
-#          COPY.  The copy buffer `buf` is `static` in C, so it stays
+#          COPY.  The copy buffer `buf` is file-scope, so it stays
 #          in .data, not on the frame.  This routine makes NO `jal`
 #          (only syscalls, which preserve $ra), so it saves $fp but
 #          not $ra.
@@ -33,7 +33,7 @@
 #  openSrcErr  | openSrcErr (.data) | —        | char[]     |   17  | "cp: cannot open "
 #  openDstErr  | openDstErr (.data) | —        | char[]     |   19  | "cp: cannot create "
 #  nlMsg       | nlMsg (.data)      | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
-#  buf         | buf (.data)        | —        | char[4096] | 4096  | static copy buffer (C `static` -> .data)
+#  buf         | buf (.data)        | —        | char[4096] | 4096  | file-scope copy buffer
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)

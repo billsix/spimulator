@@ -37,7 +37,7 @@
 #           len now lives on the stack, it automatically survives the first
 #           `jal print_uint` (the old version needed print_uint to dodge $t1
 #           for exactly this reason — no longer).  main saves $ra for its jals.
-#           crctab (C `static const`) stays in .data.  print_uint is the
+#           crctab (file-scope) stays in .data.  print_uint is the
 #           shared leaf helper in ../../print-uint.asm, kept register-based.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
@@ -46,7 +46,7 @@
 #
 #  C variable  | memory addr       | register | C type    | bytes | role / notes
 #  ------------+-------------------+----------+-----------+-------+---------------------------
-#  crctab      | crctab (.data)    | —        | uint[256] | 1024  | static const CRC polynomial table
+#  crctab      | crctab (.data)    | —        | uint[256] | 1024  | const CRC polynomial table
 #  space       | space (.data)     | —        | char[]    |    2  | " " (print_char(' ') as a string)
 #  newline     | newline (.data)   | —        | char[]    |    2  | "\n" (print_char('\n') as a string)
 #

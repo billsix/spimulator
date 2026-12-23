@@ -35,7 +35,7 @@
 #          STACK-VISIBLE STYLE: the C locals fd, the argv[1] path (kept
 #          for the error message), and the per-chunk byte count n live
 #          in stack slots; a scratch register holds only a working
-#          COPY.  The read buffer `buf` is `static` in C, so it stays
+#          COPY.  The read buffer `buf` is file-scope, so it stays
 #          in .data, not on the frame.  This routine makes NO `jal`
 #          (only syscalls, which preserve $ra), so it saves $fp but
 #          not $ra.  (The old version parked fd/argv1/n in $s*.)
@@ -49,7 +49,7 @@
 #  usageMsg    | usageMsg (.data) | —        | char[]     |   21  | "usage: cat [FILE|-]\n"
 #  errMsg      | errMsg (.data)   | —        | char[]     |   18  | "cat: cannot open "
 #  nlMsg       | nlMsg (.data)    | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
-#  buf         | buf (.data)      | —        | char[4096] | 4096  | static read buffer (C `static` -> .data)
+#  buf         | buf (.data)      | —        | char[4096] | 4096  | file-scope read buffer
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)

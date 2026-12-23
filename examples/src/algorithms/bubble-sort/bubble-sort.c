@@ -69,11 +69,11 @@
 
 #define MAX_N 256
 
-static const char usageMsg[] = "usage: bubble-sort   (reads ints from stdin)\n";
+const char usageMsg[] = "usage: bubble-sort   (reads ints from stdin)\n";
 
-static int data[MAX_N];
+int data[MAX_N];
 
-static void bubble_sort(int* array, int count) {
+void bubble_sort(int* array, int count) {
   int i;
   int j;
   int t;

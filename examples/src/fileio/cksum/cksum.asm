@@ -40,7 +40,7 @@
 #          each byte's update, so the stack slot always holds the live
 #          running value (slower, but the checksum is visibly ON the
 #          stack).  With len on the stack it survives the first
-#          `jal print_uint` automatically.  buf and crctab (C `static`)
+#          `jal print_uint` automatically.  buf and crctab (file-scope)
 #          stay in .data; print_uint is the shared leaf helper in
 #          ../../print-uint.asm.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
@@ -50,8 +50,8 @@
 #
 #  C variable  | memory addr       | register | C type     | bytes | role / notes
 #  ------------+-------------------+----------+------------+-------+---------------------------
-#  buf         | buf (.data)       | —        | char[4096] | 4096  | static read buffer (-> .data)
-#  crctab      | crctab (.data)    | —        | uint[256]  | 1024  | static const CRC polynomial table
+#  buf         | buf (.data)       | —        | char[4096] | 4096  | file-scope read buffer
+#  crctab      | crctab (.data)    | —        | uint[256]  | 1024  | const CRC polynomial table
 #  usageMsg    | usageMsg (.data)  | —        | char[]     |   23  | "usage: cksum [FILE|-]\n"
 #  errMsg      | errMsg (.data)    | —        | char[]     |   20  | "cksum: cannot open "
 #  space       | space (.data)     | —        | char[]     |    2  | " " (print_char(' ') as a string)

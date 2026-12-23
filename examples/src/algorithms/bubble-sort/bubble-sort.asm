@@ -151,7 +151,7 @@ usage:
         syscall                      # -'
 
 
-# static void bubble_sort(int* array, int count)
+# void bubble_sort(int* array, int count)
 #
 #  SYMBOL TABLE (routine: bubble_sort)
 #

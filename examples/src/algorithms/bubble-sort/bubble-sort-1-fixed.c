@@ -64,9 +64,9 @@
 
 #define N 6
 
-static int data[N] = {5, 2, 8, 1, 9, 3};
+int data[N] = {5, 2, 8, 1, 9, 3};
 
-static void bubble_sort(int* array, int count) {
+void bubble_sort(int* array, int count) {
   int i;
   int j;
   int t;

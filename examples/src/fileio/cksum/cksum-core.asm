@@ -34,7 +34,7 @@
 #           index i — live in its own stack frame, reloaded/stored each byte, so
 #           the checksum is visibly on the stack.  Its args data/length stay in
 #           $a0/$a1 (a leaf: no jal/syscall clobbers them).  main homes the byte
-#           count len.  buf and crctab (C `static`) stay in .data; print_uint is
+#           count len.  buf and crctab (file-scope) stay in .data; print_uint is
 #           the shared leaf helper in ../../print-uint.asm.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
@@ -43,8 +43,8 @@
 #
 #  C variable  | memory addr       | register | C type     | bytes | role / notes
 #  ------------+-------------------+----------+------------+-------+---------------------------
-#  buf         | buf (.data)       | —        | char[4096] | 4096  | main's static slurp buffer (C `static` -> .data)
-#  crctab      | crctab (.data)    | —        | uint[256]  | 1024  | static const CRC polynomial table
+#  buf         | buf (.data)       | —        | char[4096] | 4096  | file-scope buffer main reads stdin into
+#  crctab      | crctab (.data)    | —        | uint[256]  | 1024  | const CRC polynomial table
 #  space       | space (.data)     | —        | char[]     |    2  | " " (print_char(' ') as a string)
 #  newline     | newline (.data)   | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
 #

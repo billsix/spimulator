@@ -21,8 +21,8 @@
 #          descriptors fa/fb, and the two current-line lengths la/lb —
 #          live in stack slots; a scratch register holds only a working
 #          COPY.  main makes `jal read_line`/`jal strcmp`, so it
-#          saves $ra.  The line buffers line_a/line_b are `static` in
-#          C, so they stay in .data.
+#          saves $ra.  The line buffers line_a/line_b are file-scope,
+#          so they stay in .data.
 #
 #          ONE PROCEDURE PER C FUNCTION: the C's read_line is the
 #          procedure read_line below, reached by `jal`; my_main is
@@ -44,8 +44,8 @@
 #
 #  C variable  | memory addr      | register | C type     | bytes | role / notes
 #  ------------+------------------+----------+------------+-------+---------------------------
-#  line_a      | lineA (.data)    | —        | char[1024] | 1024  | static current line of A
-#  line_b      | lineB (.data)    | —        | char[1024] | 1024  | static current line of B
+#  line_a      | lineA (.data)    | —        | char[1024] | 1024  | file-scope: current line of A
+#  line_b      | lineB (.data)    | —        | char[1024] | 1024  | file-scope: current line of B
 #  usageMsg    | usageMsg (.data) | —        | char[]     |   17  | "usage: comm A B\n"
 #  errMsg      | errMsg (.data)   | —        | char[]     |   19  | "comm: cannot open "
 #  nlMsg       | nlMsg (.data)    | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
@@ -277,7 +277,7 @@ usage:
         syscall                      # -'
 
 
-# static int read_line(int file_descriptor, char* buffer, int capacity)
+# int read_line(int file_descriptor, char* buffer, int capacity)
 #
 # Read one line from file_descriptor into buffer (up to capacity-1 chars
 # + NUL), strip the trailing '\n'.  Returns the length, or -1 at EOF

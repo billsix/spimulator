@@ -74,9 +74,9 @@
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
-static const char openErr1[] = "tee: cannot open ";
+const char openErr1[] = "tee: cannot open ";
 
-static char buf[BUFSIZE];
+char buf[BUFSIZE];
 
 int my_main(int argc, char** argv) {
   int* fds; /* file_count fds, at the old break */

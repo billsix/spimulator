@@ -80,11 +80,11 @@
 #include "io.h"
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
-static const char usageMsg[] = "usage: fibonacci N\n";
-static const char iterMsg[] = "iter: ";
-static const char recMsg[] = "rec:  ";
+const char usageMsg[] = "usage: fibonacci N\n";
+const char iterMsg[] = "iter: ";
+const char recMsg[] = "rec:  ";
 
-static int fib_iter(int n) {
+int fib_iter(int n) {
   int a = 0, b = 1;
   int i;
   int t;
@@ -96,7 +96,7 @@ static int fib_iter(int n) {
   return a;
 }
 
-static int fib_rec(int n) {
+int fib_rec(int n) {
   if (n < 2) return n;
   return fib_rec(n - 1) + fib_rec(n - 2);
 }

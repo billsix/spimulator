@@ -32,22 +32,22 @@
 #include "io.h"
 #include "libstdlib.h"
 
-static const char in0[] = "42";
-static const char in1[] = "-42";
-static const char in2[] = "+42";
-static const char in3[] = "0";
-static const char in4[] = "   17";
-static const char in5[] = "  -8";
-static const char in6[] = "123abc";
-static const char in7[] = "abc";
-static const char in8[] = "";
-static const char in9[] = "-2147483648";
-static const char in10[] = "2147483647";
-static const char in11[] = " \t \n  99";
-static const char fmt_pre[] = "atoi(\"";
-static const char fmt_mid[] = "\") = ";
+const char in0[] = "42";
+const char in1[] = "-42";
+const char in2[] = "+42";
+const char in3[] = "0";
+const char in4[] = "   17";
+const char in5[] = "  -8";
+const char in6[] = "123abc";
+const char in7[] = "abc";
+const char in8[] = "";
+const char in9[] = "-2147483648";
+const char in10[] = "2147483647";
+const char in11[] = " \t \n  99";
+const char fmt_pre[] = "atoi(\"";
+const char fmt_mid[] = "\") = ";
 
-static const char* cases[] = {
+const char* cases[] = {
     in0,
     in1,
     in2,

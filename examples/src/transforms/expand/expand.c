@@ -55,8 +55,8 @@
 
 #define TAB_WIDTH 8
 
-static const char usageMsg[] = "usage: expand [FILE|-]\n";
-static const char errMsg[] = "expand: cannot open ";
+const char usageMsg[] = "usage: expand [FILE|-]\n";
+const char errMsg[] = "expand: cannot open ";
 
 int my_main(int argc, char** argv) {
   int open_file;

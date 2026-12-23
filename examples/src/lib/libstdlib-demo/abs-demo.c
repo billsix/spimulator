@@ -34,11 +34,11 @@
 #include "io.h"
 #include "libstdlib.h"
 
-static const char fmt_abs[] = "absolute(";
-static const char fmt_mid[] = ") = ";
-static const char fmt_lab[] = "    labsolute(";
+const char fmt_abs[] = "absolute(";
+const char fmt_mid[] = ") = ";
+const char fmt_lab[] = "    labsolute(";
 
-static const int cases[] = {
+const int cases[] = {
     0,
     1,
     -1,

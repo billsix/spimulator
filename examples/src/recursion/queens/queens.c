@@ -65,13 +65,13 @@
 #define MAX_N 12
 #define DEFAULT_N 8
 
-static const char usageMsg[] = "usage: queens [N]   (1 <= N <= 12)\n";
-static const char argsMsg[] = "usage: queens [N]\n";
+const char usageMsg[] = "usage: queens [N]   (1 <= N <= 12)\n";
+const char argsMsg[] = "usage: queens [N]\n";
 
-static int columns[MAX_N];
-static int N_global;
+int columns[MAX_N];
+int N_global;
 
-static int safe(int row, int col) {
+int safe(int row, int col) {
   int i;
   int c;
   int column_offset;
@@ -90,7 +90,7 @@ static int safe(int row, int col) {
   return 1;
 }
 
-static void print_solution(void) {
+void print_solution(void) {
   int i;
 
   for (i = 0; i < N_global; i++) {
@@ -100,7 +100,7 @@ static void print_solution(void) {
   print_char('\n');
 }
 
-static void solve(int row) {
+void solve(int row) {
   int col;
 
   if (row == N_global) {

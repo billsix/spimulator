@@ -72,10 +72,10 @@
 #define STACK_MAX 64
 #define INPUT_MAX 256
 
-static const char overflowMsg[] = "stack overflow\n";
-static const char underflowMsg[] = "stack underflow\n";
-static const char badMsg[] = "bad input\n";
-static const char emptyMsg[] = "empty\n";
+const char overflowMsg[] = "stack overflow\n";
+const char underflowMsg[] = "stack underflow\n";
+const char badMsg[] = "bad input\n";
+const char emptyMsg[] = "empty\n";
 
 /* The outcome of an eval(): a value (EVAL_OK) or which error stopped it.
  * my_main turns each error into rpn's message + exit 1. */
@@ -85,12 +85,12 @@ static const char emptyMsg[] = "empty\n";
 #define EVAL_BAD_INPUT 3
 #define EVAL_EMPTY 4
 
-static const char* cursor; /* read position within the expression buffer */
-static int cur;            /* lookahead character (-1 at end of the buffer) */
-static int status;         /* EVAL_OK, or the error kind eval() hit */
+const char* cursor; /* read position within the expression buffer */
+int cur;            /* lookahead character (-1 at end of the buffer) */
+int status;         /* EVAL_OK, or the error kind eval() hit */
 
 /* Advance the cursor over the NUL-terminated buffer (no I/O here). */
-static void advance(void) {
+void advance(void) {
   if (*cursor == '\0') {
     cur = -1;
   } else {
@@ -100,7 +100,7 @@ static void advance(void) {
 }
 
 /* True for the four binary operators this calculator understands. */
-static int is_operator(int character) {
+int is_operator(int character) {
   int is_plus;
   int is_minus;
   int is_times;

@@ -95,9 +95,9 @@ trial-division loop, so its ladder is `core-on-hardcoded-N` → `+argv/atoi`.
   into a function the driver calls, so in asm the core now needs a normal `$sp` frame
   for its saved `$ra`. Any state the monolithic demo kept *in* `$sp` must relocate:
   `rpn.asm`'s operand stack IS the hardware `$sp` stack, but `rpn-eval.asm`'s `eval`
-  holds it in a `.data` array indexed by `depth` instead (a non-recursive routine's
-  local array behaves like static storage). Say so in-file — the
-  `$sp`-is-the-operand-stack lesson stays in the monolithic rpn ladder; the
+  holds it in a `.data` array indexed by `depth` instead (only one call of a
+  non-recursive routine runs at a time, so one fixed copy is enough). Say so in-file —
+  the `$sp`-is-the-operand-stack lesson stays in the monolithic rpn ladder; the
   I/O-separated variant's lesson is the algorithm/I/O split. Also: an error is I/O the
   pure core cannot do, so it records *which* error in a `status`/flag and returns, and
   the driver maps that to the message + exit code.

@@ -43,19 +43,19 @@
 
 #define LINEMAX 1024
 
-static const char nlMsg[] = "\n";
-static const char usageMsg[] = "usage: uniq [FILE|-]\n";
-static const char errMsg[] = "uniq: cannot open ";
+const char nlMsg[] = "\n";
+const char usageMsg[] = "usage: uniq [FILE|-]\n";
+const char errMsg[] = "uniq: cannot open ";
 
-static char prev_line[LINEMAX];
-static int prev_len = -1; /* -1 = "no previous line yet" */
-static char cur_line[LINEMAX];
-static int cur_len = 0;
+char prev_line[LINEMAX];
+int prev_len = -1; /* -1 = "no previous line yet" */
+char cur_line[LINEMAX];
+int cur_len = 0;
 
-static int lines_equal(const char* left,
-                       int left_length,
-                       const char* right,
-                       int right_length) {
+int lines_equal(const char* left,
+                int left_length,
+                const char* right,
+                int right_length) {
   int i;
 
   if (left_length != right_length) return 0;
@@ -64,7 +64,7 @@ static int lines_equal(const char* left,
   return 1;
 }
 
-static void emit_if_new(void) {
+void emit_if_new(void) {
   int i;
 
   if (prev_len < 0 || !lines_equal(cur_line, cur_len, prev_line, prev_len)) {

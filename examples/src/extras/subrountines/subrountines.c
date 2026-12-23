@@ -52,7 +52,7 @@
 
 #include "io.h"
 
-static const char nl[] = "\n";
+const char nl[] = "\n";
 
 int mxPlusB(int m, int x, int b) {
   int result = m * x + b;

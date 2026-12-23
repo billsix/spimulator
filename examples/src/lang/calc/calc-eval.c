@@ -71,14 +71,14 @@
 
 #define LINE_MAX 256 /* longest input line eval() is handed */
 
-static const char errMsg[] = "error";
+const char errMsg[] = "error";
 
-static const char* cursor; /* read position within the expression buffer */
-static int cur;            /* lookahead character (-1 at end of the buffer) */
-static int had_error;      /* set when the expression fails to parse */
+const char* cursor; /* read position within the expression buffer */
+int cur;            /* lookahead character (-1 at end of the buffer) */
+int had_error;      /* set when the expression fails to parse */
 
 /* Advance the cursor over the NUL-terminated buffer (no I/O here). */
-static void advance(void) {
+void advance(void) {
   if (*cursor == '\0') {
     cur = -1;
   } else {
@@ -87,7 +87,7 @@ static void advance(void) {
   }
 }
 
-static void skip_blanks(void) {
+void skip_blanks(void) {
   int is_space;
   int is_tab;
   int is_return;
@@ -107,10 +107,10 @@ static void skip_blanks(void) {
   }
 }
 
-static double parse_expr(void); /* forward decl for the '(' expr ')' rule */
+double parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := NUMBER | '-' factor | '(' expr ')' */
-static double parse_factor(void) {
+double parse_factor(void) {
   double value;
   double mantissa;
   int fractional_digits;
@@ -162,7 +162,7 @@ static double parse_factor(void) {
 }
 
 /* term := factor (('*' | '/') factor)* */
-static double parse_term(void) {
+double parse_term(void) {
   double value = parse_factor();
   while (true) {
     skip_blanks();
@@ -179,7 +179,7 @@ static double parse_term(void) {
 }
 
 /* expr := term (('+' | '-') term)* */
-static double parse_expr(void) {
+double parse_expr(void) {
   double value = parse_term();
   while (true) {
     skip_blanks();
@@ -213,7 +213,7 @@ double eval(const char* expression) {
 
 /* True if the line is empty or only blanks (produces no output, like calc-sdt).
  */
-static int blank_line(const char* line) {
+int blank_line(const char* line) {
   int is_space;
   int is_tab;
   int is_return;

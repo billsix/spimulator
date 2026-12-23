@@ -31,7 +31,7 @@
 
 #include "io.h"
 
-static const char message[] = "template\n";
+const char message[] = "template\n";
 
 __attribute__((noreturn)) void _start(void) {
   print_string(message);

@@ -178,7 +178,7 @@ usage:
         syscall                      # -'
 
 
-# static void emit_if_new(void)
+# void emit_if_new(void)
 #
 #  SYMBOL TABLE (routine: emit_if_new)
 #
@@ -248,7 +248,7 @@ emit_return:
         jr $ra                       # -'
 
 
-# static int lines_equal(const char* left, int left_length,
+# int lines_equal(const char* left, int left_length,
 #                        const char* right, int right_length)
 #
 #  SYMBOL TABLE (routine: lines_equal)

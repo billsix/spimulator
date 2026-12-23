@@ -42,7 +42,7 @@
 #           statement, its C on the first line.
 #
 #           STACK-VISIBLE STYLE: the read cursor `cursor`, the lookahead `cur`,
-#           and `had_error` are C `static` GLOBALS in .data, and so is main's
+#           and `had_error` are C GLOBALS in .data, and so is main's
 #           line buffer (lineBuf).  main homes the between-lines lookahead `c`
 #           at -12($fp) and the line length `n` at -16($fp).  The parse routines
 #           hold their running DOUBLE at the 8-aligned slot -16($fp) (as in
@@ -174,7 +174,7 @@ mdone:
         jr   $ra                     # -'
 
 
-# static int blank_line(const char* line)
+# int blank_line(const char* line)
 #
 #  SYMBOL TABLE (routine: blank_line — leaf, register-based)
 #
@@ -253,7 +253,7 @@ eval_ret:
         jr   $ra                     # -'
 
 
-# static void advance(void)
+# void advance(void)
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
@@ -277,7 +277,7 @@ adv_eof:
         jr   $ra                     # return;
 
 
-# static void skip_blanks(void)
+# void skip_blanks(void)
 #
 #  SYMBOL TABLE (routine: skip_blanks)
 #
@@ -316,7 +316,7 @@ sb_adv:
         j    sb_loop                 # }
 
 
-# static double parse_factor(void)
+# double parse_factor(void)
 #    factor := NUMBER | '-' factor | '(' expr ')'
 #
 #  SYMBOL TABLE (routine: parse_factor)
@@ -430,7 +430,7 @@ pf_ret:
         jr   $ra                     # the value is in $f0
 
 
-# static double parse_term(void)
+# double parse_term(void)
 #    term := factor (('*' | '/') factor)*
 #
 #  SYMBOL TABLE (routine: parse_term)
@@ -475,7 +475,7 @@ pt_div:
         j    pt_loop                 # }
 
 
-# static double parse_expr(void)
+# double parse_expr(void)
 #    expr := term (('+' | '-') term)*
 #
 #  SYMBOL TABLE (routine: parse_expr)
