@@ -53,7 +53,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-sdt calc-sdt.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o calc-sdt calc-sdt.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./calc-sdt < calc-sdt.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -73,6 +73,8 @@
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
 #include "print-double.h" /* print_double */
+
+static const char errMsg[] = "error";
 
 static int cur;       /* current lookahead character (-1 at EOF) */
 static int had_error; /* set when the current line fails to parse */
@@ -231,7 +233,7 @@ int my_main(int argc, char** argv) {
       had_error = 1; /* trailing garbage after a complete expression */
     }
     if (had_error) {
-      print_string("error");
+      print_string(errMsg);
       while (cur != '\n' &&
              cur != -1) { /* recover: discard the rest of the line */
         advance();

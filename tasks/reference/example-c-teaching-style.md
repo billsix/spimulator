@@ -75,6 +75,29 @@ show:
   what the others already use (today: no `struct`, `typedef`, `enum` or `goto`;
   declarations first). (William Emerison Six <billsix@gmail.com>, 2026-11-14.)
 
+## Only what the assembly has
+
+A demo's C uses a construct only if its assembly has the same thing in the same form
+(William Emerison Six <billsix@gmail.com>, 2026-12-22). What was found, where, and the
+exceptions: `tasks/reference/example-c-assembly-mismatches.md`.
+
+- **A string is a named array at file scope,** never a literal in an expression:
+  `static const char usageMsg[] = "usage: tee FILE...\n";`, then
+  `print_string(usageMsg);`. The assembly puts the bytes under a label in `.data` and
+  loads the address. **Use the assembly's label as the name**, its spelling included, so
+  that one search finds both.
+- **No `static` local.** Its storage is a `.data` label the whole file can see, so
+  declare it at file scope.
+- **No `?:`;** write the `if` and `else` the assembly branches to.
+- **`++`, `--` and `=` are statements,** not values: `stack[depth] = value;` then
+  `depth++;`.
+- **No `sizeof` of a variable.** The assembly has a number: use the `#define` that sized
+  the array, or the number with a comment.
+- **No `switch` and no `enum`:** an `if` / `else if` chain in the assembly's order, and
+  a `#define` for each constant.
+- **One variable per slot.** Two loops share a variable only if the assembly's loops
+  share a slot.
+
 This is the `c-modernization-sweep.md` principle ("opt out in place where the obvious
 fix destroys something valuable") applied at the whole-subtree level: the valuable thing
 is the C→asm pedagogy.
@@ -98,7 +121,7 @@ or the template) carries a BUILD AND RUN comment block just before its first `#i
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o echo echo.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o echo echo.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./echo hello world
  *
  *   the paired MIPS assembly, in spimulator:
@@ -112,8 +135,10 @@ or the template) carries a BUILD AND RUN comment block just before its first `#i
 
 - The compile line is **one self-contained command**: no Makefile, no environment
   variable; it names exactly the helper and library sources the demo links (its
-  undefined symbols, followed transitively), the `-I` directories it needs, `-std=gnu23`
-  and `-nostdlib` (each demo has its own `_start`).
+  undefined symbols, followed transitively), the `-I` directories it needs, `-g`,
+  `-std=gnu23` and `-nostdlib` (each demo has its own `_start`). `-g` is there so that
+  the program it makes can be stepped in gdb or lldb;
+  `examples/tests/check-debugging.sh` tests that.
 - A demo whose assembly comes in numbered versions (`NAME-1.asm`, `NAME-2.asm`) lists
   one spimulator line per version; library demos load the library `.asm` files first, in
   the order `examples/tests/run-demo.sh` uses, and so does a demo that calls a shared

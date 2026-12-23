@@ -33,7 +33,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o nologin nologin.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o nologin nologin.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./nologin
  *
  *   the paired MIPS assembly, in spimulator:
@@ -54,20 +54,23 @@
 
 #define BUFSIZE 256
 
+static const char path[] = "/etc/nologin.txt";
+static const char altMessage[] = "The account is currently unavailable.\n";
+
+static char buf[BUFSIZE];
+
 __attribute__((noreturn)) void _start(void) {
-  static char buf[BUFSIZE];
-  int fd = (int)os_open("/etc/nologin.txt", OS_O_RDONLY, 0);
+  int fd = (int)os_open(path, OS_O_RDONLY, 0);
   long n;
-  static const char alt[] = "The account is currently unavailable.\n";
   if (fd >= 0) {
     while (1) {
-      n = os_read(fd, buf, sizeof(buf));
+      n = os_read(fd, buf, BUFSIZE);
       if (n <= 0) break; /* end of input */
       os_write(STDOUT, buf, n);
     }
     os_close(fd);
   } else {
-    os_write(STDOUT, alt, sizeof(alt) - 1);
+    print_string(altMessage);
   }
   os_exit(1);
 }

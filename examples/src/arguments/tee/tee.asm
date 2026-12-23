@@ -55,8 +55,6 @@
 #          and it is main below; print_string/print_char/os_* are
 #          syscalls.  A bracket in the comment column (-. | -') joins the
 #          instructions of one C statement, its C on the first line.
-#          (C reuses `i` for the fan-out and close loops; the asm gives
-#          that second use its own slot, `j`.)
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
@@ -65,9 +63,9 @@
 #  C variable  | memory addr       | register | C type     | bytes | role / notes
 #  ------------+-------------------+----------+------------+-------+---------------------------
 #  buf[4096]   | buf (.data)       | —        | char[4096] | 4096  | static read buffer (C `static` -> .data)
-#  "tee: too…" | usageMsg (.data)  | —        | char[28]   |   28  | string literal: the too-many-files message
-#  "tee: can…" | openErr1 (.data)  | —        | char[18]   |   18  | string literal: the open-failure prefix
-#  "\n"        | newline (.data)   | —        | char[2]    |    2  | string literal: ends the open-failure line
+#  usageMsg    | usageMsg (.data)  | —        | char[28]   |   28  | string literal: the too-many-files message
+#  openErr1    | openErr1 (.data)  | —        | char[18]   |   18  | string literal: the open-failure prefix
+#  newline     | newline (.data)   | —        | char[2]    |    2  | string literal: ends the open-failure line
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -80,7 +78,7 @@
 #  file_count  | —             | $t0        | int        |    4  | argc - 1, checked against MAX_OUT
 #  fd          | —             | $v0        | int        |    4  | os_open result, stored straight into fds[nfds]
 #  n           | -24($fp)      | $t0 (copy) | long       |    4  | bytes from the last read; sign -> exit status
-#  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1 (C's i, reused)
+#  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1
 #  fds[8]      | -60..-32($fp) | $t0 (addr) | int[8]     |   32  | open() results; fds[0] at -60, fds[7] at -32
 #  (saved $fp) | -4($fp)       | —          | frame ptr  |    4  | caller's frame pointer
 #
@@ -139,7 +137,7 @@ main:
         li $t1, 8                    # -.  if (file_count > MAX_OUT)
         bgt $t0, $t1, too_many       # -'
 
-        # for (i = 1, nfds = 0; i < argc; i++) fds[nfds++] = open(argv[i]);
+        # for (i = 1, nfds = 0; i < argc; i++) fds[nfds] = open(argv[i]); nfds++;
         li $t0, 1                    # -.  i = 1   (skip argv[0])
         sw $t0, -20($fp)             # -'
         li $t0, 0                    # -.  nfds = 0;
@@ -181,7 +179,7 @@ open_loop:
 open_done:
 read_loop:
         # n = os_read(STDIN, buf, 4096);
-        li $v0, 14                   # -.  n = os_read(STDIN, buf, sizeof(buf));
+        li $v0, 14                   # -.  n = os_read(STDIN, buf, BUFSIZE);
         li $a0, 0                    #  |  fd = stdin
         la $a1, buf                  #  |
         li $a2, 4096                 #  |
@@ -239,8 +237,8 @@ close_loop:
         j close_loop
 
 exit_decide:
-        # return n < 0 ? 1 : 0;
-        lw $t0, -24($fp)             # -.  return n < 0 ? 1 : 0;
+        # if (n < 0) return 1;
+        lw $t0, -24($fp)             # -.  if (n < 0) return 1;
         bltz $t0, exit_err           # -'  (n < 0: the read failed)
         # ---- clean EOF: tear down the frame, return to the runtime -
         li $v0, 0                    # -.  return 0;
@@ -253,7 +251,7 @@ exit_err:
         syscall                      # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("tee: cannot open ");
+        li $v0, 4                    # -.  print_string(openErr1);
         la $a0, openErr1             #  |
         syscall                      # -'
         # print_string(argv[i]);   (the one that failed to open)
@@ -272,7 +270,7 @@ open_failed:
         syscall                      # -'
 
 too_many:
-        li $v0, 4                    # -.  print_string("tee: too many ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

@@ -92,7 +92,7 @@ main:
         li $v0, 1                   # syscall 1 = print_int
         syscall
 
-        # print_string("\n");
+        # print_string(nl);
         li $v0, 4
         la $a0, nl
         syscall
@@ -102,7 +102,7 @@ main:
         li $v0, 1
         syscall
 
-        # print_string("\n");
+        # print_string(nl);
         li $v0, 4
         la $a0, nl
         syscall
@@ -115,7 +115,7 @@ main:
         addiu $t0, $t0, 1           # b++
         sw $t0, -12($fp)            # store the new b back
 
-        # print_string("\n");
+        # print_string(nl);
         li $v0, 4
         la $a0, nl
         syscall
@@ -125,7 +125,7 @@ main:
         li $v0, 1
         syscall
 
-        # print_string("\n");
+        # print_string(nl);
         li $v0, 4
         la $a0, nl
         syscall

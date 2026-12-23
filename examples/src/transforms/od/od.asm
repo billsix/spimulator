@@ -182,7 +182,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("od: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         li $v0, 4                    # -.  print_string(argv[1]);
@@ -196,7 +196,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: od [FILE|-]\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;
@@ -305,37 +305,37 @@ print_byte_c:
         j pb_return                  # return;
 
 pb_0:
-        la $a0, esc_0                # -.  print_string("  \\0");
+        la $a0, esc_0                # -.  print_string(esc_0);
         li $v0, 4                    #  |
         syscall                      # -'
         j pb_return                  # return;
 pb_b:
-        la $a0, esc_b                # -.  print_string("  \\b");
+        la $a0, esc_b                # -.  print_string(esc_b);
         li $v0, 4                    #  |
         syscall                      # -'
         j pb_return                  # return;
 pb_t:
-        la $a0, esc_t                # -.  print_string("  \\t");
+        la $a0, esc_t                # -.  print_string(esc_t);
         li $v0, 4                    #  |
         syscall                      # -'
         j pb_return                  # return;
 pb_n:
-        la $a0, esc_n                # -.  print_string("  \\n");
+        la $a0, esc_n                # -.  print_string(esc_n);
         li $v0, 4                    #  |
         syscall                      # -'
         j pb_return                  # return;
 pb_v:
-        la $a0, esc_v                # -.  print_string("  \\v");
+        la $a0, esc_v                # -.  print_string(esc_v);
         li $v0, 4                    #  |
         syscall                      # -'
         j pb_return                  # return;
 pb_f:
-        la $a0, esc_f                # -.  print_string("  \\f");
+        la $a0, esc_f                # -.  print_string(esc_f);
         li $v0, 4                    #  |
         syscall                      # -'
         j pb_return                  # return;
 pb_r:
-        la $a0, esc_r                # -.  print_string("  \\r");
+        la $a0, esc_r                # -.  print_string(esc_r);
         li $v0, 4                    #  |
         syscall                      # -'
         j pb_return                  # return;

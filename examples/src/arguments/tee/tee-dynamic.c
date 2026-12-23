@@ -51,7 +51,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o tee-dynamic tee-dynamic.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o tee-dynamic tee-dynamic.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./tee-dynamic t1 t2 t3 t4 t5 t6 t7 t8 t9 < tee.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -74,12 +74,16 @@
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
+static const char openErr1[] = "tee: cannot open ";
+
+static char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
   int* fds; /* file_count fds, at the old break */
   int nfds;
   int i;
+  int j;
   int fd;
-  static char buf[BUFSIZE];
   long n;
   int file_count;
 
@@ -92,21 +96,23 @@ int my_main(int argc, char** argv) {
   for (i = 1; i < argc; i++) {
     fd = (int)os_open(argv[i], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
     if (fd < 0) {
-      print_string("tee: cannot open ");
+      print_string(openErr1);
       print_string(argv[i]);
       print_char('\n');
       return 1;
     }
-    fds[nfds++] = fd;
+    fds[nfds] = fd;
+    nfds++;
   }
 
   while (1) {
-    n = os_read(STDIN, buf, sizeof(buf));
+    n = os_read(STDIN, buf, BUFSIZE);
     if (n <= 0) break; /* end of input */
     os_write(STDOUT, buf, n);
-    for (i = 0; i < nfds; i++) os_write(fds[i], buf, n);
+    for (j = 0; j < nfds; j++) os_write(fds[j], buf, n);
   }
 
-  for (i = 0; i < nfds; i++) os_close(fds[i]);
-  return n < 0 ? 1 : 0;
+  for (j = 0; j < nfds; j++) os_close(fds[j]);
+  if (n < 0) return 1; /* the read failed */
+  return 0;
 }

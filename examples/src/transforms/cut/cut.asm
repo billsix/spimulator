@@ -167,11 +167,11 @@ read_loop:
         j read_loop
 
 append:
-        # if (len < 4096) line[len++] = c
+        # if (len < 4096) line[len] = c; len++
         lw $t2, -28($fp)             # -.  else if (len < LINEMAX)
         li $t1, 4096                 #  |
         bge $t2, $t1, read_loop      # -'
-        la $t1, line                 # -.  line[len++] = c;
+        la $t1, line                 # -.  line[len] = c; len++;
         add $t1, $t1, $t2            #  |  &line[len]
         sb $t0, ($t1)                #  |
         addi $t2, $t2, 1             #  |
@@ -204,7 +204,7 @@ exit_ok:
         jr $ra                       # -'
 
 bad_range:
-        li $v0, 4                    # -.  print_string("cut: bad range; ...");
+        li $v0, 4                    # -.  print_string(badRangeMsg);
         la $a0, badRangeMsg          #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit(1))
@@ -212,7 +212,7 @@ bad_range:
         syscall                      # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("cut: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         lw $t0, -24($fp)             # -.  print_string(argv[3]);
@@ -227,7 +227,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit(1))
@@ -270,7 +270,7 @@ pr_lo:
         lb $t2, ($t0)                #  |
         blt $t2, '0', pr_lo_done     #  |
         bgt $t2, '9', pr_lo_done     # -'
-        lw $t1, -20($fp)             # -.  v = v * 10 + (*text++ - '0');
+        lw $t1, -20($fp)             # -.  v = v * 10 + (*text - '0'); text++;
         li $t3, 10                   #  |
         mult $t1, $t3                #  |
         mflo $t1                     #  |  v * 10
@@ -298,7 +298,7 @@ pr_hi:
         lb $t2, ($t0)                #  |
         blt $t2, '0', pr_hi_done     #  |
         bgt $t2, '9', pr_hi_done     # -'
-        lw $t1, -20($fp)             # -.  v = v * 10 + (*text++ - '0');
+        lw $t1, -20($fp)             # -.  v = v * 10 + (*text - '0'); text++;
         li $t3, 10                   #  |
         mult $t1, $t3                #  |
         mflo $t1                     #  |  v * 10

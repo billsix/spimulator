@@ -1,6 +1,7 @@
 # Teaching mode as a GUI: imgui in the Python port, Tauri in the Rust port
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress; the design is written and waits for the maintainer (Open
+questions)
 
 **Priority:** 5
 
@@ -61,13 +62,14 @@ explained.
 
 ## Plan
 
-- [ ] **1. Content.** List everything the text mode explains and mark each item static
-  or live. Generate the static pages from the sources the text mode uses
-  (`include/opcodes.tsv`, the glossary in `src/explain-views.c`), so the wording is
+- [x] **1a. The list** (2026-12-23): "What goes where" in
+  `tasks/reference/explain-gui-design.md`.
+- [ ] **1b. The static pages.** Generate the static pages from the sources the text mode
+  uses (`include/opcodes.tsv`, the glossary in `src/explain-views.c`), so the wording is
   written once for C, Python and Rust.
-- [ ] **2. Design.** Sketch the main window and one page of each kind, and settle which
-  links open a window (imgui) or a tab or window (Tauri). Show the maintainer before
-  building.
+- [x] **2. Design** (2026-12-23): sketches of the main window and one page of each kind,
+  and how a link opens, in `tasks/reference/explain-gui-design.md`. **Stopped here to
+  show the maintainer before building.**
 - [ ] **3. One slice in Python:** step a demo, with one static link and the live memory
   page.
 - [ ] **4. The same slice in Rust with Tauri.** Keep the Tauri crate outside the port's
@@ -95,4 +97,13 @@ All (William Emerison Six <billsix@gmail.com>, 2026-12-22):
 
 ## Open questions
 
-None now; step 2 brings the sketches back for a decision.
+All about `tasks/reference/explain-gui-design.md`:
+
+1. Is the main window's step panel the right amount of text (the instruction as C, what
+   changed, one sentence, then links)? Recommended: yes, and judge it again in the first
+   slice.
+2. Should a followed link reuse one explanation window, with Back, and open another only
+   on Ctrl-click? Recommended: yes; a new window for every link soon covers the program.
+3. May the glossary's text move to one data file that the C, Python and Rust versions
+   are generated from? Recommended: yes, so that the pages and the text mode cannot
+   differ.

@@ -43,7 +43,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o factorial factorial.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o factorial factorial.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
  *     $ ./factorial 10
  *
  *   the paired MIPS assembly, in spimulator:
@@ -64,6 +64,8 @@
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
+static const char usageMsg[] = "usage: factorial N\n";
+
 static unsigned int factorial(int n) {
   unsigned int result = 1;
   while (n > 1) {
@@ -77,7 +79,7 @@ int my_main(int argc, char** argv) {
   int n;
 
   if (argc != 2) {
-    print_string("usage: factorial N\n");
+    print_string(usageMsg);
     return 1;
   }
   n = parse_int(argv[1]);

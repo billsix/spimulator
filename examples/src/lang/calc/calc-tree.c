@@ -62,7 +62,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-tree calc-tree.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o calc-tree calc-tree.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./calc-tree < calc-sdt.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -83,8 +83,12 @@
 #include "io.h"
 #include "print-double.h" /* print_double */
 
+static const char errMsg[] = "error";
+
 /* AST node kinds (the numeric values match calc-tree.asm's kind word). */
-enum { NODE_NUM, NODE_BINOP, NODE_NEG };
+#define NODE_NUM 0
+#define NODE_BINOP 1
+#define NODE_NEG 2
 
 typedef struct Node {
   int kind;           /* NODE_NUM | NODE_BINOP | NODE_NEG */
@@ -271,17 +275,14 @@ static double eval(Node* node) {
   /* NODE_BINOP: evaluate both children, then apply the operator. */
   left = eval(node->left);
   right = eval(node->right);
-  switch (node->op) {
-    case '+':
-      return left + right;
-    case '-':
-      return left - right;
-    case '*':
-      return left * right;
-    case '/':
-      return left / right;
-    default:
-      return 0.0; /* grammar admits only + - * / ; unreachable */
+  if (node->op == '+') {
+    return left + right;
+  } else if (node->op == '-') {
+    return left - right;
+  } else if (node->op == '*') {
+    return left * right;
+  } else {
+    return left / right; /* the grammar admits only + - * / */
   }
 }
 
@@ -313,7 +314,7 @@ int my_main(int argc, char** argv) {
       had_error = 1; /* trailing garbage after a complete expression */
     }
     if (had_error) {
-      print_string("error");
+      print_string(errMsg);
       while (cur != '\n' &&
              cur != -1) { /* recover: discard the rest of the line */
         advance();

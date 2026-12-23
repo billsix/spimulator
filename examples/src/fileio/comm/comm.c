@@ -21,7 +21,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o comm comm.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o comm comm.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./comm comm.c comm.c
  *
  *   the paired MIPS assembly, in spimulator:
@@ -44,6 +44,9 @@
 
 #define LINEMAX 1024
 
+static const char usageMsg[] = "usage: comm A B\n";
+static const char errMsg[] = "comm: cannot open ";
+
 static char line_a[LINEMAX];
 static char line_b[LINEMAX];
 
@@ -63,7 +66,10 @@ static int read_line(int file_descriptor, char* buffer, int capacity) {
       buffer[len] = 0;
       return len;
     }
-    if (len < room) buffer[len++] = c;
+    if (len < room) {
+      buffer[len] = c;
+      len++;
+    }
   }
   if (len == 0) return -1; /* EOF and nothing in buffer */
   buffer[len] = 0;
@@ -78,19 +84,19 @@ int my_main(int argc, char** argv) {
   int c;
 
   if (argc != 3) {
-    print_string("usage: comm A B\n");
+    print_string(usageMsg);
     return 1;
   }
   fa = (int)os_open(argv[1], OS_O_RDONLY, 0);
   if (fa < 0) {
-    print_string("comm: cannot open ");
+    print_string(errMsg);
     print_string(argv[1]);
     print_char('\n');
     return 1;
   }
   fb = (int)os_open(argv[2], OS_O_RDONLY, 0);
   if (fb < 0) {
-    print_string("comm: cannot open ");
+    print_string(errMsg);
     print_string(argv[2]);
     print_char('\n');
     os_close(fa);

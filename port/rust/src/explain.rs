@@ -413,6 +413,177 @@ fn field_name(field: u32) -> &'static str {
     register_name(field as usize)
 }
 
+/// The layout an instruction's encoding has (`explain_format`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Format {
+    /// Registers only.
+    R,
+    /// A 16-bit constant.
+    I,
+    /// A jump target.
+    J,
+}
+
+/// What the register fields of an R-type instruction do, as a sentence
+/// whose `$rs`, `$rt` and `$rd` stand for the registers they name
+/// (`r_field_roles`).
+fn r_field_roles(encoding: u32) -> &'static str {
+    let function_field: u32 = encoding & 0x3f;
+    match (encoding >> 26) & 0x3f {
+        // SPECIAL
+        0x00 => match function_field {
+            // sll, srl, sra; a 1 in rs makes srl a rotate.
+            0x00 | 0x02 | 0x03 => {
+                if (encoding >> 21) & 0x1f == 0 {
+                    "rt ($rt) is read, rd ($rd) is the destination, and shamt is how \
+many places to shift. rs is not used."
+                } else {
+                    "rt ($rt) is read, rd ($rd) is the destination, and shamt is how \
+many places to rotate."
+                }
+            }
+            // sllv, srlv, srav
+            0x04 | 0x06 | 0x07 => {
+                "rt ($rt) is the value to shift, rs ($rs) is how many places, and \
+rd ($rd) is the destination."
+            }
+            // jr
+            0x08 => "rs ($rs) holds the address to jump to. rt and rd are not used.",
+            // jalr
+            0x09 => {
+                "rs ($rs) holds the address to jump to, and rd ($rd) receives the \
+return address."
+            }
+            // syscall, break, sync
+            0x0c | 0x0d | 0x0f => "rs, rt and rd are not used: this instruction names no register.",
+            // mfhi, mflo
+            0x10 | 0x12 => "rd ($rd) is the destination. rs and rt are not used.",
+            // mthi, mtlo
+            0x11 | 0x13 => "rs ($rs) is read. rt and rd are not used.",
+            // mult, multu, div, divu
+            0x18..=0x1b => {
+                "rs ($rs) and rt ($rt) are read. rd is not used: the result goes to \
+HI and LO."
+            }
+            // movz, movn, add to nor, slt, sltu
+            0x0a | 0x0b | 0x20..=0x27 | 0x2a | 0x2b => {
+                "rs ($rs) and rt ($rt) are read, and rd ($rd) is the destination."
+            }
+            // the register traps, tge to tne
+            0x30..=0x34 | 0x36 => "rs ($rs) and rt ($rt) are compared. rd is not used.",
+            _ => "",
+        },
+        // SPECIAL2
+        0x1c => match function_field {
+            // mul
+            0x02 => "rs ($rs) and rt ($rt) are read, and rd ($rd) is the destination.",
+            // madd, maddu, msub, msubu
+            0x00 | 0x01 | 0x04 | 0x05 => {
+                "rs ($rs) and rt ($rt) are read. rd is not used: the result goes to \
+HI and LO."
+            }
+            // clz, clo
+            0x20 | 0x21 => "rs ($rs) is read, and rd ($rd) is the destination.",
+            _ => "",
+        },
+        _ => "",
+    }
+}
+
+/// The same for an I-type instruction (`i_field_roles`).
+fn i_field_roles(encoding: u32) -> &'static str {
+    match (encoding >> 26) & 0x3f {
+        // REGIMM: a branch, or with bit 3 of rt set a trap.
+        0x01 => {
+            if (encoding >> 16) & 0x08 == 0 {
+                "rs ($rs) is compared with 0. rt does not name a register here: it \
+says which branch this is."
+            } else {
+                "rs ($rs) is compared with the immediate. rt does not name a \
+register here: it says which trap this is."
+            }
+        }
+        // beq, bne, beql, bnel
+        0x04 | 0x05 | 0x14 | 0x15 => {
+            "rs ($rs) and rt ($rt) are compared, so both are read. The \
+immediate is the distance to the label, in instructions."
+        }
+        // blez, bgtz, blezl, bgtzl
+        0x06 | 0x07 | 0x16 | 0x17 => {
+            "rs ($rs) is compared with 0. rt is not used. The immediate is the \
+distance to the label, in instructions."
+        }
+        // addi to xori
+        0x08..=0x0e => "rs ($rs) is read, and rt ($rt) is the destination.",
+        // lui
+        0x0f => "rt ($rt) is the destination. rs is not used.",
+        // the coprocessors
+        0x10..=0x12 => {
+            "rs does not name a register here: it says which coprocessor \
+operation this is."
+        }
+        // lb to lwr, ll
+        0x20..=0x26 | 0x30 => {
+            "rs ($rs) holds the base address, and rt ($rt) is the destination: \
+the register loaded."
+        }
+        // sb to swr
+        0x28..=0x2b | 0x2e => {
+            "rs ($rs) holds the base address, and rt ($rt) is read: the \
+register stored."
+        }
+        // sc
+        0x38 => {
+            "rs ($rs) holds the base address. rt ($rt) is stored, then receives \
+1 or 0 for whether the store happened."
+        }
+        // lwc1, ldc1
+        0x31 | 0x35 => {
+            "rs ($rs) holds the base address. rt is the number of a \
+floating-point register here: the one loaded."
+        }
+        // swc1, sdc1
+        0x39 | 0x3d => {
+            "rs ($rs) holds the base address. rt is the number of a \
+floating-point register here: the one stored."
+        }
+        _ => "",
+    }
+}
+
+/// The layout of `instruction`'s encoding and what each register field does
+/// in it, empty when there is nothing to say (`explain_field_roles`). `None`
+/// for a `nop`, which has no drawing.
+///
+/// # Examples
+///
+/// ```
+/// use spimulator::explain::{field_roles, Format};
+/// use spimulator::instruction::Instruction;
+/// use spimulator::opcodes::TOKEN_ADDU_OPCODE;
+///
+/// let addu: Instruction = Instruction::r_type(TOKEN_ADDU_OPCODE, 10, 8, 9);
+/// let (format, roles): (Format, String) = field_roles(&addu).expect("not a nop");
+/// assert_eq!(format, Format::R);
+/// assert_eq!(roles, "rs ($t0) and rt ($t1) are read, and rd ($t2) is the destination.");
+/// ```
+pub fn field_roles(instruction: &Instruction) -> Option<(Format, String)> {
+    let encoding: u32 = instruction.encode() as u32;
+    if encoding == 0 {
+        return None;
+    }
+    let (format, text): (Format, &str) = match (encoding >> 26) & 0x3f {
+        0x00 | 0x1c | 0x1f => (Format::R, r_field_roles(encoding)),
+        0x02 | 0x03 => (Format::J, ""),
+        _ => (Format::I, i_field_roles(encoding)),
+    };
+    let field = |low: u32| -> Option<usize> { Some(((encoding >> low) & 0x1f) as usize) };
+    Some((
+        format,
+        substitute_field_registers(text, field(21), field(16), field(11)),
+    ))
+}
+
 /// The unknown placeholders of the decode frames, as wide as each field.
 const UNKNOWN5: &str = "  ?  ";
 /// A 6-bit field's placeholder.

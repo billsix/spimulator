@@ -116,7 +116,7 @@ loopBody:
         lw $t0, 0($fp)               # $t0 = ch
         beq $t0, '\n', getNextChar   # newline -> skip the print block
 
-        # print_string("ch was ");
+        # print_string(chWas);
         li $v0, 4                    # syscall 4 = print_string
         la $a0, chWas                # arg = address of "ch was "
         syscall                      # ask the OS to print the string
@@ -127,7 +127,7 @@ loopBody:
         li $v0, 1                    # syscall 1 = print_int
         syscall                      # ask the OS to print the integer
 
-        # print_string(", value ");
+        # print_string(commaSpaceValue);
         li $v0, 4                    # syscall 4 = print_string
         la $a0, commaSpaceValue      # arg = address of ", value "
         syscall                      # ask the OS to print the string
@@ -138,7 +138,7 @@ loopBody:
         move $a0, $t0                # arg = ch
         syscall                      # ask the OS to print the character
 
-        # print_string("\n");
+        # print_string(nl);
         li $v0, 4                    # syscall 4 = print_string
         la $a0, nl                   # arg = address of "\n"
         syscall                      # ask the OS to print the string

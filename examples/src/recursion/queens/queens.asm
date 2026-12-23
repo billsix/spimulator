@@ -142,7 +142,7 @@ run:
         jr $ra                       # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit(1))
@@ -150,7 +150,7 @@ usage:
         syscall                      # -'
 
 too_many:
-        li $v0, 4                    # -.  print_string("usage: queens [N]\n");
+        li $v0, 4                    # -.  print_string(argsMsg);
         la $a0, argsMsg              #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit(1))

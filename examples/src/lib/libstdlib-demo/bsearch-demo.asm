@@ -31,11 +31,11 @@
 #  N           | N (.data)       | —        | int      |   4   | the C's #define, kept as a word (10)
 #  keys[]      | keys (.data)    | —        | int[9]   |   36  | the query keys
 #  N_KEYS      | N_KEYS (.data)  | —        | int      |   4   | the C's #define, kept as a word (9)
-#  "bsearch("  | fmt_pre (.data) | —        | char[9]  |   9   | string literal
-#  ") = "      | fmt_eq (.data)  | —        | char[5]  |   5   | string literal
-#  "idx "      | fmt_idx (.data) | —        | char[5]  |   5   | string literal
-#  "not found" | fmt_nf (.data)  | —        | char[10] |   10  | string literal
-#  "\n"        | fmt_nl (.data)  | —        | char[2]  |   2   | print_char('\n') as a string
+#  fmt_pre     | fmt_pre (.data) | —        | char[9]  |   9   | string literal
+#  fmt_eq      | fmt_eq (.data)  | —        | char[5]  |   5   | string literal
+#  fmt_idx     | fmt_idx (.data) | —        | char[5]  |   5   | string literal
+#  fmt_nf      | fmt_nf (.data)  | —        | char[10] |   10  | string literal
+#  fmt_nl      | fmt_nl (.data)  | —        | char[2]  |   2   | print_char('\n') as a string
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -150,7 +150,7 @@ loop:
         sw      $t2, -20($fp)       # -'
 
         # print "bsearch("
-        la      $a0, fmt_pre        # -.  print_string("bsearch(");
+        la      $a0, fmt_pre        # -.  print_string(fmt_pre);
         li      $v0, 4              #  |
         syscall                     # -'
         # print the key value
@@ -158,7 +158,7 @@ loop:
         li      $v0, 1              #  |
         syscall                     # -'
         # print ") = "
-        la      $a0, fmt_eq         # -.  print_string(") = ");
+        la      $a0, fmt_eq         # -.  print_string(fmt_eq);
         li      $v0, 4              #  |
         syscall                     # -'
 
@@ -173,7 +173,7 @@ loop:
 
         # Found — stash the pointer (prints below clobber $t*).
         sw      $v0, -24($fp)       # found  (kept: the prints clobber $v0)
-        la      $a0, fmt_idx        # -.  print_string("idx ");
+        la      $a0, fmt_idx        # -.  print_string(fmt_idx);
         li      $v0, 4              #  |
         syscall                     # -'
         # index = (found - data) / sizeof(int)
@@ -187,7 +187,7 @@ loop:
         j       after               # } else {
 
 not_found:
-        la      $a0, fmt_nf         # -.  print_string("not found");
+        la      $a0, fmt_nf         # -.  print_string(fmt_nf);
         li      $v0, 4              #  |
         syscall                     # -'
 

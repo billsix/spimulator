@@ -125,11 +125,11 @@ read_loop:
         j read_loop
 
 append:
-        # if (cur_len < 1024) cur_line[cur_len++] = c
+        # if (cur_len < 1024) cur_line[cur_len] = c; cur_len++
         lw $t2, curLen               # -.  else if (cur_len < LINEMAX)
         li $t3, 1024                 #  |
         bge $t2, $t3, read_loop      # -'
-        la $t3, curLine              # -.  cur_line[cur_len++] = c;
+        la $t3, curLine              # -.  cur_line[cur_len] = c; cur_len++;
         add $t3, $t3, $t2            #  |  &cur_line[cur_len]
         sb $t0, ($t3)                #  |  ($t0 still holds c)
         addi $t2, $t2, 1             #  |
@@ -156,7 +156,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("uniq: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         li $v0, 4                    # -.  print_string(argv[1]);
@@ -170,7 +170,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;
@@ -214,8 +214,8 @@ do_emit:
         lw $a2, curLen               #  |
         syscall                      # -'
 
-        # write(STDOUT, "\n", 1)
-        li $v0, 15                   # -.  os_write(STDOUT, "\n", 1);
+        # write(STDOUT, nlMsg, 1)
+        li $v0, 15                   # -.  os_write(STDOUT, nlMsg, 1);
         li $a0, 1                    #  |
         la $a1, nlMsg                #  |
         li $a2, 1                    #  |

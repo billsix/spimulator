@@ -60,7 +60,7 @@
 #  cursor      | cursor (.data)        | —        | const char * |   4   | read position within the expression buffer
 #  cur         | curchar (.data)       | —        | int          |   4   | lookahead character (-1 at end of the buffer)
 #  had_error   | errflag (.data)       | —        | int          |   4   | set when the expression fails to parse
-#  "error"     | errMsg (.data)        | —        | char[6]      |   6   | string literal main prints for a bad line
+#  errMsg      | errMsg (.data)        | —        | char[6]      |   6   | string literal main prints for a bad line
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -123,7 +123,7 @@ rl_loop:
         lw   $t2, -16($fp)           # -.  if (n < LINE_MAX - 1)
         li   $t3, 255                #  |
         bge  $t2, $t3, rl_consume    # -'  (full: keep consuming, don't store)
-        la   $t1, lineBuf            # -.  line[n++] = (char)c;
+        la   $t1, lineBuf            # -.  line[n] = (char)c; n++;
         add  $t1, $t1, $t2           #  |  &line[n]
         sb   $t0, 0($t1)             #  |
         addi $t2, $t2, 1             #  |  n + 1
@@ -153,7 +153,7 @@ rl_no_nl:
         jal  eval                    # -'  value -> $f0, errflag set
         lw   $t0, errflag            # -.  if (had_error)
         beqz $t0, m_print            # -'
-        li   $v0, 4                  # -.  print_string("error");
+        li   $v0, 4                  # -.  print_string(errMsg);
         la   $a0, errMsg             #  |
         syscall                      # -'
         j    m_eol

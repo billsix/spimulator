@@ -20,7 +20,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cut cut.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o cut cut.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./cut -c 2-4 cut.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -42,6 +42,10 @@
 
 #define LINEMAX 4096
 
+static const char usageMsg[] = "usage: cut -c N-M [FILE|-]\n";
+static const char badRangeMsg[] = "cut: bad range; need N-M with 1<=N<=M\n";
+static const char errMsg[] = "cut: cannot open ";
+
 static char line[LINEMAX];
 
 /* Parse "N-M" into *low, *high.  Returns 0 on success, -1 on
@@ -50,7 +54,8 @@ static int parse_range(const char* text, int* low, int* high) {
   int v = 0;
   if (*text < '0' || *text > '9') return -1;
   while (*text >= '0' && *text <= '9') {
-    v = v * 10 + (*text++ - '0');
+    v = v * 10 + (*text - '0');
+    text++;
   }
   *low = v;
   if (*text != '-') return -1;
@@ -58,7 +63,8 @@ static int parse_range(const char* text, int* low, int* high) {
   if (*text < '0' || *text > '9') return -1;
   v = 0;
   while (*text >= '0' && *text <= '9') {
-    v = v * 10 + (*text++ - '0');
+    v = v * 10 + (*text - '0');
+    text++;
   }
   *high = v;
   return 0;
@@ -98,7 +104,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (!usage_ok) {
-    print_string("usage: cut -c N-M [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* parse_range sets lo and hi only when it succeeds, so test them only
@@ -111,7 +117,7 @@ int my_main(int argc, char** argv) {
     range_ok = lo_positive && in_order;
   }
   if (!range_ok) {
-    print_string("cut: bad range; need N-M with 1<=N<=M\n");
+    print_string(badRangeMsg);
     return 1;
   }
 
@@ -129,7 +135,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[3], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("cut: cannot open ");
+      print_string(errMsg);
       print_string(argv[3]);
       print_char('\n');
       return 1;
@@ -146,7 +152,8 @@ int my_main(int argc, char** argv) {
       print_char('\n');
       len = 0;
     } else if (len < LINEMAX) {
-      line[len++] = c;
+      line[len] = c;
+      len++;
     }
   }
   /* Handle final line without '\n' */

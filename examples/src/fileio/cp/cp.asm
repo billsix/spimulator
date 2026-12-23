@@ -117,7 +117,7 @@ main:
 
 read_loop:
         # n = read(src, buf, 4096);
-        li $v0, 14                   # -.  n = os_read(src, buf, sizeof(buf));
+        li $v0, 14                   # -.  n = os_read(src, buf, BUFSIZE);
         lw $a0, -12($fp)             #  |  src
         la $a1, buf                  #  |
         li $a2, 4096                 #  |
@@ -142,14 +142,14 @@ close_and_exit:
         lw $a0, -16($fp)             #  |  dst
         syscall                      # -'
         # ---- epilogue -----------------------------------------------
-        lw $t0, -20($fp)             # -.  return n < 0 ? 1 : 0;
+        lw $t0, -20($fp)             # -.  if (n < 0) return 1;
         slt $v0, $t0, $zero          #  |  1 after a read error, 0 at EOF
         lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 20           #  |  pop the frame
         jr $ra                       # -'
 
 src_failed:
-        li $v0, 4                    # -.  print_string("cp: cannot open ");
+        li $v0, 4                    # -.  print_string(openSrcErr);
         la $a0, openSrcErr           #  |
         syscall                      # -'
         lw $t0, -8($fp)              # -.  print_string(argv[1]);
@@ -164,7 +164,7 @@ src_failed:
         syscall                      # -'
 
 dst_failed:
-        li $v0, 4                    # -.  print_string("cp: cannot create ");
+        li $v0, 4                    # -.  print_string(openDstErr);
         la $a0, openDstErr           #  |
         syscall                      # -'
         lw $t0, -8($fp)              # -.  print_string(argv[2]);
@@ -182,7 +182,7 @@ dst_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: cp SRC DST\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit status 1)

@@ -27,7 +27,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o increment-ints increment-ints.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o increment-ints increment-ints.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./increment-ints
  *
  *   the paired MIPS assembly, in spimulator:
@@ -46,16 +46,18 @@
 
 #include "io.h"
 
+static const char nl[] = "\n";
+
 __attribute__((noreturn)) void _start(void) {
   int a, b;
   a = b = 5;
   print_int(++a + 5);
-  print_string("\n");
+  print_string(nl);
   print_int(a);
-  print_string("\n");
+  print_string(nl);
   print_int(b++ + 5);
-  print_string("\n");
+  print_string(nl);
   print_int(b);
-  print_string("\n");
+  print_string(nl);
   os_exit(0);
 }

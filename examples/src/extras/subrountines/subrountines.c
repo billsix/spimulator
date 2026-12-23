@@ -26,7 +26,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o subrountines subrountines.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o subrountines subrountines.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./subrountines
  *
  *   each paired MIPS assembly version, in spimulator:
@@ -52,6 +52,8 @@
 
 #include "io.h"
 
+static const char nl[] = "\n";
+
 int mxPlusB(int m, int x, int b) {
   int result = m * x + b;
   return result;
@@ -61,9 +63,9 @@ __attribute__((noreturn)) void _start(void) {
   int result1 = mxPlusB(1, 2, 3);
   int result2;
   print_int(result1);
-  print_string("\n");
+  print_string(nl);
   result2 = mxPlusB(4, 5, 6);
   print_int(result2);
-  print_string("\n");
+  print_string(nl);
   os_exit(0);
 }

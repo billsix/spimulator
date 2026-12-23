@@ -25,7 +25,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o od od.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o od od.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ printf 'hi\n' | ./od
  *
  *   the paired MIPS assembly, in spimulator:
@@ -45,6 +45,16 @@
 #include "io.h"
 #include "crt0.h"
 
+static const char esc_0[] = "  \\0";
+static const char esc_b[] = "  \\b";
+static const char esc_t[] = "  \\t";
+static const char esc_n[] = "  \\n";
+static const char esc_v[] = "  \\v";
+static const char esc_f[] = "  \\f";
+static const char esc_r[] = "  \\r";
+static const char usageMsg[] = "usage: od [FILE|-]\n";
+static const char errMsg[] = "od: cannot open ";
+
 static void print_offset(int offset) {
   /* 7-digit octal, right-aligned, zero-padded */
   char buf[8];
@@ -61,31 +71,31 @@ static void print_byte_c(unsigned char byte) {
   /* 3-char representation, right-aligned to 3 chars when possible.
      This is what `od -c` does. */
   if (byte == '\0') {
-    print_string("  \\0");
+    print_string(esc_0);
     return;
   }
   if (byte == '\b') {
-    print_string("  \\b");
+    print_string(esc_b);
     return;
   }
   if (byte == '\t') {
-    print_string("  \\t");
+    print_string(esc_t);
     return;
   }
   if (byte == '\n') {
-    print_string("  \\n");
+    print_string(esc_n);
     return;
   }
   if (byte == '\v') {
-    print_string("  \\v");
+    print_string(esc_v);
     return;
   }
   if (byte == '\f') {
-    print_string("  \\f");
+    print_string(esc_f);
     return;
   }
   if (byte == '\r') {
-    print_string("  \\r");
+    print_string(esc_r);
     return;
   }
   if (byte >= 0x20 && byte < 0x7f) {
@@ -110,7 +120,7 @@ int my_main(int argc, char** argv) {
   char c;
   long bytes_read;
   if (argc > 2) {
-    print_string("usage: od [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -126,7 +136,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("od: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;

@@ -48,7 +48,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-eval calc-eval.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o calc-eval calc-eval.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./calc-eval < calc-sdt.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -70,6 +70,8 @@
 #include "print-double.h" /* print_double */
 
 #define LINE_MAX 256 /* longest input line eval() is handed */
+
+static const char errMsg[] = "error";
 
 static const char* cursor; /* read position within the expression buffer */
 static int cur;            /* lookahead character (-1 at end of the buffer) */
@@ -247,7 +249,8 @@ int my_main(int argc, char** argv) {
     n = 0;
     while (c != -1 && c != '\n') {
       if (n < LINE_MAX - 1) {
-        line[n++] = (char)c;
+        line[n] = (char)c;
+        n++;
       }
       c = read_char();
     }
@@ -260,7 +263,7 @@ int my_main(int argc, char** argv) {
     }
     value = eval(line);
     if (had_error) {
-      print_string("error");
+      print_string(errMsg);
     } else {
       print_double(value);
     }

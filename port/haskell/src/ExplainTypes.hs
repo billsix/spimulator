@@ -32,6 +32,7 @@ module ExplainTypes
     emptySnapshot,
     RegisterFact (..),
     ViewDepth (..),
+    StackPicture (..),
     StepFacts (..),
 
     -- * The session
@@ -272,6 +273,17 @@ data RegisterFact = RegisterFact
 data ViewDepth = DepthC | DepthInstruction | DepthMachine | DepthBox | DepthDecode
   deriving (Eq, Ord, Show)
 
+-- | The pictures of the stack, each drawn once in a session, then only for
+-- @more@.
+data StackPicture
+  = -- | @$sp@ moved down
+    PictureGrowth
+  | -- | @$sp@ moved up
+    PictureRelease
+  | -- | @$fp@ was set up
+    PictureFrame
+  deriving (Eq, Ord, Show)
+
 -- | What one instruction did (C: @step_facts@).
 data StepFacts = StepFacts
   { factsInstruction :: Instruction,
@@ -376,6 +388,10 @@ data Teaching = Teaching
     teachingWatchVariable :: String,
     -- | the glossary terms explained, by their place in the glossary
     teachingTermsSeen :: Set Int,
+    -- | the field names explained, by their place in the list of them
+    teachingFieldsSeen :: Set Int,
+    -- | the stack pictures drawn
+    teachingPicturesShown :: Set StackPicture,
     -- | the categories and letter modifiers explained
     teachingNamesSeen :: [String]
   }
@@ -415,5 +431,7 @@ initialTeaching =
       teachingWatchRegister = -1,
       teachingWatchVariable = "",
       teachingTermsSeen = Set.empty,
+      teachingFieldsSeen = Set.empty,
+      teachingPicturesShown = Set.empty,
       teachingNamesSeen = []
     }

@@ -56,8 +56,8 @@
 #  had_error   | errflag (.data)       | —        | int             |   4   | set when the expression fails to parse
 #  cases[]     | cases (.data)         | —        | const char *[8] |  32   | the test battery: one string pointer per case
 #  "2+3" ...   | case* (.data)         | —        | char[]          |   —   | the eight case strings cases[] points at
-#  " => "      | arrow (.data)         | —        | char[5]         |   5   | string literal printed after each case
-#  "error"     | errMsg (.data)        | —        | char[6]         |   6   | string literal main prints for a bad case
+#  arrow       | arrow (.data)         | —        | char[5]         |   5   | string literal printed after each case
+#  errMsg      | errMsg (.data)        | —        | char[6]         |   6   | string literal main prints for a bad case
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -65,7 +65,7 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | sizeof(cases) / sizeof(cases[0]) = 8
+#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | the number of cases, 8
 #  i           | -16($fp)    | $t0 (copy) | int       |   4   | case index
 #  value       | -24($fp)    | $f0 (copy) | double    |   8   | eval's result, held across the prints
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
@@ -112,8 +112,8 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 8                  # -.  case_count = (int)(sizeof(cases)
-        sw   $t0, -12($fp)           # -'    / sizeof(cases[0]));  (8)
+        li   $t0, 8                  # -.  case_count = 8;
+        sw   $t0, -12($fp)           # -'
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
 mt_loop:
@@ -134,12 +134,12 @@ mt_loop:
         lw   $a0, 0($t1)             #  |  cases[i]
         li   $v0, 4                  #  |
         syscall                      # -'
-        li   $v0, 4                  # -.  print_string(" => ");
+        li   $v0, 4                  # -.  print_string(arrow);
         la   $a0, arrow              #  |
         syscall                      # -'
         lw   $t0, errflag            # -.  if (had_error)
         beqz $t0, mt_print           # -'
-        li   $v0, 4                  # -.  print_string("error");
+        li   $v0, 4                  # -.  print_string(errMsg);
         la   $a0, errMsg             #  |
         syscall                      # -'
         j    mt_eol

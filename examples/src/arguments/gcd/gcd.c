@@ -43,7 +43,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o gcd gcd.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o gcd gcd.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./gcd 48 18
  *
  *   the paired MIPS assembly, in spimulator:
@@ -64,6 +64,8 @@
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
+static const char usageMsg[] = "usage: gcd A B\n";
+
 static int gcd(int a, int b) {
   int t;
 
@@ -80,7 +82,7 @@ int my_main(int argc, char** argv) {
   int b;
 
   if (argc != 3) {
-    print_string("usage: gcd A B\n");
+    print_string(usageMsg);
     return 1;
   }
   a = parse_int(argv[1]);

@@ -173,8 +173,8 @@ read_done:
         li $v0, 1                    #  |
         syscall                      # -'
 
-        # print_string(" bytes, ")
-        li $v0, 4                    # -.  print_string(" bytes, ");
+        # print_string(bytesText)
+        li $v0, 4                    # -.  print_string(bytesText);
         la $a0, bytesText            #  |
         syscall                      # -'
 
@@ -183,8 +183,8 @@ read_done:
         li $v0, 1                    #  |
         syscall                      # -'
 
-        # print_string(" lines\n")
-        li $v0, 4                    # -.  print_string(" lines\n");
+        # print_string(linesText)
+        li $v0, 4                    # -.  print_string(linesText);
         la $a0, linesText            #  |
         syscall                      # -'
 
@@ -204,7 +204,7 @@ return_ok:
 
 open_failed:
         # print "wc: cannot open <argv[1]>\n"
-        li $v0, 4                    # -.  print_string("wc: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         lw $a0, -20($fp)             # -.  print_string(argv[1]);
@@ -218,7 +218,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: wc [FILE|-]\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

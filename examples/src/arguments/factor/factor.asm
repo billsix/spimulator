@@ -178,7 +178,7 @@ done:
         jr $ra                       # -'
 
 badn:
-        li $v0, 4                    # -.  print_string("factor: N must ...");
+        li $v0, 4                    # -.  print_string(badNMsg);
         la $a0, badNMsg              #  |  "factor: N must be >= 1\n"
         syscall                      # -'
         li $a0, 1                    # -.  return 1;
@@ -186,7 +186,7 @@ badn:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: factor N\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

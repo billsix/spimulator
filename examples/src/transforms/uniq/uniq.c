@@ -21,7 +21,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o uniq uniq.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o uniq uniq.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./uniq uniq.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -42,6 +42,10 @@
 #include "crt0.h"
 
 #define LINEMAX 1024
+
+static const char nlMsg[] = "\n";
+static const char usageMsg[] = "usage: uniq [FILE|-]\n";
+static const char errMsg[] = "uniq: cannot open ";
 
 static char prev_line[LINEMAX];
 static int prev_len = -1; /* -1 = "no previous line yet" */
@@ -65,7 +69,7 @@ static void emit_if_new(void) {
 
   if (prev_len < 0 || !lines_equal(cur_line, cur_len, prev_line, prev_len)) {
     os_write(STDOUT, cur_line, cur_len);
-    os_write(STDOUT, "\n", 1);
+    os_write(STDOUT, nlMsg, 1);
     /* copy cur into prev */
     for (i = 0; i < cur_len; i++) prev_line[i] = cur_line[i];
     prev_len = cur_len;
@@ -78,7 +82,7 @@ int my_main(int argc, char** argv) {
   char c;
   long bytes_read;
   if (argc > 2) {
-    print_string("usage: uniq [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -94,7 +98,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("uniq: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;
@@ -108,7 +112,8 @@ int my_main(int argc, char** argv) {
       emit_if_new();
       cur_len = 0;
     } else if (cur_len < LINEMAX) {
-      cur_line[cur_len++] = c;
+      cur_line[cur_len] = c;
+      cur_len++;
     }
   }
   if (cur_len > 0) emit_if_new(); /* final line without trailing \n */

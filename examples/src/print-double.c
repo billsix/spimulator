@@ -21,6 +21,9 @@
 /* The fractional digits printed for a non-integral value. */
 #define FRAC_DIGITS 6
 
+static const char print_double_nan[] = "nan";
+static const char print_double_inf[] = "inf";
+
 void print_double(double value) {
   int integer_part;
   double fraction;
@@ -29,7 +32,8 @@ void print_double(double value) {
   double doubled;
 
   if (value != value) {
-    print_string("nan"); /* NaN is the only value not equal to itself */
+    print_string(
+        print_double_nan); /* NaN is the only value not equal to itself */
     return;
   }
   if (value < 0.0) {
@@ -38,7 +42,7 @@ void print_double(double value) {
   }
   doubled = value + value;
   if (value != 0.0 && doubled == value) {
-    print_string("inf"); /* only 0 and infinity satisfy x + x == x */
+    print_string(print_double_inf); /* only 0 and infinity satisfy x + x == x */
     return;
   }
   integer_part = (int)value; /* truncation toward zero; value >= 0 here */

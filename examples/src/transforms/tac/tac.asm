@@ -135,7 +135,7 @@ read_loop:
 
 store_byte:
         # buf[total] = c
-        lb $t0, -32($fp)             # -.  buf[total++] = c;
+        lb $t0, -32($fp)             # -.  buf[total] = c; total++;
         lw $t1, -12($fp)             #  |  buf base
         lw $t2, -16($fp)             #  |  total
         add $t1, $t1, $t2            #  |  &buf[total]
@@ -202,7 +202,7 @@ after_line:
         add $t6, $t8, $t5            #  |
         lb $t7, ($t6)                #  |  last, reloaded
         beq $t7, '\n', advance       # -'
-        li $v0, 15                   # -.  os_write(STDOUT, "\n", 1);
+        li $v0, 15                   # -.  os_write(STDOUT, nlMsg, 1);
         li $a0, 1                    #  |
         la $a1, nlMsg                #  |
         li $a2, 1                    #  |
@@ -219,7 +219,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("tac: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         li $v0, 4                    # -.  print_string(argv[1]);
@@ -233,7 +233,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

@@ -37,7 +37,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o head head.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o head head.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./head -n 3 head.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -60,6 +60,11 @@
 
 #define DEFAULT_N 10
 
+static const char flagN[] = "-n";
+static const char usageMsg[] = "usage: head [-n N] [FILE|-]\n";
+static const char dashStr[] = "-";
+static const char errMsg[] = "head: cannot open ";
+
 int my_main(int argc, char** argv) {
   int fd = STDIN;
   int n = DEFAULT_N;
@@ -73,20 +78,20 @@ int my_main(int argc, char** argv) {
     /* head : stdin, N=10 */
   } else if (argc == 2) {
     file_arg = argv[1]; /* "-" or filename */
-  } else if (argc == 3 && strcmp(argv[1], "-n") == 0) {
+  } else if (argc == 3 && strcmp(argv[1], flagN) == 0) {
     n = parse_int(argv[2]); /* head -n N : stdin */
-  } else if (argc == 4 && strcmp(argv[1], "-n") == 0) {
+  } else if (argc == 4 && strcmp(argv[1], flagN) == 0) {
     n = parse_int(argv[2]);
     file_arg = argv[3]; /* head -n N FILE|- */
   } else {
-    print_string("usage: head [-n N] [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
 
-  if (file_arg && strcmp(file_arg, "-") != 0) {
+  if (file_arg && strcmp(file_arg, dashStr) != 0) {
     fd = (int)os_open(file_arg, OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("head: cannot open ");
+      print_string(errMsg);
       print_string(file_arg);
       print_char('\n');
       return 1;

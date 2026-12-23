@@ -20,6 +20,13 @@ if [ "$builddir_source" != "/spimulator" ]; then
 fi
 ln -sfn builddir/compile_commands.json compile_commands.json
 
+# The image's debug builds of the examples are hidden by the mounted checkout, so
+# an interactive shell builds them in it (a few seconds, then only what changed).
+if [ $# -eq 0 ]; then
+    make -s -j"$(nproc)" -C examples/src CC=clang debug ||
+        echo "shell.sh: building examples/src/bin-debug failed" >&2
+fi
+
 # No args -> interactive shell (as before). Args (a `-c '...'` payload from
 # `make shell-exec`) -> run them after setup, in a fresh bash not under -e.
 exec bash "$@"

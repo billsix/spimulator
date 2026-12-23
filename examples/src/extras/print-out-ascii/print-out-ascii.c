@@ -28,7 +28,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o print-out-ascii print-out-ascii.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o print-out-ascii print-out-ascii.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./print-out-ascii
  *
  *   the paired MIPS assembly, in spimulator:
@@ -49,14 +49,16 @@
 
 #include "io.h"
 
+static const char nl[] = "\n";
+
 __attribute__((noreturn)) void _start(void) {
   char c = CHAR_MIN;
   print_int(c);
-  print_string("\n");
+  print_string(nl);
   do {
     c = c + 1;
     print_int(c);
-    print_string("\n");
+    print_string(nl);
   } while (c != CHAR_MAX);
   os_exit(0);
 }

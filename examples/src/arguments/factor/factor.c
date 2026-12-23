@@ -21,7 +21,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o factor factor.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o factor factor.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./factor 360
  *
  *   the paired MIPS assembly, in spimulator:
@@ -41,6 +41,9 @@
 #include "io.h"
 #include "crt0.h"
 
+static const char usageMsg[] = "usage: factor N\n";
+static const char badNMsg[] = "factor: N must be >= 1\n";
+
 int my_main(int argc, char** argv) {
   int n;
   int d;
@@ -48,12 +51,12 @@ int my_main(int argc, char** argv) {
   int remainder;
 
   if (argc != 2) {
-    print_string("usage: factor N\n");
+    print_string(usageMsg);
     return 1;
   }
   n = parse_int(argv[1]);
   if (n < 1) {
-    print_string("factor: N must be >= 1\n");
+    print_string(badNMsg);
     return 1;
   }
 

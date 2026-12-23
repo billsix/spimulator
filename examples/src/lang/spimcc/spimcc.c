@@ -50,7 +50,7 @@
  *
  *          BUILD (native, from this file's directory), then compile a
  *          demo and run the output:
- *            $ gcc -std=gnu23 -nostdlib -I../.. -o spimcc spimcc.c \
+ *            $ gcc -g -std=gnu23 -nostdlib -I../.. -o spimcc spimcc.c \
  *                ../../print-string.c ../../read-char.c \
  *                ../../lib/libstr/libstr.c
  *            $ ./spimcc < ../../intro/helloworld/helloworld.c > hello.asm
@@ -69,6 +69,8 @@
 #define WORD_MAX 64
 #define NAMES_MAX 16384
 #define SYMBOLS_MAX 512
+#define UNSIZED \
+  1000000000 /* the length of `[]` until its initializer is read */
 #define CELL_MAX 96
 #define ROWS_MAX 1088
 #define ROUTINE_ROW_FIRST 1024
@@ -1877,7 +1879,8 @@ static void statement_or_block(void) {
 
 /* ---- declarations ---- */
 
-/* After a type: a name, and [N] for an array; the symbol is added. */
+/* After a type: a name, and [N] for an array; the symbol is added. At file
+   scope the array may be [], which takes its length from its initializer. */
 static void declarator(int kind) {
   char name[WORD_MAX];
   int count;
@@ -1889,7 +1892,9 @@ static void declarator(int kind) {
   if (is("[")) {
     next();
     count = token_value;
-    if (token == TOKEN_WORD) {
+    if (is("]") && kind == SYMBOL_GLOBAL) {
+      count = UNSIZED;
+    } else if (token == TOKEN_WORD) {
       constant = find_symbol(token_text);
       if (constant < 0 || symbol_kind[constant] != SYMBOL_CONSTANT)
         fail("an array length must be a number or a #define");
@@ -1897,7 +1902,7 @@ static void declarator(int kind) {
     } else if (token != TOKEN_NUMBER) {
       fail("an array length must be a number or a #define");
     }
-    next();
+    if (count != UNSIZED) next();
     expect("]");
     if (is("[")) fail("arrays have one dimension in SpimC");
     symbol_count_of[symbol_count - 1] = count;
@@ -2108,6 +2113,9 @@ static void global_variable(int symbol) {
     next();
     if (token == TOKEN_STRING && symbol_count_of[symbol] > 0) {
       string_data(&names[symbol_name[symbol]]); /* char name[] = "..." */
+      set_cell(global_rows - 1, 0, &names[symbol_name[symbol]]);
+      if (symbol_count_of[symbol] == UNSIZED)
+        symbol_count_of[symbol] = string_length + 1;
       next();
       return;
     }
@@ -2153,6 +2161,7 @@ static void global_variable(int symbol) {
     }
     if (is("}")) next();
     append(data, &data_length, DATA_MAX, "\n");
+    if (symbol_count_of[symbol] == UNSIZED) symbol_count_of[symbol] = count;
     if (symbol_count_of[symbol] > count) {
       append(data, &data_length, DATA_MAX, "        .space ");
       decimal((symbol_count_of[symbol] - count) *
@@ -2162,6 +2171,8 @@ static void global_variable(int symbol) {
       append(data, &data_length, DATA_MAX, "\n");
     }
   } else {
+    if (symbol_count_of[symbol] == UNSIZED)
+      fail("an array written [] needs an initializer");
     append(data, &data_length, DATA_MAX, &names[symbol_name[symbol]]);
     append(data, &data_length, DATA_MAX, ": .space ");
     decimal(word_round(symbol_bytes(symbol)), number);

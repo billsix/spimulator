@@ -61,7 +61,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn rpn.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o rpn rpn.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./rpn < rpn.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -84,6 +84,11 @@
 
 /* STACK_MAX: maximum evaluation-stack depth. */
 #define STACK_MAX 64
+
+static const char overflowMsg[] = "stack overflow\n";
+static const char underflowMsg[] = "stack underflow\n";
+static const char badMsg[] = "bad input\n";
+static const char emptyMsg[] = "empty\n";
 
 /* True for the four binary operators this calculator understands. */
 static int is_operator(int character) {
@@ -171,20 +176,23 @@ int my_main(int argc, char** argv) {
         value = value / 10.0;
       }
       if (depth >= STACK_MAX) {
-        print_string("stack overflow\n");
+        print_string(overflowMsg);
         return 1;
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue; /* c already holds the next unconsumed character */
     }
 
     if (is_operator(c)) {
       if (depth < 2) {
-        print_string("stack underflow\n");
+        print_string(underflowMsg);
         return 1;
       }
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (c == '+')
         result = left + right;
       else if (c == '-')
@@ -193,17 +201,18 @@ int my_main(int argc, char** argv) {
         result = left * right;
       else
         result = left / right; /* '/' — div by zero yields inf/nan, shown */
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       c = read_char();
       continue;
     }
 
-    print_string("bad input\n");
+    print_string(badMsg);
     return 1;
   }
 
   if (depth < 1) {
-    print_string("empty\n");
+    print_string(emptyMsg);
     return 1;
   }
   print_double(stack[depth - 1]);

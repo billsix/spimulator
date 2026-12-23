@@ -40,7 +40,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-4-parens calc-4-parens.c ../../print-char.c ../../print-int.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o calc-4-parens calc-4-parens.c ../../print-char.c ../../print-int.c ../../read-char.c
  *     $ ./calc-4-parens < calc-4-parens.input
  *
  *   the paired MIPS assembly, in spimulator:

@@ -235,7 +235,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_a_failed:
-        li $v0, 4                    # -.  print_string("comm: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         lw $t0, -12($fp)             # -.  print_string(argv[1]);
@@ -254,7 +254,7 @@ open_b_failed:
         li $v0, 16                   # -.  os_close(fa);  (done first here)
         lw $a0, -16($fp)             #  |  fa
         syscall                      # -'
-        li $v0, 4                    # -.  print_string("comm: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         lw $t0, -12($fp)             # -.  print_string(argv[2]);
@@ -269,7 +269,7 @@ open_b_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: comm A B\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit status 1)
@@ -326,8 +326,8 @@ rl_loop:
         lb $t3, -24($fp)             # -.  if (c == '\n')
         beq $t3, '\n', rl_done       # -'  -> buffer[len] = 0; return len;
 
-        # if (len < room) buffer[len++] = c
-        lw $t2, -20($fp)             # -.  if (len < room) buffer[len++] = c;
+        # if (len < room) buffer[len] = c; len++
+        lw $t2, -20($fp)             # -.  if (len < room) buffer[len] = c; len++;
         lw $t4, -32($fp)             #  |  room
         bge $t2, $t4, rl_loop        #  |  (skip the store when len >= room)
         lw $t1, -12($fp)             #  |  buffer

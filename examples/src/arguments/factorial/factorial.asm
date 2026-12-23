@@ -140,7 +140,7 @@ main:
         jr $ra                       # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: factorial N\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         # Real exit-1 needs syscall 17 (jr $ra exits 0 in spim — see

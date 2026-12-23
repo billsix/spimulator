@@ -27,7 +27,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o get-char-from-user get-char-from-user.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o get-char-from-user get-char-from-user.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ printf 'abc\n' | ./get-char-from-user
  *
  *   each paired MIPS assembly version, in spimulator:
@@ -54,15 +54,19 @@
 
 #include "io.h"
 
+static const char chWas[] = "ch was ";
+static const char commaSpaceValue[] = ", value ";
+static const char nl[] = "\n";
+
 __attribute__((noreturn)) void _start(void) {
   int ch = read_char();
   while (ch != -1) {
     if (ch != '\n') {
-      print_string("ch was ");
+      print_string(chWas);
       print_char((char)ch);
-      print_string(", value ");
+      print_string(commaSpaceValue);
       print_int(ch);
-      print_string("\n");
+      print_string(nl);
     }
     ch = read_char();
   }

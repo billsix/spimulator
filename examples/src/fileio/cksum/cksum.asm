@@ -184,7 +184,7 @@ start_crc:
 
 read_loop:
         # n = read(fd, buf, 4096);
-        li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
+        li $v0, 14                   # -.  n = os_read(fd, buf, BUFSIZE);
         lw $a0, -12($fp)             #  |  fd
         la $a1, buf                  #  |
         li $a2, 4096                 #  |
@@ -276,7 +276,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("cksum: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         li $v0, 4                    # -.  print_string(filename);

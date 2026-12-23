@@ -34,7 +34,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cat cat.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o cat cat.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./cat cat.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -56,14 +56,18 @@
 
 #define BUFSIZE 4096
 
+static const char usageMsg[] = "usage: cat [FILE|-]\n";
+static const char errMsg[] = "cat: cannot open ";
+
+static char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
-  static char buf[BUFSIZE];
   long n;
 
   if (argc > 2) {
-    print_string("usage: cat [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -79,7 +83,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("cat: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;
@@ -87,11 +91,12 @@ int my_main(int argc, char** argv) {
   }
 
   while (1) {
-    n = os_read(fd, buf, sizeof(buf));
+    n = os_read(fd, buf, BUFSIZE);
     if (n <= 0) break; /* end of input */
     os_write(STDOUT, buf, n);
   }
 
   if (fd != STDIN) os_close(fd);
-  return n < 0 ? 1 : 0;
+  if (n < 0) return 1; /* the read failed */
+  return 0;
 }

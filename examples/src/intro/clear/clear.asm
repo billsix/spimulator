@@ -51,7 +51,7 @@
 #
 #  C variable      | memory addr         | register   | C type  | bytes | role / notes
 #  ----------------+---------------------+------------+---------+-------+---------------------------
-#  "\033[2J\033[H" | clearString (.data) | —          | char[8] |   8   | escape sequence (7 bytes + NUL); its address goes to print_string in $a0
+#  clearString     | clearString (.data) | —          | char[8] |   8   | escape sequence (7 bytes + NUL); its address goes to print_string in $a0
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -79,7 +79,7 @@ clearString:
         .globl main
 # void _start(void)
 main:
-        li $v0, 4                    # -.  print_string("\033[2J\033[H");
+        li $v0, 4                    # -.  print_string(clearString);
         la $a0, clearString          #  |  arg = address of the escape sequence
         syscall                      # -'  ask the OS to print it
 

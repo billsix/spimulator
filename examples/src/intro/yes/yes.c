@@ -33,7 +33,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o yes yes.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o yes yes.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./yes | head -3
  *
  *   the paired MIPS assembly, in spimulator:
@@ -52,6 +52,8 @@
 
 #include "io.h"
 
+static const char yesString[] = "y\n";
+
 __attribute__((noreturn)) void _start(void) {
-  while (true) print_string("y\n");
+  while (true) print_string(yesString);
 }

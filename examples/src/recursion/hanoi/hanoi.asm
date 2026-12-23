@@ -140,7 +140,7 @@ main:
         jr $ra                       # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: hanoi N\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;
@@ -185,13 +185,13 @@ hanoi:
         jal hanoi                    # -'
 
         # print "Move disk from <src> to <dst>\n";
-        li $v0, 4                    # -.  print_string("Move disk from ");
+        li $v0, 4                    # -.  print_string(moveMsg);
         la $a0, moveMsg              #  |
         syscall                      # -'
         lw $a0, -16($fp)             # -.  print_char(src);
         li $v0, 11                   #  |
         syscall                      # -'
-        li $v0, 4                    # -.  print_string(" to ");
+        li $v0, 4                    # -.  print_string(toMsg);
         la $a0, toMsg                #  |
         syscall                      # -'
         lw $a0, -20($fp)             # -.  print_char(dst);

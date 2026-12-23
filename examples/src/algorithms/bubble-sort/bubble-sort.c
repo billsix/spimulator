@@ -47,7 +47,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o bubble-sort bubble-sort.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-int.c ../../lib/libstr/libstr.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o bubble-sort bubble-sort.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-int.c ../../lib/libstr/libstr.c ../../read-char.c
  *     $ ./bubble-sort < bubble-sort.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -68,6 +68,8 @@
 #include "crt0.h"
 
 #define MAX_N 256
+
+static const char usageMsg[] = "usage: bubble-sort   (reads ints from stdin)\n";
 
 static int data[MAX_N];
 
@@ -105,7 +107,7 @@ int my_main(int argc, char** argv) {
 
   (void)argv;
   if (argc != 1) {
-    print_string("usage: bubble-sort   (reads ints from stdin)\n");
+    print_string(usageMsg);
     return 1;
   }
 

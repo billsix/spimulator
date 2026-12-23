@@ -7,7 +7,7 @@ tasks/reference/example-c-teaching-style.md) of this shape:
     /* BUILD AND RUN, from this file's directory:
      *
      *   native Linux build, then run:
-     *     $ gcc -std=gnu23 -nostdlib -I../.. -o echo echo.c ../../print-char.c ...
+     *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o echo echo.c ../../print-char.c ...
      *     $ ./echo hello world
      *
      *   the paired MIPS assembly, in spimulator:

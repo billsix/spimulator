@@ -40,7 +40,6 @@ RUN --mount=type=bind,source=entrypoint/01-install-base.sh,target=/usr/local/bin
     echo "keepcache=True" >> /etc/dnf/dnf.conf && \
     sed -i -e "s@tsflags=nodocs@#tsflags=nodocs@g" /etc/dnf/dnf.conf && \
     /usr/local/bin/01-install-base.sh && \
-    echo 'set debuginfod enabled off' > /root/.gdbinit && \
     if [ "$USE_EMACS" = "1" ]; then \
       /usr/local/bin/02-install-emacs.sh ; \
     fi
@@ -250,8 +249,10 @@ RUN if [ "$RUN_SANITIZERS" = "1" ]; then \
 #
 # `debug` additionally builds bin-debug/<demo> with -g (frame pointer
 # kept, DWARF emitted) so a student can `gdb bin-debug/<demo>`, break
-# on my_main and step the C.  The container already ships gdb/lldb/
-# valgrind.  See tasks/archive/2026/10/31/examples-makefile-debug-build.md.
+# on my_main (_start in a demo that defines its own) and step the C.  A
+# `make shell` mounts the checkout over these, so shell.sh builds them
+# there again.  See examples/READING-ORDER.md, "Stepping the C in a
+# debugger".
 RUN make -C ${SPIM_SRC_DIR}/examples/src CC=clang all debug
 
 # Build the editor-integration tree-sitter grammar?  Adds Node.js +

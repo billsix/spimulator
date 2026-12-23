@@ -42,7 +42,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o bubble-sort-core-test bubble-sort-core-test.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o bubble-sort-core-test bubble-sort-core-test.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./bubble-sort-core-test
  *
  *   the paired MIPS assembly, in spimulator:
@@ -61,6 +61,8 @@
 
 #include "io.h"
 #include "crt0.h"
+
+static const char arrow[] = " => ";
 
 /* The pure core under test (bubble-sort's bubble_sort, verbatim). */
 static void bubble_sort(int* array, int count) {
@@ -116,10 +118,10 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
+  case_count = 7;
   for (i = 0; i < case_count; i++) {
     print_ints(cases[i], lens[i]); /* the input */
-    print_string(" => ");
+    print_string(arrow);
     bubble_sort(cases[i], lens[i]);
     print_ints(cases[i], lens[i]); /* now sorted */
     print_char('\n');

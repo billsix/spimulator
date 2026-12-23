@@ -93,8 +93,8 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 7                  # -.  case_count = (int)(sizeof(lens) /
-        sw   $t0, -12($fp)           # -'                sizeof(lens[0]));  7
+        li   $t0, 7                  # -.  case_count = 7;
+        sw   $t0, -12($fp)           # -'
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
 mt_loop:
@@ -115,7 +115,7 @@ mt_loop:
         lw   $a0, -20($fp)           # -.  print_ints(cases[i], lens[i]);
         lw   $a1, -24($fp)           #  |
         jal  print_ints              # -'  the input
-        la   $a0, arrow              # -.  print_string(" => ");
+        la   $a0, arrow              # -.  print_string(arrow);
         li   $v0, 4                  #  |
         syscall                      # -'
         lw   $a0, -20($fp)           # -.  bubble_sort(cases[i], lens[i]);

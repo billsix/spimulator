@@ -14,7 +14,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o abs-demo abs-demo.c ../libstdlib/libstdlib.c ../../print-char.c ../../print-int.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o abs-demo abs-demo.c ../libstdlib/libstdlib.c ../../print-char.c ../../print-int.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
  *     $ ./abs-demo
  *
  *   the paired MIPS assembly, in spimulator:
@@ -34,6 +34,10 @@
 #include "io.h"
 #include "libstdlib.h"
 
+static const char fmt_abs[] = "absolute(";
+static const char fmt_mid[] = ") = ";
+static const char fmt_lab[] = "    labsolute(";
+
 static const int cases[] = {
     0,
     1,
@@ -46,19 +50,19 @@ static const int cases[] = {
                     complement) */
 };
 
-#define N_CASES ((int)(sizeof cases / sizeof cases[0]))
+#define N_CASES 8 /* the entries of cases */
 
 __attribute__((noreturn)) void _start(void) {
   int i;
 
   for (i = 0; i < N_CASES; i++) {
-    print_string("absolute(");
+    print_string(fmt_abs);
     print_int(cases[i]);
-    print_string(") = ");
+    print_string(fmt_mid);
     print_int(absolute(cases[i]));
-    print_string("    labsolute(");
+    print_string(fmt_lab);
     print_int((long)cases[i]);
-    print_string(") = ");
+    print_string(fmt_mid);
     print_int((int)labsolute((long)cases[i]));
     print_char('\n');
   }

@@ -64,7 +64,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o hanoi hanoi.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o hanoi hanoi.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./hanoi 3
  *
  *   the paired MIPS assembly, in spimulator:
@@ -84,12 +84,16 @@
 #include "io.h"
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
+static const char moveMsg[] = "Move disk from ";
+static const char toMsg[] = " to ";
+static const char usageMsg[] = "usage: hanoi N\n";
+
 static void hanoi(int n, char src, char dst, char tmp) {
   if (n == 0) return;
   hanoi(n - 1, src, tmp, dst);
-  print_string("Move disk from ");
+  print_string(moveMsg);
   print_char(src);
-  print_string(" to ");
+  print_string(toMsg);
   print_char(dst);
   print_char('\n');
   hanoi(n - 1, tmp, dst, src);
@@ -99,7 +103,7 @@ int my_main(int argc, char** argv) {
   int n;
 
   if (argc != 2) {
-    print_string("usage: hanoi N\n");
+    print_string(usageMsg);
     return 1;
   }
   n = parse_int(argv[1]);

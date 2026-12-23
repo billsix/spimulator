@@ -108,7 +108,7 @@ main:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("touch: cannot create")
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         lw $a0, -8($fp)              # -.  print_string(argv[1]);  (path)
@@ -122,7 +122,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: touch FILE\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit status 1)

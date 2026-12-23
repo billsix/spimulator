@@ -40,7 +40,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cksum cksum.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o cksum cksum.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
  *     $ ./cksum cksum.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -61,6 +61,9 @@
 #include "crt0.h"
 
 #define BUFSIZE 4096
+
+static const char usageMsg[] = "usage: cksum [FILE|-]\n";
+static const char errMsg[] = "cksum: cannot open ";
 
 /* A 256-entry table reads better packed in columns than one entry per line
    (.clang-format sets BinPackLongBracedList: false), so it is left as is. */
@@ -112,11 +115,12 @@ static const unsigned int crctab[256] = {
 };
 /* clang-format on */
 
+static unsigned char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
   const char* filename = 0;
-  static unsigned char buf[BUFSIZE];
   unsigned int ck;
   unsigned int len;
   long n;
@@ -124,7 +128,7 @@ int my_main(int argc, char** argv) {
   unsigned int remaining;
 
   if (argc > 2) {
-    print_string("usage: cksum [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -141,7 +145,7 @@ int my_main(int argc, char** argv) {
     filename = argv[1];
     fd = (int)os_open(filename, OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("cksum: cannot open ");
+      print_string(errMsg);
       print_string(filename);
       print_char('\n');
       return 1;
@@ -151,7 +155,7 @@ int my_main(int argc, char** argv) {
   ck = 0;
   len = 0;
   while (1) {
-    n = os_read(fd, buf, sizeof(buf));
+    n = os_read(fd, buf, BUFSIZE);
     if (n <= 0) break; /* end of input */
     for (i = 0; i < n; i++) ck = (ck << 8) ^ crctab[(ck >> 24) ^ buf[i]];
     len = len + (unsigned int)n;

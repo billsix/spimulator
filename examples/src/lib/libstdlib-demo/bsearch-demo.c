@@ -13,7 +13,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o bsearch-demo bsearch-demo.c ../libstdlib/libstdlib.c ../../print-char.c ../../print-int.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o bsearch-demo bsearch-demo.c ../libstdlib/libstdlib.c ../../print-char.c ../../print-int.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
  *     $ ./bsearch-demo
  *
  *   the paired MIPS assembly, in spimulator:
@@ -33,8 +33,13 @@
 #include "io.h"
 #include "libstdlib.h"
 
+static const char fmt_pre[] = "bsearch(";
+static const char fmt_eq[] = ") = ";
+static const char fmt_idx[] = "idx ";
+static const char fmt_nf[] = "not found";
+
 static const int data[] = {5, 12, 23, 34, 47, 56, 67, 78, 89, 100};
-#define N ((unsigned)(sizeof data / sizeof data[0]))
+#define N 10u /* the entries of data */
 
 /* Comparator on ints — the classic `*(int*)a - *(int*)b` form.
  * Beware of overflow on very large/very negative values; safe
@@ -56,7 +61,7 @@ static const int keys[] = {
     200, /* above the range */
     13,  /* between 12 and 23 — absent */
 };
-#define N_KEYS ((int)(sizeof keys / sizeof keys[0]))
+#define N_KEYS 9 /* the entries of keys */
 
 __attribute__((noreturn)) void _start(void) {
   int i;
@@ -66,14 +71,14 @@ __attribute__((noreturn)) void _start(void) {
   for (i = 0; i < N_KEYS; i++) {
     key = keys[i];
     found = (int*)bsearch(&key, data, N, sizeof(int), int_cmp);
-    print_string("bsearch(");
+    print_string(fmt_pre);
     print_int(key);
-    print_string(") = ");
+    print_string(fmt_eq);
     if (found) {
-      print_string("idx ");
+      print_string(fmt_idx);
       print_int((int)(found - data));
     } else {
-      print_string("not found");
+      print_string(fmt_nf);
     }
     print_char('\n');
   }

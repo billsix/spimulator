@@ -989,6 +989,200 @@ void explain_write_bit_layout(const mips_instruction* instruction) {
   }
 }
 
+/* What the register fields of an R-type instruction do in ENCODING, as a
+   sentence whose $rs, $rt and $rd stand for the registers they name. */
+static const char* r_field_roles(uint32_t encoding) {
+  static constexpr char THREE_REGISTERS[] =
+      "rs ($rs) and rt ($rt) are read, and rd ($rd) is the destination.";
+  static constexpr char TO_HIGH_LOW[] =
+      "rs ($rs) and rt ($rt) are read. rd is not used: the result goes to HI "
+      "and LO.";
+  const uint32_t opcode = (encoding >> 26) & 0x3f;
+  const uint32_t function_field = encoding & 0x3f;
+  if (opcode == 0x1c) { /* SPECIAL2 */
+    switch (function_field) {
+      case 0x02: /* mul */
+        return THREE_REGISTERS;
+      case 0x00: /* madd, maddu, msub, msubu */
+      case 0x01:
+      case 0x04:
+      case 0x05:
+        return TO_HIGH_LOW;
+      case 0x20: /* clz, clo */
+      case 0x21:
+        return "rs ($rs) is read, and rd ($rd) is the destination.";
+      default:
+        return "";
+    }
+  } else if (opcode != 0x00) {
+    return "";
+  } else {
+    /* SPECIAL */
+    switch (function_field) {
+      case 0x00: /* sll, srl, sra */
+      case 0x02:
+      case 0x03:
+        /* A 1 in rs makes srl a rotate. */
+        return ((encoding >> 21) & 0x1f) == 0
+                   ? "rt ($rt) is read, rd ($rd) is the destination, and "
+                     "shamt is how many places to shift. rs is not used."
+                   : "rt ($rt) is read, rd ($rd) is the destination, and "
+                     "shamt is how many places to rotate.";
+      case 0x04: /* sllv, srlv, srav */
+      case 0x06:
+      case 0x07:
+        return "rt ($rt) is the value to shift, rs ($rs) is how many places, "
+               "and rd ($rd) is the destination.";
+      case 0x08: /* jr */
+        return "rs ($rs) holds the address to jump to. rt and rd are not "
+               "used.";
+      case 0x09: /* jalr */
+        return "rs ($rs) holds the address to jump to, and rd ($rd) receives "
+               "the return address.";
+      case 0x0c: /* syscall, break, sync */
+      case 0x0d:
+      case 0x0f:
+        return "rs, rt and rd are not used: this instruction names no "
+               "register.";
+      case 0x10: /* mfhi, mflo */
+      case 0x12:
+        return "rd ($rd) is the destination. rs and rt are not used.";
+      case 0x11: /* mthi, mtlo */
+      case 0x13:
+        return "rs ($rs) is read. rt and rd are not used.";
+      case 0x18: /* mult, multu, div, divu */
+      case 0x19:
+      case 0x1a:
+      case 0x1b:
+        return TO_HIGH_LOW;
+      case 0x0a: /* movz, movn */
+      case 0x0b:
+      case 0x20: /* add to nor, slt, sltu */
+      case 0x21:
+      case 0x22:
+      case 0x23:
+      case 0x24:
+      case 0x25:
+      case 0x26:
+      case 0x27:
+      case 0x2a:
+      case 0x2b:
+        return THREE_REGISTERS;
+      case 0x30: /* the register traps, tge to tne */
+      case 0x31:
+      case 0x32:
+      case 0x33:
+      case 0x34:
+      case 0x36:
+        return "rs ($rs) and rt ($rt) are compared. rd is not used.";
+      default:
+        return "";
+    }
+  }
+}
+
+/* The same for an I-type instruction. */
+static const char* i_field_roles(uint32_t encoding) {
+  switch ((encoding >> 26) & 0x3f) {
+    case 0x01: /* REGIMM: a branch, or with bit 3 of rt set a trap */
+      return ((encoding >> 16) & 0x08) == 0
+                 ? "rs ($rs) is compared with 0. rt does not name a register "
+                   "here: it says which branch this is."
+                 : "rs ($rs) is compared with the immediate. rt does not name "
+                   "a register here: it says which trap this is.";
+    case 0x04: /* beq, bne, beql, bnel */
+    case 0x05:
+    case 0x14:
+    case 0x15:
+      return "rs ($rs) and rt ($rt) are compared, so both are read. The "
+             "immediate is the distance to the label, in instructions.";
+    case 0x06: /* blez, bgtz, blezl, bgtzl */
+    case 0x07:
+    case 0x16:
+    case 0x17:
+      return "rs ($rs) is compared with 0. rt is not used. The immediate is "
+             "the distance to the label, in instructions.";
+    case 0x08: /* addi to xori */
+    case 0x09:
+    case 0x0a:
+    case 0x0b:
+    case 0x0c:
+    case 0x0d:
+    case 0x0e:
+      return "rs ($rs) is read, and rt ($rt) is the destination.";
+    case 0x0f: /* lui */
+      return "rt ($rt) is the destination. rs is not used.";
+    case 0x10: /* the coprocessors */
+    case 0x11:
+    case 0x12:
+      return "rs does not name a register here: it says which coprocessor "
+             "operation this is.";
+    case 0x20: /* lb to lwr, ll */
+    case 0x21:
+    case 0x22:
+    case 0x23:
+    case 0x24:
+    case 0x25:
+    case 0x26:
+    case 0x30:
+      return "rs ($rs) holds the base address, and rt ($rt) is the "
+             "destination: the register loaded.";
+    case 0x28: /* sb to swr */
+    case 0x29:
+    case 0x2a:
+    case 0x2b:
+    case 0x2e:
+      return "rs ($rs) holds the base address, and rt ($rt) is read: the "
+             "register stored.";
+    case 0x38: /* sc */
+      return "rs ($rs) holds the base address. rt ($rt) is stored, then "
+             "receives 1 or 0 for whether the store happened.";
+    case 0x31: /* lwc1, ldc1 */
+    case 0x35:
+      return "rs ($rs) holds the base address. rt is the number of a "
+             "floating-point register here: the one loaded.";
+    case 0x39: /* swc1, sdc1 */
+    case 0x3d:
+      return "rs ($rs) holds the base address. rt is the number of a "
+             "floating-point register here: the one stored.";
+    default:
+      return "";
+  }
+}
+
+explain_format explain_field_roles(const mips_instruction* instruction,
+                                   char* roles,
+                                   size_t roles_size) {
+  roles[0] = '\0';
+  const uint32_t encoding =
+      instruction == nullptr ? 0 : (uint32_t)instruction_encode(instruction);
+  if (encoding == 0) return EXPLAIN_FORMAT_NONE;
+  explain_format format = EXPLAIN_FORMAT_I;
+  const char* text = "";
+  switch ((encoding >> 26) & 0x3f) {
+    case 0x00: /* SPECIAL */
+    case 0x1c: /* SPECIAL2 */
+    case 0x1f: /* SPECIAL3 */
+      format = EXPLAIN_FORMAT_R;
+      text = r_field_roles(encoding);
+      break;
+    case 0x02: /* j */
+    case 0x03: /* jal */
+      format = EXPLAIN_FORMAT_J;
+      break;
+    default:
+      text = i_field_roles(encoding);
+      break;
+  }
+  substitute_field_registers(roles,
+                             roles_size,
+                             text,
+                             (encoding >> 21) & 0x1f,
+                             (encoding >> 16) & 0x1f,
+                             (encoding >> 11) & 0x1f);
+  return format;
+}
+
 /* ------------ L4: progressive decoding walkthrough ------------
  *
  * At L4 the single L3 bit-layout box is replaced by a sequence of

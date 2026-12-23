@@ -42,7 +42,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o queens queens.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o queens queens.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./queens 6
  *
  *   the paired MIPS assembly, in spimulator:
@@ -64,6 +64,9 @@
 
 #define MAX_N 12
 #define DEFAULT_N 8
+
+static const char usageMsg[] = "usage: queens [N]   (1 <= N <= 12)\n";
+static const char argsMsg[] = "usage: queens [N]\n";
 
 static int columns[MAX_N];
 static int N_global;
@@ -117,11 +120,11 @@ int my_main(int argc, char** argv) {
   if (argc == 2) {
     N_global = parse_int(argv[1]);
     if (N_global < 1 || N_global > MAX_N) {
-      print_string("usage: queens [N]   (1 <= N <= 12)\n");
+      print_string(usageMsg);
       return 1;
     }
   } else if (argc > 2) {
-    print_string("usage: queens [N]\n");
+    print_string(argsMsg);
     return 1;
   }
   solve(0);

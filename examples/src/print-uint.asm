@@ -40,7 +40,7 @@ print_uint_buf: .space 17            # 16 digit bytes, then a NUL at [16]
 #  (ten)      | —           | $t3      | int          |   4   | the constant divisor 10
         .globl print_uint
 print_uint:
-        la $t2, print_uint_buf       # -.  int pos = (int)sizeof(buf);
+        la $t2, print_uint_buf       # -.  int pos = DIGITS_MAX;
         addi $t2, $t2, 16            #  |  (pos as an address: &buf[16])
         sb $zero, ($t2)              # -'  (the NUL syscall 4 stops at)
         li $t3, 10                   # (ten, for the divu)

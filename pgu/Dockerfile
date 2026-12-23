@@ -70,7 +70,7 @@ RUN --mount=type=cache,target=/var/cache/libdnf5 \
                       mesa-demos \
                       vulkan-tools  ; \
          fi ; \
-    echo 'set debuginfod enabled off' > /root/.gdbinit
+    printf 'set debuginfod enabled off\nset disable-randomization off\n' > /root/.gdbinit
 
 COPY .clang-format /pgu/
 

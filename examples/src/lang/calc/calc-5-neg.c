@@ -39,7 +39,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-5-neg calc-5-neg.c ../../print-char.c ../../print-int.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o calc-5-neg calc-5-neg.c ../../print-char.c ../../print-int.c ../../read-char.c
  *     $ ./calc-5-neg < calc-5-neg.input
  *
  *   the paired MIPS assembly, in spimulator:

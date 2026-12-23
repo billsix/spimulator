@@ -132,7 +132,7 @@ do_open:
 
 read_loop:
         # n = read(fd, buf, 4096);
-        li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
+        li $v0, 14                   # -.  n = os_read(fd, buf, BUFSIZE);
         lw $a0, -8($fp)              #  |  fd
         la $a1, buf                  #  |
         li $a2, 4096                 #  |
@@ -157,14 +157,14 @@ close_and_exit:
         syscall                      # -'
 exit_ok:
         # ---- epilogue -----------------------------------------------
-        lw $t0, -16($fp)             # -.  return n < 0 ? 1 : 0;
+        lw $t0, -16($fp)             # -.  if (n < 0) return 1;
         slt $v0, $t0, $zero          #  |  1 after a read error, 0 at EOF
         lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 16           #  |  pop the frame
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("cat: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         lw $a0, -12($fp)             # -.  print_string(argv[1]);  (argv1)
@@ -178,7 +178,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: cat [FILE|-]\n")
+        li $v0, 4                    # -.  print_string(usageMsg)
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit status 1)

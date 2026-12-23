@@ -60,7 +60,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o binary-search binary-search.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c ../../read-int.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o binary-search binary-search.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c ../../read-int.c ../../read-char.c
  *     $ ./binary-search 5 < binary-search.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -81,6 +81,12 @@
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
 #define MAX_N 256
+
+static const char nfMsg[] = "not found";
+static const char usageMsg[] =
+    "usage: binary-search TARGET   (sorted ints from stdin)\n";
+static const char linMsg[] = "linear: ";
+static const char binMsg[] = "binary: ";
 
 static int data[MAX_N];
 
@@ -110,7 +116,7 @@ static int binary_search(int target, int n) {
 static void print_result(const char* prefix, int index) {
   print_string(prefix);
   if (index < 0)
-    print_string("not found");
+    print_string(nfMsg);
   else
     print_int(index);
   print_char('\n');
@@ -123,7 +129,7 @@ int my_main(int argc, char** argv) {
   int status;
 
   if (argc != 2) {
-    print_string("usage: binary-search TARGET   (sorted ints from stdin)\n");
+    print_string(usageMsg);
     return 1;
   }
   target = parse_int(argv[1]);
@@ -137,7 +143,7 @@ int my_main(int argc, char** argv) {
     n++;
   }
 
-  print_result("linear: ", linear_search(target, n));
-  print_result("binary: ", binary_search(target, n));
+  print_result(linMsg, linear_search(target, n));
+  print_result(binMsg, binary_search(target, n));
   return 0;
 }

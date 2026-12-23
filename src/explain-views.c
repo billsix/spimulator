@@ -1285,6 +1285,8 @@ typedef enum {
   TERM_OVERFLOW_TRAP,
   TERM_ALIGNMENT,
   TERM_DELAY_SLOT,
+  TERM_OPERAND_NAMES,
+  TERM_TEXTBOOK,
   TERM_COUNT
 } glossary_term;
 
@@ -1330,8 +1332,10 @@ static const glossary_entry glossary[TERM_COUNT] = {
         {.level = 2,
          .name = "$sp",
          .text = "the stack pointer: the address of the lowest word of the "
-                 "stack. A function makes room for its variables by "
-                 "subtracting from it."},
+                 "stack, which is the newest one. The stack grows downward, "
+                 "toward lower addresses: a function makes room for its "
+                 "variables by subtracting from $sp, and gives the room back "
+                 "by adding."},
     [TERM_FRAME_POINTER] =
         {.level = 2,
          .name = "$fp",
@@ -1393,6 +1397,18 @@ static const glossary_entry glossary[TERM_COUNT] = {
          .name = "delay slot",
          .text = "with -delayed_branches the instruction after a branch or "
                  "jump runs before control transfers."},
+    [TERM_OPERAND_NAMES] =
+        {.level = 3,
+         .name = "$rd, $rs, $rt",
+         .text = "how the description of a pseudo-instruction names its "
+                 "operands, whichever registers you wrote: $rd is the "
+                 "register it writes, $rs and $rt are the ones it reads. "
+                 "`imm` is a constant."},
+    [TERM_TEXTBOOK] =
+        {.level = 3,
+         .name = "COD",
+         .text = "the textbook \"Computer Organization and Design\" by "
+                 "Patterson and Hennessy; \"COD §2.8\" is its section 2.8."},
 };
 
 static bool term_seen[TERM_COUNT];
@@ -1483,6 +1499,12 @@ static void say_new_terms(const step_facts* facts, int level, bool force) {
   uses[TERM_DELAY_SLOT] =
       delayed_branches && (kind == STATEMENT_BRANCH || kind == STATEMENT_GOTO ||
                            kind == STATEMENT_CALL || kind == STATEMENT_RETURN);
+  const char* category = nullptr;
+  const char* description = nullptr;
+  explain_category(facts->instruction, &category, &description);
+  uses[TERM_OPERAND_NAMES] = facts->from_pseudo && facts->part == 1;
+  uses[TERM_TEXTBOOK] =
+      description != nullptr && strstr(description, "(COD") != nullptr;
 
   const char* label = "new here";
   for (int term = 0; term < TERM_COUNT; term++) {
@@ -1502,9 +1524,6 @@ static void say_new_terms(const step_facts* facts, int level, bool force) {
 
   /* The instruction's category, and at the machine level the letters of
      its mnemonic. */
-  const char* category = nullptr;
-  const char* description = nullptr;
-  explain_category(facts->instruction, &category, &description);
   if (category != nullptr && (!name_was_seen(category, true) || force)) {
     char text[512];
     snprintf(text, sizeof text, "%s instructions: %s", category, description);
@@ -1532,6 +1551,223 @@ static void say_new_terms(const step_facts* facts, int level, bool force) {
         say_section(label, text);
         label = "";
       }
+    }
+  }
+}
+
+/* ------------ the instruction's fields ------------ */
+
+/* The names the encoding views print: the formats, in explain_format's
+   order, then the fields. */
+typedef enum {
+  FIELD_R_TYPE = EXPLAIN_FORMAT_R,
+  FIELD_I_TYPE = EXPLAIN_FORMAT_I,
+  FIELD_J_TYPE = EXPLAIN_FORMAT_J,
+  FIELD_OPCODE,
+  FIELD_RS,
+  FIELD_RT,
+  FIELD_RD,
+  FIELD_SHAMT,
+  FIELD_FUNCT,
+  FIELD_IMMEDIATE,
+  FIELD_TARGET,
+  FIELD_COUNT
+} field_term;
+
+static const char* const field_texts[FIELD_COUNT] = {
+    [FIELD_R_TYPE] =
+        "R-type: the layout of an instruction whose operands are "
+        "all registers.",
+    [FIELD_I_TYPE] =
+        "I-type: the layout of an instruction that holds a "
+        "16-bit constant.",
+    [FIELD_J_TYPE] =
+        "J-type: the layout of `j` and `jal`, which hold the "
+        "place to jump to.",
+    [FIELD_OPCODE] =
+        "opcode: operation code, the first 6 of the "
+        "instruction's 32 bits: which instruction this is, or "
+        "which group of instructions it belongs to.",
+    [FIELD_RS] =
+        "rs: register source, the number of a register the "
+        "instruction reads.",
+    [FIELD_RT] =
+        "rt: register target. In an R-type instruction it is a "
+        "second register to read; in a load, or arithmetic with a "
+        "constant, it is the destination. The `here` line under the "
+        "fields says which.",
+    [FIELD_RD] =
+        "rd: register destination, the register an R-type "
+        "instruction writes.",
+    [FIELD_SHAMT] =
+        "shamt: shift amount, how many places a shift moves the "
+        "bits; 0 in other instructions.",
+    [FIELD_FUNCT] =
+        "funct: function, which instruction of the opcode's group "
+        "this is.",
+    [FIELD_IMMEDIATE] =
+        "immediate (or imm): a constant stored in the "
+        "instruction itself.",
+    [FIELD_TARGET] = "target: the address to jump to, divided by 4.",
+};
+
+static bool field_seen[FIELD_COUNT];
+
+/* Explain the names FORMAT's fields have, each once in the session (or
+   all of them, when FORCE). */
+static void say_field_names(explain_format format, bool force) {
+  bool uses[FIELD_COUNT] = {};
+  uses[format] = true;
+  uses[FIELD_OPCODE] = true;
+  uses[FIELD_RS] = uses[FIELD_RT] = format != EXPLAIN_FORMAT_J;
+  uses[FIELD_RD] = uses[FIELD_SHAMT] = uses[FIELD_FUNCT] =
+      format == EXPLAIN_FORMAT_R;
+  uses[FIELD_IMMEDIATE] = format == EXPLAIN_FORMAT_I;
+  uses[FIELD_TARGET] = format == EXPLAIN_FORMAT_J;
+  const char* label = "fields";
+  for (int field = FIELD_R_TYPE; field < FIELD_COUNT; field++) {
+    if (uses[field] && (force || !field_seen[field])) {
+      say_section(label, field_texts[field]);
+      label = "";
+      field_seen[field] = true;
+    }
+  }
+  if (label[0] == '\0') say("\n");
+}
+
+/* INSTRUCTION's encoding, as the field box or (DECODE) the decode frames:
+   the field names not yet explained, the drawing WRITE makes, then what
+   each register field does in this instruction. */
+static void say_encoding(const mips_instruction* instruction,
+                         void (*write)(const mips_instruction*),
+                         bool force) {
+  char roles[256];
+  const explain_format format =
+      explain_field_roles(instruction, roles, sizeof roles);
+  if (format != EXPLAIN_FORMAT_NONE) say_field_names(format, force);
+  write(instruction);
+  if (roles[0] != '\0') say_section("here", roles);
+}
+
+/* ------------ the stack's picture ------------ */
+
+/* The pictures drawn so far; each is drawn once, then only for `more`. */
+static bool growth_shown = false;
+static bool release_shown = false;
+static bool frame_shown = false;
+
+/* A picture lists at most this many words before it leaves some out. */
+constexpr int PICTURE_WORDS_MAX = 6;
+/* The largest change of $sp, in bytes, that is taken for a frame. */
+constexpr uint32_t FRAME_BYTES_MAX = 0x10000;
+
+static void say_higher(void) { say("               higher addresses\n"); }
+static void say_lower(void) { say("               lower addresses\n"); }
+
+/* The words between HIGH and LOW, the two values of $sp, each with WHAT
+   happened to it; $sp now holds LOW when GREW. */
+static void say_stack_change(memory_address high,
+                             memory_address low,
+                             bool grew) {
+  const int words = (int)((high - low) / 4);
+  say_section("stack",
+              grew ? "the stack grows downward: the new words have lower "
+                     "addresses."
+                   : "the function gives its words back; the next call will "
+                     "use them again.");
+  say_higher();
+  say("                 0x%08x  <- $sp %s\n",
+      high,
+      grew ? "was here" : "is here now");
+  for (int word = 1; word <= words; word++) {
+    if (words > PICTURE_WORDS_MAX && word > 2 && word < words) {
+      if (word == 3)
+        say("                 ...         (%d more words)\n", words - 3);
+    } else {
+      say("                 0x%08x  %s%s\n",
+          high - 4 * (memory_address)word,
+          grew ? "new word" : "given back",
+          word < words ? ""
+          : grew       ? "  <- $sp is here now"
+                       : "  <- $sp was here");
+    }
+  }
+  say_lower();
+}
+
+/* The frame of the routine FACTS is in, from FRAME ($fp) down to STACK
+   ($sp), each word with its name in the routine's SYMBOL TABLE. */
+static void say_frame(const step_facts* facts,
+                      memory_address frame,
+                      memory_address stack) {
+  const char* const routine =
+      facts->has_source ? explain_source_routine(facts->file, facts->line)
+                        : nullptr;
+  char text[NARRATION_TEXT_SIZE];
+  snprintf(text,
+           sizeof text,
+           "%.64s's part of the stack, called its frame. $fp stays at one end "
+           "of it while the function runs.",
+           routine != nullptr ? routine : "this function");
+  say_section("stack", text);
+  say_higher();
+  say("                 0x%08x  <- $fp\n", frame);
+  const int words = (int)((frame - stack) / 4);
+  int unnamed = 0; /* the words just passed that have no name */
+  for (int word = 1; word <= words; word++) {
+    char slot[32];
+    snprintf(slot, sizeof slot, "%d($fp)", -4 * word);
+    const char* const name =
+        facts->has_source
+            ? explain_source_variable(facts->file, facts->line, slot)
+            : nullptr;
+    if (name == nullptr && word < words) {
+      unnamed++;
+    } else {
+      if (unnamed > 0)
+        say("                 ...         (%d word%s with no name)\n",
+            unnamed,
+            unnamed == 1 ? "" : "s");
+      unnamed = 0;
+      say("                 0x%08x  %-9s%s%.30s%s\n",
+          frame - 4 * (memory_address)word,
+          slot,
+          name != nullptr ? " " : "",
+          name != nullptr ? name : "",
+          word == words ? "  <- $sp" : "");
+    }
+  }
+  say_lower();
+}
+
+/* Draw the stack when the step moved $sp or set up $fp, the first time
+   each happens (or whenever FORCE). */
+static void say_stack_picture(const step_facts* facts, bool force) {
+  const memory_address stack =
+      (memory_address)general_purpose_registers[STACK_POINTER_REGISTER];
+  for (int i = 0; i < facts->write_count; i++) {
+    const register_fact* const write = &facts->writes[i];
+    const memory_address before = (memory_address)write->before;
+    const memory_address after = (memory_address)write->after;
+    if (write->number == STACK_POINTER_REGISTER) {
+      const bool grew = after < before;
+      const uint32_t bytes = grew ? before - after : after - before;
+      bool* const shown = grew ? &growth_shown : &release_shown;
+      if (bytes != 0 && bytes <= FRAME_BYTES_MAX && bytes % 4 == 0 &&
+          (force || !*shown)) {
+        say_stack_change(grew ? before : after, grew ? after : before, grew);
+        *shown = true;
+      }
+    } else if (write->number == FRAME_POINTER_REGISTER) {
+      /* A load of $fp puts the caller's back: not this routine's frame. */
+      if (!facts->reads_memory && after > stack &&
+          after - stack <= FRAME_BYTES_MAX && (after - stack) % 4 == 0 &&
+          (force || !frame_shown)) {
+        say_frame(facts, after, stack);
+        frame_shown = true;
+      }
+    } else {
+      /* Another register: the stack did not change. */
     }
   }
 }
@@ -1806,6 +2042,7 @@ static void say_block(const step_facts* facts, view_depth depth, bool force) {
   say_section("next", next);
 
   say_new_terms(facts, depth == DEPTH_MACHINE ? 3 : 2, force);
+  say_stack_picture(facts, force);
   if (depth == DEPTH_MACHINE) say_machine_prose(facts);
 
   /* A command to try, when the step touched memory the REPL can show. */
@@ -1841,12 +2078,12 @@ static void say_instruction_view(const step_facts* facts, view_depth depth) {
   last_depth = depth;
   switch (encoding_for(explain_level)) { /* by level, unless a flag chose */
     case EXPLAIN_ENCODING_BOX:
-      explain_write_bit_layout(facts->instruction);
+      say_encoding(facts->instruction, explain_write_bit_layout, false);
       say("\n");
       last_depth = DEPTH_BOX;
       break;
     case EXPLAIN_ENCODING_DECODE:
-      explain_write_decoding_steps(facts->instruction);
+      say_encoding(facts->instruction, explain_write_decoding_steps, false);
       say("\n");
       last_depth = DEPTH_DECODE;
       break;
@@ -2088,11 +2325,11 @@ void explain_more(void) {
       last_depth = DEPTH_MACHINE;
       break;
     case DEPTH_MACHINE:
-      explain_write_bit_layout(last_step.instruction);
+      say_encoding(last_step.instruction, explain_write_bit_layout, true);
       last_depth = DEPTH_BOX;
       break;
     case DEPTH_BOX:
-      explain_write_decoding_steps(last_step.instruction);
+      say_encoding(last_step.instruction, explain_write_decoding_steps, false);
       last_depth = DEPTH_DECODE;
       break;
     case DEPTH_DECODE:

@@ -40,7 +40,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn-3-float rpn-3-float.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o rpn-3-float rpn-3-float.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./rpn-3-float < rpn-3-float.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -65,6 +65,9 @@
   6 /* fractional digits printed for a non-integral result \
      */
 
+static const char nanMsg[] = "nan";
+static const char infMsg[] = "inf";
+
 /* Print `value` deterministically — identical to rpn/calc's printer. */
 static void print_double(double value) {
   int integer_part;
@@ -74,7 +77,7 @@ static void print_double(double value) {
   double doubled;
 
   if (value != value) {
-    print_string("nan");
+    print_string(nanMsg);
     return;
   }
   if (value < 0.0) {
@@ -83,7 +86,7 @@ static void print_double(double value) {
   }
   doubled = value + value;
   if (value != 0.0 && doubled == value) {
-    print_string("inf");
+    print_string(infMsg);
     return;
   }
   integer_part = (int)value;
@@ -177,12 +180,15 @@ int my_main(int argc, char** argv) {
       for (i = 0; i < fractional_digits; i++) {
         value = value / 10.0;
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue; /* c already holds the next unconsumed character */
     }
     if (is_operator(c)) {
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (c == '+') {
         result = left + right;
       } else if (c == '-') {
@@ -192,7 +198,8 @@ int my_main(int argc, char** argv) {
       } else {
         result = left / right; /* div by zero -> inf/nan, shown */
       }
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       c = read_char();
       continue;
     }

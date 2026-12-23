@@ -45,7 +45,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cksum-core cksum-core.c ../../print-char.c ../../print-uint.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o cksum-core cksum-core.c ../../print-char.c ../../print-uint.c ../../read-char.c
  *     $ ./cksum-core < cksum.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -137,8 +137,9 @@ unsigned int cksum_of(const unsigned char* data, unsigned int length) {
   return ~ck;
 }
 
+static unsigned char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
-  static unsigned char buf[BUFSIZE];
   unsigned int len;
   int c;
   unsigned int ck;
@@ -152,7 +153,8 @@ int my_main(int argc, char** argv) {
   c = read_char();
   while (c != -1) {
     if (len < BUFSIZE) {
-      buf[len++] = (unsigned char)c;
+      buf[len] = (unsigned char)c;
+      len++;
     }
     c = read_char();
   }

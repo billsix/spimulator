@@ -15,9 +15,16 @@ line 60   addiu $sp, $sp, -8
      new here  PC: the program counter, the address of the instruction that runs
                next. Addresses are written in hex (0x...).
                $sp: the stack pointer: the address of the lowest word of the
-               stack. A function makes room for its variables by subtracting
-               from it.
+               stack, which is the newest one. The stack grows downward, toward
+               lower addresses: a function makes room for its variables by
+               subtracting from $sp, and gives the room back by adding.
                Arithmetic instructions: Integer math on registers.
+     stack     the stack grows downward: the new words have lower addresses.
+               higher addresses
+                 0x7fffffd4  <- $sp was here
+                 0x7fffffd0  new word
+                 0x7fffffcc  new word  <- $sp is here now
+               lower addresses
 
 line 61   sw $fp, 0($sp)
   => *(int *)sp: 0 -> 0x7fffffdc
@@ -42,6 +49,13 @@ line 62   addiu $fp, $sp, 8
      read      $sp = 0x7fffffcc
      wrote     $fp: 0x7fffffdc -> 0x7fffffd4
      next      line 65 (PC 0x00400078)
+     stack     total's part of the stack, called its frame. $fp stays at one end
+               of it while the function runs.
+               higher addresses
+                 0x7fffffd4  <- $fp
+                 0x7fffffd0  -4($fp)   sum
+                 0x7fffffcc  -8($fp)   (saved $fp)  <- $sp
+               lower addresses
 
 line 65   sw $zero, -4($fp)
   => sum = 0
@@ -153,6 +167,13 @@ line 84   addiu $sp, $sp, 8
      read      $sp = 0x7fffffcc
      wrote     $sp: 0x7fffffcc -> 0x7fffffd4
      next      line 85 (PC 0x004000a4)
+     stack     the function gives its words back; the next call will use them
+               again.
+               higher addresses
+                 0x7fffffd4  <- $sp is here now
+                 0x7fffffd0  given back
+                 0x7fffffcc  given back  <- $sp was here
+               lower addresses
 
 line 85   jr $ra
   => return to line 33

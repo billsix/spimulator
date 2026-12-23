@@ -43,7 +43,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn-eval-test rpn-eval-test.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o rpn-eval-test rpn-eval-test.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./rpn-eval-test
  *
  *   the paired MIPS assembly, in spimulator:
@@ -66,13 +66,27 @@
 
 #define STACK_MAX 64
 
-enum eval_status {
-  EVAL_OK,
-  EVAL_OVERFLOW,
-  EVAL_UNDERFLOW,
-  EVAL_BAD_INPUT,
-  EVAL_EMPTY,
-};
+static const char case0[] = "3 4 +";
+static const char case1[] = "3 4 + 2 *";
+static const char case2[] = "1 3 /";
+static const char case3[] = "3 4 -";
+static const char case4[] = "3 4 + 2 * 1 3 / -";
+static const char case5[] = "5";
+static const char case6[] = "1 2 3";
+static const char case7[] = "+";
+static const char case8[] = "";
+static const char case9[] = "1 2 x";
+static const char arrow[] = " => ";
+static const char overflowMsg[] = "stack overflow";
+static const char underflowMsg[] = "stack underflow";
+static const char badMsg[] = "bad input";
+static const char emptyMsg[] = "empty";
+
+#define EVAL_OK 0
+#define EVAL_OVERFLOW 1
+#define EVAL_UNDERFLOW 2
+#define EVAL_BAD_INPUT 3
+#define EVAL_EMPTY 4
 
 static const char* cursor; /* read position within the expression buffer */
 static int cur;            /* lookahead character (-1 at end of the buffer) */
@@ -164,7 +178,8 @@ static double eval(const char* expression) {
         status = EVAL_OVERFLOW;
         return 0.0;
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue;
     }
     if (is_operator(cur)) {
@@ -172,8 +187,10 @@ static double eval(const char* expression) {
         status = EVAL_UNDERFLOW;
         return 0.0;
       }
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (cur == '+')
         result = left + right;
       else if (cur == '-')
@@ -182,7 +199,8 @@ static double eval(const char* expression) {
         result = left * right;
       else
         result = left / right;
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       advance();
       continue;
     }
@@ -202,16 +220,16 @@ static double eval(const char* expression) {
  * float division, a negative result, the whole-golden expression, a single
  * value and leftover operands, and each of eval()'s error kinds. */
 static const char* cases[] = {
-    "3 4 +",
-    "3 4 + 2 *",
-    "1 3 /",
-    "3 4 -",
-    "3 4 + 2 * 1 3 / -",
-    "5",
-    "1 2 3",
-    "+",
-    "",
-    "1 2 x",
+    case0,
+    case1,
+    case2,
+    case3,
+    case4,
+    case5,
+    case6,
+    case7,
+    case8,
+    case9,
 };
 
 int my_main(int argc, char** argv) {
@@ -222,21 +240,21 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = (int)(sizeof(cases) / sizeof(cases[0]));
+  case_count = 10;
   for (i = 0; i < case_count; i++) {
     value = eval(cases[i]);
     print_string(cases[i]);
-    print_string(" => ");
+    print_string(arrow);
     if (status == EVAL_OK) {
       print_double(value);
     } else if (status == EVAL_OVERFLOW) {
-      print_string("stack overflow");
+      print_string(overflowMsg);
     } else if (status == EVAL_UNDERFLOW) {
-      print_string("stack underflow");
+      print_string(underflowMsg);
     } else if (status == EVAL_BAD_INPUT) {
-      print_string("bad input");
+      print_string(badMsg);
     } else {
-      print_string("empty");
+      print_string(emptyMsg);
     }
     print_char('\n');
   }

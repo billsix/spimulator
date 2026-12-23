@@ -23,7 +23,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o base64 base64.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o base64 base64.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./base64 base64.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -42,6 +42,9 @@
 
 #include "io.h"
 #include "crt0.h"
+
+static const char usageMsg[] = "usage: base64 [FILE|-]\n";
+static const char errMsg[] = "base64: cannot open ";
 
 static const char alpha[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -68,7 +71,7 @@ int my_main(int argc, char** argv) {
   unsigned int b1;
   unsigned int b2;
   if (argc > 2) {
-    print_string("usage: base64 [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -84,7 +87,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("base64: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;
@@ -96,13 +99,22 @@ int my_main(int argc, char** argv) {
     while (filled < 3) {
       n = os_read(fd, &c, 1);
       if (n <= 0) break;
-      trio[filled++] = (unsigned char)c;
+      trio[filled] = (unsigned char)c;
+      filled++;
     }
     if (filled == 0) break;
 
     b0 = trio[0];
-    b1 = (filled > 1) ? trio[1] : 0;
-    b2 = (filled > 2) ? trio[2] : 0;
+    if (filled > 1) {
+      b1 = trio[1];
+    } else {
+      b1 = 0;
+    }
+    if (filled > 2) {
+      b2 = trio[2];
+    } else {
+      b2 = 0;
+    }
 
     emit(alpha[(b0 >> 2) & 0x3f]);
     emit(alpha[((b0 << 4) | (b1 >> 4)) & 0x3f]);

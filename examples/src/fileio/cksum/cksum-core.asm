@@ -142,7 +142,7 @@ rd_loop:
         lw   $t0, -12($fp)           # -.  if (len < BUFSIZE)
         li   $t1, 4096               #  |
         bge  $t0, $t1, rd_loop       # -'  buffer full: drop (inputs never hit)
-        la   $t1, buf                # -.  buf[len++] = (unsigned char)c;
+        la   $t1, buf                # -.  buf[len] = (unsigned char)c; len++;
         add  $t1, $t1, $t0           #  |  &buf[len]
         sb   $v0, 0($t1)             #  |  buf[len] = c
         addi $t0, $t0, 1             #  |

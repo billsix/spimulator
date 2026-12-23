@@ -60,7 +60,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o fibonacci fibonacci.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o fibonacci fibonacci.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./fibonacci 10
  *
  *   the paired MIPS assembly, in spimulator:
@@ -79,6 +79,10 @@
 
 #include "io.h"
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
+
+static const char usageMsg[] = "usage: fibonacci N\n";
+static const char iterMsg[] = "iter: ";
+static const char recMsg[] = "rec:  ";
 
 static int fib_iter(int n) {
   int a = 0, b = 1;
@@ -101,16 +105,16 @@ int my_main(int argc, char** argv) {
   int n;
 
   if (argc != 2) {
-    print_string("usage: fibonacci N\n");
+    print_string(usageMsg);
     return 1;
   }
   n = parse_int(argv[1]);
 
-  print_string("iter: ");
+  print_string(iterMsg);
   print_int(fib_iter(n));
   print_char('\n');
 
-  print_string("rec:  ");
+  print_string(recMsg);
   print_int(fib_rec(n));
   print_char('\n');
 

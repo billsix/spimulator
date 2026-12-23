@@ -94,7 +94,7 @@ loopBegin:
         lw $a0, -8($fp)
         li $v0, 1
         syscall
-        # print_string("\n");
+        # print_string(nl);
         li $v0, 4
         la $a0, nl
         syscall

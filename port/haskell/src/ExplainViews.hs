@@ -35,7 +35,7 @@ import Data.Array.Unboxed (UArray, listArray, (!))
 import Data.Bits ((.&.), (.|.))
 import Data.Char (chr)
 import Data.Int (Int16, Int32)
-import Data.List (isPrefixOf, nub)
+import Data.List (isInfixOf, isPrefixOf, nub)
 import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, isJust)
 import Data.Set qualified as Set
@@ -50,7 +50,7 @@ import OpcodeTables (NameValueValue (..), lookupByValue, nameTable, opcodeOfToke
 import OpcodeTypes (OpType (..))
 import Opcodes
 import Output (writeError)
-import Registers (exceptionCode, registerNames)
+import Registers (exceptionCode, getGeneralPurposeRegister, registerNames)
 import State
 import Text.Printf (printf)
 import Types
@@ -801,7 +801,7 @@ glossary =
     (2, "$v0", "holds a function's return value, and the number of the system call a `syscall` asks for."),
     (2, "$a0", "$a0 to $a3 carry the arguments of a function call or a system call."),
     (2, "$ra", "the return address: `jal` puts the address of the instruction after the call here, and `jr $ra` goes back to it."),
-    (2, "$sp", "the stack pointer: the address of the lowest word of the stack. A function makes room for its variables by subtracting from it."),
+    (2, "$sp", "the stack pointer: the address of the lowest word of the stack, which is the newest one. The stack grows downward, toward lower addresses: a function makes room for its variables by subtracting from $sp, and gives the room back by adding."),
     (2, "$fp", "the frame pointer: a fixed address inside the current function's part of the stack, which its variables are found from (-8($fp) is the word 8 bytes below it)."),
     (2, "pseudo-instruction", "shorthand the assembler accepts and rewrites as one or more real instructions; \"2 of 2\" is the second real instruction the line became."),
     (2, "expanded instruction", "an operand that does not fit in one instruction (a label's address, a large constant) makes the assembler write more than one."),
@@ -812,7 +812,9 @@ glossary =
     (3, "sign extension", "a 16-bit immediate or an 8- or 16-bit load is widened to 32 bits by copying its top bit, so a negative number stays negative; zero extension fills with 0 instead."),
     (3, "overflow trap", "add, addi and sub raise an exception when the signed result does not fit in 32 bits; the `u` forms wrap around instead."),
     (3, "alignment", "a word's address must be a multiple of 4 and a half's a multiple of 2, or the load or store raises an address error."),
-    (3, "delay slot", "with -delayed_branches the instruction after a branch or jump runs before control transfers.")
+    (3, "delay slot", "with -delayed_branches the instruction after a branch or jump runs before control transfers."),
+    (3, "$rd, $rs, $rt", "how the description of a pseudo-instruction names its operands, whichever registers you wrote: $rd is the register it writes, $rs and $rt are the ones it reads. `imm` is a constant."),
+    (3, "COD", utf8 "the textbook \"Computer Organization and Design\" by Patterson and Hennessy; \"COD §2.8\" is its section 2.8.")
   ]
 
 -- | Mark a category's or modifier's name seen, at most 32; True when it
@@ -862,7 +864,9 @@ sayNewTerms s facts level force = do
           isOpcode [TOKEN_ADDI_OPCODE, TOKEN_ADDIU_OPCODE, TOKEN_SLTI_OPCODE, TOKEN_SLTIU_OPCODE, TOKEN_LB_OPCODE, TOKEN_LH_OPCODE, TOKEN_LBU_OPCODE, TOKEN_LHU_OPCODE],
           isOpcode [TOKEN_ADD_OPCODE, TOKEN_ADDI_OPCODE, TOKEN_SUB_OPCODE, TOKEN_ADDU_OPCODE, TOKEN_ADDIU_OPCODE, TOKEN_SUBU_OPCODE],
           factsMemoryWidth facts > 1,
-          delayed && kind `elem` [StatementBranch, StatementGoto, StatementCall, StatementReturn]
+          delayed && kind `elem` [StatementBranch, StatementGoto, StatementCall, StatementReturn],
+          factsFromPseudo facts && factsPart facts == 1,
+          maybe False (isInfixOf "(COD" . snd) (instructionCategory (factsInstruction facts))
         ]
       sayTerm :: String -> (Int, Bool, (Int, String, String)) -> IO String
       sayTerm label (term, used, (termLevel, name, text)) = do
@@ -1099,6 +1103,7 @@ sayBlock s facts depth force = do
         | otherwise = take 95 (printf "%s   (PC 0x%08x)" place (factsNextProgramCounter facts))
   saySection "next" next
   sayNewTerms s facts (if depth == DepthMachine then 3 else 2) force
+  sayStackPicture s facts force
   when (depth == DepthMachine) $ sayMachineProse s facts
   -- A command to try, when the step touched memory the REPL can show.
   when (factsMemoryWidth facts /= 0 && factsHasReal facts) $ do
@@ -1132,6 +1137,172 @@ sayDecodingSteps s i = do
   encoding :: Int32 <- instructionEncodeIO i
   writeError (decodingSteps (snapshotProgramCounter snapshot) delayed (fromIntegral encoding) (opcodeTokenName (instructionOpcode i)))
 
+-- | The names the encoding views print, and what each means: the formats,
+-- then the fields (C: @field_texts@).
+fieldTexts :: [String]
+fieldTexts =
+  [ "R-type: the layout of an instruction whose operands are all registers.",
+    "I-type: the layout of an instruction that holds a 16-bit constant.",
+    "J-type: the layout of `j` and `jal`, which hold the place to jump to.",
+    "opcode: operation code, the first 6 of the instruction's 32 bits: which instruction this is, or which group of instructions it belongs to.",
+    "rs: register source, the number of a register the instruction reads.",
+    "rt: register target. In an R-type instruction it is a second register to read; in a load, or arithmetic with a constant, it is the destination. The `here` line under the fields says which.",
+    "rd: register destination, the register an R-type instruction writes.",
+    "shamt: shift amount, how many places a shift moves the bits; 0 in other instructions.",
+    "funct: function, which instruction of the opcode's group this is.",
+    "immediate (or imm): a constant stored in the instruction itself.",
+    "target: the address to jump to, divided by 4."
+  ]
+
+-- | Explain the names a layout's fields have, each once in the session, or
+-- all of them when forced (C: @say_field_names@).
+sayFieldNames :: Spim -> Format -> Bool -> IO ()
+sayFieldNames s format force = do
+  let used :: [Int]
+      used = case format of
+        FormatR -> [0, 3, 4, 5, 6, 7, 8]
+        FormatI -> [1, 3, 4, 5, 9]
+        FormatJ -> [2, 3, 10]
+      sayField :: String -> (Int, String) -> IO String
+      sayField label (field, text) = do
+        t :: Teaching <- get (teaching s)
+        if field `elem` used && (force || not (Set.member field (teachingFieldsSeen t)))
+          then do
+            saySection label text
+            set (teaching s) t {teachingFieldsSeen = Set.insert field (teachingFieldsSeen t)}
+            pure ""
+          else pure label
+  label :: String <- foldlM' sayField "fields" (zip [0 ..] fieldTexts)
+  when (null label) $ say "\n"
+
+-- | An instruction's encoding: the field names not yet explained, the
+-- drawing, then what each register field does in this instruction
+-- (C: @say_encoding@).
+sayEncoding :: Spim -> Instruction -> (Spim -> Instruction -> IO ()) -> Bool -> IO ()
+sayEncoding s i draw force = do
+  encoding :: Int32 <- instructionEncodeIO i
+  let described :: Maybe (Format, String)
+      described = fieldRoles (fromIntegral encoding)
+  forM_ described $ \(format, _) -> sayFieldNames s format force
+  draw s i
+  forM_ described $ \(_, roles) -> unless (null roles) $ saySection "here" roles
+
+-- | A stack picture: its heading, then its lines between the two ends.
+sayPicture :: String -> [String] -> IO ()
+sayPicture heading picture = do
+  saySection "stack" heading
+  say "               higher addresses\n"
+  forM_ picture $ \line -> say ("                 " ++ line ++ "\n")
+  say "               lower addresses\n"
+
+-- | The words between two values of @$sp@, each with what happened to it;
+-- @$sp@ now holds the low one when the stack grew
+-- (C: @say_stack_change@).
+--
+-- >>> mapM_ putStrLn (stackChange 0x100 0xf8 True)
+-- 0x00000100  <- $sp was here
+-- 0x000000fc  new word
+-- 0x000000f8  new word  <- $sp is here now
+-- >>> length (stackChange 0x100 0x80 False)
+-- 5
+stackChange :: Word32 -> Word32 -> Bool -> [String]
+stackChange high low grew =
+  printf "0x%08x  <- $sp %s" high (if grew then "was here" else "is here now" :: String)
+    : concatMap wordLine [1 .. count]
+  where
+    count :: Word32
+    count = (high - low) `div` 4
+    wordLine :: Word32 -> [String]
+    wordLine n
+      -- A picture lists at most six words before it leaves some out.
+      | count > 6 && n == 3 = [printf "...         (%d more words)" (count - 3)]
+      | count > 6 && n > 2 && n < count = []
+      | otherwise = [printf "0x%08x  %s%s" (high - 4 * n) (if grew then "new word" else "given back" :: String) (mark n)]
+    mark :: Word32 -> String
+    mark n
+      | n < count = ""
+      | grew = "  <- $sp is here now"
+      | otherwise = "  <- $sp was here"
+
+-- | A routine's frame, from @$fp@ down to @$sp@, each word with the name a
+-- lookup by slot gives it (C: @say_frame@).
+--
+-- >>> mapM_ putStrLn (frameWords (`lookup` [("-4($fp)", "i")]) 0x100 0xf4)
+-- 0x00000100  <- $fp
+-- 0x000000fc  -4($fp)   i
+-- ...         (1 word with no name)
+-- 0x000000f4  -12($fp)   <- $sp
+frameWords :: (String -> Maybe String) -> Word32 -> Word32 -> [String]
+frameWords nameOf frame stack = printf "0x%08x  <- $fp" frame : go 0 [1 .. count]
+  where
+    count :: Word32
+    count = (frame - stack) `div` 4
+    go :: Int -> [Word32] -> [String]
+    go unnamed remaining = case remaining of
+      [] -> []
+      n : more ->
+        let slot :: String
+            slot = printf "-%d($fp)" (4 * n)
+            name :: Maybe String
+            name = nameOf slot
+            line :: String
+            line =
+              printf "0x%08x  %-9s" (frame - 4 * n) slot
+                ++ maybe "" ((' ' :) . take 30) name
+                ++ (if n == count then "  <- $sp" else "")
+         in if isJust name || n == count
+              then gap unnamed ++ line : go 0 more
+              else go (unnamed + 1) more
+    gap :: Int -> [String]
+    gap unnamed
+      | unnamed == 0 = []
+      | otherwise = [printf "...         (%d word%s with no name)" unnamed (if unnamed == 1 then "" else "s" :: String)]
+
+-- | Draw the stack when the step moved @$sp@ or set up @$fp@, the first
+-- time each happens, or whenever forced (C: @say_stack_picture@).
+sayStackPicture :: Spim -> StepFacts -> Bool -> IO ()
+sayStackPicture s facts force = do
+  files :: Files <- filesOf s
+  stack :: Word32 <- fromIntegral <$> getGeneralPurposeRegister s 29
+  let drawOnce :: StackPicture -> IO () -> IO ()
+      drawOnce picture draw = do
+        t :: Teaching <- get (teaching s)
+        when (force || not (Set.member picture (teachingPicturesShown t))) $ do
+          draw
+          set (teaching s) t {teachingPicturesShown = Set.insert picture (teachingPicturesShown t)}
+      -- The largest change of $sp, in bytes, that is taken for a frame.
+      isFrameSize :: Word32 -> Bool
+      isFrameSize bytes = bytes /= 0 && bytes <= 0x10000 && bytes `mod` 4 == 0
+      place :: Maybe (Int, Int)
+      place = if factsHasSource facts then Just (factsFile facts, factsLine facts) else Nothing
+      owner :: String
+      owner = maybe "this function" keptText (place >>= uncurry (sourceRoutine files))
+  forM_ (factsWrites facts) $ \fact -> do
+    let before :: Word32
+        before = fromIntegral (registerFactBefore fact)
+        after :: Word32
+        after = fromIntegral (registerFactAfter fact)
+        grew :: Bool
+        grew = after < before
+    case registerFactNumber fact of
+      29 ->
+        when (isFrameSize (max before after - min before after)) $
+          drawOnce (if grew then PictureGrowth else PictureRelease) $
+            sayPicture
+              ( if grew
+                  then "the stack grows downward: the new words have lower addresses."
+                  else "the function gives its words back; the next call will use them again."
+              )
+              (stackChange (max before after) (min before after) grew)
+      -- A load of $fp puts the caller's back: not this routine's frame.
+      30 ->
+        when (not (factsReadsMemory facts) && after > stack && isFrameSize (after - stack)) $
+          drawOnce PictureFrame $
+            sayPicture
+              (take 159 (take 64 owner ++ "'s part of the stack, called its frame. $fp stays at one end of it while the function runs."))
+              (frameWords (\slot -> place >>= \(file, line) -> sourceVariable files file line slot) after stack)
+      _ -> pure ()
+
 -- | Set how far @more@ has shown the last step.
 setLastDepth :: Spim -> ViewDepth -> IO ()
 setLastDepth s depth = modify (teaching s) (\t -> t {teachingLastDepth = depth})
@@ -1148,11 +1319,11 @@ sayInstructionView s facts depth = do
       t :: Teaching <- get (teaching s)
       case encodingFor t of
         EncodingBox -> do
-          sayBitLayout s (factsInstruction facts)
+          sayEncoding s (factsInstruction facts) sayBitLayout False
           say "\n"
           setLastDepth s DepthBox
         EncodingDecode -> do
-          sayDecodingSteps s (factsInstruction facts)
+          sayEncoding s (factsInstruction facts) sayDecodingSteps False
           say "\n"
           setLastDepth s DepthDecode
         EncodingOff -> pure ()
@@ -1356,8 +1527,8 @@ explainMore s = do
     Just facts -> case teachingLastDepth t of
       DepthC -> sayBlock s facts DepthInstruction True >> setLastDepth s DepthInstruction
       DepthInstruction -> sayBlock s facts DepthMachine True >> setLastDepth s DepthMachine
-      DepthMachine -> sayBitLayout s (factsInstruction facts) >> setLastDepth s DepthBox
-      DepthBox -> sayDecodingSteps s (factsInstruction facts) >> setLastDepth s DepthDecode
+      DepthMachine -> sayEncoding s (factsInstruction facts) sayBitLayout True >> setLastDepth s DepthBox
+      DepthBox -> sayEncoding s (factsInstruction facts) sayDecodingSteps False >> setLastDepth s DepthDecode
       DepthDecode -> say "Nothing deeper to show for this step.\n"
 
 -- | Add the comma-separated routines of @-explain-only@, at most 16 in

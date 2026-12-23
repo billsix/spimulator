@@ -31,6 +31,7 @@ constexpr int ARGUMENT_REGISTER_2 = 6;                 /* $a2 */
 constexpr int ARGUMENT_REGISTER_3 = 7;                 /* $a3 */
 constexpr int FLOATING_POINT_ARGUMENT_REGISTER_0 = 12; /* $f12 */
 constexpr int STACK_POINTER_REGISTER = 29;             /* $sp */
+constexpr int FRAME_POINTER_REGISTER = 30;             /* $fp */
 
 /* Result registers (RESULT_REGISTER aliases VALUE_REGISTER_0;
  * FLOATING_POINT_RESULT_REGISTER is $f0). */

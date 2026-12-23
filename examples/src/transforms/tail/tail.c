@@ -23,7 +23,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o tail tail.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o tail tail.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./tail -n 3 tail.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -46,6 +46,13 @@
 
 #define MAX_N 64
 #define LINEMAX 1024
+
+static const char flagN[] = "-n";
+static const char usageMsg[] = "usage: tail [-n N] [FILE|-]\n";
+static const char badNMsg[] = "tail: N must be 1..64\n";
+static const char dashStr[] = "-";
+static const char errMsg[] = "tail: cannot open ";
+static const char nlMsg[] = "\n";
 
 static char ring[MAX_N][LINEMAX];
 static int ring_len[MAX_N];
@@ -70,25 +77,25 @@ int my_main(int argc, char** argv) {
     /* defaults */
   } else if (argc == 2) {
     file_arg = argv[1];
-  } else if (argc == 3 && strcmp(argv[1], "-n") == 0) {
+  } else if (argc == 3 && strcmp(argv[1], flagN) == 0) {
     n = parse_int(argv[2]);
-  } else if (argc == 4 && strcmp(argv[1], "-n") == 0) {
+  } else if (argc == 4 && strcmp(argv[1], flagN) == 0) {
     n = parse_int(argv[2]);
     file_arg = argv[3];
   } else {
-    print_string("usage: tail [-n N] [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
 
   if (n < 1 || n > MAX_N) {
-    print_string("tail: N must be 1..64\n");
+    print_string(badNMsg);
     return 1;
   }
 
-  if (file_arg && strcmp(file_arg, "-") != 0) {
+  if (file_arg && strcmp(file_arg, dashStr) != 0) {
     fd = (int)os_open(file_arg, OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("tail: cannot open ");
+      print_string(errMsg);
       print_string(file_arg);
       print_char('\n');
       return 1;
@@ -108,23 +115,29 @@ int my_main(int argc, char** argv) {
       total++;
       cur_line_len = 0;
     } else if (cur_line_len < LINEMAX) {
-      cur_line[cur_line_len++] = c;
+      cur_line[cur_line_len] = c;
+      cur_line_len++;
     }
   }
 
   /* Output: print min(total, n) lines, starting from oldest. */
-  count = (total < n) ? total : n;
-  start = (total <= n) ? 0 : slot;
+  if (total <= n) {
+    count = total;
+    start = 0;
+  } else {
+    count = n;
+    start = slot;
+  }
   for (i = 0; i < count; i++) {
     s = (start + i) % n;
     os_write(STDOUT, ring[s], ring_len[s]);
-    os_write(STDOUT, "\n", 1);
+    os_write(STDOUT, nlMsg, 1);
   }
   /* Trailing partial line (no '\n') gets printed too if it's
    * within the last N. */
   if (cur_line_len > 0) {
     os_write(STDOUT, cur_line, cur_line_len);
-    os_write(STDOUT, "\n", 1);
+    os_write(STDOUT, nlMsg, 1);
   }
 
   if (fd != STDIN) os_close(fd);

@@ -41,7 +41,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cksum-core-test cksum-core-test.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o cksum-core-test cksum-core-test.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
  *     $ ./cksum-core-test
  *
  *   the paired MIPS assembly, in spimulator:
@@ -60,6 +60,18 @@
 
 #include "io.h"
 #include "crt0.h"
+
+static const char l0[] = "\"\"";
+static const char l1[] = "\"a\"";
+static const char l2[] = "\"abc\"";
+static const char l3[] = "\"hello\"+LF";
+static const char l4[] = "\"123456789\"";
+static const char d0[] = "";
+static const char d1[] = "a";
+static const char d2[] = "abc";
+static const char d3[] = "hello\n";
+static const char d4[] = "123456789";
+static const char arrow[] = " => ";
 
 /* A 256-entry table reads better packed in columns than one entry per line
    (.clang-format sets BinPackLongBracedList: false), so it is left as is. */
@@ -131,18 +143,18 @@ unsigned int cksum_of(const unsigned char* data, unsigned int length) {
  * string literal's trailing NUL — the count is explicit so a buffer may contain
  * a newline, as "hello\n" does).  Expected values are from system `cksum`. */
 static const char* labels[] = {
-    "\"\"",
-    "\"a\"",
-    "\"abc\"",
-    "\"hello\"+LF",
-    "\"123456789\"",
+    l0,
+    l1,
+    l2,
+    l3,
+    l4,
 };
 static const unsigned char* datas[] = {
-    (const unsigned char*)"",
-    (const unsigned char*)"a",
-    (const unsigned char*)"abc",
-    (const unsigned char*)"hello\n",
-    (const unsigned char*)"123456789",
+    (const unsigned char*)d0,
+    (const unsigned char*)d1,
+    (const unsigned char*)d2,
+    (const unsigned char*)d3,
+    (const unsigned char*)d4,
 };
 static const unsigned int lens[] = {0, 1, 3, 6, 9};
 
@@ -154,11 +166,11 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
+  case_count = 5;
   for (i = 0; i < case_count; i++) {
     ck = cksum_of(datas[i], lens[i]);
     print_string(labels[i]);
-    print_string(" => ");
+    print_string(arrow);
     print_uint(ck);
     print_char(' ');
     print_uint(lens[i]);

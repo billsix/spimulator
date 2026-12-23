@@ -46,7 +46,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn-eval rpn-eval.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o rpn-eval rpn-eval.c ../../print-char.c ../../print-double.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ ./rpn-eval < rpn.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -72,15 +72,18 @@
 #define STACK_MAX 64
 #define INPUT_MAX 256
 
+static const char overflowMsg[] = "stack overflow\n";
+static const char underflowMsg[] = "stack underflow\n";
+static const char badMsg[] = "bad input\n";
+static const char emptyMsg[] = "empty\n";
+
 /* The outcome of an eval(): a value (EVAL_OK) or which error stopped it.
  * my_main turns each error into rpn's message + exit 1. */
-enum eval_status {
-  EVAL_OK,
-  EVAL_OVERFLOW,
-  EVAL_UNDERFLOW,
-  EVAL_BAD_INPUT,
-  EVAL_EMPTY,
-};
+#define EVAL_OK 0
+#define EVAL_OVERFLOW 1
+#define EVAL_UNDERFLOW 2
+#define EVAL_BAD_INPUT 3
+#define EVAL_EMPTY 4
 
 static const char* cursor; /* read position within the expression buffer */
 static int cur;            /* lookahead character (-1 at end of the buffer) */
@@ -180,7 +183,8 @@ double eval(const char* expression) {
         status = EVAL_OVERFLOW;
         return 0.0;
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue; /* cur already holds the next unconsumed character */
     }
 
@@ -189,8 +193,10 @@ double eval(const char* expression) {
         status = EVAL_UNDERFLOW;
         return 0.0;
       }
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (cur == '+')
         result = left + right;
       else if (cur == '-')
@@ -199,7 +205,8 @@ double eval(const char* expression) {
         result = left * right;
       else
         result = left / right; /* '/' — div by zero yields inf/nan, shown */
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       advance();
       continue;
     }
@@ -231,7 +238,8 @@ int my_main(int argc, char** argv) {
   c = read_char();
   while (c != -1) {
     if (n < INPUT_MAX - 1) {
-      input[n++] = (char)c;
+      input[n] = (char)c;
+      n++;
     }
     c = read_char();
   }
@@ -239,19 +247,19 @@ int my_main(int argc, char** argv) {
 
   value = eval(input);
   if (status == EVAL_OVERFLOW) {
-    print_string("stack overflow\n");
+    print_string(overflowMsg);
     return 1;
   }
   if (status == EVAL_UNDERFLOW) {
-    print_string("stack underflow\n");
+    print_string(underflowMsg);
     return 1;
   }
   if (status == EVAL_BAD_INPUT) {
-    print_string("bad input\n");
+    print_string(badMsg);
     return 1;
   }
   if (status == EVAL_EMPTY) {
-    print_string("empty\n");
+    print_string(emptyMsg);
     return 1;
   }
   print_double(value);

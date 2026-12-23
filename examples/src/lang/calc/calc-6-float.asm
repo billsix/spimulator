@@ -169,7 +169,7 @@ print_double:
         ldc1 $f0, -16($fp)           # -.  if (value != value)
         c.eq.d $f0, $f0              #  |  nan is the only value != itself
         bc1t pd_not_nan              # -'
-        li   $v0, 4                  # -.  print_string("nan");
+        li   $v0, 4                  # -.  print_string(nanMsg);
         la   $a0, nanMsg             #  |
         syscall                      # -'
         j    pd_return               # return;
@@ -197,7 +197,7 @@ pd_nonneg:
         ldc1 $f4, -32($fp)           #  |
         c.eq.d $f4, $f0              #  |
         bc1f pd_finite               # -'  (doubled != value: finite)
-        li   $v0, 4                  # -.  print_string("inf");
+        li   $v0, 4                  # -.  print_string(infMsg);
         la   $a0, infMsg             #  |
         syscall                      # -'
         j    pd_return               # return;

@@ -18,6 +18,7 @@ Example:
     True
 """
 
+import enum
 from dataclasses import dataclass, field
 
 from . import console, memory, opcodes, options
@@ -27,6 +28,15 @@ from .inst import Instruction
 from .machine import M32
 from .opcode_table import Tok
 from .registers import GENERAL_PURPOSE_REGISTER_COUNT, VALUE_REGISTER_0, cpu
+
+
+class Format(enum.Enum):
+    """The layout an instruction's encoding has (C ``explain_format``)."""
+
+    R = enum.auto()
+    I = enum.auto()  # noqa: E741 (the MIPS manual's name for the layout)
+    J = enum.auto()
+    NONE = enum.auto()  # a nop, which has no drawing
 
 
 def utf8(text: str) -> str:
@@ -979,6 +989,128 @@ def write_bit_layout(instruction: Instruction | None) -> None:
         case _:
             # Every other primary opcode is I-type.
             console.message(_i_layout(encoding, mnemonic))
+
+
+def _r_field_roles(encoding: int) -> str:
+    """What an R-type instruction's register fields do, with ``$rs`` and so on."""
+    opcode: int = (encoding >> 26) & 0x3F
+    if opcode == 0x1C:  # SPECIAL2
+        return _special2_field_roles(encoding)
+    elif opcode != 0x00:
+        return ""
+    match encoding & 0x3F:
+        case 0x00 | 0x02 | 0x03:  # sll, srl, sra; a 1 in rs makes srl a rotate
+            return (
+                "rt ($rt) is read, rd ($rd) is the destination, and shamt is how many places to shift. rs is not used."
+                if (encoding >> 21) & 0x1F == 0
+                else "rt ($rt) is read, rd ($rd) is the destination, and shamt is how many places to rotate."
+            )
+        case 0x04 | 0x06 | 0x07:  # sllv, srlv, srav
+            return "rt ($rt) is the value to shift, rs ($rs) is how many places, and rd ($rd) is the destination."
+        case 0x08:  # jr
+            return "rs ($rs) holds the address to jump to. rt and rd are not used."
+        case 0x09:  # jalr
+            return "rs ($rs) holds the address to jump to, and rd ($rd) receives the return address."
+        case 0x0C | 0x0D | 0x0F:  # syscall, break, sync
+            return "rs, rt and rd are not used: this instruction names no register."
+        case 0x10 | 0x12:  # mfhi, mflo
+            return "rd ($rd) is the destination. rs and rt are not used."
+        case 0x11 | 0x13:  # mthi, mtlo
+            return "rs ($rs) is read. rt and rd are not used."
+        case 0x18 | 0x19 | 0x1A | 0x1B:  # mult, multu, div, divu
+            return "rs ($rs) and rt ($rt) are read. rd is not used: the result goes to HI and LO."
+        case (
+            0x0A
+            | 0x0B
+            | 0x20
+            | 0x21
+            | 0x22
+            | 0x23
+            | 0x24
+            | 0x25
+            | 0x26
+            | 0x27
+            | 0x2A
+            | 0x2B
+        ):  # movz, movn, add to nor, slt, sltu
+            return "rs ($rs) and rt ($rt) are read, and rd ($rd) is the destination."
+        case 0x30 | 0x31 | 0x32 | 0x33 | 0x34 | 0x36:  # the register traps, tge to tne
+            return "rs ($rs) and rt ($rt) are compared. rd is not used."
+        case _:
+            return ""
+
+
+def _special2_field_roles(encoding: int) -> str:
+    """The same for the SPECIAL2 group."""
+    match encoding & 0x3F:
+        case 0x02:  # mul
+            return "rs ($rs) and rt ($rt) are read, and rd ($rd) is the destination."
+        case 0x00 | 0x01 | 0x04 | 0x05:  # madd, maddu, msub, msubu
+            return "rs ($rs) and rt ($rt) are read. rd is not used: the result goes to HI and LO."
+        case 0x20 | 0x21:  # clz, clo
+            return "rs ($rs) is read, and rd ($rd) is the destination."
+        case _:
+            return ""
+
+
+def _i_field_roles(encoding: int) -> str:
+    """The same for an I-type instruction."""
+    match (encoding >> 26) & 0x3F:
+        case 0x01:  # REGIMM: a branch, or with bit 3 of rt set a trap
+            return (
+                "rs ($rs) is compared with 0. rt does not name a register here: it says which branch this is."
+                if (encoding >> 16) & 0x08 == 0
+                else "rs ($rs) is compared with the immediate. rt does not name a register here: it says which trap this is."
+            )
+        case 0x04 | 0x05 | 0x14 | 0x15:  # beq, bne, beql, bnel
+            return "rs ($rs) and rt ($rt) are compared, so both are read. The immediate is the distance to the label, in instructions."
+        case 0x06 | 0x07 | 0x16 | 0x17:  # blez, bgtz, blezl, bgtzl
+            return "rs ($rs) is compared with 0. rt is not used. The immediate is the distance to the label, in instructions."
+        case 0x08 | 0x09 | 0x0A | 0x0B | 0x0C | 0x0D | 0x0E:  # addi to xori
+            return "rs ($rs) is read, and rt ($rt) is the destination."
+        case 0x0F:  # lui
+            return "rt ($rt) is the destination. rs is not used."
+        case 0x10 | 0x11 | 0x12:  # the coprocessors
+            return "rs does not name a register here: it says which coprocessor operation this is."
+        case 0x20 | 0x21 | 0x22 | 0x23 | 0x24 | 0x25 | 0x26 | 0x30:  # lb to lwr, ll
+            return "rs ($rs) holds the base address, and rt ($rt) is the destination: the register loaded."
+        case 0x28 | 0x29 | 0x2A | 0x2B | 0x2E:  # sb to swr
+            return "rs ($rs) holds the base address, and rt ($rt) is read: the register stored."
+        case 0x38:  # sc
+            return "rs ($rs) holds the base address. rt ($rt) is stored, then receives 1 or 0 for whether the store happened."
+        case 0x31 | 0x35:  # lwc1, ldc1
+            return "rs ($rs) holds the base address. rt is the number of a floating-point register here: the one loaded."
+        case 0x39 | 0x3D:  # swc1, sdc1
+            return "rs ($rs) holds the base address. rt is the number of a floating-point register here: the one stored."
+        case _:
+            return ""
+
+
+def field_roles(instruction: Instruction) -> tuple[Format, str]:
+    """The layout of instruction's encoding, and what its register fields do.
+
+    A nop, which has no drawing, has the format NONE (C ``explain_field_roles``).
+    """
+    encoding: int = _encoding_of(instruction)
+    if encoding == 0:
+        return Format.NONE, ""
+    layout: Format = Format.I
+    text: str
+    match (encoding >> 26) & 0x3F:
+        case 0x00 | 0x1C | 0x1F:
+            layout = Format.R
+            text = _r_field_roles(encoding)
+        case 0x02 | 0x03:
+            layout = Format.J
+            text = ""
+        case _:
+            text = _i_field_roles(encoding)
+    return layout, _substitute_field_registers(
+        text,
+        (encoding >> 21) & 0x1F,
+        (encoding >> 16) & 0x1F,
+        (encoding >> 11) & 0x1F,
+    )[:255]
 
 
 # Placeholders for an undecoded field, as wide as the field's bits.

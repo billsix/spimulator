@@ -42,7 +42,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o bubble-sort-dynamic bubble-sort-dynamic.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-int.c ../../lib/libstr/libstr.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o bubble-sort-dynamic bubble-sort-dynamic.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-int.c ../../lib/libstr/libstr.c ../../read-char.c
  *     $ ./bubble-sort-dynamic < bubble-sort-dynamic.input
  *
  *   the paired MIPS assembly, in spimulator:
@@ -62,6 +62,9 @@
 #include "io.h"
 #include "crt0.h"
 
+static const char usageMsg[] =
+    "usage: bubble-sort-dynamic   (reads ints from stdin)\n";
+
 int my_main(int argc, char** argv) {
   int* data;
   int n;
@@ -78,7 +81,7 @@ int my_main(int argc, char** argv) {
    * -Wunused-parameter.  The cast emits no code. */
   (void)argv;
   if (argc != 1) {
-    print_string("usage: bubble-sort-dynamic   (reads ints from stdin)\n");
+    print_string(usageMsg);
     return 1;
   }
 

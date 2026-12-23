@@ -110,9 +110,9 @@ atoi_ws_done:
         # ── Optional sign: switch (*string) { case '-': neg=1; case '+': string++; } ──
         lbu     $t0, 0($s0)         # -.  switch (*string) {
         li      $t1, '-'            #  |
-        beq     $t0, $t1, atoi_sign_neg #  |  case '-': neg = 1, string++
+        beq     $t0, $t1, atoi_sign_neg #  |  == '-': neg = 1, string++
         li      $t1, '+'            #  |
-        beq     $t0, $t1, atoi_sign_pos #  |  case '+': string++
+        beq     $t0, $t1, atoi_sign_pos #  |  == '+': string++
         j       atoi_digits         # -'  no sign: on to the digits
 atoi_sign_neg:
         li      $s2, 1              # case '-': neg = 1;  (falls through)
@@ -441,7 +441,7 @@ atexit:
         li      $t1, 32             #  |  MAX_ATEXIT
         bge     $t0, $t1, atexit_full # -'  full -> return -1
         # handlers[count] = function
-        sll     $t2, $t0, 2         # -.  handlers[handler_count++] = function;
+        sll     $t2, $t0, 2         # -.  handlers[handler_count] = function; handler_count++;
         la      $t3, handlers       #  |
         addu    $t3, $t3, $t2       #  |  &handlers[handler_count]
         sw      $a0, 0($t3)         #  |  = function

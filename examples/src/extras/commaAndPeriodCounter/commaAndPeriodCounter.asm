@@ -135,8 +135,8 @@ loopEnd:
         li $v0, 1                    #  |
         syscall                      # -'
 
-        # print_string(" commas, ");
-        li $v0, 4                    # -.  print_string(" commas, ");
+        # print_string(commasText);
+        li $v0, 4                    # -.  print_string(commasText);
         la $a0, commasText           #  |
         syscall                      # -'
 
@@ -145,8 +145,8 @@ loopEnd:
         li $v0, 1                    #  |
         syscall                      # -'
 
-        # print_string(" stops\n");
-        li $v0, 4                    # -.  print_string(" stops\n");
+        # print_string(stopsText);
+        li $v0, 4                    # -.  print_string(stopsText);
         la $a0, stopsText            #  |
         syscall                      # -'
 

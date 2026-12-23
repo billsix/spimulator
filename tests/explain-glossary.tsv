@@ -15,3 +15,6 @@
 3	opcode
 3	\bfunct\b
 3	effective address
+3	\brs\b
+3	\brt\b
+3	\bshamt\b

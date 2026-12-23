@@ -14,7 +14,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o exit-demo exit-demo.c ../libstdlib/libstdlib.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o exit-demo exit-demo.c ../libstdlib/libstdlib.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
  *     $ ./exit-demo
  *
  *   the paired MIPS assembly, in spimulator:
@@ -34,7 +34,9 @@
 #include "io.h"
 #include "libstdlib.h"
 
+static const char msg[] = "calling _Exit(42)\n";
+
 __attribute__((noreturn)) void _start(void) {
-  print_string("calling _Exit(42)\n");
+  print_string(msg);
   _Exit(42);
 }

@@ -21,7 +21,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cp cp.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o cp cp.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./cp cp.c cp-copy.c
  *
  *   the paired MIPS assembly, in spimulator:
@@ -43,20 +43,25 @@
 
 #define BUFSIZE 4096
 
+static const char usageMsg[] = "usage: cp SRC DST\n";
+static const char openSrcErr[] = "cp: cannot open ";
+static const char openDstErr[] = "cp: cannot create ";
+
+static char buf[BUFSIZE];
+
 int my_main(int argc, char** argv) {
   int src;
   int dst;
-  static char buf[BUFSIZE];
   long n;
 
   if (argc != 3) {
-    print_string("usage: cp SRC DST\n");
+    print_string(usageMsg);
     return 1;
   }
 
   src = (int)os_open(argv[1], OS_O_RDONLY, 0);
   if (src < 0) {
-    print_string("cp: cannot open ");
+    print_string(openSrcErr);
     print_string(argv[1]);
     print_char('\n');
     return 1;
@@ -64,7 +69,7 @@ int my_main(int argc, char** argv) {
 
   dst = (int)os_open(argv[2], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
   if (dst < 0) {
-    print_string("cp: cannot create ");
+    print_string(openDstErr);
     print_string(argv[2]);
     print_char('\n');
     os_close(src);
@@ -72,12 +77,13 @@ int my_main(int argc, char** argv) {
   }
 
   while (1) {
-    n = os_read(src, buf, sizeof(buf));
+    n = os_read(src, buf, BUFSIZE);
     if (n <= 0) break; /* end of input */
     os_write(dst, buf, n);
   }
 
   os_close(src);
   os_close(dst);
-  return n < 0 ? 1 : 0;
+  if (n < 0) return 1; /* the read failed */
+  return 0;
 }

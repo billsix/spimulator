@@ -34,7 +34,7 @@
 #           do I/O, an error is reported in `status` instead of printed, so the
 #           behavior matches rpn and this shares rpn's golden.
 #
-#           `status` codes (mirror enum eval_status in rpn-eval.c):
+#           `status` codes (mirror the EVAL_* constants in rpn-eval.c):
 #             0 = OK   1 = overflow   2 = underflow   3 = bad input   4 = empty
 #
 #           The operand stack is the .data array `opstack` indexed by `depth`
@@ -72,7 +72,7 @@
 #  cursor       | cursor (.data)       | —        | const char * |   4   | read position within the buffer
 #  cur          | curchar (.data)      | —        | int          |   4   | lookahead (-1 at end of buffer)
 #  depth        | depth (.data)        | —        | int          |   4   | eval's stack depth, kept static
-#  status       | status (.data)       | —        | int          |   4   | enum eval_status (codes above)
+#  status       | status (.data)       | —        | int          |   4   | EVAL_* (codes above)
 #  underflowMsg | underflowMsg (.data) | —        | char[17]     |  17   | "stack underflow\n"
 #  overflowMsg  | overflowMsg (.data)  | —        | char[16]     |  16   | "stack overflow\n"
 #  badMsg       | badMsg (.data)       | —        | char[11]     |  11   | "bad input\n"
@@ -128,7 +128,7 @@ rd_loop:
         li   $t0, -1                 # -.  while (c != -1)
         beq  $v0, $t0, rd_done       # -'  EOF
         bge  $t1, $t2, rd_loop       # if (n < INPUT_MAX - 1)  (else drop it)
-        sb   $v0, 0($t1)             # -.  input[n++] = (char)c;
+        sb   $v0, 0($t1)             # -.  input[n] = (char)c; n++;
         addi $t1, $t1, 1             # -'
         j    rd_loop
 rd_done:
@@ -145,16 +145,16 @@ rd_done:
         beq  $t0, $t1, m_underflow   # -'
         li   $t1, 3                  # -.  if (status == EVAL_BAD_INPUT)
         beq  $t0, $t1, m_bad         # -'
-        la   $a0, emptyMsg           # -.  print_string("empty\n");
+        la   $a0, emptyMsg           # -.  print_string(emptyMsg);
         j    m_error                 # -'  else 4 = EVAL_EMPTY
 m_overflow:
-        la   $a0, overflowMsg        # -.  print_string("stack overflow\n");
+        la   $a0, overflowMsg        # -.  print_string(overflowMsg);
         j    m_error                 # -'
 m_underflow:
-        la   $a0, underflowMsg       # -.  print_string("stack underflow\n");
+        la   $a0, underflowMsg       # -.  print_string(underflowMsg);
         j    m_error                 # -'
 m_bad:
-        la   $a0, badMsg             # print_string("bad input\n");  (falls in)
+        la   $a0, badMsg             # print_string(badMsg);  (falls in)
 m_error:
         li   $v0, 4                  # -.  print_string(the message above);
         syscall                      # -'
@@ -299,7 +299,7 @@ pn_push:
         sw   $t1, status             # -'
         j    ev_ret                  # return 0.0;  ($f0 unset)
 pn_store:
-        sll  $t1, $t3, 3             # -.  stack[depth++] = value;
+        sll  $t1, $t3, 3             # -.  stack[depth] = value; depth++;
         la   $t4, opstack            #  |  depth * 8
         add  $t4, $t4, $t1           #  |  &stack[depth]
         sdc1 $f0, 0($t4)             #  |
@@ -312,12 +312,12 @@ ev_do_op:
         lw   $t3, depth              # -.  if (depth < 2)
         li   $t1, 2                  #  |
         blt  $t3, $t1, ev_underflow  # -'  need two operands
-        addi $t3, $t3, -1            # -.  right = stack[--depth];
+        addi $t3, $t3, -1            # -.  depth--; right = stack[depth];
         sll  $t1, $t3, 3             #  |  depth * 8
         la   $t4, opstack            #  |
         add  $t4, $t4, $t1           #  |  &stack[depth]
         ldc1 $f2, 0($t4)             # -'
-        addi $t3, $t3, -1            # -.  left = stack[--depth];
+        addi $t3, $t3, -1            # -.  depth--; left = stack[depth];
         sll  $t1, $t3, 3             #  |
         la   $t4, opstack            #  |
         add  $t4, $t4, $t1           #  |
@@ -341,7 +341,7 @@ ev_sub:
 ev_mul:
         mul.d $f0, $f0, $f2          # result = left * right;
 ev_store:
-        lw   $t3, depth              # -.  stack[depth++] = result;
+        lw   $t3, depth              # -.  stack[depth] = result; depth++;
         sll  $t1, $t3, 3             #  |
         la   $t4, opstack            #  |
         add  $t4, $t4, $t1           #  |  &stack[depth]

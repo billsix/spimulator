@@ -30,7 +30,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o testStringsForEquality testStringsForEquality.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o testStringsForEquality testStringsForEquality.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./testStringsForEquality
  *
  *   the paired MIPS assembly, in spimulator:
@@ -52,6 +52,15 @@
 
 #include "io.h"
 
+static const char label12[] = "str1 compared to str2 is ";
+static const char nl[] = "\n";
+static const char label13[] = "str1 compared to str3 is ";
+static const char label23[] = "str2 compared to str3 is ";
+
+static const char str1[] = "str1";
+static const char str2[] = "str2";
+static const char str3[] = "str1";
+
 int str_eq(const char* left, const char* right) {
   while (*left == *right) {
     /* end of both strings reached together => equal */
@@ -64,18 +73,14 @@ int str_eq(const char* left, const char* right) {
 }
 
 __attribute__((noreturn)) void _start(void) {
-  const char* str1 = "str1";
-  const char* str2 = "str2";
-  const char* str3 = "str1";
-
-  print_string("str1 compared to str2 is ");
+  print_string(label12);
   print_int(str_eq(str1, str2));
-  print_string("\n");
-  print_string("str1 compared to str3 is ");
+  print_string(nl);
+  print_string(label13);
   print_int(str_eq(str1, str3));
-  print_string("\n");
-  print_string("str2 compared to str3 is ");
+  print_string(nl);
+  print_string(label23);
   print_int(str_eq(str2, str3));
-  print_string("\n");
+  print_string(nl);
   os_exit(0);
 }

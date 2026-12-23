@@ -23,10 +23,10 @@
 #
 #  C variable             | memory addr      | register | C type   | bytes | role / notes
 #  -----------------------+------------------+----------+----------+-------+----------------------------
-#  "handler 1 ran\n"      | msg_h1 (.data)   | —        | char[15] |   15  | string literal (h1's)
-#  "handler 2 ran\n"      | msg_h2 (.data)   | —        | char[15] |   15  | string literal (h2's)
-#  "handler 3 ran\n"      | msg_h3 (.data)   | —        | char[15] |   15  | string literal (h3's)
-#  "main about to exit\n" | msg_main (.data) | —        | char[20] |   20  | string literal
+#  msg_h1                 | msg_h1 (.data)   | —        | char[15] |   15  | string literal (h1's)
+#  msg_h2                 | msg_h2 (.data)   | —        | char[15] |   15  | string literal (h2's)
+#  msg_h3                 | msg_h3 (.data)   | —        | char[15] |   15  | string literal (h3's)
+#  msg_main               | msg_main (.data) | —        | char[20] |   20  | string literal
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -58,7 +58,7 @@ msg_main:  .asciiz "main about to exit\n"
 #  (none)     | —           | —        | —      |   —   | no C locals, no frame: one syscall, then jr $ra
         .globl  h1
 h1:
-        li      $v0, 4              # -.  print_string("handler 1 ran\n");
+        li      $v0, 4              # -.  print_string(msg_h1);
         la      $a0, msg_h1         #  |
         syscall                     # -'
         jr      $ra                 # return;
@@ -72,7 +72,7 @@ h1:
 #  (none)     | —           | —        | —      |   —   | no C locals, no frame: one syscall, then jr $ra
         .globl  h2
 h2:
-        li      $v0, 4              # -.  print_string("handler 2 ran\n");
+        li      $v0, 4              # -.  print_string(msg_h2);
         la      $a0, msg_h2         #  |
         syscall                     # -'
         jr      $ra                 # return;
@@ -86,7 +86,7 @@ h2:
 #  (none)     | —           | —        | —      |   —   | no C locals, no frame: one syscall, then jr $ra
         .globl  h3
 h3:
-        li      $v0, 4              # -.  print_string("handler 3 ran\n");
+        li      $v0, 4              # -.  print_string(msg_h3);
         la      $a0, msg_h3         #  |
         syscall                     # -'
         jr      $ra                 # return;
@@ -109,7 +109,7 @@ main:
         jal     atexit              # -'
 
         # print "main about to exit\n"
-        li      $v0, 4              # -.  print_string("main about to exit\n");
+        li      $v0, 4              # -.  print_string(msg_main);
         la      $a0, msg_main       #  |
         syscall                     # -'
 

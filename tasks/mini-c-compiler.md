@@ -295,14 +295,11 @@ order:
    calls to functions with parameters, pointers and arrays in expressions, `unsigned`,
    `%`, shifts, `break`/`continue`, `for`, file-scope initializers,
    `read_int_from_stdin` (not yet a builtin; its syscall is 5 with the status in `$a3`).
-2. **Continue the conformance pass** (one demo per commit, goldens unchanged, asm
-   brackets updated): rule 2 in `rpn-3-float`, `rpn`, `rpn-eval`, `rpn-eval-test`,
-   `calc-eval`, `tee`, `tee-dynamic`, `cksum-core`, `comm`, `base64`, `cut`, `tac`,
-   `tail`, `tail-dynamic`, `uniq` (the `x[n++] = c` sites listed by
-   `git grep -nE '\[[a-z_]+(\+\+|--)\]'`); rule 1 (`?:`) in `tee`, `tee-dynamic`, `cat`,
-   `cp`, `str-demo`, `base64`, `tail`, `tail-dynamic`; rule 3 in `binary-search`, `seq`,
-   `fibonacci`; rule 4 (`static` locals) in `tee`, `tee-dynamic`, `cat`, `cksum`,
-   `cksum-core`, `cp`; rule 5 in the `*-test` demos' `sizeof` counts.
+2. **Finish the conformance pass** (one demo per commit, goldens unchanged, asm brackets
+   updated): rule 3, one declarator per declaration, in `binary-search`, `seq` and
+   `fibonacci`. Rules 1, 2, 4, 5 and 6 were done in every demo on 2026-12-23
+   (`tasks/archive/2026/12/23/examples-c-match-the-assembly.md`), which also taught
+   `spimcc` file-scope arrays written `[]` with an initializer.
 3. **v2, the argv demos** (decision 4): `int my_main(int argc, char **argv)` and
    `char **` indexing, then the curriculum's argv demos.
 4. **Stage 2, the hand translation** of `spimcc.c` to a teaching-style `spimcc.asm`,

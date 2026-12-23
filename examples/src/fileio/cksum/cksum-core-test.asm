@@ -190,7 +190,7 @@ mt_loop:
         li   $v0, 4                  #  |
         syscall                      # -'
         # print " => "
-        la   $a0, arrow              # -.  print_string(" => ");
+        la   $a0, arrow              # -.  print_string(arrow);
         li   $v0, 4                  #  |
         syscall                      # -'
         # print_uint(ck)

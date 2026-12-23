@@ -39,7 +39,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o clear clear.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o clear clear.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./clear
  *
  *   the paired MIPS assembly, in spimulator:
@@ -58,7 +58,9 @@
 
 #include "io.h"
 
+static const char clearString[] = "\033[2J\033[H";
+
 __attribute__((noreturn)) void _start(void) {
-  print_string("\033[2J\033[H");
+  print_string(clearString);
   os_exit(0);
 }
