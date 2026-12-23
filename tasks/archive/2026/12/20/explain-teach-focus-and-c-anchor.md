@@ -116,7 +116,8 @@ register changes?") before each step's outcome is shown.
   answer.
 - `tasks/engine-ports-teaching-mode.md`: what the amended design adds to each port; its
   stale line count for `src/explain.c` corrected.
-- `tasks/gui-and-cli-parity-investigation.md`: the step-facts structure a GUI can read.
+- `tasks/archive/2026/12/22/gui-and-cli-parity-investigation.md`: the step-facts
+  structure a GUI can read.
 - `tools/measure_explain_levels.sh`: the review's measurement script, promoted from
   `tasks/adhoc/` because the redesign's line budgets are set from it. It is a report; no
   gate runs it.
