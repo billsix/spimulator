@@ -270,7 +270,7 @@ line 89   bgt $t0, 10, endOfLoop       (2 of 2: beq $at, $zero, endOfLoop)
   field box → the decode frames. The learner steps at a terse level and pulls detail for
   the one instruction that puzzles them. It needs a step's facts kept in a structure and
   rendered from it, which is also what a GUI needs
-  (`tasks/gui-and-cli-parity-investigation.md`).
+  (`tasks/explain-gui-python-imgui-and-rust-tauri.md`).
 - **`-explain-only=LABEL[,LABEL]`** narrates only the named routines and prints one line
   for each run of anything else (`[main ran 9 instructions, not narrated]`). A run is
   one kind of code: the startup code, the exception handler, or one routine, so a

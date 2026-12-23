@@ -1,6 +1,6 @@
 # Teaching mode as a GUI: imgui in the Python port, Tauri in the Rust port
 
-**Status:** proposed — needs go-ahead (and answers to the Open questions)
+**Status:** proposed — needs go-ahead
 
 **Priority:** 5
 
@@ -22,8 +22,12 @@ explained.
 - `tasks/reference/teaching-mode-learner-model.md`: who the learner is, and what each
   level teaches. Its "hide, mark, fade" principle is what the links serve: `new here`
   prints a definition the first time a term appears, where a GUI would show a link.
-- `tasks/gui-and-cli-parity-investigation.md`: an earlier proposal for an imgui front
-  end with every command-line feature and a memory view. It overlaps (question 2).
+- This task absorbed an earlier proposal,
+  `tasks/archive/2026/12/22/gui-and-cli-parity-investigation.md` ("Also in scope"
+  below).
+- The assembler reports its steps as events (`src/assembler-event.c`: label definitions,
+  text instructions, data bytes), a ready source for a view of what is added to memory
+  and when.
 - The teaching mode in each port: `port/python/spimulator_py/explain*.py` and
   `port/rust/src/explain*.rs`. Each step's facts are gathered in one structure and
   rendered from it, which is what a GUI needs.
@@ -42,7 +46,18 @@ explained.
   in a lookup table, like".)
 - **Live pages** for what does: memory addresses and their values, with a choice of hex,
   binary or decimal.
-- **Perhaps**, let a person type in arbitrary instructions and execute them.
+- **Later**, let a person type in arbitrary instructions and execute them.
+
+### Also in scope, from the earlier proposal
+
+- **Every command-line feature is reachable from the GUI**, whose flags are listed in
+  `Documentation/spimulator.1`.
+- **Load a file and step through the assembler's phases** (scan, parse, syntax tree,
+  emit, relocation) with the memory space shown filling up, then run and step the
+  program. What each phase shows, and where it can pause, is to be worked out in step 2.
+- The earlier proposal considered imgui inside the C program or a separate process
+  speaking a protocol. Neither is needed: each GUI lives in a port and reads that port's
+  own state.
 
 ## Plan
 
@@ -57,8 +72,10 @@ explained.
   page.
 - [ ] **4. The same slice in Rust with Tauri.** Keep the Tauri crate outside the port's
   own build, so that building the port needs no web libraries.
-- [ ] **5. The rest of the content,** in both.
-- [ ] **6. Arbitrary instructions,** if wanted: feed the assembler that the REPL uses.
+- [ ] **5. The rest of the content,** in both, then the assembler-phase view and the
+  remaining command-line features.
+- [ ] **6. After the first version:** arbitrary instructions, fed to the assembler that
+  the REPL uses.
 
 If it goes ahead, split this into an umbrella with one task per step.
 
@@ -68,12 +85,14 @@ The port suites still pass. Each GUI starts under a virtual display and steps a 
 and the facts it shows match the text mode's for the same step. The look needs the
 maintainer, on a real display.
 
+## Decisions
+
+All (William Emerison Six <billsix@gmail.com>, 2026-12-22):
+
+- Python with imgui is built first, then Rust with Tauri.
+- The earlier GUI investigation is folded in here and closed.
+- Running arbitrary instructions is not part of the first version.
+
 ## Open questions
 
-1. Which GUI first? Recommendation: Python; imgui needs no web frontend, so the content
-   and links get tested sooner.
-2. Should this replace `gui-and-cli-parity-investigation.md`, or stand beside it?
-   Recommendation: fold that task's memory view and "every command-line feature" goal
-   into this one, and close it.
-3. Is typing in and running arbitrary instructions part of the first version?
-   Recommendation: no, add it after the links work.
+None now; step 2 brings the sketches back for a decision.
