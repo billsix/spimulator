@@ -6,7 +6,7 @@
 test hid that: it covered nine demos. Run on all 91 C files of `examples/src`, the
 compiler accepted 36, and some of those compiled to wrong assembly without an error.
 
-It now compiles 66 of the 77 demos, and each gives the same output, exit status and
+It now compiles 67 of the 78 demos, and each gives the same output, exit status and
 files as its hand-written assembly. The other 11 are refused on purpose. It still
 compiles itself to the same assembly it is built from.
 
