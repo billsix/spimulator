@@ -1,48 +1,51 @@
 # Examples: bring back the `sizeof` calculations, and drop the word `static`
 
-**Status:** in progress
-
-**Priority:** 2
-
-**Difficulty:** 3
+**Done:** 2026-12-23
 
 **Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
 
-## BLUF
+Two changes to the C under `examples/src`, both asked for by the maintainer after
+`tasks/archive/2026/12/23/examples-c-match-the-assembly.md`: the `sizeof` calculations
+it had replaced with numbers came back, and the keyword `static` was removed ("that
+keyword will only confuse the new people").
 
-Two changes to the C under `examples/src`. The `sizeof` calculations that
-`tasks/archive/2026/12/23/examples-c-match-the-assembly.md` replaced with numbers come
-back, and the keyword `static` goes away. Done means both are true, the assembly
-comments that quote the C agree with it, the style rules say so, and the suite passes
-with its goldens unchanged.
+## What was done
 
-## Context
-
-- **`sizeof`:** the maintainer wants the calculation in the C ("I want those sizeof
-  calculations back in"). It was removed in `cc92f647` and `b130dfcd`; those diffs are
-  the list. The assembly keeps its number, and its comment shows the calculation.
-- **`static`:** "that keyword will only confuse the new people". A `static` at file
-  scope says only that other files cannot use the name, which no demo depends on.
-- The rules to change: `tasks/reference/example-c-teaching-style.md` ("Only what the
-  assembly has"), `tasks/reference/example-c-assembly-mismatches.md` and
-  `tasks/reference/spimc-subset.md`.
-- `pgu/docs/source/examplesap.rst` includes parts of these files by line number.
+- **`sizeof`:** the buffer sizes (`sizeof(buf)`), the table counts
+  (`sizeof(cases) / sizeof(cases[0])`) and the digit buffers of `print-int.c` and
+  `print-uint.c` are calculations again. The assembly keeps its number, and the comment
+  beside it quotes the calculation.
+- **`static`:** removed from every example, the library sources and `spimcc.c` included.
+  The assembly headers that explained a buffer by "C `static`" now say it is file-scope.
+- **`spimcc`** reads `sizeof name[0]`, which the table counts use. It still accepts
+  `static` at file scope, for C a student brings.
+- **`spimcc` compiles itself again.** Since `e42a5ce4` one of its own `#define`s had
+  been wrapped over two lines, which it cannot read. `test-spimcc.sh` now checks on
+  every run that it accepts its own source.
+- **The rules** in `tasks/reference/example-c-teaching-style.md`,
+  `tasks/reference/example-c-assembly-mismatches.md` and
+  `tasks/reference/spimc-subset.md` say all this.
 
 ## Decisions
 
-- **Buffers that were `static` locals stay at file scope.** Without the keyword a local
-  would be on the stack, which the assembly does not do.
-- **`examples/src/os.h` keeps `static inline`.** Many files of one program include it,
-  so without `static` each would define `os_write` and the link would fail.
+- **Buffers that had been `static` locals stay at file scope.** Without the keyword a
+  local would be on the stack, and the assembly has them in `.data`.
+- **`examples/src/os.h` keeps `static inline`.** Several files of one program include
+  it; without `static` each would define `os_write` and the program would not link.
 - **`nologin` keeps `print_string(altMessage)`.** Its old `sizeof(alt) - 1` was the
-  length for an `os_write` call that the assembly does not make.
-- **`pgu/` is left alone:** it is the book's own code, not one of the examples.
+  length for an `os_write` call the assembly does not make.
+- **`pgu/`'s C was left alone:** it is the book's own code, and still has `static`.
 
-## Plan
+## Verification
 
-- [x] 1. Restore the `sizeof` calculations, in the C and the assembly comments; `spimcc`
-  must read each form a demo it compiles uses.
-- [x] 2. Remove `static` from the C, and from the comments that quote or explain it;
-  rename where two files of one program then define the same name.
-- [x] 3. Update the three reference documents and the book's line ranges.
-- [ ] 4. Run `make ci-local`, and build the book's HTML to check the line ranges.
+- `make ci-local`, images built without the layer cache: both jobs passed (format; test,
+  which is the image build with every suite and the sanitizers). The maintainer merged
+  the work while the test job ran, so the files in the tested image were compared with
+  `master`: the same.
+- The examples suite passed after each of the two changes with its goldens unchanged,
+  and `tools/check_asm_canonical.py --symbol-tables` found no problem.
+- `test-spimcc.sh --self-host` passed: the compiler, run on spim, compiles its own
+  source to the same assembly.
+- The book's HTML was built with the sandbox's Sphinx, not the image's, without a
+  warning; the first and last line of every C block it takes from the examples were
+  read. No line range had to move.
