@@ -62,6 +62,9 @@
 
 #define BUFSIZE 4096
 
+static const char usageMsg[] = "usage: cksum [FILE|-]\n";
+static const char errMsg[] = "cksum: cannot open ";
+
 /* A 256-entry table reads better packed in columns than one entry per line
    (.clang-format sets BinPackLongBracedList: false), so it is left as is. */
 /* clang-format off */
@@ -124,7 +127,7 @@ int my_main(int argc, char** argv) {
   unsigned int remaining;
 
   if (argc > 2) {
-    print_string("usage: cksum [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -141,7 +144,7 @@ int my_main(int argc, char** argv) {
     filename = argv[1];
     fd = (int)os_open(filename, OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("cksum: cannot open ");
+      print_string(errMsg);
       print_string(filename);
       print_char('\n');
       return 1;

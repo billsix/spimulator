@@ -25,7 +25,7 @@
 #
 #  C variable            | memory addr | register | C type   | bytes | role / notes
 #  ----------------------+-------------+----------+----------+-------+----------------------------
-#  "calling _Exit(42)\n" | msg (.data) | —        | char[19] |   19  | string literal
+#  msg                   | msg (.data) | —        | char[19] |   19  | string literal
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -41,7 +41,7 @@ msg:    .asciiz "calling _Exit(42)\n"
 # void _start(void)
 main:
         # print the message
-        li      $v0, 4              # -.  print_string("calling _Exit(42)\n");
+        li      $v0, 4              # -.  print_string(msg);
         la      $a0, msg            #  |
         syscall                     # -'
 

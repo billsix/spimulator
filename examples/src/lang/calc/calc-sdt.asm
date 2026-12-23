@@ -131,7 +131,7 @@ ml_not_blank:
 ml_check:
         lw   $t0, errflag            # -.  if (had_error)
         beqz $t0, ml_print           # -'  (else: print the value)
-        li   $v0, 4                  # -.  print_string("error");
+        li   $v0, 4                  # -.  print_string(errMsg);
         la   $a0, errMsg             #  |
         syscall                      # -'
 ml_recover:

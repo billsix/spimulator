@@ -65,6 +65,9 @@
   6 /* fractional digits printed for a non-integral result \
      */
 
+static const char nanMsg[] = "nan";
+static const char infMsg[] = "inf";
+
 /* Print `value` deterministically — identical to rpn/calc's printer. */
 static void print_double(double value) {
   int integer_part;
@@ -74,7 +77,7 @@ static void print_double(double value) {
   double doubled;
 
   if (value != value) {
-    print_string("nan");
+    print_string(nanMsg);
     return;
   }
   if (value < 0.0) {
@@ -83,7 +86,7 @@ static void print_double(double value) {
   }
   doubled = value + value;
   if (value != 0.0 && doubled == value) {
-    print_string("inf");
+    print_string(infMsg);
     return;
   }
   integer_part = (int)value;

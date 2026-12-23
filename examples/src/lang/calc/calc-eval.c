@@ -71,6 +71,8 @@
 
 #define LINE_MAX 256 /* longest input line eval() is handed */
 
+static const char errMsg[] = "error";
+
 static const char* cursor; /* read position within the expression buffer */
 static int cur;            /* lookahead character (-1 at end of the buffer) */
 static int had_error;      /* set when the expression fails to parse */
@@ -260,7 +262,7 @@ int my_main(int argc, char** argv) {
     }
     value = eval(line);
     if (had_error) {
-      print_string("error");
+      print_string(errMsg);
     } else {
       print_double(value);
     }

@@ -64,8 +64,8 @@
 #  C variable  | memory addr       | register | C type     | bytes | role / notes
 #  ------------+-------------------+----------+------------+-------+---------------------------
 #  buf[4096]   | buf (.data)       | —        | char[4096] | 4096  | static read buffer (C `static` -> .data)
-#  "tee: can…" | openErr1 (.data)  | —        | char[18]   |   18  | string literal: the open-failure prefix
-#  "\n"        | newline (.data)   | —        | char[2]    |    2  | string literal: ends the open-failure line
+#  openErr1    | openErr1 (.data)  | —        | char[18]   |   18  | string literal: the open-failure prefix
+#  newline     | newline (.data)   | —        | char[2]    |    2  | string literal: ends the open-failure line
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -255,7 +255,7 @@ exit_err:
         syscall                      # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("tee: cannot open ");
+        li $v0, 4                    # -.  print_string(openErr1);
         la $a0, openErr1             #  |
         syscall                      # -'
         # print_string(argv[i]);   (the one that failed to open)

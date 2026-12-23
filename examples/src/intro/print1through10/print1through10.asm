@@ -36,7 +36,7 @@
 #
 #  C variable | memory addr | register | C type  | bytes | role / notes
 #  -----------+-------------+----------+---------+-------+---------------------------
-#  "\n"       | nl (.data)  | —        | char[2] |   2   | string literal; its address goes to print_string in $a0
+#  nl         | nl (.data)  | —        | char[2] |   2   | string literal; its address goes to print_string in $a0
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -100,8 +100,8 @@ beginningOfLoop:
         li $v0, 1                    #  |  syscall 1 = print_int
         syscall                      # -'
 
-        # print_string("\n");
-        li $v0, 4                    # -.  print_string("\n");
+        # print_string(nl);
+        li $v0, 4                    # -.  print_string(nl);
         la $a0, nl                   #  |  arg = address of "\n"
         syscall                      # -'
 

@@ -276,7 +276,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("cksum: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         li $v0, 4                    # -.  print_string(filename);

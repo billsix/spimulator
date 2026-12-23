@@ -34,6 +34,10 @@
 #include "io.h"
 #include "libstdlib.h"
 
+static const char fmt_abs[] = "absolute(";
+static const char fmt_mid[] = ") = ";
+static const char fmt_lab[] = "    labsolute(";
+
 static const int cases[] = {
     0,
     1,
@@ -52,13 +56,13 @@ __attribute__((noreturn)) void _start(void) {
   int i;
 
   for (i = 0; i < N_CASES; i++) {
-    print_string("absolute(");
+    print_string(fmt_abs);
     print_int(cases[i]);
-    print_string(") = ");
+    print_string(fmt_mid);
     print_int(absolute(cases[i]));
-    print_string("    labsolute(");
+    print_string(fmt_lab);
     print_int((long)cases[i]);
-    print_string(") = ");
+    print_string(fmt_mid);
     print_int((int)labsolute((long)cases[i]));
     print_char('\n');
   }

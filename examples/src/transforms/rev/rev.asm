@@ -172,7 +172,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("rev: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         lw $a0, -16($fp)             # -.  print_string(argv[1]);
@@ -186,7 +186,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

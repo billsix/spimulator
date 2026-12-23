@@ -85,6 +85,11 @@
 /* STACK_MAX: maximum evaluation-stack depth. */
 #define STACK_MAX 64
 
+static const char overflowMsg[] = "stack overflow\n";
+static const char underflowMsg[] = "stack underflow\n";
+static const char badMsg[] = "bad input\n";
+static const char emptyMsg[] = "empty\n";
+
 /* True for the four binary operators this calculator understands. */
 static int is_operator(int character) {
   int is_plus;
@@ -171,7 +176,7 @@ int my_main(int argc, char** argv) {
         value = value / 10.0;
       }
       if (depth >= STACK_MAX) {
-        print_string("stack overflow\n");
+        print_string(overflowMsg);
         return 1;
       }
       stack[depth++] = value;
@@ -180,7 +185,7 @@ int my_main(int argc, char** argv) {
 
     if (is_operator(c)) {
       if (depth < 2) {
-        print_string("stack underflow\n");
+        print_string(underflowMsg);
         return 1;
       }
       right = stack[--depth];
@@ -198,12 +203,12 @@ int my_main(int argc, char** argv) {
       continue;
     }
 
-    print_string("bad input\n");
+    print_string(badMsg);
     return 1;
   }
 
   if (depth < 1) {
-    print_string("empty\n");
+    print_string(emptyMsg);
     return 1;
   }
   print_double(stack[depth - 1]);

@@ -69,6 +69,8 @@
 
 #define MAX_N 256
 
+static const char usageMsg[] = "usage: bubble-sort   (reads ints from stdin)\n";
+
 static int data[MAX_N];
 
 static void bubble_sort(int* array, int count) {
@@ -105,7 +107,7 @@ int my_main(int argc, char** argv) {
 
   (void)argv;
   if (argc != 1) {
-    print_string("usage: bubble-sort   (reads ints from stdin)\n");
+    print_string(usageMsg);
     return 1;
   }
 

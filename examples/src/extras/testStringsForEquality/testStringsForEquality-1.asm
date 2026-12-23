@@ -145,7 +145,7 @@ main:
         la $a1, str2
         jal streq                    # $v0 = result (1: "str1" != "str2")
 
-        # print_int(r1); print_string("\n");
+        # print_int(r1); print_string(nl);
         move $a0, $v0
         li $v0, 1
         syscall
@@ -158,7 +158,7 @@ main:
         la $a1, str3
         jal streq                    # $v0 = 0 ("str1" == "str1")
 
-        # print_int(r2); print_string("\n");
+        # print_int(r2); print_string(nl);
         move $a0, $v0
         li $v0, 1
         syscall
@@ -171,7 +171,7 @@ main:
         la $a1, str3
         jal streq                    # $v0 = 1 ("str2" != "str1")
 
-        # print_int(r3); print_string("\n");
+        # print_int(r3); print_string(nl);
         move $a0, $v0
         li $v0, 1
         syscall

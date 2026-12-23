@@ -56,8 +56,8 @@
 #  had_error   | errflag (.data)       | —        | int             |   4   | set when the expression fails to parse
 #  cases[]     | cases (.data)         | —        | const char *[8] |  32   | the test battery: one string pointer per case
 #  "2+3" ...   | case* (.data)         | —        | char[]          |   —   | the eight case strings cases[] points at
-#  " => "      | arrow (.data)         | —        | char[5]         |   5   | string literal printed after each case
-#  "error"     | errMsg (.data)        | —        | char[6]         |   6   | string literal main prints for a bad case
+#  arrow       | arrow (.data)         | —        | char[5]         |   5   | string literal printed after each case
+#  errMsg      | errMsg (.data)        | —        | char[6]         |   6   | string literal main prints for a bad case
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -134,12 +134,12 @@ mt_loop:
         lw   $a0, 0($t1)             #  |  cases[i]
         li   $v0, 4                  #  |
         syscall                      # -'
-        li   $v0, 4                  # -.  print_string(" => ");
+        li   $v0, 4                  # -.  print_string(arrow);
         la   $a0, arrow              #  |
         syscall                      # -'
         lw   $t0, errflag            # -.  if (had_error)
         beqz $t0, mt_print           # -'
-        li   $v0, 4                  # -.  print_string("error");
+        li   $v0, 4                  # -.  print_string(errMsg);
         la   $a0, errMsg             #  |
         syscall                      # -'
         j    mt_eol

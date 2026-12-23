@@ -56,16 +56,19 @@
 #include "io.h"
 #include "crt0.h"
 
+static const char usageMsg[] = "usage: touch FILE\n";
+static const char errMsg[] = "touch: cannot create ";
+
 int my_main(int argc, char** argv) {
   int fd;
 
   if (argc != 2) {
-    print_string("usage: touch FILE\n");
+    print_string(usageMsg);
     return 1;
   }
   fd = (int)os_open(argv[1], OS_O_WRONLY | OS_O_CREAT, 0644);
   if (fd < 0) {
-    print_string("touch: cannot create ");
+    print_string(errMsg);
     print_string(argv[1]);
     print_char('\n');
     return 1;

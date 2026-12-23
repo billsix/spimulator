@@ -135,19 +135,19 @@ loop:
 
         # if (remainder_15 == 0)
         bnez $t2, try3               # if (remainder_15 == 0)
-        la $a0, fizzBuzzMsg          # -.  print_string("FizzBuzz");
+        la $a0, fizzBuzzMsg          # -.  print_string(fizzBuzzMsg);
         li $v0, 4                    #  |
         syscall                      # -'
         j newline
 try3:
         bnez $t3, try5               # else if (remainder_3 == 0)
-        la $a0, fizzMsg              # -.  print_string("Fizz");
+        la $a0, fizzMsg              # -.  print_string(fizzMsg);
         li $v0, 4                    #  |
         syscall                      # -'
         j newline
 try5:
         bnez $t4, printNum           # else if (remainder_5 == 0)
-        la $a0, buzzMsg              # -.  print_string("Buzz");
+        la $a0, buzzMsg              # -.  print_string(buzzMsg);
         li $v0, 4                    #  |
         syscall                      # -'
         j newline
@@ -175,7 +175,7 @@ done:
         jr $ra                       # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: fizzbuzz ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

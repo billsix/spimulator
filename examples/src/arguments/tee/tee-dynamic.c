@@ -74,6 +74,8 @@
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
+static const char openErr1[] = "tee: cannot open ";
+
 int my_main(int argc, char** argv) {
   int* fds; /* file_count fds, at the old break */
   int nfds;
@@ -92,7 +94,7 @@ int my_main(int argc, char** argv) {
   for (i = 1; i < argc; i++) {
     fd = (int)os_open(argv[i], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
     if (fd < 0) {
-      print_string("tee: cannot open ");
+      print_string(openErr1);
       print_string(argv[i]);
       print_char('\n');
       return 1;

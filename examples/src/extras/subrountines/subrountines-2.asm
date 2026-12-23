@@ -126,7 +126,7 @@ continueMainPt1:
         li $v0, 1                    # syscall 1 = print_int
         syscall
 
-        # print_string("\n");
+        # print_string(nl);
         li $v0, 4                    # syscall 4 = print_string
         la $a0, nl                   # arg = address of "\n"
         syscall
@@ -147,7 +147,7 @@ continueMainPt2:
         li $v0, 1
         syscall
 
-        # print_string("\n");
+        # print_string(nl);
         li $v0, 4
         la $a0, nl
         syscall

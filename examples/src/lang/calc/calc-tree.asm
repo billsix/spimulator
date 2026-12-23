@@ -70,7 +70,7 @@
 #  ------------+-----------------------+----------+--------------+-------+---------------------------
 #  cur         | curchar (.data)       | —        | int          |   4   | current lookahead character (-1 at EOF)
 #  had_error   | errflag (.data)       | —        | int          |   4   | set when the current line fails to parse
-#  "error"     | errMsg (.data)        | —        | char[6]      |   6   | string literal main prints for a bad line
+#  errMsg      | errMsg (.data)        | —        | char[6]      |   6   | string literal main prints for a bad line
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -139,7 +139,7 @@ ml_not_blank:
 ml_check:
         lw   $t0, errflag            # -.  if (had_error)
         beqz $t0, ml_print           # -'
-        li   $v0, 4                  # -.  print_string("error");
+        li   $v0, 4                  # -.  print_string(errMsg);
         la   $a0, errMsg             #  |
         syscall                      # -'
 ml_recover:                          # discard the rest of the bad line

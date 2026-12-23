@@ -57,6 +57,9 @@
 
 #define BUFSIZE 256
 
+static const char usageMsg[] = "usage: rev [FILE|-]\n";
+static const char errMsg[] = "rev: cannot open ";
+
 static char buf[BUFSIZE];
 
 static void flush_reversed(int length) {
@@ -74,7 +77,7 @@ int my_main(int argc, char** argv) {
   long bytes_read;
 
   if (argc > 2) {
-    print_string("usage: rev [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -90,7 +93,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("rev: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;

@@ -63,6 +63,17 @@
 #include "print-double.h" /* print_double */
 #include "crt0.h"
 
+static const char case0[] = "2+3";
+static const char case1[] = "10/4";
+static const char case2[] = "(3+4)*2-10/4";
+static const char case3[] = "-5+3";
+static const char case4[] = "3*-2";
+static const char case5[] = "2 + 3 * 4";
+static const char case6[] = ".5*2";
+static const char case7[] = "(2+3";
+static const char arrow[] = " => ";
+static const char errMsg[] = "error";
+
 static const char* cursor; /* read position within the expression buffer */
 static int cur;            /* lookahead character (-1 at end of the buffer) */
 static int had_error;      /* set when the expression fails to parse */
@@ -202,14 +213,14 @@ static double eval(const char* expression) {
 /* The test battery: each string is fed to eval() and its result printed, so the
  * pinned golden is the expected-value oracle. */
 static const char* cases[] = {
-    "2+3",
-    "10/4",
-    "(3+4)*2-10/4",
-    "-5+3",
-    "3*-2",
-    "2 + 3 * 4",
-    ".5*2",
-    "(2+3",
+    case0,
+    case1,
+    case2,
+    case3,
+    case4,
+    case5,
+    case6,
+    case7,
 };
 
 int my_main(int argc, char** argv) {
@@ -224,9 +235,9 @@ int my_main(int argc, char** argv) {
   for (i = 0; i < case_count; i++) {
     value = eval(cases[i]);
     print_string(cases[i]);
-    print_string(" => ");
+    print_string(arrow);
     if (had_error) {
-      print_string("error");
+      print_string(errMsg);
     } else {
       print_double(value);
     }

@@ -121,7 +121,7 @@ read_loop:
 
 after_read:
         # ---- linear search ----
-        lw $a0, -12($fp)             # -.  print_result("linear: ",
+        lw $a0, -12($fp)             # -.  print_result(linMsg,
         lw $a1, -16($fp)             #  |    linear_search(target, n));
         jal linear_search            #  |  $v0 = index or -1
         move $a1, $v0                #  |  index
@@ -129,7 +129,7 @@ after_read:
         jal print_result             # -'
 
         # ---- binary search ----
-        lw $a0, -12($fp)             # -.  print_result("binary: ",
+        lw $a0, -12($fp)             # -.  print_result(binMsg,
         lw $a1, -16($fp)             #  |    binary_search(target, n));
         jal binary_search            #  |  $v0 = index or -1
         move $a1, $v0                #  |  index
@@ -144,7 +144,7 @@ after_read:
         jr $ra                       # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;
@@ -294,7 +294,7 @@ print_result:
         syscall                      # -'
         j pr_nl
 pr_nf:
-        la $a0, nfMsg                # -.  print_string("not found");
+        la $a0, nfMsg                # -.  print_string(nfMsg);
         li $v0, 4                    #  |
         syscall                      # -'
 pr_nl:

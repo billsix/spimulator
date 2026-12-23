@@ -195,7 +195,7 @@ print1through10
 
 .. literalinclude:: ../../../examples/src/intro/print1through10/print1through10.c
    :language: c
-   :lines: 48-60
+   :lines: 50-62
    :caption: intro/print1through10/print1through10.c
 
 .. literalinclude:: ../../../examples/src/intro/print1through10/print1through10.asm
@@ -332,13 +332,13 @@ pre- versus post-increment:
 
 .. literalinclude:: ../../../examples/src/intro/increment-ints/increment-ints.c
    :language: c
-   :lines: 49-61
+   :lines: 51-63
    :caption: intro/increment-ints/increment-ints.c
 
 .. literalinclude:: ../../../examples/src/intro/increment-ints/increment-ints-1.asm
    :language: gas
    :start-at: main:
-   :end-at: # print_string("\n");
+   :end-at: # print_string(nl);
    :caption: intro/increment-ints/increment-ints-1.asm — first computation
 
 The C ``++a + 5`` increments ``a`` *first* (to 6) then adds 5, giving
@@ -359,7 +359,7 @@ forever:
 
 .. literalinclude:: ../../../examples/src/intro/yes/yes.c
    :language: c
-   :lines: 55-57
+   :lines: 57-59
    :caption: intro/yes/yes.c
 
 .. literalinclude:: ../../../examples/src/intro/yes/yes.asm
@@ -384,7 +384,7 @@ fizzbuzz
 
 .. literalinclude:: ../../../examples/src/algorithms/fizzbuzz/fizzbuzz.c
    :language: c
-   :lines: 65-93
+   :lines: 70-98
    :caption: algorithms/fizzbuzz/fizzbuzz.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/fizzbuzz/fizzbuzz.asm
@@ -412,7 +412,7 @@ Eratosthenes:
 
 .. literalinclude:: ../../../examples/src/algorithms/sieve/sieve.c
    :language: c
-   :lines: 71-113
+   :lines: 73-115
    :caption: algorithms/sieve/sieve.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/sieve/sieve.asm
@@ -440,7 +440,7 @@ and sorts them in place:
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.c
    :language: c
-   :lines: 96-127
+   :lines: 98-129
    :caption: algorithms/bubble-sort/bubble-sort.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/bubble-sort/bubble-sort.asm
@@ -468,7 +468,7 @@ for the target in it both ways:
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.c
    :language: c
-   :lines: 118-142
+   :lines: 124-148
    :caption: algorithms/binary-search/binary-search.c — my_main
 
 .. literalinclude:: ../../../examples/src/algorithms/binary-search/binary-search.asm
@@ -578,7 +578,7 @@ rev
 
 .. literalinclude:: ../../../examples/src/transforms/rev/rev.c
    :language: c
-   :lines: 69-116
+   :lines: 72-119
    :caption: transforms/rev/rev.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/rev/rev.asm
@@ -603,7 +603,7 @@ columns aligned:
 
 .. literalinclude:: ../../../examples/src/transforms/expand/expand.c
    :language: c
-   :lines: 58-110
+   :lines: 61-113
    :caption: transforms/expand/expand.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/expand/expand.asm
@@ -625,7 +625,7 @@ uniq
 
 .. literalinclude:: ../../../examples/src/transforms/uniq/uniq.c
    :language: c
-   :lines: 75-118
+   :lines: 79-122
    :caption: transforms/uniq/uniq.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/uniq/uniq.asm
@@ -649,7 +649,7 @@ nl
 
 .. literalinclude:: ../../../examples/src/transforms/nl/nl.c
    :language: c
-   :lines: 61-111
+   :lines: 64-114
    :caption: transforms/nl/nl.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/nl/nl.asm
@@ -671,7 +671,7 @@ base64
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.c
    :language: c
-   :lines: 60-124
+   :lines: 63-127
    :caption: transforms/base64/base64.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.asm
@@ -698,7 +698,7 @@ first:
 
 .. literalinclude:: ../../../examples/src/transforms/tac/tac.c
    :language: c
-   :lines: 51-128
+   :lines: 55-132
    :caption: transforms/tac/tac.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/tac/tac.asm
@@ -729,7 +729,7 @@ paired with a C version, so you can read the two side by side:
 
 .. literalinclude:: ../../../examples/src/transforms/wc/wc.c
    :language: c
-   :lines: 57-107
+   :lines: 62-112
    :caption: transforms/wc/wc.c — my_main
 
 And the hand-written MIPS that implements it:
@@ -812,7 +812,7 @@ cat
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.c
    :language: c
-   :lines: 59-97
+   :lines: 62-100
    :caption: fileio/cat/cat.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.asm
@@ -839,7 +839,7 @@ loop, but with *two* descriptors:
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.c
    :language: c
-   :lines: 46-83
+   :lines: 50-87
    :caption: fileio/cp/cp.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.asm
@@ -889,7 +889,7 @@ followed immediately by close:
 
 .. literalinclude:: ../../../examples/src/fileio/touch/touch.c
    :language: c
-   :lines: 59-75
+   :lines: 62-78
    :caption: fileio/touch/touch.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/touch/touch.asm
@@ -972,7 +972,7 @@ factorial
 
 .. literalinclude:: ../../../examples/src/arguments/factorial/factorial.c
    :language: c
-   :lines: 76-87
+   :lines: 78-89
    :caption: arguments/factorial/factorial.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/factorial/factorial.asm
@@ -998,7 +998,7 @@ gcd
 
 .. literalinclude:: ../../../examples/src/arguments/gcd/gcd.c
    :language: c
-   :lines: 78-91
+   :lines: 80-93
    :caption: arguments/gcd/gcd.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/gcd/gcd.asm
@@ -1025,7 +1025,7 @@ factor
 
 .. literalinclude:: ../../../examples/src/arguments/factor/factor.c
    :language: c
-   :lines: 44-88
+   :lines: 47-91
    :caption: arguments/factor/factor.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/factor/factor.asm
@@ -1050,7 +1050,7 @@ seq
 
 .. literalinclude:: ../../../examples/src/arguments/seq/seq.c
    :language: c
-   :lines: 60-78
+   :lines: 62-80
    :caption: arguments/seq/seq.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/seq/seq.asm
@@ -1076,7 +1076,7 @@ tee
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.c
    :language: c
-   :lines: 76-112
+   :lines: 79-115
    :caption: arguments/tee/tee.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.asm
@@ -1355,7 +1355,7 @@ registration::
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib-demo/atexit-demo.c
    :language: c
-   :lines: 39-50
+   :lines: 39-55
    :caption: lib/libstdlib-demo/atexit-demo.c — handlers and _start
 
 .. literalinclude:: ../../../examples/src/lib/libstdlib/libstdlib.asm

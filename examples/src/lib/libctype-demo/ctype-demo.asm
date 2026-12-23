@@ -30,17 +30,17 @@
 #
 #  C variable   | memory addr          | register | C type   | bytes | role / notes
 #  -------------+----------------------+----------+----------+-------+---------------------------
-#  "c="         | msg_c_eq (.data)     | —        | char[3]  |   3   | string literal
-#  " '"         | msg_sp_quote (.data) | —        | char[3]  |   3   | string literal
-#  "'  alpha="  | msg_q_alpha (.data)  | —        | char[10] |  10   | string literal
-#  " alnum="    | msg_alnum (.data)    | —        | char[8]  |   8   | string literal
-#  " digit="    | msg_digit (.data)    | —        | char[8]  |   8   | string literal
-#  " upper="    | msg_upper (.data)    | —        | char[8]  |   8   | string literal
-#  " lower="    | msg_lower (.data)    | —        | char[8]  |   8   | string literal
-#  " space="    | msg_space (.data)    | —        | char[8]  |   8   | string literal
-#  "  up='"     | msg_up_q (.data)     | —        | char[7]  |   7   | string literal
-#  "' lo='"     | msg_q_lo_q (.data)   | —        | char[7]  |   7   | string literal
-#  "'\n"        | msg_q_nl (.data)     | —        | char[3]  |   3   | string literal
+#  msg_c_eq     | msg_c_eq (.data)     | —        | char[3]  |   3   | string literal
+#  msg_sp_quote | msg_sp_quote (.data) | —        | char[3]  |   3   | string literal
+#  msg_q_alpha  | msg_q_alpha (.data)  | —        | char[10] |  10   | string literal
+#  msg_alnum    | msg_alnum (.data)    | —        | char[8]  |   8   | string literal
+#  msg_digit    | msg_digit (.data)    | —        | char[8]  |   8   | string literal
+#  msg_upper    | msg_upper (.data)    | —        | char[8]  |   8   | string literal
+#  msg_lower    | msg_lower (.data)    | —        | char[8]  |   8   | string literal
+#  msg_space    | msg_space (.data)    | —        | char[8]  |   8   | string literal
+#  msg_up_q     | msg_up_q (.data)     | —        | char[7]  |   7   | string literal
+#  msg_q_lo_q   | msg_q_lo_q (.data)   | —        | char[7]  |   7   | string literal
+#  msg_q_nl     | msg_q_nl (.data)     | —        | char[3]  |   3   | string literal
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -78,19 +78,19 @@ main:
 
 loop:
         # ---- "c=" + int(c) ----
-        la      $a0, msg_c_eq       # -.  print_string("c=");
+        la      $a0, msg_c_eq       # -.  print_string(msg_c_eq);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_int(c);
         jal     _pi                 # -'
 
         # ---- " '" + char(c) ----
-        la      $a0, msg_sp_quote   # -.  print_string(" '");
+        la      $a0, msg_sp_quote   # -.  print_string(msg_sp_quote);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_char((char)c);
         jal     _pc                 # -'
 
         # ---- "'  alpha=" + isalpha(c) ----
-        la      $a0, msg_q_alpha    # -.  print_string("'  alpha=");
+        la      $a0, msg_q_alpha    # -.  print_string(msg_q_alpha);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_int(isalpha(c));
         jal     isalpha             #  |  isalpha(c) -> $v0
@@ -98,7 +98,7 @@ loop:
         jal     _pi                 # -'
 
         # ---- " alnum=" + isalnum(c) ----
-        la      $a0, msg_alnum      # -.  print_string(" alnum=");
+        la      $a0, msg_alnum      # -.  print_string(msg_alnum);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_int(isalnum(c));
         jal     isalnum             #  |  isalnum(c) -> $v0
@@ -106,7 +106,7 @@ loop:
         jal     _pi                 # -'
 
         # ---- " digit=" + isdigit(c) ----
-        la      $a0, msg_digit      # -.  print_string(" digit=");
+        la      $a0, msg_digit      # -.  print_string(msg_digit);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_int(isdigit(c));
         jal     isdigit             #  |  isdigit(c) -> $v0
@@ -114,7 +114,7 @@ loop:
         jal     _pi                 # -'
 
         # ---- " upper=" + isupper(c) ----
-        la      $a0, msg_upper      # -.  print_string(" upper=");
+        la      $a0, msg_upper      # -.  print_string(msg_upper);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_int(isupper(c));
         jal     isupper             #  |  isupper(c) -> $v0
@@ -122,7 +122,7 @@ loop:
         jal     _pi                 # -'
 
         # ---- " lower=" + islower(c) ----
-        la      $a0, msg_lower      # -.  print_string(" lower=");
+        la      $a0, msg_lower      # -.  print_string(msg_lower);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_int(islower(c));
         jal     islower             #  |  islower(c) -> $v0
@@ -130,7 +130,7 @@ loop:
         jal     _pi                 # -'
 
         # ---- " space=" + isspace(c) ----
-        la      $a0, msg_space      # -.  print_string(" space=");
+        la      $a0, msg_space      # -.  print_string(msg_space);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_int(isspace(c));
         jal     isspace             #  |  isspace(c) -> $v0
@@ -138,7 +138,7 @@ loop:
         jal     _pi                 # -'
 
         # ---- "  up='" + char(toupper(c)) ----
-        la      $a0, msg_up_q       # -.  print_string("  up='");
+        la      $a0, msg_up_q       # -.  print_string(msg_up_q);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_char((char)toupper(c));
         jal     toupper             #  |  toupper(c) -> $v0
@@ -146,13 +146,13 @@ loop:
         jal     _pc                 # -'
 
         # ---- "' lo='" + char(tolower(c)) + "'\n" ----
-        la      $a0, msg_q_lo_q     # -.  print_string("' lo='");
+        la      $a0, msg_q_lo_q     # -.  print_string(msg_q_lo_q);
         jal     _ps                 # -'
         lw      $a0, -12($fp)       # -.  print_char((char)tolower(c));
         jal     tolower             #  |  tolower(c) -> $v0
         move    $a0, $v0            #  |  the result is print_char's argument
         jal     _pc                 # -'
-        la      $a0, msg_q_nl       # -.  print_string("'\n");
+        la      $a0, msg_q_nl       # -.  print_string(msg_q_nl);
         jal     _ps                 # -'
 
         # ---- advance: c++; while (c < 127) ----

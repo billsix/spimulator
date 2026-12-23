@@ -139,7 +139,7 @@ check_op:
         move $a0, $s3                # -.  if (is_operator(c))
         jal  is_operator             #  |
         bnez $v0, do_op              # -'
-        li   $v0, 4                  # -.  print_string("bad input\n");
+        li   $v0, 4                  # -.  print_string(badMsg);
         la   $a0, badMsg             #  |
         syscall                      # -'
         li   $a0, 1                  # -.  return 1;
@@ -203,7 +203,7 @@ pn_scale:                            # value = mantissa;  (both live in $f0)
 pn_push:
         li   $t0, 64                 # -.  if (depth >= STACK_MAX)
         blt  $s2, $t0, pn_do_push    # -'  STACK_MAX is 64
-        li   $v0, 4                  # -.  print_string("stack overflow\n");
+        li   $v0, 4                  # -.  print_string(overflowMsg);
         la   $a0, overflowMsg        #  |
         syscall                      # -'
         li   $a0, 1                  # -.  return 1;
@@ -250,7 +250,7 @@ op_store:
         j    read_loop               # continue;
 
 underflow:
-        li   $v0, 4                  # -.  print_string("stack underflow\n");
+        li   $v0, 4                  # -.  print_string(underflowMsg);
         la   $a0, underflowMsg       #  |
         syscall                      # -'
         li   $a0, 1                  # -.  return 1;
@@ -274,7 +274,7 @@ at_eof:
         jr   $ra                     # -'
 
 empty:
-        li   $v0, 4                  # -.  print_string("empty\n");
+        li   $v0, 4                  # -.  print_string(emptyMsg);
         la   $a0, emptyMsg           #  |
         syscall                      # -'
         li   $a0, 1                  # -.  return 1;

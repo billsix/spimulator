@@ -52,6 +52,8 @@
 
 #include "io.h"
 
+static const char yesString[] = "y\n";
+
 __attribute__((noreturn)) void _start(void) {
-  while (true) print_string("y\n");
+  while (true) print_string(yesString);
 }

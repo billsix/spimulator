@@ -204,7 +204,7 @@ exit_ok:
         jr $ra                       # -'
 
 bad_range:
-        li $v0, 4                    # -.  print_string("cut: bad range; ...");
+        li $v0, 4                    # -.  print_string(badRangeMsg);
         la $a0, badRangeMsg          #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit(1))
@@ -212,7 +212,7 @@ bad_range:
         syscall                      # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("cut: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         lw $t0, -24($fp)             # -.  print_string(argv[3]);
@@ -227,7 +227,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;  (exit(1))

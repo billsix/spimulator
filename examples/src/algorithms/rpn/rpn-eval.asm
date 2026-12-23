@@ -145,16 +145,16 @@ rd_done:
         beq  $t0, $t1, m_underflow   # -'
         li   $t1, 3                  # -.  if (status == EVAL_BAD_INPUT)
         beq  $t0, $t1, m_bad         # -'
-        la   $a0, emptyMsg           # -.  print_string("empty\n");
+        la   $a0, emptyMsg           # -.  print_string(emptyMsg);
         j    m_error                 # -'  else 4 = EVAL_EMPTY
 m_overflow:
-        la   $a0, overflowMsg        # -.  print_string("stack overflow\n");
+        la   $a0, overflowMsg        # -.  print_string(overflowMsg);
         j    m_error                 # -'
 m_underflow:
-        la   $a0, underflowMsg       # -.  print_string("stack underflow\n");
+        la   $a0, underflowMsg       # -.  print_string(underflowMsg);
         j    m_error                 # -'
 m_bad:
-        la   $a0, badMsg             # print_string("bad input\n");  (falls in)
+        la   $a0, badMsg             # print_string(badMsg);  (falls in)
 m_error:
         li   $v0, 4                  # -.  print_string(the message above);
         syscall                      # -'

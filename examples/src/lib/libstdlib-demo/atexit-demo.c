@@ -36,15 +36,20 @@
 #include "io.h"
 #include "libstdlib.h"
 
-static void h1(void) { print_string("handler 1 ran\n"); }
-static void h2(void) { print_string("handler 2 ran\n"); }
-static void h3(void) { print_string("handler 3 ran\n"); }
+static const char msg_h1[] = "handler 1 ran\n";
+static const char msg_h2[] = "handler 2 ran\n";
+static const char msg_h3[] = "handler 3 ran\n";
+static const char msg_main[] = "main about to exit\n";
+
+static void h1(void) { print_string(msg_h1); }
+static void h2(void) { print_string(msg_h2); }
+static void h3(void) { print_string(msg_h3); }
 
 __attribute__((noreturn)) void _start(void) {
   atexit(h1);
   atexit(h2);
   atexit(h3);
 
-  print_string("main about to exit\n");
+  print_string(msg_main);
   exit(42);
 }

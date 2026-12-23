@@ -46,16 +46,18 @@
 
 #include "io.h"
 
+static const char nl[] = "\n";
+
 __attribute__((noreturn)) void _start(void) {
   int a, b;
   a = b = 5;
   print_int(++a + 5);
-  print_string("\n");
+  print_string(nl);
   print_int(a);
-  print_string("\n");
+  print_string(nl);
   print_int(b++ + 5);
-  print_string("\n");
+  print_string(nl);
   print_int(b);
-  print_string("\n");
+  print_string(nl);
   os_exit(0);
 }

@@ -45,6 +45,9 @@
 
 #include "io.h"
 
+static const char commasText[] = " commas, ";
+static const char stopsText[] = " stops\n";
+
 __attribute__((noreturn)) void _start(void) {
   int comma_count = 0;
   int period_count = 0;
@@ -55,8 +58,8 @@ __attribute__((noreturn)) void _start(void) {
     this_char = read_char();
   }
   print_int(comma_count);
-  print_string(" commas, ");
+  print_string(commasText);
   print_int(period_count);
-  print_string(" stops\n");
+  print_string(stopsText);
   os_exit(0);
 }

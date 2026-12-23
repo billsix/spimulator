@@ -48,7 +48,7 @@
 #
 #  C variable | memory addr       | register   | C type  | bytes | role / notes
 #  -----------+-------------------+------------+---------+-------+---------------------------
-#  "y\n"      | yesString (.data) | —          | char[3] |   3   | string literal (2 bytes + NUL); its address is pinned in $a0, printed forever
+#  yesString  | yesString (.data) | —          | char[3] |   3   | string literal (2 bytes + NUL); its address is pinned in $a0, printed forever
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -68,5 +68,5 @@ main:
         la $a0, yesString            # arg = address of "y\n"  (set ONCE)
 
 forever:
-        syscall                      # -.  while (true) print_string("y\n");
+        syscall                      # -.  while (true) print_string(yesString);
         j forever                    # -'  ... and again

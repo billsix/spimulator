@@ -55,6 +55,9 @@
 
 #define TAB_WIDTH 8
 
+static const char usageMsg[] = "usage: expand [FILE|-]\n";
+static const char errMsg[] = "expand: cannot open ";
+
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
@@ -65,7 +68,7 @@ int my_main(int argc, char** argv) {
   long bytes_read;
 
   if (argc > 2) {
-    print_string("usage: expand [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -81,7 +84,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("expand: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;

@@ -65,7 +65,7 @@
 #  argc          | —              | $a0        | int       |   4   | entry only; tested by the dispatch
 #  fd            | -12($fp)       | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
 #  n             | -16($fp)       | $t1 (copy) | int       |   4   | number of trailing lines (>= 1)
-#  file_arg      | -20($fp)       | $t0 (copy) | char *    |   4   | NULL, "-", or FILE from argv
+#  file_arg      | -20($fp)       | $t0 (copy) | char *    |   4   | NULL, dashStr, or FILE from argv
 #  argv          | -24($fp)       | $t0 (copy) | char **   |   4   | entry $a1, kept across the jals
 #  slot          | -28($fp)       | $t7 (copy) | int       |   4   | ring write index (mod n)
 #  total         | -32($fp)       | $t7 (copy) | int       |   4   | total lines committed
@@ -134,7 +134,7 @@ argc_2:
 
 argc_3:
         # tail -n N (no file)
-        lw $t0, -24($fp)             # -.  strcmp(argv[1], "-n") == 0
+        lw $t0, -24($fp)             # -.  strcmp(argv[1], flagN) == 0
         lw $a0, 4($t0)               #  |  argv[1]
         la $a1, flagN                #  |
         jal strcmp                   #  |
@@ -146,7 +146,7 @@ argc_3:
         j after_argv
 
 argc_4:
-        lw $t0, -24($fp)             # -.  strcmp(argv[1], "-n") == 0
+        lw $t0, -24($fp)             # -.  strcmp(argv[1], flagN) == 0
         lw $a0, 4($t0)               #  |  argv[1]
         la $a1, flagN                #  |
         jal strcmp                   #  |
@@ -179,7 +179,7 @@ after_argv:
 
         # if file_arg names a file (not "-"), open it
         lw $t0, -20($fp)             # -.  if (file_arg &&
-        beqz $t0, read_setup         #  |      strcmp(file_arg, "-") != 0)
+        beqz $t0, read_setup         #  |      strcmp(file_arg, dashStr) != 0)
         lw $a0, -20($fp)             #  |  (no file_arg: stdin)
         la $a1, dashStr              #  |
         jal strcmp                   #  |
@@ -295,7 +295,7 @@ emit_loop:
         move $a2, $t9                #  |
         syscall                      # -'
 
-        li $v0, 15                   # -.  os_write(STDOUT, "\n", 1);
+        li $v0, 15                   # -.  os_write(STDOUT, nlMsg, 1);
         li $a0, 1                    #  |
         la $a1, nlMsg                #  |
         li $a2, 1                    #  |
@@ -313,7 +313,7 @@ after_ring_emit:
         la $a1, curLine              #  |
         lw $a2, curLineLen           #  |  cur_line_len
         syscall                      # -'
-        li $v0, 15                   # -.  os_write(STDOUT, "\n", 1);
+        li $v0, 15                   # -.  os_write(STDOUT, nlMsg, 1);
         li $a0, 1                    #  |
         la $a1, nlMsg                #  |
         li $a2, 1                    #  |
@@ -333,7 +333,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("tail: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         li $v0, 4                    # -.  print_string(file_arg);
@@ -347,7 +347,7 @@ open_failed:
         syscall                      # -'
 
 badn:
-        li $v0, 4                    # -.  print_string("tail: N must ...");
+        li $v0, 4                    # -.  print_string(badNMsg);
         la $a0, badNMsg              #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;
@@ -355,7 +355,7 @@ badn:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

@@ -49,8 +49,10 @@
 // doc-region-end include
 
 // doc-region-begin main
+static const char helloworld[] = "hello world\n";
+
 __attribute__((noreturn)) void _start(void) {
-  print_string("hello world\n");
+  print_string(helloworld);
   os_exit(0);
 }
 // doc-region-end main

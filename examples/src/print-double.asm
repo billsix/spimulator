@@ -20,8 +20,8 @@
 #
 #  C variable  | memory addr                   | register | C type  | bytes | role / notes
 #  ------------+-------------------------------+----------+---------+-------+---------------------------------
-#  "nan"       | print_double_nan (.data)      | —        | char[4] |   4   | string literal print_double prints
-#  "inf"       | print_double_inf (.data)      | —        | char[4] |   4   | string literal print_double prints
+#  print_double_nan| print_double_nan (.data)      | —        | char[4] |   4   | string literal print_double prints
+#  print_double_inf| print_double_inf (.data)      | —        | char[4] |   4   | string literal print_double prints
 
         .data
 print_double_nan: .asciiz "nan"
@@ -50,7 +50,7 @@ print_double_inf: .asciiz "inf"
 print_double:
         c.eq.d $f12, $f12            # -.  if (value != value)
         bc1t print_double_not_nan    # -'  (nan is the only value != itself)
-        li   $v0, 4                  # -.  print_string("nan");
+        li   $v0, 4                  # -.  print_string(print_double_nan);
         la   $a0, print_double_nan   #  |
         syscall                      # -'
         jr   $ra                     # return;
@@ -69,7 +69,7 @@ print_double_nonneg:
         bc1f print_double_finite     #  |  doubled == value ?
         c.eq.d $f12, $f14            #  |
         bc1t print_double_finite     # -'  0 is finite (prints "0")
-        li   $v0, 4                  # -.  print_string("inf");
+        li   $v0, 4                  # -.  print_string(print_double_inf);
         la   $a0, print_double_inf   #  |
         syscall                      # -'
         jr   $ra                     # return;

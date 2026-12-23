@@ -45,13 +45,15 @@
 
 #include "io.h"
 
+static const char nl[] = "\n";
+
 __attribute__((noreturn)) void _start(void) {
   /* initialise */
   int i = 0;
   /* check */
   while (i <= 10) {
     print_int(i);
-    print_string("\n");
+    print_string(nl);
 
     /* update */
     i++;

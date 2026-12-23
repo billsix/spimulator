@@ -32,7 +32,8 @@ declarations before it reads the first statement.
   `CHAR_MAX`, `INT_MIN` and `INT_MAX` are known constants.
 - **File-scope variables**, optionally `static` and `const`, optionally initialized: a
   scalar with a constant, an array with a brace list of constants, a `char` array or
-  `const char *` with a string literal.
+  `const char *` with a string literal. An initialized array may be written `[]`, and
+  takes its length from the initializer.
 - **Functions.** A definition gives each parameter a type and a name; at most four
   parameters (the four argument registers `$a0`..`$a3`). `static` is accepted and
   changes nothing: every routine in the output is file-local except `main`.

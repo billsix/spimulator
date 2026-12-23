@@ -129,7 +129,7 @@ loopTest:
         la $t0, nl                   # $t0 = ADDRESS of the string "\n"
         beq $v0, $t0, getNextChar    # branch over the print block
 
-        # print_string("ch was ");
+        # print_string(chWas);
         li $v0, 4                    # syscall 4 = print_string
         la $a0, chWas                # arg = address of "ch was "
         syscall                      # ask the OS to print the string
@@ -141,7 +141,7 @@ loopTest:
         li $v0, 1                    # syscall 1 = print_int
         syscall                      # ask the OS to print
 
-        # print_string(", value ");
+        # print_string(commaSpaceValue);
         li $v0, 4                    # syscall 4 = print_string
         la $a0, commaSpaceValue      # arg = address of ", value "
         syscall                      # ask the OS to print the string
@@ -154,7 +154,7 @@ loopTest:
         j loopTest                   # unconditional jump to the loop top
 
 loopEnd:
-        # print_string("\n");         -- prints final newline before exit
+        # print_string(nl);         -- prints final newline before exit
         li $v0, 4                    # syscall 4 = print_string
         la $a0, nl                   # arg = address of "\n"
         syscall                      # ask the OS to print the string

@@ -130,7 +130,7 @@ mt_loop:
         li   $v0, 4                  # -.  print_string(cases[i]);
         lw   $a0, -16($fp)           #  |
         syscall                      # -'
-        li   $v0, 4                  # -.  print_string(" => ");
+        li   $v0, 4                  # -.  print_string(arrow);
         la   $a0, arrow              #  |
         syscall                      # -'
         lw   $t0, status             # -.  if (status == EVAL_OK)
@@ -141,16 +141,16 @@ mt_loop:
         beq  $t0, $t1, mt_underflow  # -'
         li   $t1, 3                  # -.  else if (status == EVAL_BAD_INPUT)
         beq  $t0, $t1, mt_bad        # -'
-        la   $a0, emptyMsg           # -.  else print_string("empty");
+        la   $a0, emptyMsg           # -.  else print_string(emptyMsg);
         j    mt_label                # -'
 mt_overflow:
-        la   $a0, overflowMsg        # -.  print_string("stack overflow");
+        la   $a0, overflowMsg        # -.  print_string(overflowMsg);
         j    mt_label                # -'
 mt_underflow:
-        la   $a0, underflowMsg       # -.  print_string("stack underflow");
+        la   $a0, underflowMsg       # -.  print_string(underflowMsg);
         j    mt_label                # -'
 mt_bad:
-        la   $a0, badMsg             # print_string("bad input");  (falls in)
+        la   $a0, badMsg             # print_string(badMsg);  (falls in)
 mt_label:
         li   $v0, 4                  # -.  print_string(the message above);
         syscall                      # -'

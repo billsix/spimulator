@@ -54,6 +54,11 @@
 #include "io.h"
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
+static const char usageMsg[] = "usage: wc [FILE|-]\n";
+static const char errMsg[] = "wc: cannot open ";
+static const char bytesText[] = " bytes, ";
+static const char linesText[] = " lines\n";
+
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
@@ -63,7 +68,7 @@ int my_main(int argc, char** argv) {
   long bytes_read;
 
   if (argc > 2) {
-    print_string("usage: wc [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
 
@@ -80,7 +85,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("wc: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;
@@ -98,9 +103,9 @@ int my_main(int argc, char** argv) {
   }
 
   print_int(byte_count);
-  print_string(" bytes, ");
+  print_string(bytesText);
   print_int(line_count);
-  print_string(" lines\n");
+  print_string(linesText);
 
   if (fd != STDIN) os_close(fd);
   return 0;

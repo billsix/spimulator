@@ -62,6 +62,11 @@
 #include "io.h"
 #include "crt0.h"
 
+static const char usageMsg[] = "usage: fizzbuzz [N]\n";
+static const char fizzBuzzMsg[] = "FizzBuzz";
+static const char fizzMsg[] = "Fizz";
+static const char buzzMsg[] = "Buzz";
+
 int my_main(int argc, char** argv) {
   int n = 100;
   int i;
@@ -71,7 +76,7 @@ int my_main(int argc, char** argv) {
   if (argc == 2) {
     n = parse_int(argv[1]);
   } else if (argc > 2) {
-    print_string("usage: fizzbuzz [N]\n");
+    print_string(usageMsg);
     return 1;
   }
 
@@ -80,11 +85,11 @@ int my_main(int argc, char** argv) {
     remainder_3 = i % 3;
     remainder_5 = i % 5;
     if (remainder_15 == 0)
-      print_string("FizzBuzz");
+      print_string(fizzBuzzMsg);
     else if (remainder_3 == 0)
-      print_string("Fizz");
+      print_string(fizzMsg);
     else if (remainder_5 == 0)
-      print_string("Buzz");
+      print_string(buzzMsg);
     else
       print_int(i);
     print_char('\n');

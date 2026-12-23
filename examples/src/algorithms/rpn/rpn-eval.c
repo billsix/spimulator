@@ -72,6 +72,11 @@
 #define STACK_MAX 64
 #define INPUT_MAX 256
 
+static const char overflowMsg[] = "stack overflow\n";
+static const char underflowMsg[] = "stack underflow\n";
+static const char badMsg[] = "bad input\n";
+static const char emptyMsg[] = "empty\n";
+
 /* The outcome of an eval(): a value (EVAL_OK) or which error stopped it.
  * my_main turns each error into rpn's message + exit 1. */
 enum eval_status {
@@ -239,19 +244,19 @@ int my_main(int argc, char** argv) {
 
   value = eval(input);
   if (status == EVAL_OVERFLOW) {
-    print_string("stack overflow\n");
+    print_string(overflowMsg);
     return 1;
   }
   if (status == EVAL_UNDERFLOW) {
-    print_string("stack underflow\n");
+    print_string(underflowMsg);
     return 1;
   }
   if (status == EVAL_BAD_INPUT) {
-    print_string("bad input\n");
+    print_string(badMsg);
     return 1;
   }
   if (status == EVAL_EMPTY) {
-    print_string("empty\n");
+    print_string(emptyMsg);
     return 1;
   }
   print_double(value);

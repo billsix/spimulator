@@ -34,7 +34,9 @@
 #include "io.h"
 #include "libstdlib.h"
 
+static const char msg[] = "calling _Exit(42)\n";
+
 __attribute__((noreturn)) void _start(void) {
-  print_string("calling _Exit(42)\n");
+  print_string(msg);
   _Exit(42);
 }

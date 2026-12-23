@@ -136,8 +136,8 @@ main:
         jal parse_int                #  |  argv[1] in $a0
         sw $v0, -12($fp)             # -'  n = parse_int(argv[1])
 
-        # print_string("iter: ");
-        li $v0, 4                    # -.  print_string("iter: ");
+        # print_string(iterMsg);
+        li $v0, 4                    # -.  print_string(iterMsg);
         la $a0, iterMsg              #  |
         syscall                      # -'
 
@@ -153,8 +153,8 @@ main:
         li $a0, '\n'                 #  |
         syscall                      # -'
 
-        # print_string("rec:  ");
-        li $v0, 4                    # -.  print_string("rec:  ");
+        # print_string(recMsg);
+        li $v0, 4                    # -.  print_string(recMsg);
         la $a0, recMsg               #  |
         syscall                      # -'
 
@@ -178,7 +178,7 @@ main:
         jr $ra                       # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: fibonacci N\n");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

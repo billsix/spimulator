@@ -115,7 +115,7 @@ mt_loop:
         lw   $a0, -20($fp)           # -.  print_ints(cases[i], lens[i]);
         lw   $a1, -24($fp)           #  |
         jal  print_ints              # -'  the input
-        la   $a0, arrow              # -.  print_string(" => ");
+        la   $a0, arrow              # -.  print_string(arrow);
         li   $v0, 4                  #  |
         syscall                      # -'
         lw   $a0, -20($fp)           # -.  bubble_sort(cases[i], lens[i]);

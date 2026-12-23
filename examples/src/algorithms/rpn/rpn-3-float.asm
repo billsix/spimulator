@@ -249,7 +249,7 @@ at_eof:
 print_double:
         c.eq.d $f12, $f12            # -.  if (value != value)
         bc1t pd_not_nan              # -'  nan is the only value != itself
-        li   $v0, 4                  # -.  print_string("nan");
+        li   $v0, 4                  # -.  print_string(nanMsg);
         la   $a0, nanMsg             #  |
         syscall                      # -'
         jr   $ra                     # return;
@@ -268,7 +268,7 @@ pd_nonneg:
         bc1f pd_finite               #  |      && doubled == value)
         c.eq.d $f12, $f14            #  |
         bc1t pd_finite               # -'  0 is finite (prints "0")
-        li   $v0, 4                  # -.  print_string("inf");
+        li   $v0, 4                  # -.  print_string(infMsg);
         la   $a0, infMsg             #  |
         syscall                      # -'
         jr   $ra                     # return;

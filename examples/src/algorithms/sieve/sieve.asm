@@ -176,7 +176,7 @@ print_done:
         jr $ra                       # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: sieve [N] ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;

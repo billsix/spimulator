@@ -37,31 +37,43 @@
 #include "io.h"
 #include "libctype.h"
 
+static const char msg_c_eq[] = "c=";
+static const char msg_sp_quote[] = " '";
+static const char msg_q_alpha[] = "'  alpha=";
+static const char msg_alnum[] = " alnum=";
+static const char msg_digit[] = " digit=";
+static const char msg_upper[] = " upper=";
+static const char msg_lower[] = " lower=";
+static const char msg_space[] = " space=";
+static const char msg_up_q[] = "  up='";
+static const char msg_q_lo_q[] = "' lo='";
+static const char msg_q_nl[] = "'\n";
+
 __attribute__((noreturn)) void _start(void) {
   int c;
 
   for (c = 32; c <= 126; c++) {
-    print_string("c=");
+    print_string(msg_c_eq);
     print_int(c);
-    print_string(" '");
+    print_string(msg_sp_quote);
     print_char((char)c);
-    print_string("'  alpha=");
+    print_string(msg_q_alpha);
     print_int(isalpha(c));
-    print_string(" alnum=");
+    print_string(msg_alnum);
     print_int(isalnum(c));
-    print_string(" digit=");
+    print_string(msg_digit);
     print_int(isdigit(c));
-    print_string(" upper=");
+    print_string(msg_upper);
     print_int(isupper(c));
-    print_string(" lower=");
+    print_string(msg_lower);
     print_int(islower(c));
-    print_string(" space=");
+    print_string(msg_space);
     print_int(isspace(c));
-    print_string("  up='");
+    print_string(msg_up_q);
     print_char((char)toupper(c));
-    print_string("' lo='");
+    print_string(msg_q_lo_q);
     print_char((char)tolower(c));
-    print_string("'\n");
+    print_string(msg_q_nl);
   }
   os_exit(0);
 }

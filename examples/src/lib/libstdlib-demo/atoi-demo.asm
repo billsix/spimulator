@@ -25,9 +25,9 @@
 #  cases[]      | inputs (.data)   | —        | char*[12] |   48  | file-scope table of the input strings
 #  N_CASES      | n_inputs (.data) | —        | int       |   4   | the C's #define, kept as a word (12)
 #  (the inputs) | in* (.data)      | —        | char[]    |       | in0..in11, the twelve string literals
-#  "atoi(\""    | fmt_pre (.data)  | —        | char[7]   |   7   | string literal
-#  "\") = "     | fmt_mid (.data)  | —        | char[6]   |   6   | string literal
-#  "\n"         | fmt_nl (.data)   | —        | char[2]   |   2   | print_char('\n') as a string
+#  fmt_pre      | fmt_pre (.data)  | —        | char[7]   |   7   | string literal
+#  fmt_mid      | fmt_mid (.data)  | —        | char[6]   |   6   | string literal
+#  fmt_nl       | fmt_nl (.data)   | —        | char[2]   |   2   | print_char('\n') as a string
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -90,13 +90,13 @@ loop:
         sw      $t0, -16($fp)       # -'
 
         # print "atoi(\""
-        la      $a0, fmt_pre        # -.  print_string("atoi(\"");
+        la      $a0, fmt_pre        # -.  print_string(fmt_pre);
         jal     _ps                 # -'
         # print the input string s
         lw      $a0, -16($fp)       # -.  print_string(cases[i]);  (s)
         jal     _ps                 # -'
         # print "\") = "
-        la      $a0, fmt_mid        # -.  print_string("\") = ");
+        la      $a0, fmt_mid        # -.  print_string(fmt_mid);
         jal     _ps                 # -'
         # call atoi(s)
         lw      $a0, -16($fp)       # -.  print_int(atoi(cases[i]));

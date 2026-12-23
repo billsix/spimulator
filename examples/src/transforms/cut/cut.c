@@ -42,6 +42,10 @@
 
 #define LINEMAX 4096
 
+static const char usageMsg[] = "usage: cut -c N-M [FILE|-]\n";
+static const char badRangeMsg[] = "cut: bad range; need N-M with 1<=N<=M\n";
+static const char errMsg[] = "cut: cannot open ";
+
 static char line[LINEMAX];
 
 /* Parse "N-M" into *low, *high.  Returns 0 on success, -1 on
@@ -98,7 +102,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (!usage_ok) {
-    print_string("usage: cut -c N-M [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* parse_range sets lo and hi only when it succeeds, so test them only
@@ -111,7 +115,7 @@ int my_main(int argc, char** argv) {
     range_ok = lo_positive && in_order;
   }
   if (!range_ok) {
-    print_string("cut: bad range; need N-M with 1<=N<=M\n");
+    print_string(badRangeMsg);
     return 1;
   }
 
@@ -129,7 +133,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[3], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("cut: cannot open ");
+      print_string(errMsg);
       print_string(argv[3]);
       print_char('\n');
       return 1;

@@ -34,8 +34,8 @@
 #  (subcase labels)  | lbl_* (.data)  | —        | char[]   |       | the name strings passed to report
 #  (string literals) | s_* (.data)    | —        | char[]   |       | the test inputs, plus "=PASS\n" / "=FAIL\n"
 #  buf[]             | buf (.data)    | —        | char[16] |   16  | main's buf: the strcpy/strncpy/memcpy/memset target
-#  fwd[]             | mm_fwd (.data) | —        | char[7]  |   7   | main's fwd ("abcdef"), memmove forward overlap
-#  bwd[]             | mm_bwd (.data) | —        | char[7]  |   7   | main's bwd ("abcdef"), memmove backward overlap
+#  fwd[]             | mm_fwd (.data) | —        | char[7]  |   7   | main's fwd (s_abcdef), memmove forward overlap
+#  bwd[]             | mm_bwd (.data) | —        | char[7]  |   7   | main's bwd (s_abcdef), memmove backward overlap
 #  dst2[]            | mm_dst (.data) | —        | char[8]  |   8   | main's dst2, memmove non-overlapping target
 #
 #  SYMBOL TABLE (routine: main)
@@ -107,88 +107,88 @@ main:
         sw      $fp, 0($sp)         # -> -8($fp)
         addiu   $fp, $sp, 8
 
-        # ---- strlen_empty: strlen("") == 0 ----
-        la      $a0, s_empty        # -.  report("strlen_empty", ...);
+        # ---- strlen_empty: strlen(s_empty) == 0 ----
+        la      $a0, s_empty        # -.  report(lbl_strlen_empty, ...);
         jal     strlen              #  |  strlen(...) -> $v0
-        sltiu   $a1, $v0, 1         #  |  ok: strlen("") == 0
+        sltiu   $a1, $v0, 1         #  |  ok: strlen(s_empty) == 0
         la      $a0, lbl_strlen_empty #  |  "strlen_empty"
         jal     report              # -'
 
-        # ---- strlen_hello: strlen("hello") == 5 ----
-        la      $a0, s_hello        # -.  report("strlen_hello", ...);
+        # ---- strlen_hello: strlen(s_hello) == 5 ----
+        la      $a0, s_hello        # -.  report(lbl_strlen_hello, ...);
         jal     strlen              #  |  strlen(...) -> $v0
         li      $t0, 5              #  |
-        seq     $a1, $v0, $t0       #  |  ok: strlen("hello") == 5
+        seq     $a1, $v0, $t0       #  |  ok: strlen(s_hello) == 5
         la      $a0, lbl_strlen_hello #  |  "strlen_hello"
         jal     report              # -'
 
-        # ---- strcmp_eq: strcmp("abc","abc") == 0 ----
-        la      $a0, s_abc          # -.  report("strcmp_eq", ...);
+        # ---- strcmp_eq: strcmp(s_abc,s_abc) == 0 ----
+        la      $a0, s_abc          # -.  report(lbl_strcmp_eq, ...);
         la      $a1, s_abc          #  |
         jal     strcmp              #  |  strcmp(...) -> $v0
-        seq     $a1, $v0, $zero     #  |  ok: strcmp("abc", "abc") == 0
+        seq     $a1, $v0, $zero     #  |  ok: strcmp(s_abc, s_abc) == 0
         la      $a0, lbl_strcmp_eq  #  |  "strcmp_eq"
         jal     report              # -'
 
-        # ---- strcmp_lt: strcmp("abc","abd") < 0 ----
-        la      $a0, s_abc          # -.  report("strcmp_lt", ...);
+        # ---- strcmp_lt: strcmp(s_abc,s_abd) < 0 ----
+        la      $a0, s_abc          # -.  report(lbl_strcmp_lt, ...);
         la      $a1, s_abd          #  |
         jal     strcmp              #  |  strcmp(...) -> $v0
-        slt     $a1, $v0, $zero     #  |  ok: strcmp("abc", "abd") < 0
+        slt     $a1, $v0, $zero     #  |  ok: strcmp(s_abc, s_abd) < 0
         la      $a0, lbl_strcmp_lt  #  |  "strcmp_lt"
         jal     report              # -'
 
-        # ---- strcmp_gt: strcmp("abd","abc") > 0 ----
-        la      $a0, s_abd          # -.  report("strcmp_gt", ...);
+        # ---- strcmp_gt: strcmp(s_abd,s_abc) > 0 ----
+        la      $a0, s_abd          # -.  report(lbl_strcmp_gt, ...);
         la      $a1, s_abc          #  |
         jal     strcmp              #  |  strcmp(...) -> $v0
-        slt     $a1, $zero, $v0     #  |  ok: strcmp("abd", "abc") > 0
+        slt     $a1, $zero, $v0     #  |  ok: strcmp(s_abd, s_abc) > 0
         la      $a0, lbl_strcmp_gt  #  |  "strcmp_gt"
         jal     report              # -'
 
-        # ---- strcmp_prefix: strcmp("abc","ab") > 0 ----
-        la      $a0, s_abc          # -.  report("strcmp_prefix", ...);
+        # ---- strcmp_prefix: strcmp(s_abc,s_ab) > 0 ----
+        la      $a0, s_abc          # -.  report(lbl_strcmp_prefix, ...);
         la      $a1, s_ab           #  |
         jal     strcmp              #  |  strcmp(...) -> $v0
-        slt     $a1, $zero, $v0     #  |  ok: strcmp("abc", "ab") > 0
+        slt     $a1, $zero, $v0     #  |  ok: strcmp(s_abc, s_ab) > 0
         la      $a0, lbl_strcmp_prefix #  |  "strcmp_prefix"
         jal     report              # -'
 
-        # ---- strncmp_eq: strncmp("abcXX","abcYY",3) == 0 ----
-        la      $a0, s_abcXX        # -.  report("strncmp_eq", ...);
+        # ---- strncmp_eq: strncmp(s_abcXX,s_abcYY,3) == 0 ----
+        la      $a0, s_abcXX        # -.  report(lbl_strncmp_eq, ...);
         la      $a1, s_abcYY        #  |
         li      $a2, 3              #  |
         jal     strncmp             #  |  strncmp(...) -> $v0
-        seq     $a1, $v0, $zero     #  |  ok: strncmp("abcXX", "abcYY", 3) == 0
+        seq     $a1, $v0, $zero     #  |  ok: strncmp(s_abcXX, s_abcYY, 3) == 0
         la      $a0, lbl_strncmp_eq #  |  "strncmp_eq"
         jal     report              # -'
 
-        # ---- strncmp_diff: strncmp("abc","abd",3) < 0 ----
-        la      $a0, s_abc          # -.  report("strncmp_diff", ...);
+        # ---- strncmp_diff: strncmp(s_abc,s_abd,3) < 0 ----
+        la      $a0, s_abc          # -.  report(lbl_strncmp_diff, ...);
         la      $a1, s_abd          #  |
         li      $a2, 3              #  |
         jal     strncmp             #  |  strncmp(...) -> $v0
-        slt     $a1, $v0, $zero     #  |  ok: strncmp("abc", "abd", 3) < 0
+        slt     $a1, $v0, $zero     #  |  ok: strncmp(s_abc, s_abd, 3) < 0
         la      $a0, lbl_strncmp_diff #  |  "strncmp_diff"
         jal     report              # -'
 
-        # ---- strcpy_basic: strcpy(buf,"hello"); strcmp(buf,"hello")==0 ----
-        la      $a0, buf            # -.  strcpy(buf, "hello");
+        # ---- strcpy_basic: strcpy(buf,s_hello); strcmp(buf,s_hello)==0 ----
+        la      $a0, buf            # -.  strcpy(buf, s_hello);
         la      $a1, s_hello        #  |
         jal     strcpy              # -'  strcpy(...): result unused
-        la      $a0, buf            # -.  report("strcpy_basic", ...);
+        la      $a0, buf            # -.  report(lbl_strcpy_basic, ...);
         la      $a1, s_hello        #  |
         jal     strcmp              #  |  strcmp(...) -> $v0
-        seq     $a1, $v0, $zero     #  |  ok: strcmp(buf, "hello") == 0
+        seq     $a1, $v0, $zero     #  |  ok: strcmp(buf, s_hello) == 0
         la      $a0, lbl_strcpy_basic #  |  "strcpy_basic"
         jal     report              # -'
 
-        # ---- strncpy_pad: strncpy(buf,"hi",5) -> 'h','i',0,0,0 ----
-        la      $a0, buf            # -.  strncpy(buf, "hi", 5);
+        # ---- strncpy_pad: strncpy(buf,s_hi,5) -> 'h','i',0,0,0 ----
+        la      $a0, buf            # -.  strncpy(buf, s_hi, 5);
         la      $a1, s_hi           #  |
         li      $a2, 5              #  |
         jal     strncpy             # -'  strncpy(...): result unused
-        la      $t3, buf            # -.  report("strncpy_pad", ...);
+        la      $t3, buf            # -.  report(lbl_strncpy_pad, ...);
         lbu     $t0, 0($t3)         #  |  buf[0]
         li      $t1, 'h'            #  |
         seq     $a1, $t0, $t1       #  |  == 'h'
@@ -208,12 +208,12 @@ main:
         la      $a0, lbl_strncpy_pad #  |  "strncpy_pad"
         jal     report              # -'
 
-        # ---- strncpy_trunc: strncpy(buf,"hello",3) -> 'h','e','l' ----
-        la      $a0, buf            # -.  strncpy(buf, "hello", 3);
+        # ---- strncpy_trunc: strncpy(buf,s_hello,3) -> 'h','e','l' ----
+        la      $a0, buf            # -.  strncpy(buf, s_hello, 3);
         la      $a1, s_hello        #  |
         li      $a2, 3              #  |
         jal     strncpy             # -'  strncpy(...): result unused
-        la      $t3, buf            # -.  report("strncpy_trunc", ...);
+        la      $t3, buf            # -.  report(lbl_strncpy_trunc, ...);
         lbu     $t0, 0($t3)         #  |  buf[0]
         li      $t1, 'h'            #  |
         seq     $a1, $t0, $t1       #  |  == 'h'
@@ -228,8 +228,8 @@ main:
         la      $a0, lbl_strncpy_trunc #  |  "strncpy_trunc"
         jal     report              # -'
 
-        # ---- strchr_found: strchr("hello",'l') == &s_hello[2] ----
-        la      $a0, s_hello        # -.  report("strchr_found", ...);
+        # ---- strchr_found: strchr(s_hello,'l') == &s_hello[2] ----
+        la      $a0, s_hello        # -.  report(lbl_strchr_found, ...);
         li      $a1, 'l'            #  |
         jal     strchr              #  |  strchr(...) -> $v0
         la      $t0, s_hello        #  |
@@ -238,16 +238,16 @@ main:
         la      $a0, lbl_strchr_found #  |  "strchr_found"
         jal     report              # -'
 
-        # ---- strchr_notfound: strchr("hello",'z') == NULL ----
-        la      $a0, s_hello        # -.  report("strchr_notfound", ...);
+        # ---- strchr_notfound: strchr(s_hello,'z') == NULL ----
+        la      $a0, s_hello        # -.  report(lbl_strchr_notfound, ...);
         li      $a1, 'z'            #  |
         jal     strchr              #  |  strchr(...) -> $v0
         seq     $a1, $v0, $zero     #  |  ok: strchr(s, 'z') == NULL
         la      $a0, lbl_strchr_notfound #  |  "strchr_notfound"
         jal     report              # -'
 
-        # ---- strchr_nul: strchr("hello",'\0') == &s_hello[5] ----
-        la      $a0, s_hello        # -.  report("strchr_nul", ...);
+        # ---- strchr_nul: strchr(s_hello,'\0') == &s_hello[5] ----
+        la      $a0, s_hello        # -.  report(lbl_strchr_nul, ...);
         li      $a1, 0              #  |
         jal     strchr              #  |  strchr(...) -> $v0
         la      $t0, s_hello        #  |
@@ -256,8 +256,8 @@ main:
         la      $a0, lbl_strchr_nul #  |  "strchr_nul"
         jal     report              # -'
 
-        # ---- memchr_found: memchr("hello",'l',5) == &s_hello[2] ----
-        la      $a0, s_hello        # -.  report("memchr_found", ...);
+        # ---- memchr_found: memchr(s_hello,'l',5) == &s_hello[2] ----
+        la      $a0, s_hello        # -.  report(lbl_memchr_found, ...);
         li      $a1, 'l'            #  |
         li      $a2, 5              #  |
         jal     memchr              #  |  memchr(...) -> $v0
@@ -267,8 +267,8 @@ main:
         la      $a0, lbl_memchr_found #  |  "memchr_found"
         jal     report              # -'
 
-        # ---- memchr_notfound: memchr("hello",'z',5) == NULL ----
-        la      $a0, s_hello        # -.  report("memchr_notfound", ...);
+        # ---- memchr_notfound: memchr(s_hello,'z',5) == NULL ----
+        la      $a0, s_hello        # -.  report(lbl_memchr_notfound, ...);
         li      $a1, 'z'            #  |
         li      $a2, 5              #  |
         jal     memchr              #  |  memchr(...) -> $v0
@@ -276,8 +276,8 @@ main:
         la      $a0, lbl_memchr_notfound #  |  "memchr_notfound"
         jal     report              # -'
 
-        # ---- memchr_bounded: memchr("hello",'o',3) == NULL ('o' past n) ----
-        la      $a0, s_hello        # -.  report("memchr_bounded", ...);
+        # ---- memchr_bounded: memchr(s_hello,'o',3) == NULL ('o' past n) ----
+        la      $a0, s_hello        # -.  report(lbl_memchr_bounded, ...);
         li      $a1, 'o'            #  |
         li      $a2, 3              #  |
         jal     memchr              #  |  memchr(...) -> $v0
@@ -285,12 +285,12 @@ main:
         la      $a0, lbl_memchr_bounded #  |  "memchr_bounded"
         jal     report              # -'
 
-        # ---- memcpy_basic: memcpy(buf,"abcdef",6) -> 'a'..'f' ----
-        la      $a0, buf            # -.  memcpy(buf, "abcdef", 6);
+        # ---- memcpy_basic: memcpy(buf,s_abcdef,6) -> 'a'..'f' ----
+        la      $a0, buf            # -.  memcpy(buf, s_abcdef, 6);
         la      $a1, s_abcdef       #  |
         li      $a2, 6              #  |
         jal     memcpy              # -'  memcpy(...): result unused
-        la      $t3, buf            # -.  report("memcpy_basic", ...);
+        la      $t3, buf            # -.  report(lbl_memcpy_basic, ...);
         lbu     $t0, 0($t3)         #  |  buf[0]
         li      $t1, 'a'            #  |
         seq     $a1, $t0, $t1       #  |  == 'a'
@@ -305,12 +305,12 @@ main:
         la      $a0, lbl_memcpy_basic #  |  "memcpy_basic"
         jal     report              # -'
 
-        # ---- memcpy_size0: memcpy(buf,"ZZ",0) leaves buf[0]=='a' ----
-        la      $a0, buf            # -.  memcpy(buf, "ZZ", 0);
+        # ---- memcpy_size0: memcpy(buf,s_ZZ,0) leaves buf[0]=='a' ----
+        la      $a0, buf            # -.  memcpy(buf, s_ZZ, 0);
         la      $a1, s_ZZ           #  |
         li      $a2, 0              #  |
         jal     memcpy              # -'  memcpy(...): result unused
-        la      $t3, buf            # -.  report("memcpy_size0", buf[0] == 'a');
+        la      $t3, buf            # -.  report(lbl_memcpy_size0, buf[0] == 'a');
         lbu     $t0, 0($t3)         #  |  buf[0]
         li      $t1, 'a'            #  |
         seq     $a1, $t0, $t1       #  |  == 'a'
@@ -322,7 +322,7 @@ main:
         li      $a1, 'x'            #  |
         li      $a2, 4              #  |
         jal     memset              # -'  memset(...): result unused
-        la      $t3, buf            # -.  report("memset_fill", ...);
+        la      $t3, buf            # -.  report(lbl_memset_fill, ...);
         li      $t1, 'x'            #  |
         lbu     $t0, 0($t3)         #  |  buf[0]
         seq     $a1, $t0, $t1       #  |  == 'x'
@@ -343,7 +343,7 @@ main:
         li      $a1, 0              #  |
         li      $a2, 3              #  |
         jal     memset              # -'  memset(...): result unused
-        la      $t3, buf            # -.  report("memset_zero", ...);
+        la      $t3, buf            # -.  report(lbl_memset_zero, ...);
         lbu     $t0, 0($t3)         #  |  buf[0]
         seq     $a1, $t0, $zero     #  |  == 0
         lbu     $t0, 1($t3)         #  |  buf[1]
@@ -361,7 +361,7 @@ main:
         addiu   $a1, $a1, 1         #  |
         li      $a2, 4              #  |
         jal     memmove             # -'  memmove(...): result unused
-        la      $t3, mm_fwd         # -.  report("memmove_fwd_overlap", ...);
+        la      $t3, mm_fwd         # -.  report(lbl_memmove_fwd, ...);
         lbu     $t0, 0($t3)         #  |  fwd[0]
         li      $t1, 'b'            #  |
         seq     $a1, $t0, $t1       #  |  == 'b'
@@ -394,7 +394,7 @@ main:
         la      $a1, mm_bwd         #  |
         li      $a2, 4              #  |
         jal     memmove             # -'  memmove(...): result unused
-        la      $t3, mm_bwd         # -.  report("memmove_bwd_overlap", ...);
+        la      $t3, mm_bwd         # -.  report(lbl_memmove_bwd, ...);
         lbu     $t0, 0($t3)         #  |  bwd[0]
         li      $t1, 'a'            #  |
         seq     $a1, $t0, $t1       #  |  == 'a'
@@ -421,12 +421,12 @@ main:
         la      $a0, lbl_memmove_bwd #  |  "memmove_bwd_overlap"
         jal     report              # -'
 
-        # ---- memmove_nonoverlap: memmove(mm_dst,"xyz",4) -> "xyz\0" ----
-        la      $a0, mm_dst         # -.  memmove(dst2, "xyz", 4);
+        # ---- memmove_nonoverlap: memmove(mm_dst,s_xyz,4) -> "xyz\0" ----
+        la      $a0, mm_dst         # -.  memmove(dst2, s_xyz, 4);
         la      $a1, s_xyz          #  |
         li      $a2, 4              #  |
         jal     memmove             # -'  memmove(...): result unused
-        la      $t3, mm_dst         # -.  report("memmove_nonoverlap", ...);
+        la      $t3, mm_dst         # -.  report(lbl_memmove_nonoverlap, ...);
         lbu     $t0, 0($t3)         #  |  dst2[0]
         li      $t1, 'x'            #  |
         seq     $a1, $t0, $t1       #  |  == 'x'

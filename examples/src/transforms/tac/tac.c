@@ -48,6 +48,10 @@
 
 #define GROW_BY 4096
 
+static const char usageMsg[] = "usage: tac [FILE|-]\n";
+static const char errMsg[] = "tac: cannot open ";
+static const char nlMsg[] = "\n";
+
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
@@ -62,7 +66,7 @@ int my_main(int argc, char** argv) {
   char last;
   char before;
   if (argc > 2) {
-    print_string("usage: tac [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -78,7 +82,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("tac: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;
@@ -121,7 +125,7 @@ int my_main(int argc, char** argv) {
       start--;
     }
     os_write(STDOUT, buf + start, end - start);
-    if (last != '\n') os_write(STDOUT, "\n", 1);
+    if (last != '\n') os_write(STDOUT, nlMsg, 1);
     i = start;
   }
   return 0;

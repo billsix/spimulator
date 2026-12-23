@@ -67,6 +67,9 @@
 /* Fractional digits printed for a non-integral result. */
 #define FRAC_DIGITS 6
 
+static const char nanMsg[] = "nan";
+static const char infMsg[] = "inf";
+
 static int cur; /* current lookahead character (-1 at EOF) */
 
 static void advance(void) { cur = read_char(); }
@@ -81,7 +84,7 @@ static void print_double(double value) {
   double doubled;
 
   if (value != value) {
-    print_string("nan");
+    print_string(nanMsg);
     return;
   }
   if (value < 0.0) {
@@ -90,7 +93,7 @@ static void print_double(double value) {
   }
   doubled = value + value;
   if (value != 0.0 && doubled == value) {
-    print_string("inf");
+    print_string(infMsg);
     return;
   }
   integer_part = (int)value;

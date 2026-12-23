@@ -42,7 +42,7 @@
 #
 #  C variable      | memory addr        | register   | C type   | bytes | role / notes
 #  ----------------+--------------------+------------+----------+-------+---------------------------
-#  "hello world\n" | helloworld (.data) | —          | char[13] |  13   | string literal (12 bytes + NUL); its address goes to print_string in $a0
+#  helloworld      | helloworld (.data) | —          | char[13] |  13   | string literal (12 bytes + NUL); its address goes to print_string in $a0
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -75,7 +75,7 @@ helloworld:
         .globl main
 # void _start(void)
 main:
-        li $v0, 4                    # -.  print_string("hello world\n");
+        li $v0, 4                    # -.  print_string(helloworld);
         la $a0, helloworld           #  |  arg = address of "hello world\n"
         syscall                      # -'  ask the OS to print the string
 

@@ -68,6 +68,8 @@
 
 #define DEFAULT_LIMIT 100
 
+static const char usageMsg[] = "usage: sieve [N]   (N >= 2)\n";
+
 int my_main(int argc, char** argv) {
   int limit = DEFAULT_LIMIT;
   unsigned char* sieve;
@@ -77,11 +79,11 @@ int my_main(int argc, char** argv) {
   if (argc == 2) {
     limit = parse_int(argv[1]);
     if (limit < 2) {
-      print_string("usage: sieve [N]   (N >= 2)\n");
+      print_string(usageMsg);
       return 1;
     }
   } else if (argc > 2) {
-    print_string("usage: sieve [N]\n");
+    print_string(usageMsg);
     return 1;
   }
 

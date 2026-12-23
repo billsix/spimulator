@@ -56,6 +56,9 @@
 
 #define BUFSIZE 4096
 
+static const char usageMsg[] = "usage: cat [FILE|-]\n";
+static const char errMsg[] = "cat: cannot open ";
+
 int my_main(int argc, char** argv) {
   int open_file;
   int fd = STDIN;
@@ -63,7 +66,7 @@ int my_main(int argc, char** argv) {
   long n;
 
   if (argc > 2) {
-    print_string("usage: cat [FILE|-]\n");
+    print_string(usageMsg);
     return 1;
   }
   /* Open argv[1], unless it is exactly "-" (which means stdin). */
@@ -79,7 +82,7 @@ int my_main(int argc, char** argv) {
   if (open_file) {
     fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
-      print_string("cat: cannot open ");
+      print_string(errMsg);
       print_string(argv[1]);
       print_char('\n');
       return 1;

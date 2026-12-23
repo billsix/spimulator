@@ -66,6 +66,22 @@
 
 #define STACK_MAX 64
 
+static const char case0[] = "3 4 +";
+static const char case1[] = "3 4 + 2 *";
+static const char case2[] = "1 3 /";
+static const char case3[] = "3 4 -";
+static const char case4[] = "3 4 + 2 * 1 3 / -";
+static const char case5[] = "5";
+static const char case6[] = "1 2 3";
+static const char case7[] = "+";
+static const char case8[] = "";
+static const char case9[] = "1 2 x";
+static const char arrow[] = " => ";
+static const char overflowMsg[] = "stack overflow";
+static const char underflowMsg[] = "stack underflow";
+static const char badMsg[] = "bad input";
+static const char emptyMsg[] = "empty";
+
 enum eval_status {
   EVAL_OK,
   EVAL_OVERFLOW,
@@ -202,16 +218,16 @@ static double eval(const char* expression) {
  * float division, a negative result, the whole-golden expression, a single
  * value and leftover operands, and each of eval()'s error kinds. */
 static const char* cases[] = {
-    "3 4 +",
-    "3 4 + 2 *",
-    "1 3 /",
-    "3 4 -",
-    "3 4 + 2 * 1 3 / -",
-    "5",
-    "1 2 3",
-    "+",
-    "",
-    "1 2 x",
+    case0,
+    case1,
+    case2,
+    case3,
+    case4,
+    case5,
+    case6,
+    case7,
+    case8,
+    case9,
 };
 
 int my_main(int argc, char** argv) {
@@ -226,17 +242,17 @@ int my_main(int argc, char** argv) {
   for (i = 0; i < case_count; i++) {
     value = eval(cases[i]);
     print_string(cases[i]);
-    print_string(" => ");
+    print_string(arrow);
     if (status == EVAL_OK) {
       print_double(value);
     } else if (status == EVAL_OVERFLOW) {
-      print_string("stack overflow");
+      print_string(overflowMsg);
     } else if (status == EVAL_UNDERFLOW) {
-      print_string("stack underflow");
+      print_string(underflowMsg);
     } else if (status == EVAL_BAD_INPUT) {
-      print_string("bad input");
+      print_string(badMsg);
     } else {
-      print_string("empty");
+      print_string(emptyMsg);
     }
     print_char('\n');
   }

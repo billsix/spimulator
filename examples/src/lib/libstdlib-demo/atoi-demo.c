@@ -32,19 +32,34 @@
 #include "io.h"
 #include "libstdlib.h"
 
+static const char in0[] = "42";
+static const char in1[] = "-42";
+static const char in2[] = "+42";
+static const char in3[] = "0";
+static const char in4[] = "   17";
+static const char in5[] = "  -8";
+static const char in6[] = "123abc";
+static const char in7[] = "abc";
+static const char in8[] = "";
+static const char in9[] = "-2147483648";
+static const char in10[] = "2147483647";
+static const char in11[] = " \t \n  99";
+static const char fmt_pre[] = "atoi(\"";
+static const char fmt_mid[] = "\") = ";
+
 static const char* cases[] = {
-    "42",
-    "-42",
-    "+42",
-    "0",
-    "   17",       /* leading whitespace */
-    "  -8",        /* whitespace then sign */
-    "123abc",      /* digits then garbage — stops at 'a' */
-    "abc",         /* no leading digits at all -> 0 */
-    "",            /* empty -> 0 */
-    "-2147483648", /* INT_MIN — the overflow-safe-accumulator test */
-    "2147483647",  /* INT_MAX */
-    " \t \n  99",  /* multi-whitespace including tab and newline */
+    in0,
+    in1,
+    in2,
+    in3,
+    in4,  /* leading whitespace */
+    in5,  /* whitespace then sign */
+    in6,  /* digits then garbage — stops at 'a' */
+    in7,  /* no leading digits at all -> 0 */
+    in8,  /* empty -> 0 */
+    in9,  /* INT_MIN — the overflow-safe-accumulator test */
+    in10, /* INT_MAX */
+    in11, /* multi-whitespace including tab and newline */
 };
 
 #define N_CASES ((int)(sizeof cases / sizeof cases[0]))
@@ -53,9 +68,9 @@ __attribute__((noreturn)) void _start(void) {
   int i;
 
   for (i = 0; i < N_CASES; i++) {
-    print_string("atoi(\"");
+    print_string(fmt_pre);
     print_string(cases[i]);
-    print_string("\") = ");
+    print_string(fmt_mid);
     print_int(atoi(cases[i]));
     print_char('\n');
   }

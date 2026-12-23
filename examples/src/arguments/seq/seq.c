@@ -57,6 +57,8 @@
 #include "io.h"
 #include "crt0.h"
 
+static const char usageMsg[] = "usage: seq N | seq M N\n";
+
 int my_main(int argc, char** argv) {
   int m, n;
   int i;
@@ -67,7 +69,7 @@ int my_main(int argc, char** argv) {
     m = parse_int(argv[1]);
     n = parse_int(argv[2]);
   } else {
-    print_string("usage: seq N | seq M N\n");
+    print_string(usageMsg);
     return 1;
   }
   for (i = m; i <= n; i++) {

@@ -64,7 +64,7 @@
 #  argc        | —           | $a0        | int       |   4   | entry only; tested by the dispatch
 #  fd          | -12($fp)    | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
 #  n           | -16($fp)    | $t1 (copy) | int       |   4   | line limit (default 10, or -n N)
-#  file_arg    | -20($fp)    | $t0 (copy) | char *    |   4   | NULL, "-", or FILE from argv
+#  file_arg    | -20($fp)    | $t0 (copy) | char *    |   4   | NULL, dashStr, or FILE from argv
 #  argv        | -24($fp)    | $t0 (copy) | char **   |   4   | entry $a1, kept across the jals
 #  line_count  | -28($fp)    | $t0 (copy) | int       |   4   | newlines echoed so far (stop at n)
 #  c           | -32($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
@@ -130,7 +130,7 @@ argc_two:
 
 argc_three:
         # head -n N
-        lw $t0, -24($fp)             # -.  strcmp(argv[1], "-n") == 0
+        lw $t0, -24($fp)             # -.  strcmp(argv[1], flagN) == 0
         lw $a0, 4($t0)               #  |  argv[1]
         la $a1, flagN                #  |
         jal strcmp                   #  |
@@ -143,7 +143,7 @@ argc_three:
 
 argc_four:
         # head -n N FILE_OR_DASH
-        lw $t0, -24($fp)             # -.  strcmp(argv[1], "-n") == 0
+        lw $t0, -24($fp)             # -.  strcmp(argv[1], flagN) == 0
         lw $a0, 4($t0)               #  |  argv[1]
         la $a1, flagN                #  |
         jal strcmp                   #  |
@@ -159,7 +159,7 @@ argc_four:
 
 open_if_needed:
         lw $t0, -20($fp)             # -.  if (file_arg &&
-        beqz $t0, read_setup         #  |      strcmp(file_arg, "-") != 0)
+        beqz $t0, read_setup         #  |      strcmp(file_arg, dashStr) != 0)
         lw $a0, -20($fp)             #  |  (no file_arg: stdin)
         la $a1, dashStr              #  |
         jal strcmp                   #  |
@@ -210,7 +210,7 @@ exit_ok:
         jr $ra                       # -'
 
 open_failed:
-        li $v0, 4                    # -.  print_string("head: cannot open ");
+        li $v0, 4                    # -.  print_string(errMsg);
         la $a0, errMsg               #  |
         syscall                      # -'
         li $v0, 4                    # -.  print_string(file_arg);
@@ -224,7 +224,7 @@ open_failed:
         syscall                      # -'
 
 usage:
-        li $v0, 4                    # -.  print_string("usage: ...");
+        li $v0, 4                    # -.  print_string(usageMsg);
         la $a0, usageMsg             #  |
         syscall                      # -'
         li $a0, 1                    # -.  return 1;
