@@ -91,7 +91,7 @@ finish:
 
 
 # ---------- allocate_init() — record the starting heap top ---------
-# doc-region-begin allocate_init
+# doc-region-begin record heap start
 allocate_init:
         move $a0, $zero          # sbrk(0): query the current heap top
         li   $v0, 9
@@ -99,7 +99,7 @@ allocate_init:
         sw   $v0, heap_begin     # first address we will manage
         sw   $v0, current_break  # nothing handed out yet
         jr   $ra
-# doc-region-end allocate_init
+# doc-region-end record heap start
 
 
 # ---------- allocate(size=$a0) -> pointer in $v0 (0 on failure) -----

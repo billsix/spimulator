@@ -73,6 +73,7 @@ helloworld:
 
         .text
         .globl main
+# doc-region-begin main
 # void _start(void)
 main:
         li $v0, 4                    # -.  print_string(helloworld);
@@ -81,3 +82,4 @@ main:
 
         li $v0, 0                    # -.  os_exit(0);  (exit status 0)
         jr $ra                       # -'  return to the runtime, which exits
+# doc-region-end main

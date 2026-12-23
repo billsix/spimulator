@@ -74,6 +74,7 @@ badNMsg:    .asciiz "factor: N must be >= 1\n"
 
         .text
         .globl main
+# doc-region-begin main to print factor
 # int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 16-byte stack frame ------------
@@ -135,6 +136,7 @@ inner:
         lw $a0, -16($fp)             # -.  print_int(d);
         li $v0, 1                    #  |
         syscall                      # -'
+# doc-region-end main to print factor
 
         # n /= d;
         lw $t0, -12($fp)             # -.  n /= d;

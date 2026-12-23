@@ -236,6 +236,7 @@ bs_loop:
         add $t3, $t1, $t2            #  |
         srl $t3, $t3, 1              #  |  / 2 (lo + hi is never negative)
         sw $t3, -24($fp)             # -'
+# doc-region-begin compare and halve
         la $t0, data                 # -.  if (data[mid] == target) return mid;
         lw $t3, -24($fp)             #  |
         sll $t4, $t3, 2              #  |
@@ -253,6 +254,7 @@ bs_high:
         addi $t2, $t3, -1            #  |
         sw $t2, -20($fp)             # -'
         j bs_loop
+# doc-region-end compare and halve
 bs_yes:
         lw $v0, -24($fp)             # -.  return mid;
         lw $fp, -4($fp)              #  |

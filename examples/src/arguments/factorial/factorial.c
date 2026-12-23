@@ -75,6 +75,7 @@ unsigned int factorial(int n) {
   return result;
 }
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int n;
 
@@ -87,3 +88,4 @@ int my_main(int argc, char** argv) {
   print_char('\n');
   return 0;
 }
+// doc-region-end my_main

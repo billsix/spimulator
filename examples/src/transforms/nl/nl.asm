@@ -65,6 +65,7 @@ nlMsg:      .asciiz "\n"
 
         .text
         .globl main
+# doc-region-begin main to line number
 # int my_main(int argc, char** argv)
 main:
         addiu $sp, $sp, -28
@@ -121,6 +122,7 @@ read_loop:
         syscall                      # -'
         li $t0, 1                    # -.  line_started = 1;
         sw $t0, -24($fp)             # -'
+# doc-region-end main to line number
 
 emit_char:
         lb $a0, -28($fp)             # -.  print_char(c);

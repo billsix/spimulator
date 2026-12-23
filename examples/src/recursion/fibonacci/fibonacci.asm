@@ -238,7 +238,6 @@ fi_done:
         addiu $sp, $sp, 16           #  |  pop the frame
         jr $ra                       # -'
 
-
 # int fib_rec(int n)
 #
 #  SYMBOL TABLE (routine: fib_rec)
@@ -255,6 +254,7 @@ fi_done:
 # value lives in THIS call's own 16-byte frame: saved $ra, saved $fp, n,
 # and the fib(n-1) intermediate held across the second recursive call.
 # Input:  $a0 = n    Output: $v0 = fib(n)
+# doc-region-begin fib_rec
 fib_rec:
         # if (n < 2) return n;   (base case: no frame needed)
         li $t0, 2                    # -.  if (n < 2)
@@ -287,3 +287,4 @@ fr_recurse:
         lw $fp, -8($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 16           #  |  pop the frame
         jr $ra                       # -'
+# doc-region-end fib_rec

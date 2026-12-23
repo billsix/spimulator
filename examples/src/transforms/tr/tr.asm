@@ -53,6 +53,7 @@
 
         .text
         .globl main
+# doc-region-begin main loop
 # void _start(void)
 main:
         addiu $sp, $sp, -8
@@ -79,6 +80,7 @@ write:
         li $v0, 11                   #  |
         syscall                      # -'
         j loop
+# doc-region-end main loop
 
 done:
         li $v0, 0                    # -.  os_exit(0);

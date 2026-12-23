@@ -44,6 +44,7 @@
 const char usageMsg[] = "usage: factor N\n";
 const char badNMsg[] = "factor: N must be >= 1\n";
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int n;
   int d;
@@ -89,3 +90,4 @@ int my_main(int argc, char** argv) {
   print_char('\n');
   return 0;
 }
+// doc-region-end my_main

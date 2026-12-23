@@ -76,9 +76,9 @@
 
         .data
 nl:    .asciiz     "\n"
-
         .text
         .globl main
+# doc-region-begin main
 # void _start(void)
 main:
         # ---- prologue: build an 8-byte frame (no $ra: no `jal`) ----
@@ -117,3 +117,4 @@ endOfLoop:
         lw $fp, -4($fp)              # restore caller's $fp
         addiu $sp, $sp, 8            # pop the frame
         jr $ra                       # $ra untouched (we made no `jal`)
+# doc-region-end main

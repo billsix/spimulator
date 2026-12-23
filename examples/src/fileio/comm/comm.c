@@ -76,6 +76,7 @@ int read_line(int file_descriptor, char* buffer, int capacity) {
   return len;
 }
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int fa;
   int fb;
@@ -145,3 +146,4 @@ int my_main(int argc, char** argv) {
   os_close(fb);
   return 0;
 }
+// doc-region-end my_main

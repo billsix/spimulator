@@ -70,6 +70,7 @@
 
 const char usageMsg[] = "usage: sieve [N]   (N >= 2)\n";
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int limit = DEFAULT_LIMIT;
   unsigned char* sieve;
@@ -113,3 +114,4 @@ int my_main(int argc, char** argv) {
   print_char('\n');
   return 0;
 }
+// doc-region-end my_main

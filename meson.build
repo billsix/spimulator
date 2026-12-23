@@ -219,6 +219,12 @@ test('symbol_tables', find_program('python3'),
      args: [meson.current_source_dir() / 'tools' / 'check_asm_canonical.py',
             '--symbol-tables'],
      suite: 'regression')
+# Every listing in the pgu book names a doc-region of an example, never a line
+# number, and the region is there: tools/check_sphinx_regions.py.
+test('book_regions', find_program('python3'),
+     args: [meson.current_source_dir() / 'tools' / 'check_sphinx_regions.py',
+            meson.current_source_dir() / 'pgu' / 'docs' / 'source'],
+     suite: 'regression')
 
 # The C coding standard's dispatch rules (every switch has a default, every
 # if/else-if chain an else, one chain per decision): tools/c_dispatch_check.py

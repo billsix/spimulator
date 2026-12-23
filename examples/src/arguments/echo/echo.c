@@ -62,6 +62,7 @@
                        See crt0.h for the per-arch
                        kernel-stack -> my_main conventions. */
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int i;
   int next;
@@ -74,3 +75,4 @@ int my_main(int argc, char** argv) {
   print_char('\n');
   return 0;
 }
+// doc-region-end my_main

@@ -67,6 +67,7 @@ const char fizzBuzzMsg[] = "FizzBuzz";
 const char fizzMsg[] = "Fizz";
 const char buzzMsg[] = "Buzz";
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   int n = 100;
   int i;
@@ -96,3 +97,4 @@ int my_main(int argc, char** argv) {
   }
   return 0;
 }
+// doc-region-end my_main

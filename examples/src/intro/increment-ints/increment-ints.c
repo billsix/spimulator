@@ -48,6 +48,7 @@
 
 const char nl[] = "\n";
 
+// doc-region-begin start
 __attribute__((noreturn)) void _start(void) {
   int a, b;
   a = b = 5;
@@ -61,3 +62,4 @@ __attribute__((noreturn)) void _start(void) {
   print_string(nl);
   os_exit(0);
 }
+// doc-region-end start

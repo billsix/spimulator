@@ -106,6 +106,9 @@ COPY examples/        ${SPIM_SRC_DIR}/examples
 # assemblers' error paths).  Only the sources; the book is built at run time.
 COPY pgu/src/*.asm    ${SPIM_SRC_DIR}/pgu/src/
 COPY pgu/upstreamSource/*.s ${SPIM_SRC_DIR}/pgu/upstreamSource/
+# The book's pages, for the test that their listings name regions of the code
+# (tools/check_sphinx_regions.py).
+COPY pgu/docs/source/*.rst ${SPIM_SRC_DIR}/pgu/docs/source/
 COPY pgu/upstreamSource/translations/zh/*.s ${SPIM_SRC_DIR}/pgu/upstreamSource/translations/zh/
 # Repo tools the test suite runs: the examples suite's documented-commands
 # test is tools/check_example_commands.py.

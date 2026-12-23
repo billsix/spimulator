@@ -71,6 +71,7 @@ out_col:    .word 0
 
         .text
         .globl main
+# doc-region-begin main to first byte
 # int my_main(int argc, char** argv)
 main:
         addiu $sp, $sp, -36
@@ -121,6 +122,7 @@ trio_loop:
         sw $t0, -24($fp)             # -'
         li $t0, 1                    # -.  filled++  (filled = 1)
         sw $t0, -20($fp)             # -'
+# doc-region-end main to first byte
 
         # Read byte 1
         li $v0, 14                   # -.  n = os_read(fd, &c, 1);

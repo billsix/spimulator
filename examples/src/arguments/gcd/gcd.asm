@@ -172,6 +172,7 @@ gcd:
         sw $a0, -8($fp)              # a (arrives in $a0)
         sw $a1, -12($fp)             # b (arrives in $a1)
 
+# doc-region-begin gcd loop
 gcd_loop:
         lw $t1, -12($fp)             # -.  while (b != 0)
         beq $t1, $0, gcd_done        # -'  (leave the loop when b == 0)
@@ -185,6 +186,7 @@ gcd_loop:
         lw $t2, -16($fp)             # -.  b = t;
         sw $t2, -12($fp)             # -'
         j gcd_loop
+# doc-region-end gcd loop
 
 gcd_done:
         lw $v0, -8($fp)              # -.  return a;

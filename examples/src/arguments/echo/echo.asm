@@ -91,6 +91,7 @@ newlineStr: .asciiz "\n"
 
         .text
         .globl main
+# doc-region-begin argv loop
 # int my_main(int argc, char** argv)
 main:
         # ---- prologue: build a 16-byte frame (no $ra: no `jal`) ----
@@ -131,6 +132,7 @@ no_space:
         addi $t0, $t0, 1             #  |
         sw $t0, -16($fp)             # -'  store the new i back
         j loop
+# doc-region-end argv loop
 
 done:
         # print_char('\n');

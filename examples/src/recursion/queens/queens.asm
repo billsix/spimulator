@@ -171,6 +171,7 @@ too_many:
 #
 # Recursive backtracking; one frame PER call.  Each call owns a 16-byte
 # frame holding $ra, $fp, row, and the column loop counter col.
+# doc-region-begin solve
 solve:
         addiu $sp, $sp, -16
         sw $ra, 12($sp)              # save $ra  -> -4($fp)
@@ -231,6 +232,7 @@ solve_done:
         lw $fp, -8($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 16           #  |  pop the frame
         jr $ra                       # -'
+# doc-region-end solve
 
 
 # int safe(int row, int col)

@@ -72,6 +72,7 @@ nlMsg:      .asciiz "\n"
 
         .text
         .globl main
+# doc-region-begin main to first read
 # int my_main(int argc, char** argv)
 main:
         addiu $sp, $sp, -20
@@ -113,6 +114,7 @@ read_loop:
         li $a2, 1                    #  |
         syscall                      # -'
         blez $v0, read_done          # if (bytes_read <= 0) break;
+# doc-region-end main to first read
 
         lb $t1, -20($fp)             # -.  if (c == '\t')
         beq $t1, '\t', is_tab        # -'

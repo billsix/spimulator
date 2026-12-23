@@ -95,6 +95,7 @@ void bubble_sort(int* array, int count) {
   }
 }
 
+// doc-region-begin my_main
 int my_main(int argc, char** argv) {
   /* crt0.h fixes the my_main(argc, argv) signature; this demo checks argc but
    * takes no argv, so cast the unused argv to void to silence
@@ -127,3 +128,4 @@ int my_main(int argc, char** argv) {
   }
   return 0;
 }
+// doc-region-end my_main

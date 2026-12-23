@@ -71,6 +71,7 @@ nlMsg:      .asciiz "\n"
 
         .text
         .globl main
+# doc-region-begin main
 # int my_main(int argc, char** argv)
 main:
         # ---- prologue: build a 12-byte frame (no $ra: no `jal`) ----
@@ -106,6 +107,7 @@ main:
         lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 12           #  |  pop the frame
         jr $ra                       # -'
+# doc-region-end main
 
 open_failed:
         li $v0, 4                    # -.  print_string(errMsg);

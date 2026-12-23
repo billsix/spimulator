@@ -110,6 +110,7 @@ linesText:  .asciiz " lines\n"
 
         .text
         .globl main
+# doc-region-begin main
 # int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 24-byte frame (no $ra: no jal) -
@@ -201,6 +202,7 @@ return_ok:
         lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 24           #  |  pop the frame
         jr $ra                       # -'
+# doc-region-end main
 
 open_failed:
         # print "wc: cannot open <argv[1]>\n"

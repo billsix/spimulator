@@ -122,6 +122,7 @@ buf:        .space 4096                  # char buf[4096];
 
         .text
         .globl main
+# doc-region-begin main to first read
 # int my_main(int argc, char** argv)
 main:
         # ---- prologue: build main's 60-byte frame (no $ra: no jal) -
@@ -187,6 +188,7 @@ read_loop:
         sw $v0, -24($fp)             # -'  n = bytes read
         lw $t0, -24($fp)             # -.  if (n <= 0) break;
         blez $t0, close_all          # -'  0 = EOF, <0 = error
+# doc-region-end main to first read
 
         # os_write(STDOUT, buf, n);
         li $v0, 15                   # -.  os_write(STDOUT, buf, n);

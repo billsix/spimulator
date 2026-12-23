@@ -87,6 +87,7 @@ main:
         sw   $fp, 8($sp)             # -> -8($fp)
         addiu $fp, $sp, 16
 
+# doc-region-begin read loop
         # if (argc != 1) usage
         li   $t0, 1                  # -.  if (argc != 1)
         bne  $a0, $t0, usage         # -'
@@ -109,6 +110,7 @@ read_loop:
         addi $t0, $t0, 1             # -.  n++;  (n is still in $t0)
         sw   $t0, -12($fp)           # -'
         j    read_loop
+# doc-region-end read loop
 
 after_read:
         la   $a0, data               # -.  bubble_sort(data, n);

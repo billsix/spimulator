@@ -116,6 +116,7 @@ run:
         li $t0, 1                    # -.  i = 1
         sw $t0, -16($fp)             # -'
 
+# doc-region-begin fizz buzz ladder
 loop:
         lw $t0, -16($fp)             # -.  for (i = 1; i <= n; i++)
         lw $t1, -12($fp)             #  |
@@ -155,6 +156,7 @@ printNum:
         lw $a0, -16($fp)             # -.  print_int(i);
         li $v0, 1                    #  |
         syscall                      # -'
+# doc-region-end fizz buzz ladder
 
 newline:
         la $a0, nlMsg                # -.  print_char('\n');

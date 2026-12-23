@@ -36,6 +36,7 @@
 #include "io.h"
 #include "libstdlib.h"
 
+// doc-region-begin handlers and start
 const char msg_h1[] = "handler 1 ran\n";
 const char msg_h2[] = "handler 2 ran\n";
 const char msg_h3[] = "handler 3 ran\n";
@@ -53,3 +54,4 @@ __attribute__((noreturn)) void _start(void) {
   print_string(msg_main);
   exit(42);
 }
+// doc-region-end handlers and start
