@@ -104,7 +104,7 @@ COPY examples/        ${SPIM_SRC_DIR}/examples
 # The pgu programs the port comparison (port/harness/compare_all_programs.py)
 # runs: the MIPS port's .asm and the upstream x86 .s (which exercise the
 # assemblers' error paths).  Only the sources; the book is built at run time.
-COPY pgu/src/*.asm    ${SPIM_SRC_DIR}/pgu/src/
+COPY pgu/src/         ${SPIM_SRC_DIR}/pgu/src/
 COPY pgu/upstreamSource/*.s ${SPIM_SRC_DIR}/pgu/upstreamSource/
 # The book's pages, for the test that their listings name regions of the code
 # (tools/check_sphinx_regions.py).
