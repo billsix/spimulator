@@ -121,8 +121,13 @@ int my_main(int argc, char** argv) {
   }
 
   /* Output: print min(total, n) lines, starting from oldest. */
-  count = (total < n) ? total : n;
-  start = (total <= n) ? 0 : slot;
+  if (total <= n) {
+    count = total;
+    start = 0;
+  } else {
+    count = n;
+    start = slot;
+  }
   for (i = 0; i < count; i++) {
     s = (start + i) % n;
     os_write(STDOUT, ring[s], ring_len[s]);

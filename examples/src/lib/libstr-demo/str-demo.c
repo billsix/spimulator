@@ -83,7 +83,11 @@ static const char lbl_memmove_nonoverlap[] = "memmove_nonoverlap";
 /* Print "<name>=PASS\n" or "<name>=FAIL\n". */
 static void report(const char* name, int ok) {
   print_string(name);
-  print_string(ok ? s_pass : s_fail);
+  if (ok) {
+    print_string(s_pass);
+  } else {
+    print_string(s_fail);
+  }
 }
 
 __attribute__((noreturn)) void _start(void) {

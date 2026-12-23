@@ -34,7 +34,7 @@
 #           do I/O, an error is reported in `status` instead of printed, so the
 #           behavior matches rpn and this shares rpn's golden.
 #
-#           `status` codes (mirror enum eval_status in rpn-eval.c):
+#           `status` codes (mirror the EVAL_* constants in rpn-eval.c):
 #             0 = OK   1 = overflow   2 = underflow   3 = bad input   4 = empty
 #
 #           The operand stack is the .data array `opstack` indexed by `depth`
@@ -72,7 +72,7 @@
 #  cursor       | cursor (.data)       | —        | const char * |   4   | read position within the buffer
 #  cur          | curchar (.data)      | —        | int          |   4   | lookahead (-1 at end of buffer)
 #  depth        | depth (.data)        | —        | int          |   4   | eval's stack depth, kept static
-#  status       | status (.data)       | —        | int          |   4   | enum eval_status (codes above)
+#  status       | status (.data)       | —        | int          |   4   | EVAL_* (codes above)
 #  underflowMsg | underflowMsg (.data) | —        | char[17]     |  17   | "stack underflow\n"
 #  overflowMsg  | overflowMsg (.data)  | —        | char[16]     |  16   | "stack overflow\n"
 #  badMsg       | badMsg (.data)       | —        | char[11]     |  11   | "bad input\n"

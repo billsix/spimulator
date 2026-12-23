@@ -110,9 +110,9 @@ atoi_ws_done:
         # ── Optional sign: switch (*string) { case '-': neg=1; case '+': string++; } ──
         lbu     $t0, 0($s0)         # -.  switch (*string) {
         li      $t1, '-'            #  |
-        beq     $t0, $t1, atoi_sign_neg #  |  case '-': neg = 1, string++
+        beq     $t0, $t1, atoi_sign_neg #  |  == '-': neg = 1, string++
         li      $t1, '+'            #  |
-        beq     $t0, $t1, atoi_sign_pos #  |  case '+': string++
+        beq     $t0, $t1, atoi_sign_pos #  |  == '+': string++
         j       atoi_digits         # -'  no sign: on to the digits
 atoi_sign_neg:
         li      $s2, 1              # case '-': neg = 1;  (falls through)

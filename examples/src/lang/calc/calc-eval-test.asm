@@ -112,8 +112,8 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 8                  # -.  case_count = N;
-        sw   $t0, -12($fp)           # -'     N is 8
+        li   $t0, 8                  # -.  case_count = 8;
+        sw   $t0, -12($fp)           # -'
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
 mt_loop:

@@ -54,8 +54,7 @@
 #          function, my_main, and it is main below; print_string,
 #          print_char and os_* are syscalls.  A bracket in the comment
 #          column (-. | -') joins the instructions of one C statement,
-#          its C on the first line.  (C reuses `i` for the fan-out and
-#          close loops; the asm gives that second use its own slot, `j`.)
+#          its C on the first line.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
 #
 # ------------------------------------------------------------------
@@ -78,7 +77,7 @@
 #  file_count  | —             | $t0        | int        |    4  | argc - 1, the size of the fd list
 #  fd          | —             | $v0        | int        |    4  | os_open result, stored straight into fds[nfds]
 #  n           | -24($fp)      | $t0 (copy) | long       |    4  | bytes from the last read; sign -> exit status
-#  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1 (C's i, reused)
+#  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1
 #  fds         | -32($fp)      | $t1 (copy) | int *      |    4  | file_count open() results, in the heap
 #  (saved $fp) | -4($fp)       | —          | frame ptr  |    4  | caller's frame pointer
 #
@@ -241,8 +240,8 @@ close_loop:
         j close_loop
 
 exit_decide:
-        # return n < 0 ? 1 : 0;
-        lw $t0, -24($fp)             # -.  return n < 0 ? 1 : 0;
+        # if (n < 0) return 1;
+        lw $t0, -24($fp)             # -.  if (n < 0) return 1;
         bltz $t0, exit_err           # -'  (n < 0: the read failed)
         # ---- clean EOF: tear down the frame, return to the runtime -
         li $v0, 0                    # -.  return 0;

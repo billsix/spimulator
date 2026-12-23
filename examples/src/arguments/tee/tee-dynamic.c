@@ -82,6 +82,7 @@ int my_main(int argc, char** argv) {
   int* fds; /* file_count fds, at the old break */
   int nfds;
   int i;
+  int j;
   int fd;
   long n;
   int file_count;
@@ -108,9 +109,10 @@ int my_main(int argc, char** argv) {
     n = os_read(STDIN, buf, BUFSIZE);
     if (n <= 0) break; /* end of input */
     os_write(STDOUT, buf, n);
-    for (i = 0; i < nfds; i++) os_write(fds[i], buf, n);
+    for (j = 0; j < nfds; j++) os_write(fds[j], buf, n);
   }
 
-  for (i = 0; i < nfds; i++) os_close(fds[i]);
-  return n < 0 ? 1 : 0;
+  for (j = 0; j < nfds; j++) os_close(fds[j]);
+  if (n < 0) return 1; /* the read failed */
+  return 0;
 }

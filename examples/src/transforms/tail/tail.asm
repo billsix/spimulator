@@ -240,7 +240,7 @@ append_char:
         j read_loop
 
 after_read:
-        # count = min(total, n);  start = (total <= n) ? 0 : slot
+        # count = min(total, n), and the oldest line's slot
         lw $t6, -32($fp)             # -.  if (total <= n)
         lw $t7, -16($fp)             #  |
         ble $t6, $t7, full_history   # -'

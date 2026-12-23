@@ -32,7 +32,7 @@
 #           golden, so an evaluator regression turns it red.  The eval core
 #           (eval/advance/is_operator) is rpn-eval.asm's, verbatim.
 #
-#           `status` codes (mirror enum eval_status in rpn-eval-test.c):
+#           `status` codes (mirror the EVAL_* constants in rpn-eval-test.c):
 #             0 = OK   1 = overflow   2 = underflow   3 = bad input   4 = empty
 #
 #           ONE PROCEDURE PER C FUNCTION: the C's advance, is_operator and
@@ -63,7 +63,7 @@
 #  cursor       | cursor (.data)       | —        | const char *   |   4   | read position within the buffer
 #  cur          | curchar (.data)      | —        | int            |   4   | lookahead (-1 at end of buffer)
 #  depth        | depth (.data)        | —        | int            |   4   | eval's stack depth, kept static
-#  status       | status (.data)       | —        | int            |   4   | enum eval_status (codes above)
+#  status       | status (.data)       | —        | int            |   4   | EVAL_* (codes above)
 #  arrow        | arrow (.data)        | —        | char[5]        |   5   | " => "
 #  underflowMsg | underflowMsg (.data) | —        | char[16]       |  16   | "stack underflow" (no newline)
 #  overflowMsg  | overflowMsg (.data)  | —        | char[15]       |  15   | "stack overflow"

@@ -50,7 +50,7 @@ static const int cases[] = {
                     complement) */
 };
 
-#define N_CASES ((int)(sizeof cases / sizeof cases[0]))
+#define N_CASES 8 /* the entries of cases */
 
 __attribute__((noreturn)) void _start(void) {
   int i;

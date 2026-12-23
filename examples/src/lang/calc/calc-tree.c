@@ -86,7 +86,9 @@
 static const char errMsg[] = "error";
 
 /* AST node kinds (the numeric values match calc-tree.asm's kind word). */
-enum { NODE_NUM, NODE_BINOP, NODE_NEG };
+#define NODE_NUM 0
+#define NODE_BINOP 1
+#define NODE_NEG 2
 
 typedef struct Node {
   int kind;           /* NODE_NUM | NODE_BINOP | NODE_NEG */
@@ -273,17 +275,14 @@ static double eval(Node* node) {
   /* NODE_BINOP: evaluate both children, then apply the operator. */
   left = eval(node->left);
   right = eval(node->right);
-  switch (node->op) {
-    case '+':
-      return left + right;
-    case '-':
-      return left - right;
-    case '*':
-      return left * right;
-    case '/':
-      return left / right;
-    default:
-      return 0.0; /* grammar admits only + - * / ; unreachable */
+  if (node->op == '+') {
+    return left + right;
+  } else if (node->op == '-') {
+    return left - right;
+  } else if (node->op == '*') {
+    return left * right;
+  } else {
+    return left / right; /* the grammar admits only + - * / */
   }
 }
 

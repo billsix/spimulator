@@ -105,8 +105,16 @@ int my_main(int argc, char** argv) {
     if (filled == 0) break;
 
     b0 = trio[0];
-    b1 = (filled > 1) ? trio[1] : 0;
-    b2 = (filled > 2) ? trio[2] : 0;
+    if (filled > 1) {
+      b1 = trio[1];
+    } else {
+      b1 = 0;
+    }
+    if (filled > 2) {
+      b2 = trio[2];
+    } else {
+      b2 = 0;
+    }
 
     emit(alpha[(b0 >> 2) & 0x3f]);
     emit(alpha[((b0 << 4) | (b1 >> 4)) & 0x3f]);

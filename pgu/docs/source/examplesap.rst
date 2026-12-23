@@ -671,7 +671,7 @@ base64
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.c
    :language: c
-   :lines: 63-128
+   :lines: 63-136
    :caption: transforms/base64/base64.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.asm
@@ -812,7 +812,7 @@ cat
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.c
    :language: c
-   :lines: 64-101
+   :lines: 64-102
    :caption: fileio/cat/cat.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cat/cat.asm
@@ -839,7 +839,7 @@ loop, but with *two* descriptors:
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.c
    :language: c
-   :lines: 52-88
+   :lines: 52-89
    :caption: fileio/cp/cp.c — my_main
 
 .. literalinclude:: ../../../examples/src/fileio/cp/cp.asm
@@ -1076,7 +1076,7 @@ tee
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.c
    :language: c
-   :lines: 81-117
+   :lines: 81-119
    :caption: arguments/tee/tee.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.asm

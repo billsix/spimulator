@@ -632,17 +632,17 @@ eval:
         lw   $t0, -12($fp)           # -.  right = eval(node->right);
         lw   $a0, 20($t0)            #  |
         jal  eval                    # -'  (right stays in $f0)
-        ldc1 $f2, -24($fp)           # left  (working copy for the switch)
-        lw   $t0, -12($fp)           # -.  switch (node->op)
+        ldc1 $f2, -24($fp)           # left  (working copy)
+        lw   $t0, -12($fp)           # -.  if (node->op == '+') ...
         lw   $t1, 4($t0)             #  |  node->op
         li   $t2, '+'                #  |
-        beq  $t1, $t2, ev_add        #  |  case '+'
+        beq  $t1, $t2, ev_add        #  |  == '+'
         li   $t2, '-'                #  |
-        beq  $t1, $t2, ev_sub        #  |  case '-'
+        beq  $t1, $t2, ev_sub        #  |  == '-'
         li   $t2, '*'                #  |
-        beq  $t1, $t2, ev_mul        # -'  case '*'
-        div.d $f0, $f2, $f0          # -.  case '/': return left / right;
-        j    ev_ret                  # -'  (C's default is unreachable)
+        beq  $t1, $t2, ev_mul        # -'  == '*'
+        div.d $f0, $f2, $f0          # -.  else return left / right;
+        j    ev_ret                  # -'  (only '/' is left)
 ev_add:
         add.d $f0, $f2, $f0          # -.  return left + right;
         j    ev_ret                  # -'

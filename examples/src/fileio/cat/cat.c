@@ -97,5 +97,6 @@ int my_main(int argc, char** argv) {
   }
 
   if (fd != STDIN) os_close(fd);
-  return n < 0 ? 1 : 0;
+  if (n < 0) return 1; /* the read failed */
+  return 0;
 }

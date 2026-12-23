@@ -79,13 +79,11 @@ static const char emptyMsg[] = "empty\n";
 
 /* The outcome of an eval(): a value (EVAL_OK) or which error stopped it.
  * my_main turns each error into rpn's message + exit 1. */
-enum eval_status {
-  EVAL_OK,
-  EVAL_OVERFLOW,
-  EVAL_UNDERFLOW,
-  EVAL_BAD_INPUT,
-  EVAL_EMPTY,
-};
+#define EVAL_OK 0
+#define EVAL_OVERFLOW 1
+#define EVAL_UNDERFLOW 2
+#define EVAL_BAD_INPUT 3
+#define EVAL_EMPTY 4
 
 static const char* cursor; /* read position within the expression buffer */
 static int cur;            /* lookahead character (-1 at end of the buffer) */

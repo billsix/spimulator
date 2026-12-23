@@ -157,7 +157,7 @@ close_and_exit:
         syscall                      # -'
 exit_ok:
         # ---- epilogue -----------------------------------------------
-        lw $t0, -16($fp)             # -.  return n < 0 ? 1 : 0;
+        lw $t0, -16($fp)             # -.  if (n < 0) return 1;
         slt $v0, $t0, $zero          #  |  1 after a read error, 0 at EOF
         lw $fp, -4($fp)              #  |  restore caller's $fp
         addiu $sp, $sp, 16           #  |  pop the frame
