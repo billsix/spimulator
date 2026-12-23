@@ -46,8 +46,11 @@ Most open tasks are independent. The ones that aren't:
   goldens.
 
 - `spimcc-differs-from-its-definition` (a decision) comes before the hand-made assembly
-  version in `mini-c-compiler`, which comes before `spimcc-v2-closer-to-c`, which also waits for the maintainer to call the
-  first version settled.
+  version in `mini-c-compiler`, which comes before `spimcc-v2-closer-to-c`, which also
+  waits for the maintainer to call the first version settled.
+
+- `precise-integer-types` (to be talked over first) changes `spimcc.c` and both
+  compilers; whether the hand-made assembly version waits for it is its question 8.
 
 - `explain-gui-c-imgui`, then `explain-gui-webassembly` and `explain-gui-compile-spimc`
   in either order, then `explain-gui-web-file-system`, which needs both, then

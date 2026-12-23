@@ -40,8 +40,8 @@ Nothing starts until the open questions below are answered.
 
 ## What it touches
 
-1. **The examples' C**, `os.h` and `io.h`, and `lib/`. `<stdint.h>` and `<stddef.h>` work
-   without a C library, so the `-nostdlib` builds can include them.
+1. **The examples' C**, `os.h` and `io.h`, and `lib/`. `<stdint.h>` and `<stddef.h>`
+   work without a C library, so the `-nostdlib` builds can include them.
 2. **The assembly beside it:** the `C type` column of every SYMBOL TABLE, and the C
    quoted in comments and brackets.
 3. **The teaching mode:** `src/explain-c.c` writes `*(int *)`, `(unsigned)` and
