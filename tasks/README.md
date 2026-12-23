@@ -45,8 +45,8 @@ Most open tasks are independent. The ones that aren't:
   `tasks/archive/2026/12/22/multi-file-load.md`; its acceptance harness is the demo
   goldens.
 
-- `mini-c-compiler` (the hand-made assembly version) and `spimcc-haskell-definition`
-  come before `spimcc-v2-closer-to-c`, which also waits for the maintainer to call the
+- `spimcc-differs-from-its-definition` (a decision) comes before the hand-made assembly
+  version in `mini-c-compiler`, which comes before `spimcc-v2-closer-to-c`, which also waits for the maintainer to call the
   first version settled.
 
 - `explain-gui-c-imgui`, then `explain-gui-webassembly` and `explain-gui-compile-spimc`
