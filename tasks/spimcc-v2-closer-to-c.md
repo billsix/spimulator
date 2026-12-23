@@ -8,8 +8,8 @@
 
 **Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
 
-**Depends on:** `tasks/spimcc-haskell-definition.md`, and `tasks/mini-c-compiler.md`
-(the hand-made assembly version of `spimcc.c`)
+**Depends on:** `tasks/archive/2026/12/23/spimcc-haskell-definition.md`, and
+`tasks/mini-c-compiler.md` (the hand-made assembly version of `spimcc.c`)
 
 ## BLUF
 

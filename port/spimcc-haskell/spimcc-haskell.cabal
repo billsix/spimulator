@@ -1,0 +1,21 @@
+cabal-version:      3.0
+name:               spimcc-haskell
+version:            0.1.0
+synopsis:           A compiler for SpimC, a subset of C, to MIPS for spimulator
+description:
+  The definition of SpimC.  The build the repository uses is build.sh (plain
+  ghc --make); this file is for editors and for ormolu.
+license:            BSD-3-Clause
+build-type:         Simple
+
+executable spimcc-haskell
+  main-is:          Main.hs
+  hs-source-dirs:   src
+  other-modules:
+    Generate
+    Parser
+    Syntax
+  build-depends:
+    base, containers, mtl, parsec
+  default-language: GHC2021
+  ghc-options:      -O1 -Wall -Werror

@@ -113,6 +113,29 @@ if cargo.found()
               meson.current_source_dir() / 'rust' / 'Cargo.toml'],
        suite: 'port-rust', timeout: 1800)
 endif
+# port/spimcc-haskell, the SpimC compiler that defines the language: the same
+# demos as the C spimcc (examples/src/meson.build, test spimcc), the edges of
+# the language against the C one, its annotations and its examples.
+spimcc_haskell = meson.current_source_dir() / 'spimcc-haskell' / 'spimcc-haskell'
+test('spimcc-haskell', python3,
+     args: [meson.project_source_root() / 'examples' / 'src' / 'lang' / 'spimcc' / 'test_spimcc.py',
+            spimulator_exe.full_path(), spimcc_haskell],
+     depends: spimulator_exe,
+     suite: 'port-haskell', timeout: 600)
+test('spimcc-haskell-compare', python3,
+     args: [meson.current_source_dir() / 'spimcc-haskell' / 'tests' / 'compare_compilers.py',
+            spimulator_exe.full_path(), spimcc_exe.full_path(), spimcc_haskell],
+     depends: [spimulator_exe, spimcc_exe],
+     suite: 'port-haskell', timeout: 600)
+test('spimcc-haskell-annotations', find_program('bash'),
+     args: [meson.current_source_dir() / 'haskell' / 'tests' / 'check-annotations.sh',
+            meson.current_source_dir() / 'spimcc-haskell'],
+     suite: 'port-haskell', timeout: 600)
+test('spimcc-haskell-examples', find_program('bash'),
+     args: [meson.current_source_dir() / 'haskell' / 'tests' / 'check-examples.sh',
+            meson.current_source_dir() / 'spimcc-haskell'],
+     suite: 'port-haskell', timeout: 600)
+
 test('harness-doctests', python3,
      args: ['-m', 'doctest', meson.current_source_dir() / 'harness' / 'compare_engines.py'],
      suite: 'regression')

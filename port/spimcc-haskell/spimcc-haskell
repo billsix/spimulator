@@ -1,0 +1,23 @@
+#!/bin/bash
+# spimcc-haskell: the SpimC compiler that defines the language.  A program on standard
+# input, assembly on standard output.  Builds the binary first when it is missing or
+# older than a source file (build.sh).
+#
+#   $ port/spimcc-haskell/spimcc-haskell < examples/src/intro/helloworld/helloworld.c
+here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+bin="$here/build/spimcc-haskell"
+
+stale() {
+  [ ! -x "$bin" ] || [ -n "$(find "$here/src" -name '*.hs' -newer "$bin" -print -quit)" ]
+}
+
+if stale; then
+  mkdir -p "$here/build"
+  (
+    flock 9
+    if stale; then
+      "$here/build.sh" > "$here/build/build.log" 2>&1 || { cat "$here/build/build.log" >&2; exit 1; }
+    fi
+  ) 9> "$here/build/.lock" || exit 1
+fi
+exec "$bin"

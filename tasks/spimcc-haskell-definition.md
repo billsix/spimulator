@@ -1,85 +1,51 @@
 # A short spimcc in Haskell, the definition of the language
 
-**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-23)
+**Status:** done 2026-12-23 (asked for by William Emerison Six <billsix@gmail.com>, the
+same day)
 
 **Priority:** 4
 
 **Difficulty:** 6
 
-**Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
-
 **Next:** `tasks/spimcc-v2-closer-to-c.md`
 
-## BLUF
+## What was asked
 
-Write a second `spimcc` in Haskell, with Parsec, among the ports in `port/`. It is short
-and is for the maintainer: it defines what the spimcc language (SpimC) is. The C
-`spimcc` stays the one students read. Done means the Haskell one accepts and refuses the
-same programs as the C one, its compiled demos behave the same, and the image build
-checks that.
+"For spimcc, I like what we're doing with the example program to teach, but I also want
+a more canonical, concise version for me. So, make a haskell version of it that is part
+of the ports. This will serve as the canonical source for how the spimcc language is
+defined, for our purposes, but not for the students' purposes. It should use parsec for
+the parsing, even though the C version doesn't." (William Emerison Six
+<billsix@gmail.com>, 2026-12-23)
 
-## Context
+## What was done
 
-- **The request (William Emerison Six <billsix@gmail.com>, 2026-12-23):** "For spimcc, I
-  like what we're doing with the example program to teach, but I also want a more
-  canonical, concise version for me. So, make a haskell version of it that is part of
-  the ports. This will serve as the canonical source for how the spimcc language is
-  defined, for our purposes, but not for the students' purposes. It should use parsec
-  for the parsing, even though the C version doesn't."
-- **Read first:**
-  - `tasks/reference/spimc-subset.md`: SpimC in prose, with its conformance rules and
-    the demos outside it.
-  - `examples/src/lang/spimcc/spimcc.c`: the C compiler, about 2,400 lines, one pass, no
-    syntax tree. `tasks/mini-c-compiler.md` has its decisions.
-  - `examples/src/lang/spimcc/test_spimcc.py`: compiles every demo and compares its run
-    with the hand-written assembly's. Its `REFUSED` list holds the demos the compiler
-    must reject with an error that names a line.
-  - `port/README.md` and `port/haskell/`: how the Haskell engine port is built
-    (`build.sh`, plain `ghc --make`, offline) and gated.
-  - github.com/billsix/runClaudeInContainer
-    `tasks/reference/haskell-coding-standard.md`.
-- **Parsec needs no new package.** It ships with GHC (3.1.18.0 with Fedora 45's), and
-  `entrypoint/05-install-ports.sh` already installs `ghc`.
-- **This port has the opposite rule from the others.** In `port/`, the C engine is the
-  standard. For the spimcc language, the Haskell program is. `port/README.md` has to say
-  so, or a reader will apply the wrong rule.
+- `port/spimcc-haskell/`, about 1,000 lines against the C version's 2,400: `Syntax.hs`
+  (one constructor for each construct), `Parser.hs` (Parsec), `Generate.hs` (MIPS),
+  `Main.hs`. It builds with plain `ghc --make`, offline, in the image's port layer.
+- Four meson tests in the `port-haskell` suite: every demo (`test_spimcc.py`, given this
+  compiler), the edges of the language through both compilers
+  (`tests/compare_compilers.py`, 54 programs), the written types, and the examples in
+  the comments. The engine port's scripts for the last two take a directory now.
+- `port/README.md`, `CLAUDE.md` and `tasks/reference/spimc-subset.md` say that this
+  program defines the language.
 
 ## Decisions
 
-1. Parsec does the parsing (the request).
-2. The Haskell program defines the language; `tasks/reference/spimc-subset.md` becomes
-   its explanation in prose. Where the two compilers disagree, the difference goes to
-   the maintainer; neither is changed to match without that.
-3. Every later version of the language is defined the same way, by its own Haskell
-   program (the request; `tasks/spimcc-v2-closer-to-c.md`).
-
-## Plan
-
-1. Put it in a directory of its own, `port/spimcc-haskell/`, since it is not a port of
-   the engine. Reuse the engine port's build, lint, annotation and doctest scripts by
-   giving them a directory argument.
-2. Write the syntax as data types first. That file, with the parser, is the definition,
-   so it should read as one: one constructor for each construct in `spimc-subset.md`.
-3. Write the parser, then the checks that are not syntax (at most four parameters,
-   declarations first, names declared), each with a line-numbered error.
-4. Write the code generator, in the form open question 1 settles.
-5. Give `test_spimcc.py` the compiler to test as an argument, and register it a second
-   time in meson for the Haskell one.
-6. Add a comparison of the two compilers on programs that are not demos: small programs
-   at the edges of the language, each accepted or refused by both. The demos alone do
-   not test what is refused.
-7. Update `port/README.md`, `CLAUDE.md` and `spimc-subset.md` to say which source
-   defines the language.
+1. **Same behaviour, not the same text** as the C compiler's assembly, and a syntax tree
+   is allowed (William Emerison Six <billsix@gmail.com>, 2026-12-23).
+2. **Where the two disagree, the maintainer decides.** Eight such places were found:
+   `tasks/spimcc-differs-from-its-definition.md`. The Haskell compiler does what C does
+   in each.
+3. **`#define` is handled in the parser:** each use holds the expression it stands for,
+   so the code generator never sees text. A local variable of the same name hides it.
+4. **No type checking beyond what code generation needs.** A program that C itself
+   rejects may still compile.
+5. **`a[i]` is `*(a + i)`** in the syntax, as C defines it, so there is one rule for
+   addresses.
 
 ## Verification
 
-- `make image` passes, with the new tests in it.
-- Every demo that the C `spimcc` compiles gives the same output and exit status when
-  compiled by the Haskell one; every demo in `REFUSED` is refused by both.
-- `spimcc.c` itself compiles with the Haskell one, and the result compiles
-  `helloworld.c` to the same assembly as the native `spimcc`.
-
-## Answers (William Emerison Six <billsix@gmail.com>, 2026-12-23)
-
-1. The Haskell version writes assembly that behaves the same as the C one's, not the
-   same text. It may use a syntax tree.
+- All 79 demo checks pass with it, `REFUSED` ones refused.
+- `spimcc.c` compiled by it, run on spimulator, compiles `helloworld.c` to the native
+  build's assembly; `compare_compilers.py` checks this each time.

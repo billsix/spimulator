@@ -142,7 +142,8 @@ RUN cd ${SPIM_SRC_DIR} && \
     meson install -C ${SPIM_BUILD_DIR} && \
     ln -s ${SPIM_BUILD_DIR}/compile_commands.json ${SPIM_SRC_DIR}/compile_commands.json
 
-# Build the compiled engine ports (Haskell with ghc, Rust with cargo, offline)
+# Build the compiled engine ports (Haskell with ghc, Rust with cargo, offline),
+# and the SpimC compiler in Haskell,
 # here, before the tests.  Their launchers build on first use, but a test must
 # not pay for that: the regression cases that run under `timeout 10` would then
 # time the compiler and fail on a slow or loaded machine.  The launchers keep
@@ -150,6 +151,7 @@ RUN cd ${SPIM_SRC_DIR} && \
 # that these binaries are present and current (port/check-binaries-fresh.sh).
 RUN cd ${SPIM_SRC_DIR} && \
     port/haskell/build.sh && \
+    port/spimcc-haskell/build.sh && \
     cargo build --release --offline --quiet --manifest-path port/rust/Cargo.toml
 
 # Put the ports on the PATH beside the C engine (spimulator-python,

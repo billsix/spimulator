@@ -45,8 +45,7 @@ and a mistake in it shows the compiler's message at its line.
 ## Decisions
 
 1. The compiler is the students' `spimcc`, in C. The Haskell one
-   (`tasks/spimcc-haskell-definition.md`) defines the language and is not shipped in a
-   window.
+   (`port/spimcc-haskell/`) defines the language and is not shipped in a window.
 2. The native window runs `spimcc` as a separate program, once per compile. That gives
    the fresh start it needs, and a crash in it cannot take the window down.
 3. Calling the compiler goes behind one function, "C text in; assembly or an error with

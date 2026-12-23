@@ -36,6 +36,26 @@ the two must answer alike, which the meson test `gui-sessions` checks. **A chang
 port's teaching mode shows up there too.** `make gui-check` opens both windows on a
 virtual display. Design: `tasks/reference/explain-gui-design.md`.
 
+## The other compiler here: `spimcc-haskell`
+
+`port/spimcc-haskell/` is not a port of the engine and follows the opposite rule. It
+compiles SpimC, the subset of C that the students' compiler
+(`examples/src/lang/spimcc/spimcc.c`) accepts, and **the Haskell program is the
+standard**: it defines the language, in about 1,000 lines, with Parsec. Each later
+version of the language gets a Haskell program of its own.
+
+- `src/Syntax.hs` is the syntax as data types, `src/Parser.hs` the grammar,
+  `src/Generate.hs` the meaning of each construct, as MIPS.
+- `port/spimcc-haskell/spimcc-haskell < program.c > program.asm` runs it, building it
+  first when it is out of date.
+- Its assembly behaves as the C compiler's does; the text differs (no SYMBOL TABLE and
+  no brackets).
+- The meson tests `spimcc-haskell` (every demo) and `spimcc-haskell-compare`
+  (`tests/compare_compilers.py`: small programs at the edges of the language, through
+  both compilers) check it. Where the C compiler is wrong, the case is listed in that
+  script's `KNOWN`, and what to do about it is the maintainer's decision
+  (`tasks/spimcc-differs-from-its-definition.md`).
+
 ## Testing a port
 
 ```

@@ -104,6 +104,10 @@ explains instructions as they execute.
   `port/haskell/tests/check-annotations.sh` (meson `haskell-annotations`); every example
   in a Haddock comment is run by doctest, `port/haskell/tests/check-examples.sh` (meson
   `haskell-examples`).
+- `port/spimcc-haskell/` — a short SpimC compiler in Haskell with Parsec, which
+  **defines the SpimC language**; `examples/src/lang/spimcc/spimcc.c` is the one
+  students read, and a difference between them goes to the maintainer. `port/README.md`,
+  "The other compiler here".
 - `deps/` — **third-party**: ncurses and libedit, vendored as released for the static
   build (`make update-ncurses NCURSES_REF=…`, `make update-libedit LIBEDIT_REF=…`).
   Never format, lint or sweep it; `entrypoint/format.sh` and `.mdformat-exclude` skip
