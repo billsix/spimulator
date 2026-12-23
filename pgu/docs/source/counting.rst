@@ -796,6 +796,19 @@ You should note that it takes most computers a lot longer to do
 floating-point arithmetic than it does integer arithmetic. So, for
 programs that really need speed, integers are mostly used.
 
+.. admonition:: Out of Date
+   :class: note
+
+   This is mostly no longer true. When we timed a PC in 2026,
+   multiplying floating-point numbers took the same time as multiplying
+   integers, and dividing took only a little longer. Adding was about
+   three times slower, but still took less than a billionth of a second.
+   Programs that need great speed, such as games and scientific
+   programs, use floating-point numbers all the time. The better reason
+   to choose integers is that they are exact.
+
+   *Added in 2026 by Bill Six and Claude.*
+
 Negative Numbers
 ~~~~~~~~~~~~~~~~
 
@@ -1052,6 +1065,16 @@ As long as you are aware of the issue, it usually isn't a big deal. For
 more in-depth look at byte order issues, you should read DAV's Endian
 FAQ at http://www.rdrop.com/~cary/html/endian_faq.html, especially the
 article "On Holy Wars and a Plea for Peace" by Daniel Cohen.
+
+.. admonition:: Out of Date
+   :class: note
+
+   This page is gone, but a copy is kept at
+   https://web.archive.org/web/20041209102705/http://www.rdrop.com/~cary/html/endian_faq.html.
+   The article that gave big-endian and little-endian their names is at
+   https://www.rfc-editor.org/ien/ien137.txt.
+
+   *Added in 2026 by Bill Six and Claude.*
 
 Converting Numbers for Display
 ------------------------------

@@ -46,3 +46,4 @@ Document History
    equivalents, reframed the linking chapter (spimulator has no linker),
    condensed the virtual-memory discussion (spimulator presents a flat
    address space), and dropped the GUI appendix (spimulator has no GUI).
+   Added the "Out of Date" boxes.
