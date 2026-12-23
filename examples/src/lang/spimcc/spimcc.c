@@ -24,7 +24,7 @@
  *          routine and a global one, and a -. | -' bracket around the
  *          instructions of each C statement).
  *
- *          SpimC, the subset it accepts, is defined in
+ *          SpimC, the subset it accepts, is described in
  *          tasks/reference/spimc-subset.md; anything else stops the
  *          compiler with a line-numbered error and exit status 1.
  *
@@ -51,8 +51,8 @@
  *          BUILD (native, from this file's directory), then compile a
  *          demo and run the output:
  *            $ gcc -g -std=gnu23 -nostdlib -I../.. -o spimcc spimcc.c \
- *                ../../print-string.c ../../read-char.c \
- *                ../../lib/libstr/libstr.c
+ *                ../../print-string.c ../../print-char.c \
+ *                ../../read-char.c ../../lib/libstr/libstr.c
  *            $ ./spimcc < ../../intro/helloworld/helloworld.c > hello.asm
  *            $ spimulator -f hello.asm
  *          examples/src/lang/spimcc/test_spimcc.py runs every demo

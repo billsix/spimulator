@@ -11,7 +11,8 @@ strlen) comes from the shared .asm file that defines it.
 The demos in REFUSED are outside SpimC on purpose
 (tasks/reference/spimc-subset.md): spimcc must refuse each with an error that
 names a line.  A demo is in one list or the other, so a new demo is checked
-without a change here.  spimcc must also accept its own source.
+without a change here.  spimcc must also accept its own source, and the commands in
+its header (BUILD) must work as written.
 
 With --self-host, it also compiles spimcc.c with spimcc, runs that output under
 spimulator on spimcc.c again, and requires the same assembly back.  That run
@@ -318,6 +319,42 @@ def self_host(spimulator: pathlib.Path, spimcc: pathlib.Path) -> str | None:
     return "the assembly spimcc writes on spim differs from the native one's"
 
 
+def header_commands(spimulator: pathlib.Path) -> str | None:
+    """Run the commands under BUILD in spimcc.c's header, in a copy of the tree.
+
+    Args:
+        spimulator: The simulator, which must be called `spimulator`.
+
+    Returns:
+        None if they build spimcc and run the demo it compiles, else what went wrong.
+    """
+    prefix: str = " *            "
+    source: str = (SRC / "lang/spimcc/spimcc.c").read_text()
+    start: int = source.index(" *          BUILD (native")
+    block: str = source[start : source.index("examples/src/lang/spimcc/test", start)]
+    commands: str = "\n".join(
+        line.removeprefix(prefix).removeprefix("$ ")
+        for line in block.splitlines()
+        if line.startswith(prefix)
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        tree: pathlib.Path = pathlib.Path(tmp) / "src"
+        shutil.copytree(SRC, tree, ignore=shutil.ignore_patterns("bin*", "*.o"))
+        ran: subprocess.CompletedProcess[str] = subprocess.run(
+            ["bash", "-e", "-c", commands],
+            cwd=tree / "lang/spimcc",
+            env={**os.environ, "PATH": f"{spimulator.parent}:{os.environ['PATH']}"},
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=TIMEOUT_SECONDS,
+            check=False,
+        )
+    if ran.returncode == 0 and "hello world" in ran.stdout:
+        return None
+    return f"status {ran.returncode}: {(ran.stdout + ran.stderr).strip()}"
+
+
 def main() -> int:
     """Run every check and print one line for each.
 
@@ -355,6 +392,7 @@ def main() -> int:
     text: str
     status, text = compile_c(spimcc, SRC / "lang/spimcc/spimcc.c")
     results["spimcc accepts spimcc.c"] = None if status == 0 else text.strip()
+    results["the commands in spimcc.c's header"] = header_commands(spimulator)
     if args.self_host:
         results["spimcc compiled by itself"] = self_host(spimulator, spimcc)
     for name, problem in results.items():
