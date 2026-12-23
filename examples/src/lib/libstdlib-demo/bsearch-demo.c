@@ -39,7 +39,7 @@ static const char fmt_idx[] = "idx ";
 static const char fmt_nf[] = "not found";
 
 static const int data[] = {5, 12, 23, 34, 47, 56, 67, 78, 89, 100};
-#define N 10u /* the entries of data */
+#define N ((unsigned)(sizeof data / sizeof data[0]))
 
 /* Comparator on ints — the classic `*(int*)a - *(int*)b` form.
  * Beware of overflow on very large/very negative values; safe
@@ -61,7 +61,7 @@ static const int keys[] = {
     200, /* above the range */
     13,  /* between 12 and 23 — absent */
 };
-#define N_KEYS 9 /* the entries of keys */
+#define N_KEYS ((int)(sizeof keys / sizeof keys[0]))
 
 __attribute__((noreturn)) void _start(void) {
   int i;

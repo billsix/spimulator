@@ -117,7 +117,7 @@ main:
 
 read_loop:
         # n = read(src, buf, 4096);
-        li $v0, 14                   # -.  n = os_read(src, buf, BUFSIZE);
+        li $v0, 14                   # -.  n = os_read(src, buf, sizeof(buf));
         lw $a0, -12($fp)             #  |  src
         la $a1, buf                  #  |
         li $a2, 4096                 #  |

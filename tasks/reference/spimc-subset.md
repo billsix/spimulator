@@ -83,7 +83,7 @@ of:
 | equality, relational | `==`, `!=`, `<`, `<=`, `>`, `>=` |
 | shift | `<<`, `>>` |
 | additive, multiplicative | `+`, `-`, `*`, `/`, `%` |
-| unary | `-`, `!`, `~`, `*p`, `&lvalue`, `(type) e`, `sizeof name`, `sizeof(type)` |
+| unary | `-`, `!`, `~`, `*p`, `&lvalue`, `(type) e`, `sizeof name`, `sizeof name[0]`, `sizeof(type)` |
 | postfix | `a[i]`, `f(args)` |
 | primary | a name, an integer, a character, a string literal, `( e )` |
 
@@ -138,9 +138,9 @@ chosen to save the compiler a mechanism:
    The compiler then puts every local in the stack frame and every `static` in `.data`;
    the asm already placed those buffers in `.data`.
 
-5. **`#define` names an integer only**, on one line; a computed count
-   (`sizeof cases / sizeof cases[0]`) is written as its number, with the computation in
-   a comment.
+5. **`#define` names an integer only**, on one line. A computed count is a variable set
+   from the calculation: `case_count = (int)(sizeof(cases) / sizeof(cases[0]));`. The
+   library demos, which SpimC does not cover, put theirs in a `#define`.
 
 6. **A string is a named file-scope `char` array** (2026-12-23), as the assembly has it.
    The compiler still accepts a string literal in an expression, for programs a student

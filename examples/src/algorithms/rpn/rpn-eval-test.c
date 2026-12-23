@@ -240,7 +240,7 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = 10;
+  case_count = (int)(sizeof(cases) / sizeof(cases[0]));
   for (i = 0; i < case_count; i++) {
     value = eval(cases[i]);
     print_string(cases[i]);

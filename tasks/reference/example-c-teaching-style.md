@@ -91,8 +91,10 @@ exceptions: `tasks/reference/example-c-assembly-mismatches.md`.
 - **No `?:`;** write the `if` and `else` the assembly branches to.
 - **`++`, `--` and `=` are statements,** not values: `stack[depth] = value;` then
   `depth++;`.
-- **No `sizeof` of a variable.** The assembly has a number: use the `#define` that sized
-  the array, or the number with a comment.
+- **`sizeof` is the exception: keep the calculation.** Write `sizeof(buf)` and
+  `sizeof(cases) / sizeof(cases[0])`, not the number they come to. The assembly has only
+  the number, so its comment shows the calculation beside it (William Emerison Six
+  <billsix@gmail.com>, 2026-12-23).
 - **No `switch` and no `enum`:** an `if` / `else if` chain in the assembly's order, and
   a `#define` for each constant.
 - **One variable per slot.** Two loops share a variable only if the assembly's loops

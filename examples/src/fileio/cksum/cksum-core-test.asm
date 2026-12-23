@@ -64,8 +64,8 @@
 #  (saved $ra) | -4($fp)       | —          | code addr    |    4  | jal cksum_of / jal print_uint
 #  (saved $fp) | -8($fp)       | —          | frame ptr    |    4  | caller's frame pointer
 #
-#  case_count is the constant 5 (li $t1, 5).  cksum_of's SYMBOL TABLE is
-#  above its label, below main.
+#  case_count, sizeof(lens) / sizeof(lens[0]), is the constant 5
+#  (li $t1, 5).  cksum_of's SYMBOL TABLE is above its label, below main.
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (no args; case i = 3 — label "hello"+LF, data "hello\n",

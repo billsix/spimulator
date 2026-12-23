@@ -182,7 +182,7 @@ open_loop:
 open_done:
 read_loop:
         # n = os_read(STDIN, buf, 4096);
-        li $v0, 14                   # -.  n = os_read(STDIN, buf, BUFSIZE);
+        li $v0, 14                   # -.  n = os_read(STDIN, buf, sizeof(buf));
         li $a0, 0                    #  |  fd = stdin
         la $a1, buf                  #  |
         li $a2, 4096                 #  |

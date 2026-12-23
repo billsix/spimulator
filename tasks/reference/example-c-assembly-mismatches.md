@@ -28,7 +28,6 @@ A survey after the change found none of these outside the exceptions below.
 | A `static` local | 8, 7 | a label in `.data`, visible to the whole file | the same variable at file scope |
 | `?:` | 11, 8 | a branch around one of two assignments or returns | `if` / `else` |
 | The value of `++`, `--` or `=` used in a larger expression | 33, 16 | two steps: the store or load, then the `addi` | two statements, in that order |
-| `sizeof` of a variable | 29, 16 | the number, as an immediate (`li $a2, 4096`) | the array's `#define`d size, or the number |
 | `switch` | 1, 1 | a chain of compare-and-branch, then the last case | an `if` / `else if` / `else` chain in the same order |
 | `enum` | 3, 3 | the number, as an immediate | one `#define` per value, and `int` for the type |
 | One variable for two loops, where the assembly keeps two slots | 2, 2 | `tee.asm` and `tee-dynamic.asm` give the second loop its own slot, `j` | a second variable, `j` |
@@ -49,8 +48,11 @@ A survey after the change found none of these outside the exceptions below.
 - **`lib/libstr-demo/str-demo.c`: a table of assertions.** Its literals become names
   like the others, but the checks stay calls inside calls, one line per check.
 
-- **`lib/libstdlib-demo/bsearch-demo.c`: `sizeof(int)`.** It is the element-size
-  argument `bsearch` takes, and the assembly's comment names it beside the 4.
+- **`sizeof`** (29 uses in 16 files, and `bsearch-demo`'s `sizeof(int)`). The assembly
+  has the number, as an immediate (`li $a2, 4096`); the C keeps the calculation the
+  number comes from, and the assembly's comment quotes it. It was written as a number
+  for part of 2026-12-23 and put back at the maintainer's request
+  (`tasks/archive/2026/12/23/examples-c-sizeof-and-no-static.md`).
 
 ## Already the same: no change
 

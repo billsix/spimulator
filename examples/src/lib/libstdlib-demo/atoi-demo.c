@@ -62,7 +62,7 @@ static const char* cases[] = {
     in11, /* multi-whitespace including tab and newline */
 };
 
-#define N_CASES 12 /* the entries of cases */
+#define N_CASES ((int)(sizeof cases / sizeof cases[0]))
 
 __attribute__((noreturn)) void _start(void) {
   int i;

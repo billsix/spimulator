@@ -12,11 +12,9 @@
 
 #include "io.h"
 
-#define DIGITS_MAX 16 /* the digits of a 32-bit integer fit */
-
 void print_int(int value) {
-  char buf[DIGITS_MAX];
-  int pos = DIGITS_MAX; /* write digits right-to-left */
+  char buf[16];
+  int pos = (int)sizeof(buf); /* write digits right-to-left */
   int is_negative = 0;
   unsigned int u;
 
@@ -38,5 +36,5 @@ void print_int(int value) {
     buf[pos] = '-';
   }
 
-  os_write(STDOUT, &buf[pos], (size_t)(DIGITS_MAX - pos));
+  os_write(STDOUT, &buf[pos], (size_t)((int)sizeof(buf) - pos));
 }

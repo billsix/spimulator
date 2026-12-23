@@ -118,7 +118,7 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = 7;
+  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
   for (i = 0; i < case_count; i++) {
     print_ints(cases[i], lens[i]); /* the input */
     print_string(arrow);

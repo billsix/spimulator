@@ -62,7 +62,7 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | number of cases (7)
+#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | sizeof(lens) / sizeof(lens[0]) = 7
 #  i           | -16($fp)    | $t0 (copy) | int       |   4   | case index
 #  (cases[i])  | -20($fp)    | $a0 (copy) | int *     |   4   | this case's array, loaded once per case
 #  (lens[i])   | -24($fp)    | $a1 (copy) | int       |   4   | this case's length, loaded once per case
@@ -93,8 +93,8 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 7                  # -.  case_count = 7;
-        sw   $t0, -12($fp)           # -'
+        li   $t0, 7                  # -.  case_count = (int)(sizeof(lens) /
+        sw   $t0, -12($fp)           # -'                sizeof(lens[0]));  28 / 4
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
 mt_loop:

@@ -1341,8 +1341,16 @@ static void unary(void) {
     } else {
       index = find_symbol(token_text);
       if (index < 0) fail("sizeof needs a declared name or a type");
-      index = symbol_bytes(index);
       next();
+      if (is("[")) { /* one element of an array: its index is not evaluated */
+        next();
+        if (token != TOKEN_NUMBER) fail("sizeof name[N] needs a number for N");
+        next();
+        expect("]");
+        index = element_size(symbol_base[index], symbol_depth[index] + 1);
+      } else {
+        index = symbol_bytes(index);
+      }
     }
     if (source[saved_position] == '(') expect(")");
     op("li $t0, ");

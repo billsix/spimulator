@@ -64,7 +64,7 @@ __attribute__((noreturn)) void _start(void) {
   long n;
   if (fd >= 0) {
     while (1) {
-      n = os_read(fd, buf, BUFSIZE);
+      n = os_read(fd, buf, sizeof(buf));
       if (n <= 0) break; /* end of input */
       os_write(STDOUT, buf, n);
     }

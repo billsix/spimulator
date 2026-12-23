@@ -91,7 +91,7 @@ int my_main(int argc, char** argv) {
   }
 
   while (1) {
-    n = os_read(fd, buf, BUFSIZE);
+    n = os_read(fd, buf, sizeof(buf));
     if (n <= 0) break; /* end of input */
     os_write(STDOUT, buf, n);
   }
