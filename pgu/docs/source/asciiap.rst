@@ -51,6 +51,18 @@ than one. Windows uses UTF-16, which is a variable-length encoding which
 requires at least 2 bytes per character, so it is not
 backwards-compatible with ASCII.
 
+.. admonition:: Out of Date
+   :class: note
+
+   This change is complete, and UTF-8 won. In 2026 about 99 out of 100
+   websites used it, and it is the normal choice for text on Linux.
+   UTF-32 is rarely used for files. Every ASCII text is also a correct
+   UTF-8 text, so the programs in this book work unchanged with English
+   letters. A letter such as é takes two bytes, so in UTF-8 the number
+   of bytes is not always the number of letters.
+
+   *Added in 2026 by Bill Six and Claude.*
+
 A good tutorial on internationalization issues, fonts, and Unicode is
 available in a great Article by Joe Spolsky, called "The Absolute
 Minimum Every Software Developer Absolutely, Positively Must Know About

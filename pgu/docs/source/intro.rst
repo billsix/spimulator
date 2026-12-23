@@ -93,11 +93,41 @@ list is open for any type of question or discussion along the lines of
 this book. You can subscribe to this list by going to
 http://mail.nongnu.org/mailman/listinfo/pgubook-readers.
 
+.. admonition:: Out of Date
+   :class: note
+
+   The page for this mailing list has moved to
+   https://lists.nongnu.org/mailman/listinfo/pgubook-readers. As of 2026
+   the list still exists but is very quiet, so you may wait a long time
+   for an answer. Its old messages are still worth searching.
+
+   *Added in 2026 by Bill Six and Claude.*
+
 If you are thinking of using this book for a class on computer
 programming but do not have access to Linux computers for your students,
 I highly suggest you try to find help from the K-12 Linux Project. Their
 website is at http://www.k12linux.org/ and they have a helpful and
 responsive mailing list available.
+
+.. admonition:: Out of Date
+   :class: note
+
+   The K-12 Linux Project is no longer active, and its website is gone.
+   A school no longer needs special machines to teach this book. Linux
+   can be started from a USB stick without changing the computer, or run
+   in a window inside Windows or macOS with a program called a virtual
+   machine. Both ways are free.
+
+   *Added in 2026 by Bill Six and Claude.*
+
+About This Edition
+------------------
+
+The first version of this book is from 2004, and computers have changed
+since then. This edition was rewritten for the MIPS processor in 2026,
+but much of the original text remains. Where something in it is no
+longer true, a box titled "Out of Date" follows it, with what is true in
+2026. Those boxes were written by Bill Six and Claude, an AI model.
 
 Your Tools
 ----------

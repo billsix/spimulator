@@ -47,6 +47,15 @@ memory is that you can store all different kinds of things in a PO Box,
 but you can only store a single number in a computer memory storage
 location.
 
+.. admonition:: Out of Date
+   :class: note
+
+   Computers now have far more memory than this. A computer with 16
+   gigabytes, a common size in 2026, has about 17 billion of these
+   storage locations. (16 × 1024 × 1024 × 1024 = 17,179,869,184.)
+
+   *Added in 2026 by Bill Six and Claude.*
+
 .. figure:: _static/mailbox.png
    :alt: Memory locations are like PO Boxes
 
@@ -224,6 +233,14 @@ actually give the computer the sequence of numbers 72, 69, 76, 76, 79.
 To print out the number 100, you would give the computer the sequence of
 numbers 49, 48, 48. A list of ASCII characters and their numeric codes
 is found in :ref:`asciilisting`.
+
+.. admonition:: Out of Date
+   :class: note
+
+   The table used today is UTF-8, which contains ASCII. See the box in
+   :ref:`asciilisting`.
+
+   *Added in 2026 by Bill Six and Claude.*
 
 .. index::
    single: ASCII
