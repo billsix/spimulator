@@ -24,6 +24,7 @@ Example:
 """
 
 import enum
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from . import console, explain, explain_source, memory, opcodes, options, traps
@@ -1146,6 +1147,8 @@ class _Term(enum.IntEnum):
     OVERFLOW_TRAP = enum.auto()
     ALIGNMENT = enum.auto()
     DELAY_SLOT = enum.auto()
+    OPERAND_NAMES = enum.auto()
+    TEXTBOOK = enum.auto()
 
 
 # Each term: the lowest level that may use it, its name, and its text.
@@ -1189,8 +1192,7 @@ _GLOSSARY: dict[_Term, tuple[int, str, str]] = {
     _Term.STACK_POINTER: (
         2,
         "$sp",
-        "the stack pointer: the address of the lowest word of the stack. A "
-        "function makes room for its variables by subtracting from it.",
+        "the stack pointer: the address of the lowest word of the stack, which is the newest one. The stack grows downward, toward lower addresses: a function makes room for its variables by subtracting from $sp, and gives the room back by adding.",
     ),
     _Term.FRAME_POINTER: (
         2,
@@ -1260,6 +1262,18 @@ _GLOSSARY: dict[_Term, tuple[int, str, str]] = {
         "with -delayed_branches the instruction after a branch or jump runs before "
         "control transfers.",
     ),
+    _Term.OPERAND_NAMES: (
+        3,
+        "$rd, $rs, $rt",
+        "how the description of a pseudo-instruction names its operands, whichever registers you wrote: $rd is the register it writes, $rs and $rt are the ones it reads. `imm` is a constant.",
+    ),
+    _Term.TEXTBOOK: (
+        3,
+        "COD",
+        explain.utf8(
+            'the textbook "Computer Organization and Design" by Patterson and Hennessy; "COD §2.8" is its section 2.8.'
+        ),
+    ),
 }
 
 _terms_seen: set[_Term] = set()
@@ -1321,6 +1335,10 @@ def _say_new_terms(facts: StepFacts, at_level: int, force: bool) -> None:
     kind: StatementKind = (
         statement_kind(facts.real) if facts.has_real else StatementKind.UNKNOWN
     )
+    category: tuple[str, str] | None = explain.category(
+        facts.instruction,
+        facts.instruction.expansion_of,
+    )
     conditions: dict[_Term, bool] = {
         _Term.PSEUDO_INSTRUCTION: facts.from_pseudo,
         _Term.EXPANDED: facts.part_count > 1 and not facts.from_pseudo,
@@ -1361,6 +1379,8 @@ def _say_new_terms(facts: StepFacts, at_level: int, force: bool) -> None:
             StatementKind.CALL,
             StatementKind.RETURN,
         ),
+        _Term.OPERAND_NAMES: facts.from_pseudo and facts.part == 1,
+        _Term.TEXTBOOK: category is not None and "(COD" in category[1],
     }
     for term, used in conditions.items():
         if used:
@@ -1385,10 +1405,6 @@ def _say_new_terms(facts: StepFacts, at_level: int, force: bool) -> None:
 
     # The instruction's category, and at the machine level the letters of its
     # mnemonic.
-    category: tuple[str, str] | None = explain.category(
-        facts.instruction,
-        facts.instruction.expansion_of,
-    )
     if category is not None and (not _name_was_seen(category[0]) or force):
         category_text: str = fit(f"{category[0]} instructions: {category[1]}", 512)
         # The textbook citation that ends a description belongs to the machine
@@ -1409,6 +1425,229 @@ def _say_new_terms(facts: StepFacts, at_level: int, force: bool) -> None:
                     fit(f"{letter} in `{facts.real.mnemonic}`: {description}", 512),
                 )
                 label = ""
+
+
+# --- the instruction's fields --------------------------------------------------------
+
+
+class _Field(enum.IntEnum):
+    """The names the encoding views print: the formats, then the fields."""
+
+    R_TYPE = 0
+    I_TYPE = enum.auto()
+    J_TYPE = enum.auto()
+    OPCODE = enum.auto()
+    RS = enum.auto()
+    RT = enum.auto()
+    RD = enum.auto()
+    SHAMT = enum.auto()
+    FUNCT = enum.auto()
+    IMMEDIATE = enum.auto()
+    TARGET = enum.auto()
+
+
+_FIELD_TEXTS: dict[_Field, str] = {
+    _Field.R_TYPE: "R-type: the layout of an instruction whose operands are all registers.",
+    _Field.I_TYPE: "I-type: the layout of an instruction that holds a 16-bit constant.",
+    _Field.J_TYPE: "J-type: the layout of `j` and `jal`, which hold the place to jump to.",
+    _Field.OPCODE: "opcode: operation code, the first 6 of the instruction's 32 bits: which instruction this is, or which group of instructions it belongs to.",
+    _Field.RS: "rs: register source, the number of a register the instruction reads.",
+    _Field.RT: "rt: register target. In an R-type instruction it is a second register to read; in a load, or arithmetic with a constant, it is the destination. The `here` line under the fields says which.",
+    _Field.RD: "rd: register destination, the register an R-type instruction writes.",
+    _Field.SHAMT: "shamt: shift amount, how many places a shift moves the bits; 0 in other instructions.",
+    _Field.FUNCT: "funct: function, which instruction of the opcode's group this is.",
+    _Field.IMMEDIATE: "immediate (or imm): a constant stored in the instruction itself.",
+    _Field.TARGET: "target: the address to jump to, divided by 4.",
+}
+
+# The names each layout uses.
+_FORMAT_FIELDS: dict[explain.Format, frozenset[_Field]] = {
+    explain.Format.R: frozenset(
+        {
+            _Field.R_TYPE,
+            _Field.OPCODE,
+            _Field.RS,
+            _Field.RT,
+            _Field.RD,
+            _Field.SHAMT,
+            _Field.FUNCT,
+        },
+    ),
+    explain.Format.I: frozenset(
+        {_Field.I_TYPE, _Field.OPCODE, _Field.RS, _Field.RT, _Field.IMMEDIATE},
+    ),
+    explain.Format.J: frozenset({_Field.J_TYPE, _Field.OPCODE, _Field.TARGET}),
+}
+
+_fields_seen: set[_Field] = set()
+
+
+def _say_field_names(layout: explain.Format, force: bool) -> None:
+    """Explain the names layout's fields have, each once (or all, when force)."""
+    label: str = "fields"
+    for name in _Field:
+        if name in _FORMAT_FIELDS[layout] and (force or name not in _fields_seen):
+            _say_section(label, _FIELD_TEXTS[name])
+            label = ""
+            _fields_seen.add(name)
+    if label == "":
+        _say("\n")
+
+
+def _say_encoding(
+    instruction: Instruction,
+    write: Callable[[Instruction | None], None],
+    force: bool,
+) -> None:
+    """The encoding of instruction, as the drawing write makes.
+
+    The field names not yet explained come before it, and what each register
+    field does in this instruction after it.
+    """
+    layout: explain.Format
+    roles: str
+    layout, roles = explain.field_roles(instruction)
+    if layout != explain.Format.NONE:
+        _say_field_names(layout, force)
+    write(instruction)
+    if roles != "":
+        _say_section("here", roles)
+
+
+# --- the stack's picture --------------------------------------------------------------
+
+
+class _Picture(enum.Enum):
+    """The stack pictures, each drawn once, then only for ``more``."""
+
+    GROWTH = enum.auto()
+    RELEASE = enum.auto()
+    FRAME = enum.auto()
+
+
+_pictures_shown: set[_Picture] = set()
+
+# A picture lists at most this many words before it leaves some out.
+_PICTURE_WORDS_MAX: int = 6
+# The largest change of $sp, in bytes, that is taken for a frame.
+_FRAME_BYTES_MAX: int = 0x10000
+
+_HIGHER: str = "               higher addresses\n"
+_LOWER: str = "               lower addresses\n"
+
+
+def _say_stack_change(high: int, low: int, grew: bool) -> None:
+    """The words between high and low, the two values of $sp.
+
+    $sp now holds low when it grew, else high.
+    """
+    words: int = (high - low) // 4
+    _say_section(
+        "stack",
+        "the stack grows downward: the new words have lower addresses."
+        if grew
+        else "the function gives its words back; the next call will use them again.",
+    )
+    _say(_HIGHER)
+    _say(
+        f"                 0x{high:08x}  <- $sp "
+        f"{'was here' if grew else 'is here now'}\n",
+    )
+    for word in range(1, words + 1):
+        if words > _PICTURE_WORDS_MAX and 2 < word < words:
+            if word == 3:
+                _say(f"                 ...         ({words - 3} more words)\n")
+        else:
+            mark: str = (
+                ""
+                if word < words
+                else "  <- $sp is here now"
+                if grew
+                else "  <- $sp was here"
+            )
+            _say(
+                f"                 0x{high - 4 * word:08x}  "
+                f"{'new word' if grew else 'given back'}{mark}\n",
+            )
+    _say(_LOWER)
+
+
+def _say_frame(facts: StepFacts, frame: int, stack: int) -> None:
+    """The routine's frame, from frame ($fp) down to stack ($sp).
+
+    Each word has its name in the routine's SYMBOL TABLE.
+    """
+    routine: SourceName | None = (
+        explain_source.routine(facts.file, facts.line) if facts.has_source else None
+    )
+    owner: str = "this function" if routine is None else routine
+    _say_section(
+        "stack",
+        fit(
+            f"{owner[:64]}'s part of the stack, called its frame. $fp stays at one end of it while the function runs.",
+            NARRATION_TEXT_SIZE,
+        ),
+    )
+    _say(_HIGHER)
+    _say(f"                 0x{frame:08x}  <- $fp\n")
+    words: int = (frame - stack) // 4
+    unnamed: int = 0  # the words just passed that have no name
+    for word in range(1, words + 1):
+        slot: str = f"{-4 * word}($fp)"
+        name: str | None = (
+            explain_source.variable(facts.file, facts.line, slot)
+            if facts.has_source
+            else None
+        )
+        if name is None and word < words:
+            unnamed += 1
+        else:
+            if unnamed > 0:
+                _say(
+                    f"                 ...         ({unnamed} "
+                    f"word{'' if unnamed == 1 else 's'} with no name)\n",
+                )
+            unnamed = 0
+            _say(
+                f"                 0x{frame - 4 * word:08x}  {slot:<9}"
+                f"{' ' + name[:30] if name is not None else ''}"
+                f"{'  <- $sp' if word == words else ''}\n",
+            )
+    _say(_LOWER)
+
+
+def _say_stack_picture(facts: StepFacts, force: bool) -> None:
+    """Draw the stack when the step moved $sp or set up $fp.
+
+    Each picture is drawn the first time it applies, or whenever force.
+    """
+    stack: int = cpu.general_purpose_registers[regs.STACK_POINTER_REGISTER] & M32
+    for write in facts.writes:
+        before: int = write.before & M32
+        after: int = write.after & M32
+        if write.number == regs.STACK_POINTER_REGISTER:
+            grew: bool = after < before
+            size: int = abs(after - before)
+            picture: _Picture = _Picture.GROWTH if grew else _Picture.RELEASE
+            if (
+                0 < size <= _FRAME_BYTES_MAX
+                and size % 4 == 0
+                and (force or picture not in _pictures_shown)
+            ):
+                _say_stack_change(max(before, after), min(before, after), grew)
+                _pictures_shown.add(picture)
+        elif write.number == regs.FRAME_POINTER_REGISTER:
+            # A load of $fp puts the caller's back: not this routine's frame.
+            if (
+                not facts.reads_memory
+                and 0 < after - stack <= _FRAME_BYTES_MAX
+                and (after - stack) % 4 == 0
+                and (force or _Picture.FRAME not in _pictures_shown)
+            ):
+                _say_frame(facts, after, stack)
+                _pictures_shown.add(_Picture.FRAME)
+        else:
+            pass  # another register: the stack did not change
 
 
 # --- the instruction and machine views ----------------------------------------------
@@ -1644,6 +1883,7 @@ def _say_block(facts: StepFacts, depth: Depth, force: bool) -> None:
     _say_section("next", next_text)
 
     _say_new_terms(facts, 3 if depth == Depth.MACHINE else 2, force)
+    _say_stack_picture(facts, force)
     if depth == Depth.MACHINE:
         _say_machine_prose(facts)
 
@@ -1679,11 +1919,11 @@ def _say_instruction_view(facts: StepFacts, depth: Depth) -> None:
     _last_depth = depth
     match _encoding_for(level):  # by level, unless a flag chose
         case Encoding.BOX:
-            explain.write_bit_layout(facts.instruction)
+            _say_encoding(facts.instruction, explain.write_bit_layout, False)
             _say("\n")
             _last_depth = Depth.BOX
         case Encoding.DECODE:
-            explain.write_decoding_steps(facts.instruction)
+            _say_encoding(facts.instruction, explain.write_decoding_steps, False)
             _say("\n")
             _last_depth = Depth.DECODE
         case Encoding.OFF | Encoding.BY_LEVEL:
@@ -1939,10 +2179,10 @@ def explain_more() -> None:
             _say_block(_last_step, Depth.MACHINE, True)
             _last_depth = Depth.MACHINE
         case Depth.MACHINE:
-            explain.write_bit_layout(_last_step.instruction)
+            _say_encoding(_last_step.instruction, explain.write_bit_layout, True)
             _last_depth = Depth.BOX
         case Depth.BOX:
-            explain.write_decoding_steps(_last_step.instruction)
+            _say_encoding(_last_step.instruction, explain.write_decoding_steps, False)
             _last_depth = Depth.DECODE
         case Depth.DECODE:
             _say("Nothing deeper to show for this step.\n")

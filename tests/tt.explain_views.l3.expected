@@ -14,14 +14,17 @@ line 25   addiu $sp, $sp, -8
      new here  PC: the program counter, the address of the instruction that runs
                next. Addresses are written in hex (0x...).
                $sp: the stack pointer: the address of the lowest word of the
-               stack. A function makes room for its variables by subtracting
-               from it.
+               stack, which is the newest one. The stack grows downward, toward
+               lower addresses: a function makes room for its variables by
+               subtracting from $sp, and gives the room back by adding.
                sign extension: a 16-bit immediate or an 8- or 16-bit load is
                widened to 32 bits by copying its top bit, so a negative number
                stays negative; zero extension fills with 0 instead.
                overflow trap: add, addi and sub raise an exception when the
                signed result does not fit in 32 bits; the `u` forms wrap around
                instead.
+               COD: the textbook "Computer Organization and Design" by Patterson
+               and Hennessy; "COD §2.8" is its section 2.8.
                Arithmetic instructions: Integer math on registers. (COD §2.2.)
                `i` in `addiu`: immediate form: one operand is a 16-bit constant
                baked into the instruction word, not a register. Lets small
@@ -29,6 +32,12 @@ line 25   addiu $sp, $sp, -8
                `u` in `addiu`: no overflow trap: the `u` form wraps around on
                overflow, where the plain (no-`u`) form traps. Despite the name
                the operands are not treated as unsigned.
+     stack     the stack grows downward: the new words have lower addresses.
+               higher addresses
+                 0x7fffffdc  <- $sp was here
+                 0x7fffffd8  new word
+                 0x7fffffd4  new word  <- $sp is here now
+               lower addresses
      machine   Add Immediate Unsigned — computed $sp + sign-extended
                immediate, no overflow trap; the result was placed in $sp.
 
@@ -78,6 +87,13 @@ line 28   addiu $fp, $sp, 8
      read      $sp = 0x7fffffd4
      wrote     $fp: 0 -> 0x7fffffdc
      next      line 31 (PC 0x00400038)
+     stack     main's part of the stack, called its frame. $fp stays at one end
+               of it while the function runs.
+               higher addresses
+                 0x7fffffdc  <- $fp
+                 0x7fffffd8  -4($fp)   (saved $ra)
+                 0x7fffffd4  -8($fp)   (saved $fp)  <- $sp
+               lower addresses
      machine   Add Immediate Unsigned — computed $sp + sign-extended
                immediate, no overflow trap; the result was placed in $fp.
 
@@ -93,6 +109,10 @@ line 31   li $a0, 2                    (assembled as: ori $a0, $zero, 2)
                pseudo-instruction: shorthand the assembler accepts and rewrites
                as one or more real instructions; "2 of 2" is the second real
                instruction the line became.
+               $rd, $rs, $rt: how the description of a pseudo-instruction names
+               its operands, whichever registers you wrote: $rd is the register
+               it writes, $rs and $rt are the ones it reads. `imm` is a
+               constant.
                Constant instructions: Build a constant in a register, with no
                memory access: `lui` sets the upper 16 bits, `ori` the lower 16.
                (COD §2.10.)
@@ -280,6 +300,13 @@ line 84   addiu $sp, $sp, 8
      read      $sp = 0x7fffffcc
      wrote     $sp: 0x7fffffcc -> 0x7fffffd4
      next      line 85 (PC 0x004000a4)
+     stack     the function gives its words back; the next call will use them
+               again.
+               higher addresses
+                 0x7fffffd4  <- $sp is here now
+                 0x7fffffd0  given back
+                 0x7fffffcc  given back  <- $sp was here
+               lower addresses
      machine   Add Immediate Unsigned — computed $sp + sign-extended
                immediate, no overflow trap; the result was placed in $sp.
 

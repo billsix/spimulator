@@ -32,6 +32,8 @@ pub const FLOATING_POINT_ARGUMENT_REGISTER_0: usize = 12;
 pub const GLOBAL_POINTER_REGISTER: usize = 28;
 /// `$sp`, the stack pointer.
 pub const STACK_POINTER_REGISTER: usize = 29;
+/// `$fp`, the frame pointer.
+pub const FRAME_POINTER_REGISTER: usize = 30;
 /// `$ra`, the return address.
 pub const RETURN_ADDRESS_REGISTER: usize = 31;
 

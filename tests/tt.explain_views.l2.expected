@@ -14,9 +14,16 @@ line 25   addiu $sp, $sp, -8
      new here  PC: the program counter, the address of the instruction that runs
                next. Addresses are written in hex (0x...).
                $sp: the stack pointer: the address of the lowest word of the
-               stack. A function makes room for its variables by subtracting
-               from it.
+               stack, which is the newest one. The stack grows downward, toward
+               lower addresses: a function makes room for its variables by
+               subtracting from $sp, and gives the room back by adding.
                Arithmetic instructions: Integer math on registers.
+     stack     the stack grows downward: the new words have lower addresses.
+               higher addresses
+                 0x7fffffdc  <- $sp was here
+                 0x7fffffd8  new word
+                 0x7fffffd4  new word  <- $sp is here now
+               lower addresses
 
 line 26   sw $ra, 4($sp)
   => *(int *)(sp + 4): 0 -> 0x00400018
@@ -52,6 +59,13 @@ line 28   addiu $fp, $sp, 8
      read      $sp = 0x7fffffd4
      wrote     $fp: 0 -> 0x7fffffdc
      next      line 31 (PC 0x00400038)
+     stack     main's part of the stack, called its frame. $fp stays at one end
+               of it while the function runs.
+               higher addresses
+                 0x7fffffdc  <- $fp
+                 0x7fffffd8  -4($fp)   (saved $ra)
+                 0x7fffffd4  -8($fp)   (saved $fp)  <- $sp
+               lower addresses
 
 line 31   li $a0, 2                    (assembled as: ori $a0, $zero, 2)
   => a0 = 2
@@ -202,6 +216,13 @@ line 84   addiu $sp, $sp, 8
      read      $sp = 0x7fffffcc
      wrote     $sp: 0x7fffffcc -> 0x7fffffd4
      next      line 85 (PC 0x004000a4)
+     stack     the function gives its words back; the next call will use them
+               again.
+               higher addresses
+                 0x7fffffd4  <- $sp is here now
+                 0x7fffffd0  given back
+                 0x7fffffcc  given back  <- $sp was here
+               lower addresses
 
 line 85   jr $ra
   => return to line 33

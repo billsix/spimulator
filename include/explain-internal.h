@@ -30,6 +30,21 @@ void explain_write_machine_prose(const mips_instruction* instruction);
 void explain_write_bit_layout(const mips_instruction* instruction);
 void explain_write_decoding_steps(const mips_instruction* instruction);
 
+/* The layout an instruction's encoding has; NONE for a nop, which has no
+   drawing. */
+typedef enum {
+  EXPLAIN_FORMAT_R,
+  EXPLAIN_FORMAT_I,
+  EXPLAIN_FORMAT_J,
+  EXPLAIN_FORMAT_NONE
+} explain_format;
+
+/* Write to ROLES (of ROLES_SIZE bytes) what each register field does in
+   INSTRUCTION, "" when there is nothing to say, and return its format. */
+explain_format explain_field_roles(const mips_instruction* instruction,
+                                   char* roles,
+                                   size_t roles_size);
+
 /* The instruction's category (Arithmetic, Data transfer, ...) and its
    one-paragraph description; both null for an opcode with no category. */
 void explain_category(const mips_instruction* instruction,

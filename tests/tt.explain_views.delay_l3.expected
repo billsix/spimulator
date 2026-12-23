@@ -17,6 +17,12 @@ line 5    li $t0, 1                    (assembled as: ori $t0, $zero, 1)
                pseudo-instruction: shorthand the assembler accepts and rewrites
                as one or more real instructions; "2 of 2" is the second real
                instruction the line became.
+               $rd, $rs, $rt: how the description of a pseudo-instruction names
+               its operands, whichever registers you wrote: $rd is the register
+               it writes, $rs and $rt are the ones it reads. `imm` is a
+               constant.
+               COD: the textbook "Computer Organization and Design" by Patterson
+               and Hennessy; "COD §2.8" is its section 2.8.
                Constant instructions: Build a constant in a register, with no
                memory access: `lui` sets the upper 16 bits, `ori` the lower 16.
                (COD §2.10.)

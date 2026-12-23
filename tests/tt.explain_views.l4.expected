@@ -14,14 +14,17 @@ line 25   addiu $sp, $sp, -8
      new here  PC: the program counter, the address of the instruction that runs
                next. Addresses are written in hex (0x...).
                $sp: the stack pointer: the address of the lowest word of the
-               stack. A function makes room for its variables by subtracting
-               from it.
+               stack, which is the newest one. The stack grows downward, toward
+               lower addresses: a function makes room for its variables by
+               subtracting from $sp, and gives the room back by adding.
                sign extension: a 16-bit immediate or an 8- or 16-bit load is
                widened to 32 bits by copying its top bit, so a negative number
                stays negative; zero extension fills with 0 instead.
                overflow trap: add, addi and sub raise an exception when the
                signed result does not fit in 32 bits; the `u` forms wrap around
                instead.
+               COD: the textbook "Computer Organization and Design" by Patterson
+               and Hennessy; "COD §2.8" is its section 2.8.
                Arithmetic instructions: Integer math on registers. (COD §2.2.)
                `i` in `addiu`: immediate form: one operand is a 16-bit constant
                baked into the instruction word, not a register. Lets small
@@ -29,8 +32,26 @@ line 25   addiu $sp, $sp, -8
                `u` in `addiu`: no overflow trap: the `u` form wraps around on
                overflow, where the plain (no-`u`) form traps. Despite the name
                the operands are not treated as unsigned.
+     stack     the stack grows downward: the new words have lower addresses.
+               higher addresses
+                 0x7fffffdc  <- $sp was here
+                 0x7fffffd8  new word
+                 0x7fffffd4  new word  <- $sp is here now
+               lower addresses
      machine   Add Immediate Unsigned — computed $sp + sign-extended
                immediate, no overflow trap; the result was placed in $sp.
+
+     fields    I-type: the layout of an instruction that holds a 16-bit
+               constant.
+               opcode: operation code, the first 6 of the instruction's 32 bits:
+               which instruction this is, or which group of instructions it
+               belongs to.
+               rs: register source, the number of a register the instruction
+               reads.
+               rt: register target. In an R-type instruction it is a second
+               register to read; in a load, or arithmetic with a constant, it is
+               the destination. The `here` line under the fields says which.
+               immediate (or imm): a constant stored in the instruction itself.
 
   Decoding 0x27bdfff8 step by step:
     ┌─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐
@@ -55,6 +76,7 @@ line 25   addiu $sp, $sp, -8
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x09    = $sp    = $sp    = -8  (0xfff8)
+     here      rs ($sp) is read, and rt ($sp) is the destination.
 
 line 26   sw $ra, 4($sp)
   => *(int *)(sp + 4): 0 -> 0x00400018
@@ -103,6 +125,8 @@ line 26   sw $ra, 4($sp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x2b    = $sp    = $ra    = 4  (0x0004)
+     here      rs ($sp) holds the base address, and rt ($ra) is read: the
+               register stored.
 
 line 27   sw $fp, 0($sp)
   => *(int *)sp = 0
@@ -143,6 +167,8 @@ line 27   sw $fp, 0($sp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x2b    = $sp    = $fp    = 0  (0x0000)
+     here      rs ($sp) holds the base address, and rt ($fp) is read: the
+               register stored.
 
 line 28   addiu $fp, $sp, 8
   => fp = 0x7fffffdc
@@ -150,6 +176,13 @@ line 28   addiu $fp, $sp, 8
      read      $sp = 0x7fffffd4
      wrote     $fp: 0 -> 0x7fffffdc
      next      line 31 (PC 0x00400038)
+     stack     main's part of the stack, called its frame. $fp stays at one end
+               of it while the function runs.
+               higher addresses
+                 0x7fffffdc  <- $fp
+                 0x7fffffd8  -4($fp)   (saved $ra)
+                 0x7fffffd4  -8($fp)   (saved $fp)  <- $sp
+               lower addresses
      machine   Add Immediate Unsigned — computed $sp + sign-extended
                immediate, no overflow trap; the result was placed in $fp.
 
@@ -176,6 +209,7 @@ line 28   addiu $fp, $sp, 8
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x09    = $sp    = $fp    = 8  (0x0008)
+     here      rs ($sp) is read, and rt ($fp) is the destination.
 
 line 31   li $a0, 2                    (assembled as: ori $a0, $zero, 2)
   => a0 = 2
@@ -189,6 +223,10 @@ line 31   li $a0, 2                    (assembled as: ori $a0, $zero, 2)
                pseudo-instruction: shorthand the assembler accepts and rewrites
                as one or more real instructions; "2 of 2" is the second real
                instruction the line became.
+               $rd, $rs, $rt: how the description of a pseudo-instruction names
+               its operands, whichever registers you wrote: $rd is the register
+               it writes, $rs and $rt are the ones it reads. `imm` is a
+               constant.
                Constant instructions: Build a constant in a register, with no
                memory access: `lui` sets the upper 16 bits, `ori` the lower 16.
                (COD §2.10.)
@@ -222,6 +260,7 @@ line 31   li $a0, 2                    (assembled as: ori $a0, $zero, 2)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, unsigned)
    = 0x0d    = $zero  = $a0    = 2  (0x0002)
+     here      rs ($zero) is read, and rt ($a0) is the destination.
 
 line 32   jal total
   => call total (line 60)
@@ -238,6 +277,10 @@ line 32   jal total
      machine   Jump and Link — saved the return address into $ra, then jumped
                to 0x0040006c. (Standard subroutine call: $ra holds the return
                address.)
+
+     fields    J-type: the layout of `j` and `jal`, which hold the place to jump
+               to.
+               target: the address to jump to, divided by 4.
 
   Decoding 0x0c10001b step by step:
     ┌─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐
@@ -296,6 +339,7 @@ line 60   addiu $sp, $sp, -8
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x09    = $sp    = $sp    = -8  (0xfff8)
+     here      rs ($sp) is read, and rt ($sp) is the destination.
 
 line 61   sw $fp, 0($sp)
   => *(int *)sp: 0 -> 0x7fffffdc
@@ -332,6 +376,8 @@ line 61   sw $fp, 0($sp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x2b    = $sp    = $fp    = 0  (0x0000)
+     here      rs ($sp) holds the base address, and rt ($fp) is read: the
+               register stored.
 
 line 62   addiu $fp, $sp, 8
   => fp = 0x7fffffd4
@@ -365,6 +411,7 @@ line 62   addiu $fp, $sp, 8
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x09    = $sp    = $fp    = 8  (0x0008)
+     here      rs ($sp) is read, and rt ($fp) is the destination.
 
 line 65   sw $zero, -4($fp)
   => sum = 0
@@ -401,6 +448,8 @@ line 65   sw $zero, -4($fp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x2b    = $fp    = $zero  = -4  (0xfffc)
+     here      rs ($fp) holds the base address, and rt ($zero) is read: the
+               register stored.
 
 line 69   ble $a0, 0, finish           (1 of 2: slti $at, $a0, 1)
   => at = 0
@@ -441,6 +490,7 @@ line 69   ble $a0, 0, finish           (1 of 2: slti $at, $a0, 1)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x0a    = $a0    = $at    = 1  (0x0001)
+     here      rs ($a0) is read, and rt ($at) is the destination.
 
 line 69   ble $a0, 0, finish           (2 of 2: bne $at, $zero, finish)
   => not taken: a0 (2) <= 0 is false, so line 72 runs next
@@ -476,6 +526,8 @@ line 69   ble $a0, 0, finish           (2 of 2: bne $at, $zero, finish)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x05    = $at    = $zero  = 6  (0x0006)
+     here      rs ($at) and rt ($zero) are compared, so both are read. The
+               immediate is the distance to the label, in instructions.
 
 line 72   lw $t0, -4($fp)
   => t0 = 0
@@ -512,6 +564,8 @@ line 72   lw $t0, -4($fp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x23    = $fp    = $t0    = -4  (0xfffc)
+     here      rs ($fp) holds the base address, and rt ($t0) is the destination:
+               the register loaded.
 
 line 73   add $t0, $t0, $a0
   => t0: 0 -> 2
@@ -522,6 +576,14 @@ line 73   add $t0, $t0, $a0
      next      line 74 (PC 0x0040008c)
      machine   Add — computed $t0 + $a0 as a signed sum; trapped on overflow;
                the result was placed in $t0.
+
+     fields    R-type: the layout of an instruction whose operands are all
+               registers.
+               rd: register destination, the register an R-type instruction
+               writes.
+               shamt: shift amount, how many places a shift moves the bits; 0 in
+               other instructions.
+               funct: function, which instruction of the opcode's group this is.
 
   Decoding 0x01044020 step by step:
     ┌─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┬─────┐
@@ -556,6 +618,7 @@ line 73   add $t0, $t0, $a0
    opcode    rs      rt      rd      shamt   funct
    = 0x00    = $t0    = $a0    = $t0    = 0     = 0x20
                                      (unused for add)
+     here      rs ($t0) and rt ($a0) are read, and rd ($t0) is the destination.
 
 line 74   sw $t0, -4($fp)
   => sum: 0 -> 2
@@ -592,6 +655,8 @@ line 74   sw $t0, -4($fp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x2b    = $fp    = $t0    = -4  (0xfffc)
+     here      rs ($fp) holds the base address, and rt ($t0) is read: the
+               register stored.
 
 line 77   addi $a0, $a0, -1
   => a0: 2 -> 1
@@ -625,6 +690,7 @@ line 77   addi $a0, $a0, -1
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x08    = $a0    = $a0    = -1  (0xffff)
+     here      rs ($a0) is read, and rt ($a0) is the destination.
 
 line 78   b again                      (assembled as: bgez $zero, again)
   => go to again (line 69)
@@ -668,6 +734,8 @@ line 78   b again                      (assembled as: bgez $zero, again)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt-sel  offset (signed)
    = 0x01    = $zero  = bgez   = -6  (target = PC + (offset<<2))
+     here      rs ($zero) is compared with 0. rt does not name a register here:
+               it says which branch this is.
 
 line 69   ble $a0, 0, finish           => not taken: a0 (1) <= 0 is false, so line 72 runs next   (pass 2)
 line 72   lw $t0, -4($fp)              => t0 = 2   (pass 2)
@@ -713,6 +781,8 @@ line 82   lw $v0, -4($fp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x23    = $fp    = $v0    = -4  (0xfffc)
+     here      rs ($fp) holds the base address, and rt ($v0) is the destination:
+               the register loaded.
 
 line 83   lw $fp, -8($fp)
   => fp: 0x7fffffd4 -> 0x7fffffdc
@@ -749,6 +819,8 @@ line 83   lw $fp, -8($fp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x23    = $fp    = $fp    = -8  (0xfff8)
+     here      rs ($fp) holds the base address, and rt ($fp) is the destination:
+               the register loaded.
 
 line 84   addiu $sp, $sp, 8
   => sp: 0x7fffffcc -> 0x7fffffd4
@@ -756,6 +828,13 @@ line 84   addiu $sp, $sp, 8
      read      $sp = 0x7fffffcc
      wrote     $sp: 0x7fffffcc -> 0x7fffffd4
      next      line 85 (PC 0x004000a4)
+     stack     the function gives its words back; the next call will use them
+               again.
+               higher addresses
+                 0x7fffffd4  <- $sp is here now
+                 0x7fffffd0  given back
+                 0x7fffffcc  given back  <- $sp was here
+               lower addresses
      machine   Add Immediate Unsigned — computed $sp + sign-extended
                immediate, no overflow trap; the result was placed in $sp.
 
@@ -782,6 +861,7 @@ line 84   addiu $sp, $sp, 8
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x09    = $sp    = $sp    = 8  (0x0008)
+     here      rs ($sp) is read, and rt ($sp) is the destination.
 
 line 85   jr $ra
   => return to line 33
@@ -826,6 +906,7 @@ line 85   jr $ra
    opcode    rs      rt      rd      shamt   funct
    = 0x00    = $ra    = $zero  = $zero  = 0     = 0x08
                                      (unused for jr)
+     here      rs ($ra) holds the address to jump to. rt and rd are not used.
 
 line 33   move $a0, $v0                (assembled as: addu $a0, $zero, $v0)
   => a0 = 3
@@ -871,6 +952,8 @@ line 33   move $a0, $v0                (assembled as: addu $a0, $zero, $v0)
    opcode    rs      rt      rd      shamt   funct
    = 0x00    = $zero  = $v0    = $a0    = 0     = 0x21
                                      (unused for addu)
+     here      rs ($zero) and rt ($v0) are read, and rd ($a0) is the
+               destination.
 
 line 34   li $v0, 1                    (assembled as: ori $v0, $zero, 1)
   => v0 = 1
@@ -907,6 +990,7 @@ line 34   li $v0, 1                    (assembled as: ori $v0, $zero, 1)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, unsigned)
    = 0x0d    = $zero  = $v0    = 1  (0x0001)
+     here      rs ($zero) is read, and rt ($v0) is the destination.
 
 line 35   syscall
   => printed "3"
@@ -955,6 +1039,7 @@ line 35   syscall
    opcode    rs      rt      rd      shamt   funct
    = 0x00    = $zero  = $zero  = $zero  = 0     = 0x0c
                                      (unused for syscall)
+     here      rs, rt and rd are not used: this instruction names no register.
 
 line 38   li $v0, 4                    (assembled as: ori $v0, $zero, 4)
   => v0 = 4
@@ -991,6 +1076,7 @@ line 38   li $v0, 4                    (assembled as: ori $v0, $zero, 4)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, unsigned)
    = 0x0d    = $zero  = $v0    = 4  (0x0004)
+     here      rs ($zero) is read, and rt ($v0) is the destination.
 
 line 39   la $a0, nl                   (assembled as: lui $a0, 0x1001)
   => a0 = 0x10010000
@@ -1028,6 +1114,7 @@ line 39   la $a0, nl                   (assembled as: lui $a0, 0x1001)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, unsigned)
    = 0x0f    = $zero  = $a0    = 4097  (0x1001)
+     here      rt ($a0) is the destination. rs is not used.
 
 line 40   syscall
   => printed "\n"
@@ -1072,6 +1159,7 @@ line 40   syscall
    opcode    rs      rt      rd      shamt   funct
    = 0x00    = $zero  = $zero  = $zero  = 0     = 0x0c
                                      (unused for syscall)
+     here      rs, rt and rd are not used: this instruction names no register.
 
 line 43   li $v0, 0                    (assembled as: ori $v0, $zero, 0)
   => v0 = 0
@@ -1108,6 +1196,7 @@ line 43   li $v0, 0                    (assembled as: ori $v0, $zero, 0)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, unsigned)
    = 0x0d    = $zero  = $v0    = 0  (0x0000)
+     here      rs ($zero) is read, and rt ($v0) is the destination.
 
 line 44   lw $ra, -4($fp)
   => ra = 0x00400018
@@ -1144,6 +1233,8 @@ line 44   lw $ra, -4($fp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x23    = $fp    = $ra    = -4  (0xfffc)
+     here      rs ($fp) holds the base address, and rt ($ra) is the destination:
+               the register loaded.
 
 line 45   lw $fp, -8($fp)
   => fp: 0x7fffffdc -> 0
@@ -1180,6 +1271,8 @@ line 45   lw $fp, -8($fp)
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x23    = $fp    = $fp    = -8  (0xfff8)
+     here      rs ($fp) holds the base address, and rt ($fp) is the destination:
+               the register loaded.
 
 line 46   addiu $sp, $sp, 8
   => sp: 0x7fffffd4 -> 0x7fffffdc
@@ -1213,6 +1306,7 @@ line 46   addiu $sp, $sp, 8
   └────────┴───────┴───────┴──────────────────┘
    opcode    rs      rt      imm (16-bit, signed)
    = 0x09    = $sp    = $sp    = 8  (0x0008)
+     here      rs ($sp) is read, and rt ($sp) is the destination.
 
 line 47   jr $ra
   => return to the startup code
@@ -1257,6 +1351,7 @@ line 47   jr $ra
    opcode    rs      rt      rd      shamt   funct
    = 0x00    = $ra    = $zero  = $zero  = 0     = 0x08
                                      (unused for jr)
+     here      rs ($ra) holds the address to jump to. rt and rd are not used.
 
 [exit code: 4 instructions passed main's return value to the exit system call]
 

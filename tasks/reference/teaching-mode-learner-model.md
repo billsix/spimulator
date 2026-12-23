@@ -243,6 +243,19 @@ line 89   bgt $t0, 10, endOfLoop       (2 of 2: beq $at, $zero, endOfLoop)
 - **`new here`** a term, register role or instruction category (at L3 also a mnemonic's
   letters and the textbook citation) explained the first time it appears in the session,
   and never again. The table is `glossary` in `src/explain-views.c`.
+- **`stack`** a picture of the stack, drawn from the step's own values: the first time
+  `$sp` moves down (the new words), the first time it moves up (the words given back),
+  and the first time `$fp` is set up (the whole frame, each word with its name from the
+  routine's SYMBOL TABLE). Afterwards only `more` draws it. High addresses are at the
+  top, and the words "top" and "bottom" are not used, because the newest word is the
+  lowest one yet is usually called the top. The narration says "the lowest word, which
+  is the newest" and "grows downward, toward lower addresses".
+- **`fields`** (encoding views) what the layout and each field name mean: `opcode`,
+  `rs`, `rt`, `rd`, `shamt`, `funct`, `immediate`, `target`. Each is explained once,
+  above the first drawing that has it.
+- **`here`** (encoding views) under every drawing, what each register field does in this
+  instruction. It is said every time, because `rt` is read by some instructions and
+  written by others, and that is what confuses a reader.
 - **`try`** a `print` command for the memory a load or store touched; the REPL's tab
   completion offers it.
 - **`machine`** (L3) the per-opcode prose from `src/explain.c`: extension, traps,

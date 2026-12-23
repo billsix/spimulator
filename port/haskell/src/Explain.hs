@@ -18,6 +18,8 @@ module Explain
     machineProse,
     bitLayout,
     decodingSteps,
+    Format (..),
+    fieldRoles,
     instructionCategory,
     instructionModifiers,
     pseudoDescription,
@@ -660,6 +662,103 @@ specialFunctionName funct = lookup funct table
         (0x2a, "slt"),
         (0x2b, "sltu")
       ]
+
+-- | The layout an instruction's encoding has (C: @explain_format@).
+data Format
+  = -- | registers only
+    FormatR
+  | -- | a 16-bit constant
+    FormatI
+  | -- | a jump target
+    FormatJ
+  deriving (Eq, Show)
+
+-- | An encoding's layout and what each register field does in it, "" when
+-- there is nothing to say; Nothing for a nop, which has no drawing
+-- (C: @explain_field_roles@).
+--
+-- >>> fieldRoles 0x27bdfff8
+-- Just (FormatI,"rs ($sp) is read, and rt ($sp) is the destination.")
+fieldRoles :: Word32 -> Maybe (Format, String)
+fieldRoles encoding
+  | encoding == 0 = Nothing
+  | opcode `elem` [0x00, 0x1c, 0x1f] = Just (FormatR, named registerRoles)
+  | opcode `elem` [0x02, 0x03] = Just (FormatJ, "")
+  | otherwise = Just (FormatI, named immediateRoles)
+  where
+    opcode :: Word32
+    opcode = (encoding `shiftR` 26) .&. 0x3f
+    function :: Word32
+    function = encoding .&. 0x3f
+    field :: Int -> Int
+    field at = fromIntegral ((encoding `shiftR` at) .&. 0x1f)
+    named :: String -> String
+    named text = substituteFieldRegisters text (field 21) (field 16) (field 11)
+    registerRoles :: String
+    registerRoles
+      | opcode == 0x1c = special2Roles
+      | opcode == 0x00 = specialRoles
+      | otherwise = ""
+    specialRoles :: String
+    specialRoles
+      -- sll, srl, sra; a 1 in rs makes srl a rotate
+      | function `elem` [0x00, 0x02, 0x03] = if field 21 == 0 then "rt ($rt) is read, rd ($rd) is the destination, and shamt is how many places to shift. rs is not used." else "rt ($rt) is read, rd ($rd) is the destination, and shamt is how many places to rotate."
+      -- sllv, srlv, srav
+      | function `elem` [0x04, 0x06, 0x07] = "rt ($rt) is the value to shift, rs ($rs) is how many places, and rd ($rd) is the destination."
+      -- jr
+      | function `elem` [0x08] = "rs ($rs) holds the address to jump to. rt and rd are not used."
+      -- jalr
+      | function `elem` [0x09] = "rs ($rs) holds the address to jump to, and rd ($rd) receives the return address."
+      -- syscall, break, sync
+      | function `elem` [0x0c, 0x0d, 0x0f] = "rs, rt and rd are not used: this instruction names no register."
+      -- mfhi, mflo
+      | function `elem` [0x10, 0x12] = "rd ($rd) is the destination. rs and rt are not used."
+      -- mthi, mtlo
+      | function `elem` [0x11, 0x13] = "rs ($rs) is read. rt and rd are not used."
+      -- mult, multu, div, divu
+      | function `elem` [0x18, 0x19, 0x1a, 0x1b] = "rs ($rs) and rt ($rt) are read. rd is not used: the result goes to HI and LO."
+      -- movz, movn, add to nor, slt, sltu
+      | function `elem` [0x0a, 0x0b, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x2a, 0x2b] = "rs ($rs) and rt ($rt) are read, and rd ($rd) is the destination."
+      -- the register traps, tge to tne
+      | function `elem` [0x30, 0x31, 0x32, 0x33, 0x34, 0x36] = "rs ($rs) and rt ($rt) are compared. rd is not used."
+      | otherwise = ""
+    special2Roles :: String
+    special2Roles
+      -- mul
+      | function `elem` [0x02] = "rs ($rs) and rt ($rt) are read, and rd ($rd) is the destination."
+      -- madd, maddu, msub, msubu
+      | function `elem` [0x00, 0x01, 0x04, 0x05] = "rs ($rs) and rt ($rt) are read. rd is not used: the result goes to HI and LO."
+      -- clz, clo
+      | function `elem` [0x20, 0x21] = "rs ($rs) is read, and rd ($rd) is the destination."
+      | otherwise = ""
+    immediateRoles :: String
+    immediateRoles
+      -- REGIMM: a branch, or with bit 3 of rt set a trap
+      | opcode == 0x01 =
+          if field 16 .&. 0x08 == 0
+            then "rs ($rs) is compared with 0. rt does not name a register here: it says which branch this is."
+            else "rs ($rs) is compared with the immediate. rt does not name a register here: it says which trap this is."
+      -- beq, bne, beql, bnel
+      | opcode `elem` [0x04, 0x05, 0x14, 0x15] = "rs ($rs) and rt ($rt) are compared, so both are read. The immediate is the distance to the label, in instructions."
+      -- blez, bgtz, blezl, bgtzl
+      | opcode `elem` [0x06, 0x07, 0x16, 0x17] = "rs ($rs) is compared with 0. rt is not used. The immediate is the distance to the label, in instructions."
+      -- addi to xori
+      | opcode `elem` [0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e] = "rs ($rs) is read, and rt ($rt) is the destination."
+      -- lui
+      | opcode `elem` [0x0f] = "rt ($rt) is the destination. rs is not used."
+      -- the coprocessors
+      | opcode `elem` [0x10, 0x11, 0x12] = "rs does not name a register here: it says which coprocessor operation this is."
+      -- lb to lwr, ll
+      | opcode `elem` [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x30] = "rs ($rs) holds the base address, and rt ($rt) is the destination: the register loaded."
+      -- sb to swr
+      | opcode `elem` [0x28, 0x29, 0x2a, 0x2b, 0x2e] = "rs ($rs) holds the base address, and rt ($rt) is read: the register stored."
+      -- sc
+      | opcode `elem` [0x38] = "rs ($rs) holds the base address. rt ($rt) is stored, then receives 1 or 0 for whether the store happened."
+      -- lwc1, ldc1
+      | opcode `elem` [0x31, 0x35] = "rs ($rs) holds the base address. rt is the number of a floating-point register here: the one loaded."
+      -- swc1, sdc1
+      | opcode `elem` [0x39, 0x3d] = "rs ($rs) holds the base address. rt is the number of a floating-point register here: the one stored."
+      | otherwise = ""
 
 -- | The REGIMM group's rt table
 -- (C: @register_immediate_target_register_to_name@).

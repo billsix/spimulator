@@ -24,7 +24,7 @@
 
 use std::collections::HashMap;
 
-use crate::explain::{Encoding, Practice, Snapshot};
+use crate::explain::{field_roles, Encoding, Format, Practice, Snapshot};
 use crate::explain_c::{
     bounded, branch_condition, parse_statement, register_name, render_c, render_memory,
     statement_kind, statement_target, Operand, OperandKind, Statement, StatementKind,
@@ -36,7 +36,10 @@ use crate::machine::{error_bytes, Machine};
 use crate::memory::{DATA_BOTTOM, KERNEL_DATA_BOTTOM, KERNEL_TEXT_BOTTOM, STACK_TOP, TEXT_BOTTOM};
 use crate::opcode_types::OpType;
 use crate::opcodes::*;
-use crate::registers::{ARGUMENT_REGISTER_0, REGISTER_NAMES, VALUE_REGISTER_0};
+use crate::registers::{
+    ARGUMENT_REGISTER_0, FRAME_POINTER_REGISTER, REGISTER_NAMES, STACK_POINTER_REGISTER,
+    VALUE_REGISTER_0,
+};
 
 /// The width the narration wraps its text to, in bytes.
 const WRAP_WIDTH: usize = 80;
@@ -197,10 +200,14 @@ enum Term {
     Alignment,
     /// The delay slot.
     DelaySlot,
+    /// The operand names of a pseudo-instruction's description.
+    OperandNames,
+    /// The textbook the section numbers cite.
+    Textbook,
 }
 
 /// How many terms there are.
-const TERM_COUNT: usize = 18;
+const TERM_COUNT: usize = 20;
 
 /// One glossary entry: the lowest level that may use the term, its name
 /// and what it means.
@@ -258,7 +265,7 @@ const GLOSSARY: [GlossaryEntry; TERM_COUNT] = [
         term: Term::StackPointer,
         level: 2,
         name: "$sp",
-        text: "the stack pointer: the address of the lowest word of the stack. A function makes room for its variables by subtracting from it.",
+        text: "the stack pointer: the address of the lowest word of the stack, which is the newest one. The stack grows downward, toward lower addresses: a function makes room for its variables by subtracting from $sp, and gives the room back by adding.",
     },
     GlossaryEntry {
         term: Term::FramePointer,
@@ -326,7 +333,65 @@ const GLOSSARY: [GlossaryEntry; TERM_COUNT] = [
         name: "delay slot",
         text: "with -delayed_branches the instruction after a branch or jump runs before control transfers.",
     },
+    GlossaryEntry {
+        term: Term::OperandNames,
+        level: 3,
+        name: "$rd, $rs, $rt",
+        text: "how the description of a pseudo-instruction names its operands, whichever registers you wrote: $rd is the register it writes, $rs and $rt are the ones it reads. `imm` is a constant.",
+    },
+    GlossaryEntry {
+        term: Term::Textbook,
+        level: 3,
+        name: "COD",
+        text: "the textbook \"Computer Organization and Design\" by Patterson and Hennessy; \"COD §2.8\" is its section 2.8.",
+    },
 ];
+
+/// The names the encoding views print, and what each means: the formats,
+/// then the fields (`field_texts`).
+const FIELD_TEXTS: [&str; FIELD_COUNT] = [
+    "R-type: the layout of an instruction whose operands are all registers.",
+    "I-type: the layout of an instruction that holds a 16-bit constant.",
+    "J-type: the layout of `j` and `jal`, which hold the place to jump to.",
+    "opcode: operation code, the first 6 of the instruction's 32 bits: which instruction this is, or which group of instructions it belongs to.",
+    "rs: register source, the number of a register the instruction reads.",
+    "rt: register target. In an R-type instruction it is a second register to read; in a load, or arithmetic with a constant, it is the destination. The `here` line under the fields says which.",
+    "rd: register destination, the register an R-type instruction writes.",
+    "shamt: shift amount, how many places a shift moves the bits; 0 in other instructions.",
+    "funct: function, which instruction of the opcode's group this is.",
+    "immediate (or imm): a constant stored in the instruction itself.",
+    "target: the address to jump to, divided by 4.",
+];
+
+/// How many field names there are.
+const FIELD_COUNT: usize = 11;
+
+/// The places in [`FIELD_TEXTS`] of the names a layout uses.
+fn fields_of(format: Format) -> &'static [usize] {
+    match format {
+        Format::R => &[0, 3, 4, 5, 6, 7, 8],
+        Format::I => &[1, 3, 4, 5, 9],
+        Format::J => &[2, 3, 10],
+    }
+}
+
+/// The stack pictures drawn so far; each is drawn once, then only for
+/// `more`.
+#[derive(Clone, Copy, Debug, Default)]
+struct PicturesShown {
+    /// `$sp` moved down.
+    growth: bool,
+    /// `$sp` moved up.
+    release: bool,
+    /// `$fp` was set up.
+    frame: bool,
+}
+
+/// A stack picture lists at most this many words before it leaves some out.
+const PICTURE_WORDS_MAX: u32 = 6;
+
+/// The largest change of `$sp`, in bytes, that is taken for a frame.
+const FRAME_BYTES_MAX: u32 = 0x10000;
 
 /// What the narration has said and counted this session; nothing resets
 /// it, not even `reinitialize`.
@@ -374,6 +439,10 @@ pub struct Session {
     only_routines: Vec<Vec<u8>>,
     /// The glossary terms explained.
     term_seen: [bool; TERM_COUNT],
+    /// The field names explained.
+    field_seen: [bool; FIELD_COUNT],
+    /// The stack pictures drawn.
+    pictures_shown: PicturesShown,
     /// The categories and letter modifiers explained.
     seen_names: Vec<&'static str>,
 }
@@ -401,9 +470,58 @@ impl Default for Session {
             watch_variable: Vec::new(),
             only_routines: Vec::new(),
             term_seen: [false; TERM_COUNT],
+            field_seen: [false; FIELD_COUNT],
+            pictures_shown: PicturesShown::default(),
             seen_names: Vec::new(),
         }
     }
+}
+
+/// The line above a stack picture.
+const HIGHER: &[u8] = b"               higher addresses\n";
+
+/// The line below a stack picture.
+const LOWER: &[u8] = b"               lower addresses\n";
+
+/// The words between `high` and `low`, the two values of `$sp`, each with
+/// what happened to it; `$sp` now holds `low` when it `grew`.
+fn say_stack_change(high: u32, low: u32, grew: bool) {
+    let words: u32 = (high - low) / 4;
+    let (heading, start, what, end): (&str, &str, &str, &str) = if grew {
+        (
+            "the stack grows downward: the new words have lower addresses.",
+            "was here",
+            "new word",
+            "is here now",
+        )
+    } else {
+        (
+            "the function gives its words back; the next call will use them again.",
+            "is here now",
+            "given back",
+            "was here",
+        )
+    };
+    say_section("stack", heading.as_bytes());
+    say(HIGHER);
+    say(format!("                 0x{high:08x}  <- $sp {start}\n").as_bytes());
+    for word in 1..=words {
+        if words > PICTURE_WORDS_MAX && word > 2 && word < words {
+            if word == 3 {
+                say(
+                    format!("                 ...         ({} more words)\n", words - 3).as_bytes(),
+                );
+            }
+        } else {
+            let mark: String = if word < words {
+                String::new()
+            } else {
+                format!("  <- $sp {end}")
+            };
+            say(format!("                 0x{:08x}  {what}{mark}\n", high - 4 * word).as_bytes());
+        }
+    }
+    say(LOWER);
 }
 
 /// The most `-explain-only` routines kept.
@@ -1590,6 +1708,9 @@ impl Machine {
                     | StatementKind::Call
                     | StatementKind::Return
             );
+        uses[Term::OperandNames as usize] = facts.from_pseudo && facts.part == 1;
+        uses[Term::Textbook as usize] = crate::explain::category(&facts.instruction)
+            .is_some_and(|(_, description): (&str, &str)| description.contains("(COD"));
 
         let mut label: &str = "new here";
         for entry in &GLOSSARY {
@@ -1643,6 +1764,142 @@ impl Machine {
                     say_section(label, &text);
                     label = "";
                 }
+            }
+        }
+    }
+
+    /// Explain the names a layout's fields have, each once in the session
+    /// (or all of them, when `force`).
+    fn say_field_names(&mut self, format: Format, force: bool) {
+        let mut label: &str = "fields";
+        for field in fields_of(format) {
+            if force || !self.explain.session.field_seen[*field] {
+                say_section(label, FIELD_TEXTS[*field].as_bytes());
+                label = "";
+                self.explain.session.field_seen[*field] = true;
+            }
+        }
+        if label.is_empty() {
+            say(b"\n");
+        }
+    }
+
+    /// An instruction's encoding, as the field box or the decode frames
+    /// (`view`): the field names not yet explained, the drawing, then what
+    /// each register field does in this instruction.
+    fn say_encoding(&mut self, instruction: &Instruction, view: Depth, force: bool) {
+        let described: Option<(Format, String)> = field_roles(instruction);
+        if let Some((format, _)) = &described {
+            self.say_field_names(*format, force);
+        }
+        let drawing: Vec<u8> = if view == Depth::Decode {
+            self.decoding_steps(instruction)
+        } else {
+            self.bit_layout(instruction)
+        };
+        error_bytes(&drawing);
+        if let Some((_, roles)) = &described {
+            if !roles.is_empty() {
+                say_section("here", roles.as_bytes());
+            }
+        }
+    }
+
+    /// The routine's frame, from `frame` (`$fp`) down to `stack` (`$sp`),
+    /// each word with its name in the routine's SYMBOL TABLE.
+    fn say_frame(&self, facts: &StepFacts, frame: u32, stack: u32) {
+        let routine: Option<Name> = if facts.has_source {
+            self.explain.sources.routine(facts.file, facts.line)
+        } else {
+            None
+        };
+        let owner: &[u8] = routine.as_deref().map_or(b"this function", |name| name);
+        say_section(
+            "stack",
+            &bounded(
+                cat(&[
+                    &owner[..owner.len().min(64)],
+                    b"'s part of the stack, called its frame. $fp stays at one end of it while the function runs.",
+                ]),
+                NARRATION_TEXT_SIZE,
+            ),
+        );
+        say(HIGHER);
+        say(format!("                 0x{frame:08x}  <- $fp\n").as_bytes());
+        let words: u32 = (frame - stack) / 4;
+        // The words just passed that have no name.
+        let mut unnamed: u32 = 0;
+        for word in 1..=words {
+            let slot: String = format!("-{}($fp)", 4 * word);
+            let name: Option<Name> = if facts.has_source {
+                self.explain
+                    .sources
+                    .variable(facts.file, facts.line, slot.as_bytes())
+            } else {
+                None
+            };
+            if name.is_none() && word < words {
+                unnamed += 1;
+            } else {
+                if unnamed > 0 {
+                    let plural: &str = if unnamed == 1 { "" } else { "s" };
+                    say(format!(
+                        "                 ...         ({unnamed} word{plural} with no name)\n"
+                    )
+                    .as_bytes());
+                }
+                unnamed = 0;
+                let mut line: Vec<u8> =
+                    format!("                 0x{:08x}  {slot:<9}", frame - 4 * word).into_bytes();
+                if let Some(name) = &name {
+                    line.push(b' ');
+                    line.extend_from_slice(&name[..name.len().min(30)]);
+                }
+                if word == words {
+                    line.extend_from_slice(b"  <- $sp");
+                }
+                line.push(b'\n');
+                say(&line);
+            }
+        }
+        say(LOWER);
+    }
+
+    /// Draw the stack when the step moved `$sp` or set up `$fp`, the first
+    /// time each happens (or whenever `force`).
+    fn say_stack_picture(&mut self, facts: &StepFacts, force: bool) {
+        let stack: u32 = self.registers.general_purpose_registers[STACK_POINTER_REGISTER] as u32;
+        let shown: PicturesShown = self.explain.session.pictures_shown;
+        for write in &facts.writes {
+            let before: u32 = write.before as u32;
+            let after: u32 = write.after as u32;
+            if write.number == STACK_POINTER_REGISTER {
+                let grew: bool = after < before;
+                let bytes: u32 = before.abs_diff(after);
+                let was_shown: bool = if grew { shown.growth } else { shown.release };
+                if bytes != 0 && bytes <= FRAME_BYTES_MAX && bytes % 4 == 0 && (force || !was_shown)
+                {
+                    say_stack_change(before.max(after), before.min(after), grew);
+                    if grew {
+                        self.explain.session.pictures_shown.growth = true;
+                    } else {
+                        self.explain.session.pictures_shown.release = true;
+                    }
+                }
+            } else if write.number == FRAME_POINTER_REGISTER {
+                // A load of $fp puts the caller's back: not this routine's
+                // frame.
+                if !facts.reads_memory
+                    && after > stack
+                    && after - stack <= FRAME_BYTES_MAX
+                    && (after - stack) % 4 == 0
+                    && (force || !shown.frame)
+                {
+                    self.say_frame(facts, after, stack);
+                    self.explain.session.pictures_shown.frame = true;
+                }
+            } else {
+                // Another register: the stack did not change.
             }
         }
     }
@@ -1846,6 +2103,7 @@ impl Machine {
         say_section("next", next.as_bytes());
 
         self.say_new_terms(facts, if depth == Depth::Machine { 3 } else { 2 }, force);
+        self.say_stack_picture(facts, force);
         if depth == Depth::Machine {
             self.say_machine_prose(facts);
         }
@@ -1888,12 +2146,12 @@ impl Machine {
         // By level, unless a flag chose.
         match self.encoding_for(self.explain.level) {
             Encoding::Box => {
-                error_bytes(&self.bit_layout(&facts.instruction));
+                self.say_encoding(&facts.instruction, Depth::Box, false);
                 say(b"\n");
                 self.explain.session.last_depth = Depth::Box;
             }
             Encoding::Decode => {
-                error_bytes(&self.decoding_steps(&facts.instruction));
+                self.say_encoding(&facts.instruction, Depth::Decode, false);
                 say(b"\n");
                 self.explain.session.last_depth = Depth::Decode;
             }
@@ -2201,11 +2459,11 @@ impl Machine {
                 self.explain.session.last_depth = Depth::Machine;
             }
             Depth::Machine => {
-                error_bytes(&self.bit_layout(&last_step.instruction));
+                self.say_encoding(&last_step.instruction, Depth::Box, true);
                 self.explain.session.last_depth = Depth::Box;
             }
             Depth::Box => {
-                error_bytes(&self.decoding_steps(&last_step.instruction));
+                self.say_encoding(&last_step.instruction, Depth::Decode, false);
                 self.explain.session.last_depth = Depth::Decode;
             }
             Depth::Decode => say(b"Nothing deeper to show for this step.\n"),
