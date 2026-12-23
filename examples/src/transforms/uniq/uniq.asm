@@ -125,11 +125,11 @@ read_loop:
         j read_loop
 
 append:
-        # if (cur_len < 1024) cur_line[cur_len++] = c
+        # if (cur_len < 1024) cur_line[cur_len] = c; cur_len++
         lw $t2, curLen               # -.  else if (cur_len < LINEMAX)
         li $t3, 1024                 #  |
         bge $t2, $t3, read_loop      # -'
-        la $t3, curLine              # -.  cur_line[cur_len++] = c;
+        la $t3, curLine              # -.  cur_line[cur_len] = c; cur_len++;
         add $t3, $t3, $t2            #  |  &cur_line[cur_len]
         sb $t0, ($t3)                #  |  ($t0 still holds c)
         addi $t2, $t2, 1             #  |

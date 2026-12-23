@@ -441,7 +441,7 @@ atexit:
         li      $t1, 32             #  |  MAX_ATEXIT
         bge     $t0, $t1, atexit_full # -'  full -> return -1
         # handlers[count] = function
-        sll     $t2, $t0, 2         # -.  handlers[handler_count++] = function;
+        sll     $t2, $t0, 2         # -.  handlers[handler_count] = function; handler_count++;
         la      $t3, handlers       #  |
         addu    $t3, $t3, $t2       #  |  &handlers[handler_count]
         sw      $a0, 0($t3)         #  |  = function

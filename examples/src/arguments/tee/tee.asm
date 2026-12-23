@@ -139,7 +139,7 @@ main:
         li $t1, 8                    # -.  if (file_count > MAX_OUT)
         bgt $t0, $t1, too_many       # -'
 
-        # for (i = 1, nfds = 0; i < argc; i++) fds[nfds++] = open(argv[i]);
+        # for (i = 1, nfds = 0; i < argc; i++) fds[nfds] = open(argv[i]); nfds++;
         li $t0, 1                    # -.  i = 1   (skip argv[0])
         sw $t0, -20($fp)             # -'
         li $t0, 0                    # -.  nfds = 0;

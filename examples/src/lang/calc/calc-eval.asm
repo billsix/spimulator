@@ -123,7 +123,7 @@ rl_loop:
         lw   $t2, -16($fp)           # -.  if (n < LINE_MAX - 1)
         li   $t3, 255                #  |
         bge  $t2, $t3, rl_consume    # -'  (full: keep consuming, don't store)
-        la   $t1, lineBuf            # -.  line[n++] = (char)c;
+        la   $t1, lineBuf            # -.  line[n] = (char)c; n++;
         add  $t1, $t1, $t2           #  |  &line[n]
         sb   $t0, 0($t1)             #  |
         addi $t2, $t2, 1             #  |  n + 1

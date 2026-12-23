@@ -625,7 +625,7 @@ uniq
 
 .. literalinclude:: ../../../examples/src/transforms/uniq/uniq.c
    :language: c
-   :lines: 79-122
+   :lines: 79-123
    :caption: transforms/uniq/uniq.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/uniq/uniq.asm
@@ -671,7 +671,7 @@ base64
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.c
    :language: c
-   :lines: 63-127
+   :lines: 63-128
    :caption: transforms/base64/base64.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/base64/base64.asm
@@ -698,7 +698,7 @@ first:
 
 .. literalinclude:: ../../../examples/src/transforms/tac/tac.c
    :language: c
-   :lines: 55-132
+   :lines: 55-133
    :caption: transforms/tac/tac.c — my_main
 
 .. literalinclude:: ../../../examples/src/transforms/tac/tac.asm
@@ -1076,7 +1076,7 @@ tee
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.c
    :language: c
-   :lines: 81-116
+   :lines: 81-117
    :caption: arguments/tee/tee.c — my_main
 
 .. literalinclude:: ../../../examples/src/arguments/tee/tee.asm

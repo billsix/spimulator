@@ -185,7 +185,8 @@ double eval(const char* expression) {
         status = EVAL_OVERFLOW;
         return 0.0;
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue; /* cur already holds the next unconsumed character */
     }
 
@@ -194,8 +195,10 @@ double eval(const char* expression) {
         status = EVAL_UNDERFLOW;
         return 0.0;
       }
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (cur == '+')
         result = left + right;
       else if (cur == '-')
@@ -204,7 +207,8 @@ double eval(const char* expression) {
         result = left * right;
       else
         result = left / right; /* '/' — div by zero yields inf/nan, shown */
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       advance();
       continue;
     }
@@ -236,7 +240,8 @@ int my_main(int argc, char** argv) {
   c = read_char();
   while (c != -1) {
     if (n < INPUT_MAX - 1) {
-      input[n++] = (char)c;
+      input[n] = (char)c;
+      n++;
     }
     c = read_char();
   }

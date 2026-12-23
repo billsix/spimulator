@@ -112,7 +112,8 @@ int my_main(int argc, char** argv) {
       emit_if_new();
       cur_len = 0;
     } else if (cur_len < LINEMAX) {
-      cur_line[cur_len++] = c;
+      cur_line[cur_len] = c;
+      cur_len++;
     }
   }
   if (cur_len > 0) emit_if_new(); /* final line without trailing \n */

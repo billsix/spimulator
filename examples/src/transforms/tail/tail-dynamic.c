@@ -132,7 +132,8 @@ int my_main(int argc, char** argv) {
       total++;
       cur_line_len = 0;
     } else if (cur_line_len < LINEMAX) {
-      cur_line[cur_line_len++] = c;
+      cur_line[cur_line_len] = c;
+      cur_line_len++;
     }
   }
 

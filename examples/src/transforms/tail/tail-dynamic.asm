@@ -247,11 +247,11 @@ copy_in_done:
         j read_loop
 
 append_char:
-        # if (cur_line_len < 1024) cur_line[cur_line_len++] = c
+        # if (cur_line_len < 1024) cur_line[cur_line_len] = c; cur_line_len++
         lw $t8, curLineLen           # -.  else if (cur_line_len < LINEMAX)
         li $t1, 1024                 #  |
         bge $t8, $t1, read_loop      # -'
-        la $t1, curLine              # -.  cur_line[cur_line_len++] = c;
+        la $t1, curLine              # -.  cur_line[cur_line_len] = c; cur_line_len++;
         add $t1, $t1, $t8            #  |
         sb $t0, ($t1)                #  |  ($t0 still holds c)
         addi $t8, $t8, 1             #  |

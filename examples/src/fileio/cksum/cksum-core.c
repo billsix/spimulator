@@ -153,7 +153,8 @@ int my_main(int argc, char** argv) {
   c = read_char();
   while (c != -1) {
     if (len < BUFSIZE) {
-      buf[len++] = (unsigned char)c;
+      buf[len] = (unsigned char)c;
+      len++;
     }
     c = read_char();
   }

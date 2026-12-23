@@ -101,7 +101,8 @@ int my_main(int argc, char** argv) {
       capacity += GROW_BY;
       os_brk(buf + capacity);
     }
-    buf[total++] = c;
+    buf[total] = c;
+    total++;
   }
 
   if (fd != STDIN) os_close(fd);

@@ -175,16 +175,16 @@ pn_scale:                            # value = mantissa;  (both live in $f0)
         addi $t2, $t2, -1            # i++  (counts fractional_digits down)
         j    pn_scale
 pn_push:
-        addi $sp, $sp, -8            # -.  stack[depth++] = value;
+        addi $sp, $sp, -8            # -.  stack[depth] = value; depth++;
         sdc1 $f0, 0($sp)             #  |  push the double (8 bytes)
         addi $s2, $s2, 1             # -'  depth++
         j    read_loop               # continue;  (c holds the lookahead)
 
 # ---- apply a binary operator: pop two, apply, push one ----
 do_op:
-        ldc1 $f2, 0($sp)             # -.  right = stack[--depth];
+        ldc1 $f2, 0($sp)             # -.  depth--; right = stack[depth];
         addi $sp, $sp, 8             # -'  pop
-        ldc1 $f0, 0($sp)             # -.  left = stack[--depth];
+        ldc1 $f0, 0($sp)             # -.  depth--; left = stack[depth];
         addi $sp, $sp, 8             # -'  pop
         addi $s2, $s2, -2            # (both --depth at once)
         li   $t0, '+'                # -.  if (c == '+')
@@ -204,7 +204,7 @@ op_sub:
 op_mul:
         mul.d $f0, $f0, $f2          # result = left * right;
 op_store:
-        addi $sp, $sp, -8            # -.  stack[depth++] = result;
+        addi $sp, $sp, -8            # -.  stack[depth] = result; depth++;
         sdc1 $f0, 0($sp)             #  |  push
         addi $s2, $s2, 1             # -'  depth++
         li   $v0, 12                 # -.  c = read_char();

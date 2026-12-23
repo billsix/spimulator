@@ -135,7 +135,7 @@ read_loop:
 
 store_byte:
         # buf[total] = c
-        lb $t0, -32($fp)             # -.  buf[total++] = c;
+        lb $t0, -32($fp)             # -.  buf[total] = c; total++;
         lw $t1, -12($fp)             #  |  buf base
         lw $t2, -16($fp)             #  |  total
         add $t1, $t1, $t2            #  |  &buf[total]

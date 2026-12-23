@@ -134,7 +134,7 @@ read_loop:
         lb $t0, -24($fp)             # -.  if (c == '\n')
         beq $t0, '\n', flush_line    # -'
 
-        # else if (len < 256) buf[len++] = c
+        # else if (len < 256) buf[len] = c; len++
         li $t1, 256                  # -.  else if (len < BUFSIZE)
         lw $t2, -20($fp)             #  |  len
         bge $t2, $t1, read_loop      # -'  (buffer full: drop the byte)

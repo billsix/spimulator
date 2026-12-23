@@ -179,7 +179,8 @@ int my_main(int argc, char** argv) {
         print_string(overflowMsg);
         return 1;
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue; /* c already holds the next unconsumed character */
     }
 
@@ -188,8 +189,10 @@ int my_main(int argc, char** argv) {
         print_string(underflowMsg);
         return 1;
       }
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (c == '+')
         result = left + right;
       else if (c == '-')
@@ -198,7 +201,8 @@ int my_main(int argc, char** argv) {
         result = left * right;
       else
         result = left / right; /* '/' — div by zero yields inf/nan, shown */
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       c = read_char();
       continue;
     }

@@ -66,7 +66,10 @@ static int read_line(int file_descriptor, char* buffer, int capacity) {
       buffer[len] = 0;
       return len;
     }
-    if (len < room) buffer[len++] = c;
+    if (len < room) {
+      buffer[len] = c;
+      len++;
+    }
   }
   if (len == 0) return -1; /* EOF and nothing in buffer */
   buffer[len] = 0;

@@ -100,7 +100,8 @@ int my_main(int argc, char** argv) {
       print_char('\n');
       return 1;
     }
-    fds[nfds++] = fd;
+    fds[nfds] = fd;
+    nfds++;
   }
 
   while (1) {

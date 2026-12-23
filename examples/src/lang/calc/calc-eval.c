@@ -249,7 +249,8 @@ int my_main(int argc, char** argv) {
     n = 0;
     while (c != -1 && c != '\n') {
       if (n < LINE_MAX - 1) {
-        line[n++] = (char)c;
+        line[n] = (char)c;
+        n++;
       }
       c = read_char();
     }

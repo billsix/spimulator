@@ -300,7 +300,7 @@ pn_push:
         sw   $t1, status             # -'
         j    ev_ret                  # return 0.0;  ($f0 unset)
 pn_store:
-        sll  $t1, $t3, 3             # -.  stack[depth++] = value;
+        sll  $t1, $t3, 3             # -.  stack[depth] = value; depth++;
         la   $t4, opstack            #  |  depth * 8
         add  $t4, $t4, $t1           #  |  &stack[depth]
         sdc1 $f0, 0($t4)             #  |
@@ -313,12 +313,12 @@ ev_do_op:
         lw   $t3, depth              # -.  if (depth < 2)
         li   $t1, 2                  #  |
         blt  $t3, $t1, ev_underflow  # -'  need two operands
-        addi $t3, $t3, -1            # -.  right = stack[--depth];
+        addi $t3, $t3, -1            # -.  depth--; right = stack[depth];
         sll  $t1, $t3, 3             #  |  depth * 8
         la   $t4, opstack            #  |
         add  $t4, $t4, $t1           #  |  &stack[depth]
         ldc1 $f2, 0($t4)             # -'
-        addi $t3, $t3, -1            # -.  left = stack[--depth];
+        addi $t3, $t3, -1            # -.  depth--; left = stack[depth];
         sll  $t1, $t3, 3             #  |
         la   $t4, opstack            #  |
         add  $t4, $t4, $t1           #  |
@@ -342,7 +342,7 @@ ev_sub:
 ev_mul:
         mul.d $f0, $f0, $f2          # result = left * right;
 ev_store:
-        lw   $t3, depth              # -.  stack[depth++] = result;
+        lw   $t3, depth              # -.  stack[depth] = result; depth++;
         sll  $t1, $t3, 3             #  |
         la   $t4, opstack            #  |
         add  $t4, $t4, $t1           #  |  &stack[depth]

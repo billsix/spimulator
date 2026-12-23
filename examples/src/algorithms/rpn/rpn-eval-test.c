@@ -180,7 +180,8 @@ static double eval(const char* expression) {
         status = EVAL_OVERFLOW;
         return 0.0;
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue;
     }
     if (is_operator(cur)) {
@@ -188,8 +189,10 @@ static double eval(const char* expression) {
         status = EVAL_UNDERFLOW;
         return 0.0;
       }
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (cur == '+')
         result = left + right;
       else if (cur == '-')
@@ -198,7 +201,8 @@ static double eval(const char* expression) {
         result = left * right;
       else
         result = left / right;
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       advance();
       continue;
     }

@@ -326,8 +326,8 @@ rl_loop:
         lb $t3, -24($fp)             # -.  if (c == '\n')
         beq $t3, '\n', rl_done       # -'  -> buffer[len] = 0; return len;
 
-        # if (len < room) buffer[len++] = c
-        lw $t2, -20($fp)             # -.  if (len < room) buffer[len++] = c;
+        # if (len < room) buffer[len] = c; len++
+        lw $t2, -20($fp)             # -.  if (len < room) buffer[len] = c; len++;
         lw $t4, -32($fp)             #  |  room
         bge $t2, $t4, rl_loop        #  |  (skip the store when len >= room)
         lw $t1, -12($fp)             #  |  buffer

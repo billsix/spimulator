@@ -141,7 +141,7 @@ main:
         syscall                      #  |  (one sbrk of file_count * 4
         sw $v0, -32($fp)             # -'  bytes; $v0 = the old break)
 
-        # for (i = 1, nfds = 0; i < argc; i++) fds[nfds++] = open(argv[i]);
+        # for (i = 1, nfds = 0; i < argc; i++) fds[nfds] = open(argv[i]); nfds++;
         li $t0, 1                    # -.  i = 1   (skip argv[0])
         sw $t0, -20($fp)             # -'
         li $t0, 0                    # -.  nfds = 0;

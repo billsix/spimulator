@@ -180,12 +180,15 @@ int my_main(int argc, char** argv) {
       for (i = 0; i < fractional_digits; i++) {
         value = value / 10.0;
       }
-      stack[depth++] = value;
+      stack[depth] = value;
+      depth++;
       continue; /* c already holds the next unconsumed character */
     }
     if (is_operator(c)) {
-      right = stack[--depth];
-      left = stack[--depth];
+      depth--;
+      right = stack[depth];
+      depth--;
+      left = stack[depth];
       if (c == '+') {
         result = left + right;
       } else if (c == '-') {
@@ -195,7 +198,8 @@ int my_main(int argc, char** argv) {
       } else {
         result = left / right; /* div by zero -> inf/nan, shown */
       }
-      stack[depth++] = result;
+      stack[depth] = result;
+      depth++;
       c = read_char();
       continue;
     }

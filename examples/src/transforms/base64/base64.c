@@ -99,7 +99,8 @@ int my_main(int argc, char** argv) {
     while (filled < 3) {
       n = os_read(fd, &c, 1);
       if (n <= 0) break;
-      trio[filled++] = (unsigned char)c;
+      trio[filled] = (unsigned char)c;
+      filled++;
     }
     if (filled == 0) break;
 

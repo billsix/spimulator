@@ -54,7 +54,8 @@ static int parse_range(const char* text, int* low, int* high) {
   int v = 0;
   if (*text < '0' || *text > '9') return -1;
   while (*text >= '0' && *text <= '9') {
-    v = v * 10 + (*text++ - '0');
+    v = v * 10 + (*text - '0');
+    text++;
   }
   *low = v;
   if (*text != '-') return -1;
@@ -62,7 +63,8 @@ static int parse_range(const char* text, int* low, int* high) {
   if (*text < '0' || *text > '9') return -1;
   v = 0;
   while (*text >= '0' && *text <= '9') {
-    v = v * 10 + (*text++ - '0');
+    v = v * 10 + (*text - '0');
+    text++;
   }
   *high = v;
   return 0;
@@ -150,7 +152,8 @@ int my_main(int argc, char** argv) {
       print_char('\n');
       len = 0;
     } else if (len < LINEMAX) {
-      line[len++] = c;
+      line[len] = c;
+      len++;
     }
   }
   /* Handle final line without '\n' */
