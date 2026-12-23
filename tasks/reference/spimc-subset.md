@@ -125,17 +125,26 @@ chosen to save the compiler a mechanism:
 
 1. **`?:` becomes `if` / `else`** assigning a local. Saves the compiler a third kind of
    branch join inside an expression.
+
 2. **`stack[sp++] = v;` becomes `stack[sp] = v;` then `sp++;`** (and the same for `--`
    and for a pre-increment). Saves keeping an old value in a temporary across the rest
    of the expression; the asm already did the two steps.
+
 3. **One declarator per declaration.** The parser reads a type, then one name; the
    SYMBOL TABLE has one row per declaration.
+
 4. **A `static` local becomes a file-scope `static`** next to the function that uses it.
    The compiler then puts every local in the stack frame and every `static` in `.data`;
    the asm already placed those buffers in `.data`.
+
 5. **`#define` names an integer only**, on one line; a computed count
    (`sizeof cases / sizeof cases[0]`) is written as its number, with the computation in
    a comment.
+
+6. **A string is a named file-scope `char` array** (2026-12-23), as the assembly has it.
+   The compiler still accepts a string literal in an expression, for programs a student
+   writes; the demos do not use one. The reason and the full list of such rules are in
+   `tasks/reference/example-c-assembly-mismatches.md`.
 
 `do` ... `while` stays in SpimC: `extras/print-out-ascii` is about the loop that tests
 at the bottom, and the construct is the easiest loop to translate (a label, the body,

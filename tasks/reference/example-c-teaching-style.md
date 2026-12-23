@@ -75,6 +75,29 @@ show:
   what the others already use (today: no `struct`, `typedef`, `enum` or `goto`;
   declarations first). (William Emerison Six <billsix@gmail.com>, 2026-11-14.)
 
+## Only what the assembly has
+
+A demo's C uses a construct only if its assembly has the same thing in the same form
+(William Emerison Six <billsix@gmail.com>, 2026-12-22). What was found, where, and the
+exceptions: `tasks/reference/example-c-assembly-mismatches.md`.
+
+- **A string is a named array at file scope,** never a literal in an expression:
+  `static const char usageMsg[] = "usage: tee FILE...\n";`, then
+  `print_string(usageMsg);`. The assembly puts the bytes under a label in `.data` and
+  loads the address. **Use the assembly's label as the name**, its spelling included, so
+  that one search finds both.
+- **No `static` local.** Its storage is a `.data` label the whole file can see, so
+  declare it at file scope.
+- **No `?:`;** write the `if` and `else` the assembly branches to.
+- **`++`, `--` and `=` are statements,** not values: `stack[depth] = value;` then
+  `depth++;`.
+- **No `sizeof` of a variable.** The assembly has a number: use the `#define` that sized
+  the array, or the number with a comment.
+- **No `switch` and no `enum`:** an `if` / `else if` chain in the assembly's order, and
+  a `#define` for each constant.
+- **One variable per slot.** Two loops share a variable only if the assembly's loops
+  share a slot.
+
 This is the `c-modernization-sweep.md` principle ("opt out in place where the obvious
 fix destroys something valuable") applied at the whole-subtree level: the valuable thing
 is the C→asm pedagogy.
