@@ -31,9 +31,9 @@ function and shows its C source, and the tests pass on that build.
 - **How apue does it** (github.com/billsix/apue `Dockerfile`): `musl/` is configured
   with `CC=clang CFLAGS='-g -O0'` into a prefix in the image, and everything is compiled
   with the `musl-clang` wrapper that musl installs there.
-- **The vendoring pattern:** `tools/update-libedit.sh` and
-  `tools/update_dep_common.sh` here; the same script is wanted in apue
-  (github.com/billsix/apue `tasks/update-musl-target.md`).
+- **The vendoring pattern:** `tools/update-libedit.sh` and `tools/update_dep_common.sh`
+  here; the same script is wanted in apue (github.com/billsix/apue
+  `tasks/update-musl-target.md`).
 
 ## What to watch for
 
@@ -44,8 +44,8 @@ function and shows its C source, and the tests pass on that build.
   it".
 - **`musl-clang` cost the warnings once.** `tasks/reference/static-musl-binary.md`: with
   Fedora's wrapper, meson's warning probes failed and `-Wconversion` and others were
-  dropped without a message, and the wrapper hid clang's `<stdckdint.h>`. `musl-gcc`
-  has neither problem; musl's own build installs either wrapper.
+  dropped without a message, and the wrapper hid clang's `<stdckdint.h>`. `musl-gcc` has
+  neither problem; musl's own build installs either wrapper.
 - **musl has no `<stdbit.h>`;** `include/compat/` covers it.
 - **The sanitizer gate stays on glibc:** its runtimes do not work with musl.
 - `deps/musl` is third-party: never formatted or swept, as for the rest of `deps/`.
