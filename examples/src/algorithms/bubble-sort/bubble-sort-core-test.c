@@ -62,10 +62,10 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char arrow[] = " => ";
+const char arrow[] = " => ";
 
 /* The pure core under test (bubble-sort's bubble_sort, verbatim). */
-static void bubble_sort(int* array, int count) {
+void bubble_sort(int* array, int count) {
   int i;
   int j;
   int t;
@@ -89,7 +89,7 @@ static void bubble_sort(int* array, int count) {
 
 /* Print count ints space-separated (no trailing space); nothing for count == 0.
  */
-static void print_ints(const int* array, int count) {
+void print_ints(const int* array, int count) {
   int i;
 
   for (i = 0; i < count; i++) {
@@ -102,14 +102,14 @@ static void print_ints(const int* array, int count) {
 
 /* The test battery.  Arrays are mutable (bubble_sort sorts in place); the empty
  * case has length 0 so bubble_sort and print_ints touch no element. */
-static int c0[] = {5, 3, 8, 1, 9, 2, 7};
-static int c1[] = {1, 2, 3, 4, 5};
-static int c2[] = {5, 4, 3, 2, 1};
-static int c3[] = {3, 1, 3, 2, 1};
-static int c4[] = {42};
-static int c5[] = {-3, 5, -1, 0, 2};
-static int* cases[] = {c0, c1, c2, c3, c4, 0, c5};
-static int lens[] = {7, 5, 5, 5, 1, 0, 5};
+int c0[] = {5, 3, 8, 1, 9, 2, 7};
+int c1[] = {1, 2, 3, 4, 5};
+int c2[] = {5, 4, 3, 2, 1};
+int c3[] = {3, 1, 3, 2, 1};
+int c4[] = {42};
+int c5[] = {-3, 5, -1, 0, 2};
+int* cases[] = {c0, c1, c2, c3, c4, 0, c5};
+int lens[] = {7, 5, 5, 5, 1, 0, 5};
 
 int my_main(int argc, char** argv) {
   int case_count;
@@ -118,7 +118,7 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = 7;
+  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
   for (i = 0; i < case_count; i++) {
     print_ints(cases[i], lens[i]); /* the input */
     print_string(arrow);

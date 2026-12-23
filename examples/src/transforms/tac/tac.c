@@ -48,9 +48,9 @@
 
 #define GROW_BY 4096
 
-static const char usageMsg[] = "usage: tac [FILE|-]\n";
-static const char errMsg[] = "tac: cannot open ";
-static const char nlMsg[] = "\n";
+const char usageMsg[] = "usage: tac [FILE|-]\n";
+const char errMsg[] = "tac: cannot open ";
+const char nlMsg[] = "\n";
 
 int my_main(int argc, char** argv) {
   int open_file;

@@ -21,8 +21,8 @@
 /* The fractional digits printed for a non-integral value. */
 #define FRAC_DIGITS 6
 
-static const char print_double_nan[] = "nan";
-static const char print_double_inf[] = "inf";
+const char print_double_nan[] = "nan";
+const char print_double_inf[] = "inf";
 
 void print_double(double value) {
   int integer_part;

@@ -43,10 +43,10 @@
 
 #define PADWIDTH 6
 
-static const char usageMsg[] = "usage: nl [FILE|-]\n";
-static const char errMsg[] = "nl: cannot open ";
+const char usageMsg[] = "usage: nl [FILE|-]\n";
+const char errMsg[] = "nl: cannot open ";
 
-static void print_padded(int number, int width) {
+void print_padded(int number, int width) {
   /* count digits */
   int digits = 1;
   int t = number;

@@ -97,7 +97,7 @@ errMsg:     .asciiz "tail: cannot open "
 nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
 dashStr:    .asciiz "-"
-curLineLen: .word 0                 # static int cur_line_len = 0;
+curLineLen: .word 0                 # int cur_line_len = 0;
 curLine:    .space 1024
 
         .text

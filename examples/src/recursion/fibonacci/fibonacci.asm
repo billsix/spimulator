@@ -186,7 +186,7 @@ usage:
         syscall                      # -'
 
 
-# static int fib_iter(int n)
+# int fib_iter(int n)
 #
 #  SYMBOL TABLE (routine: fib_iter)
 #
@@ -239,7 +239,7 @@ fi_done:
         jr $ra                       # -'
 
 
-# static int fib_rec(int n)
+# int fib_rec(int n)
 #
 #  SYMBOL TABLE (routine: fib_rec)
 #

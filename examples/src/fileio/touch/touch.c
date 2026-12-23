@@ -56,8 +56,8 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char usageMsg[] = "usage: touch FILE\n";
-static const char errMsg[] = "touch: cannot create ";
+const char usageMsg[] = "usage: touch FILE\n";
+const char errMsg[] = "touch: cannot create ";
 
 int my_main(int argc, char** argv) {
   int fd;

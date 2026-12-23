@@ -65,11 +65,11 @@
   6 /* fractional digits printed for a non-integral result \
      */
 
-static const char nanMsg[] = "nan";
-static const char infMsg[] = "inf";
+const char nanMsg[] = "nan";
+const char infMsg[] = "inf";
 
 /* Print `value` deterministically — identical to rpn/calc's printer. */
-static void print_double(double value) {
+void print_double(double value) {
   int integer_part;
   double fraction;
   int i;
@@ -105,7 +105,7 @@ static void print_double(double value) {
 }
 
 /* True for the four binary operators this calculator understands. */
-static int is_operator(int character) {
+int is_operator(int character) {
   int is_plus;
   int is_minus;
   int is_times;

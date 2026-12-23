@@ -47,7 +47,7 @@
 #          comment column (-. | -') joins the instructions of one C statement,
 #          its C on the first line.
 #
-#          STACK-VISIBLE STYLE: `cur` and `had_error` are C `static` GLOBALS in
+#          STACK-VISIBLE STYLE: `cur` and `had_error` are C GLOBALS in
 #          .data.  Every C local a routine must hold across a call lives in
 #          its own frame at a fixed -N($fp) slot: the parser holds Node
 #          POINTERS (words) — the subtree in parse_factor, the left operand
@@ -173,7 +173,7 @@ main_done:
         jr   $ra                     # -'
 
 
-# static void advance(void)
+# void advance(void)
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
@@ -190,7 +190,7 @@ advance:
         jr   $ra                     # return;
 
 
-# static void skip_blanks(void)
+# void skip_blanks(void)
 #
 #  SYMBOL TABLE (routine: skip_blanks)
 #
@@ -229,7 +229,7 @@ sb_adv:
         j    sb_loop                 # }
 
 
-# static Node* new_node(void)
+# Node* new_node(void)
 #
 #  SYMBOL TABLE (routine: new_node — leaf, register-based)
 #
@@ -247,7 +247,7 @@ new_node:
         jr   $ra                     # return n;
 
 
-# static Node* make_num(double value)
+# Node* make_num(double value)
 #
 #  SYMBOL TABLE (routine: make_num)
 #
@@ -281,7 +281,7 @@ make_num:
         jr   $ra                     # -'
 
 
-# static Node* make_neg(Node* child)
+# Node* make_neg(Node* child)
 #
 #  SYMBOL TABLE (routine: make_neg)
 #
@@ -313,7 +313,7 @@ make_neg:
         jr   $ra                     # -'
 
 
-# static Node* make_binop(int operator, Node* left, Node* right)
+# Node* make_binop(int operator, Node* left, Node* right)
 #
 #  SYMBOL TABLE (routine: make_binop)
 #
@@ -355,7 +355,7 @@ make_binop:
         jr   $ra                     # -'
 
 
-# static Node* parse_factor(void)
+# Node* parse_factor(void)
 #    factor := NUMBER | '-' factor | '(' expr ')'
 #
 #  SYMBOL TABLE (routine: parse_factor)
@@ -495,7 +495,7 @@ pf_ret:
         jr   $ra                     # the subtree is in $v0
 
 
-# static Node* parse_term(void)
+# Node* parse_term(void)
 #    term := factor (('*' | '/') factor)*  — left-associative BINOP nesting
 #
 #  SYMBOL TABLE (routine: parse_term)
@@ -548,7 +548,7 @@ pt_div:
         j    pt_loop                 # }
 
 
-# static Node* parse_expr(void)
+# Node* parse_expr(void)
 #    expr := term (('+' | '-') term)*  — left-associative BINOP nesting
 #
 #  SYMBOL TABLE (routine: parse_expr)
@@ -600,7 +600,7 @@ pe_sub:
         j    pe_loop                 # }
 
 
-# static double eval(Node* node)
+# double eval(Node* node)
 #    Walk the finished tree, computing its value (the second pass).
 #
 #  SYMBOL TABLE (routine: eval)

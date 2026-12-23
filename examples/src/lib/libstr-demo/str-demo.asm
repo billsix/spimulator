@@ -456,7 +456,7 @@ main:
 # "<label>=FAIL\n".  Leaf: only syscalls (no jal), so $ra is
 # untouched and needs no saving.
 #
-# static void report(const char* name, int ok)
+# void report(const char* name, int ok)
 #
 #  SYMBOL TABLE (routine: report — leaf, register-based)
 #

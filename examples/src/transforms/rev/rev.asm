@@ -58,7 +58,7 @@
 #  usageMsg    | usageMsg (.data) | —        | char[]    |  21   | "usage: rev [FILE|-]\n"
 #  errMsg      | errMsg (.data)   | —        | char[]    |  18   | "rev: cannot open "
 #  nlMsg       | nlMsg (.data)    | —        | char[]    |   2   | "\n", after the file name
-#  buf         | buf (.data)      | —        | char[256] |  256  | static line buffer
+#  buf         | buf (.data)      | —        | char[256] |  256  | file-scope line buffer
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -194,7 +194,7 @@ usage:
         syscall                      # -'
 
 
-# static void flush_reversed(int length)
+# void flush_reversed(int length)
 #
 #  SYMBOL TABLE (routine: flush_reversed)
 #

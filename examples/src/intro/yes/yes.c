@@ -52,7 +52,7 @@
 
 #include "io.h"
 
-static const char yesString[] = "y\n";
+const char yesString[] = "y\n";
 
 __attribute__((noreturn)) void _start(void) {
   while (true) print_string(yesString);

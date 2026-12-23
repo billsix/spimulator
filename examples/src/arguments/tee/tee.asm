@@ -42,9 +42,9 @@
 #          STACK-VISIBLE STYLE: every C local lives in main's stack
 #          frame — including the array `int fds[8]`, which occupies a
 #          contiguous 32-byte region of the frame (fds[0] at the
-#          lowest address, &fds[k] = ($fp-60) + 4*k).  `static char
-#          buf[4096]` is the one exception: C `static` gives it
-#          program-lifetime storage, so it stays in .data, not the
+#          lowest address, &fds[k] = ($fp-60) + 4*k).  `char
+#          buf[4096]` is not a local: the C declares it at file
+#          scope, outside every function, so it is in .data, not the
 #          frame.  Scratch registers hold only working copies.  This
 #          demo issues NO `jal` (every call is a syscall, which
 #          preserves $ra), so it saves $fp but not $ra.  (The old
@@ -62,7 +62,7 @@
 #
 #  C variable  | memory addr       | register | C type     | bytes | role / notes
 #  ------------+-------------------+----------+------------+-------+---------------------------
-#  buf[4096]   | buf (.data)       | —        | char[4096] | 4096  | static read buffer (C `static` -> .data)
+#  buf[4096]   | buf (.data)       | —        | char[4096] | 4096  | file-scope read buffer
 #  usageMsg    | usageMsg (.data)  | —        | char[28]   |   28  | string literal: the too-many-files message
 #  openErr1    | openErr1 (.data)  | —        | char[18]   |   18  | string literal: the open-failure prefix
 #  newline     | newline (.data)   | —        | char[2]    |    2  | string literal: ends the open-failure line
@@ -118,7 +118,7 @@
 usageMsg:   .asciiz "tee: too many output files\n"
 openErr1:   .asciiz "tee: cannot open "
 newline:    .asciiz "\n"
-buf:        .space 4096                  # static char buf[4096] (C `static`)
+buf:        .space 4096                  # char buf[4096];
 
         .text
         .globl main
@@ -179,7 +179,7 @@ open_loop:
 open_done:
 read_loop:
         # n = os_read(STDIN, buf, 4096);
-        li $v0, 14                   # -.  n = os_read(STDIN, buf, BUFSIZE);
+        li $v0, 14                   # -.  n = os_read(STDIN, buf, sizeof(buf));
         li $a0, 0                    #  |  fd = stdin
         la $a1, buf                  #  |
         li $a2, 4096                 #  |

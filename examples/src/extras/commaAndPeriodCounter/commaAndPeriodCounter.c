@@ -45,8 +45,8 @@
 
 #include "io.h"
 
-static const char commasText[] = " commas, ";
-static const char stopsText[] = " stops\n";
+const char commasText[] = " commas, ";
+const char stopsText[] = " stops\n";
 
 __attribute__((noreturn)) void _start(void) {
   int comma_count = 0;

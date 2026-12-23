@@ -43,11 +43,11 @@
 
 #define BUFSIZE 4096
 
-static const char usageMsg[] = "usage: cp SRC DST\n";
-static const char openSrcErr[] = "cp: cannot open ";
-static const char openDstErr[] = "cp: cannot create ";
+const char usageMsg[] = "usage: cp SRC DST\n";
+const char openSrcErr[] = "cp: cannot open ";
+const char openDstErr[] = "cp: cannot create ";
 
-static char buf[BUFSIZE];
+char buf[BUFSIZE];
 
 int my_main(int argc, char** argv) {
   int src;
@@ -77,7 +77,7 @@ int my_main(int argc, char** argv) {
   }
 
   while (1) {
-    n = os_read(src, buf, BUFSIZE);
+    n = os_read(src, buf, sizeof(buf));
     if (n <= 0) break; /* end of input */
     os_write(dst, buf, n);
   }

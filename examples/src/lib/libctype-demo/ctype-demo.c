@@ -37,17 +37,17 @@
 #include "io.h"
 #include "libctype.h"
 
-static const char msg_c_eq[] = "c=";
-static const char msg_sp_quote[] = " '";
-static const char msg_q_alpha[] = "'  alpha=";
-static const char msg_alnum[] = " alnum=";
-static const char msg_digit[] = " digit=";
-static const char msg_upper[] = " upper=";
-static const char msg_lower[] = " lower=";
-static const char msg_space[] = " space=";
-static const char msg_up_q[] = "  up='";
-static const char msg_q_lo_q[] = "' lo='";
-static const char msg_q_nl[] = "'\n";
+const char msg_c_eq[] = "c=";
+const char msg_sp_quote[] = " '";
+const char msg_q_alpha[] = "'  alpha=";
+const char msg_alnum[] = " alnum=";
+const char msg_digit[] = " digit=";
+const char msg_upper[] = " upper=";
+const char msg_lower[] = " lower=";
+const char msg_space[] = " space=";
+const char msg_up_q[] = "  up='";
+const char msg_q_lo_q[] = "' lo='";
+const char msg_q_nl[] = "'\n";
 
 __attribute__((noreturn)) void _start(void) {
   int c;

@@ -82,15 +82,15 @@
 
 #define MAX_N 256
 
-static const char nfMsg[] = "not found";
-static const char usageMsg[] =
+const char nfMsg[] = "not found";
+const char usageMsg[] =
     "usage: binary-search TARGET   (sorted ints from stdin)\n";
-static const char linMsg[] = "linear: ";
-static const char binMsg[] = "binary: ";
+const char linMsg[] = "linear: ";
+const char binMsg[] = "binary: ";
 
-static int data[MAX_N];
+int data[MAX_N];
 
-static int linear_search(int target, int n) {
+int linear_search(int target, int n) {
   int i;
 
   for (i = 0; i < n; i++) {
@@ -99,7 +99,7 @@ static int linear_search(int target, int n) {
   return -1;
 }
 
-static int binary_search(int target, int n) {
+int binary_search(int target, int n) {
   int lo = 0, hi = n - 1;
   int mid;
   while (lo <= hi) {
@@ -113,7 +113,7 @@ static int binary_search(int target, int n) {
   return -1;
 }
 
-static void print_result(const char* prefix, int index) {
+void print_result(const char* prefix, int index) {
   print_string(prefix);
   if (index < 0)
     print_string(nfMsg);

@@ -158,7 +158,7 @@ too_many:
         syscall                      # -'
 
 
-# static void solve(int row)
+# void solve(int row)
 #
 #  SYMBOL TABLE (routine: solve)
 #
@@ -233,7 +233,7 @@ solve_done:
         jr $ra                       # -'
 
 
-# static int safe(int row, int col)
+# int safe(int row, int col)
 #
 #  SYMBOL TABLE (routine: safe)
 #
@@ -297,7 +297,7 @@ safe_no:
         jr $ra                       # -'
 
 
-# static void print_solution(void)
+# void print_solution(void)
 #
 #  SYMBOL TABLE (routine: print_solution)
 #

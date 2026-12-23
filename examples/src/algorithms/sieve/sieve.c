@@ -68,7 +68,7 @@
 
 #define DEFAULT_LIMIT 100
 
-static const char usageMsg[] = "usage: sieve [N]   (N >= 2)\n";
+const char usageMsg[] = "usage: sieve [N]   (N >= 2)\n";
 
 int my_main(int argc, char** argv) {
   int limit = DEFAULT_LIMIT;

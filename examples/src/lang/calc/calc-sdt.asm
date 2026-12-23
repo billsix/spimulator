@@ -45,7 +45,7 @@
 #          first.
 #
 #          STACK-VISIBLE STYLE: `cur` (lookahead) and `had_error` are C
-#          `static` GLOBALS in .data (labels `curchar`, `errflag`).  expr and
+#          GLOBALS in .data (labels `curchar`, `errflag`).  expr and
 #          factor are MUTUALLY RECURSIVE, so each call's C locals live in its
 #          own frame; a DOUBLE takes an 8-byte, 8-aligned slot read/written
 #          with ldc1/sdc1 (every procedure's `value` is at -16($fp), with
@@ -162,7 +162,7 @@ main_done:
         jr   $ra                     # -'
 
 
-# static void advance(void)
+# void advance(void)
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
@@ -178,7 +178,7 @@ advance:
         sw   $v0, curchar            # -'
         jr   $ra                     # return;
 
-# static void skip_blanks(void)
+# void skip_blanks(void)
 #
 #  SYMBOL TABLE (routine: skip_blanks)
 #
@@ -220,7 +220,7 @@ sb_done:
         jr   $ra                     # -'
 
 
-# static double parse_factor(void)
+# double parse_factor(void)
 #
 #  SYMBOL TABLE (routine: parse_factor)
 #
@@ -397,7 +397,7 @@ pf_bad:
         jr   $ra                     # -'
 
 
-# static double parse_term(void)
+# double parse_term(void)
 #
 #  SYMBOL TABLE (routine: parse_term)
 #
@@ -448,7 +448,7 @@ pt_return:
         jr   $ra                     # -'
 
 
-# static double parse_expr(void)
+# double parse_expr(void)
 #
 #  SYMBOL TABLE (routine: parse_expr)
 #

@@ -151,7 +151,7 @@ usage:
         syscall                      # -'
 
 
-# static int gcd(int a, int b)
+# int gcd(int a, int b)
 #
 #  SYMBOL TABLE (routine: gcd)
 #

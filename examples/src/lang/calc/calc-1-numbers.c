@@ -60,13 +60,13 @@
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
 
-static int cur; /* current lookahead character (-1 at EOF) */
+int cur; /* current lookahead character (-1 at EOF) */
 
-static void advance(void) { cur = read_char(); }
+void advance(void) { cur = read_char(); }
 
 /* Accumulate a run of decimal digits into an int.  Assumes at least one digit
  * is present (the caller checked) and the input is well-formed. */
-static int parse_number(void) {
+int parse_number(void) {
   int value = 0;
   while (cur >= '0' && cur <= '9') {
     value = value * 10 + (cur - '0');

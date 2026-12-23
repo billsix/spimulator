@@ -204,7 +204,7 @@ usage:
         syscall                      # -'
 
 
-# static void print_offset(int offset)
+# void print_offset(int offset)
 #
 #  SYMBOL TABLE (routine: print_offset)
 #
@@ -251,7 +251,7 @@ po_print:
         jr $ra                       # -'
 
 
-# static void print_byte_c(unsigned char byte)
+# void print_byte_c(unsigned char byte)
 #
 #  SYMBOL TABLE (routine: print_byte_c)
 #

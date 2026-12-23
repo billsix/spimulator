@@ -44,16 +44,16 @@
 
 #define LINEMAX 1024
 
-static const char usageMsg[] = "usage: comm A B\n";
-static const char errMsg[] = "comm: cannot open ";
+const char usageMsg[] = "usage: comm A B\n";
+const char errMsg[] = "comm: cannot open ";
 
-static char line_a[LINEMAX];
-static char line_b[LINEMAX];
+char line_a[LINEMAX];
+char line_b[LINEMAX];
 
 /* Read one line from file_descriptor into buffer (up to capacity-1 chars +
  * NUL). Returns line length on success, -1 on EOF before any byte. Strips the
  * trailing '\n'. */
-static int read_line(int file_descriptor, char* buffer, int capacity) {
+int read_line(int file_descriptor, char* buffer, int capacity) {
   int len = 0;
   char c;
   long n;

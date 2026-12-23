@@ -42,46 +42,46 @@
 #include "io.h"
 #include "libstr.h"
 
-static const char s_pass[] = "=PASS\n";
-static const char s_fail[] = "=FAIL\n";
-static const char lbl_strlen_empty[] = "strlen_empty";
-static const char s_empty[] = "";
-static const char lbl_strlen_hello[] = "strlen_hello";
-static const char s_hello[] = "hello";
-static const char lbl_strcmp_eq[] = "strcmp_eq";
-static const char s_abc[] = "abc";
-static const char lbl_strcmp_lt[] = "strcmp_lt";
-static const char s_abd[] = "abd";
-static const char lbl_strcmp_gt[] = "strcmp_gt";
-static const char lbl_strcmp_prefix[] = "strcmp_prefix";
-static const char s_ab[] = "ab";
-static const char lbl_strncmp_eq[] = "strncmp_eq";
-static const char s_abcXX[] = "abcXX";
-static const char s_abcYY[] = "abcYY";
-static const char lbl_strncmp_diff[] = "strncmp_diff";
-static const char lbl_strcpy_basic[] = "strcpy_basic";
-static const char s_hi[] = "hi";
-static const char lbl_strncpy_pad[] = "strncpy_pad";
-static const char lbl_strncpy_trunc[] = "strncpy_trunc";
-static const char lbl_strchr_found[] = "strchr_found";
-static const char lbl_strchr_notfound[] = "strchr_notfound";
-static const char lbl_strchr_nul[] = "strchr_nul";
-static const char lbl_memchr_found[] = "memchr_found";
-static const char lbl_memchr_notfound[] = "memchr_notfound";
-static const char lbl_memchr_bounded[] = "memchr_bounded";
-static const char s_abcdef[] = "abcdef";
-static const char lbl_memcpy_basic[] = "memcpy_basic";
-static const char s_ZZ[] = "ZZ";
-static const char lbl_memcpy_size0[] = "memcpy_size0";
-static const char lbl_memset_fill[] = "memset_fill";
-static const char lbl_memset_zero[] = "memset_zero";
-static const char lbl_memmove_fwd[] = "memmove_fwd_overlap";
-static const char lbl_memmove_bwd[] = "memmove_bwd_overlap";
-static const char s_xyz[] = "xyz";
-static const char lbl_memmove_nonoverlap[] = "memmove_nonoverlap";
+const char s_pass[] = "=PASS\n";
+const char s_fail[] = "=FAIL\n";
+const char lbl_strlen_empty[] = "strlen_empty";
+const char s_empty[] = "";
+const char lbl_strlen_hello[] = "strlen_hello";
+const char s_hello[] = "hello";
+const char lbl_strcmp_eq[] = "strcmp_eq";
+const char s_abc[] = "abc";
+const char lbl_strcmp_lt[] = "strcmp_lt";
+const char s_abd[] = "abd";
+const char lbl_strcmp_gt[] = "strcmp_gt";
+const char lbl_strcmp_prefix[] = "strcmp_prefix";
+const char s_ab[] = "ab";
+const char lbl_strncmp_eq[] = "strncmp_eq";
+const char s_abcXX[] = "abcXX";
+const char s_abcYY[] = "abcYY";
+const char lbl_strncmp_diff[] = "strncmp_diff";
+const char lbl_strcpy_basic[] = "strcpy_basic";
+const char s_hi[] = "hi";
+const char lbl_strncpy_pad[] = "strncpy_pad";
+const char lbl_strncpy_trunc[] = "strncpy_trunc";
+const char lbl_strchr_found[] = "strchr_found";
+const char lbl_strchr_notfound[] = "strchr_notfound";
+const char lbl_strchr_nul[] = "strchr_nul";
+const char lbl_memchr_found[] = "memchr_found";
+const char lbl_memchr_notfound[] = "memchr_notfound";
+const char lbl_memchr_bounded[] = "memchr_bounded";
+const char s_abcdef[] = "abcdef";
+const char lbl_memcpy_basic[] = "memcpy_basic";
+const char s_ZZ[] = "ZZ";
+const char lbl_memcpy_size0[] = "memcpy_size0";
+const char lbl_memset_fill[] = "memset_fill";
+const char lbl_memset_zero[] = "memset_zero";
+const char lbl_memmove_fwd[] = "memmove_fwd_overlap";
+const char lbl_memmove_bwd[] = "memmove_bwd_overlap";
+const char s_xyz[] = "xyz";
+const char lbl_memmove_nonoverlap[] = "memmove_nonoverlap";
 
 /* Print "<name>=PASS\n" or "<name>=FAIL\n". */
-static void report(const char* name, int ok) {
+void report(const char* name, int ok) {
   print_string(name);
   if (ok) {
     print_string(s_pass);

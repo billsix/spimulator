@@ -33,24 +33,24 @@
 #include "io.h"
 #include "libstdlib.h"
 
-static const char fmt_pre[] = "bsearch(";
-static const char fmt_eq[] = ") = ";
-static const char fmt_idx[] = "idx ";
-static const char fmt_nf[] = "not found";
+const char fmt_pre[] = "bsearch(";
+const char fmt_eq[] = ") = ";
+const char fmt_idx[] = "idx ";
+const char fmt_nf[] = "not found";
 
-static const int data[] = {5, 12, 23, 34, 47, 56, 67, 78, 89, 100};
-#define N 10u /* the entries of data */
+const int data[] = {5, 12, 23, 34, 47, 56, 67, 78, 89, 100};
+#define N ((unsigned)(sizeof data / sizeof data[0]))
 
 /* Comparator on ints — the classic `*(int*)a - *(int*)b` form.
  * Beware of overflow on very large/very negative values; safe
  * for the demo's modest ints. */
-static int int_cmp(const void* a, const void* b) {
+int int_cmp(const void* a, const void* b) {
   int ia = *(const int*)a;
   int ib = *(const int*)b;
   return ia - ib;
 }
 
-static const int keys[] = {
+const int keys[] = {
     5,   /* first element */
     47,  /* middle, present */
     100, /* last element */
@@ -61,7 +61,7 @@ static const int keys[] = {
     200, /* above the range */
     13,  /* between 12 and 23 — absent */
 };
-#define N_KEYS 9 /* the entries of keys */
+#define N_KEYS ((int)(sizeof keys / sizeof keys[0]))
 
 __attribute__((noreturn)) void _start(void) {
   int i;

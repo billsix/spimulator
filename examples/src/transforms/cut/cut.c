@@ -42,15 +42,15 @@
 
 #define LINEMAX 4096
 
-static const char usageMsg[] = "usage: cut -c N-M [FILE|-]\n";
-static const char badRangeMsg[] = "cut: bad range; need N-M with 1<=N<=M\n";
-static const char errMsg[] = "cut: cannot open ";
+const char usageMsg[] = "usage: cut -c N-M [FILE|-]\n";
+const char badRangeMsg[] = "cut: bad range; need N-M with 1<=N<=M\n";
+const char errMsg[] = "cut: cannot open ";
 
-static char line[LINEMAX];
+char line[LINEMAX];
 
 /* Parse "N-M" into *low, *high.  Returns 0 on success, -1 on
  * parse error.  Both halves required. */
-static int parse_range(const char* text, int* low, int* high) {
+int parse_range(const char* text, int* low, int* high) {
   int v = 0;
   if (*text < '0' || *text > '9') return -1;
   while (*text >= '0' && *text <= '9') {

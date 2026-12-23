@@ -66,21 +66,21 @@
 
 #define STACK_MAX 64
 
-static const char case0[] = "3 4 +";
-static const char case1[] = "3 4 + 2 *";
-static const char case2[] = "1 3 /";
-static const char case3[] = "3 4 -";
-static const char case4[] = "3 4 + 2 * 1 3 / -";
-static const char case5[] = "5";
-static const char case6[] = "1 2 3";
-static const char case7[] = "+";
-static const char case8[] = "";
-static const char case9[] = "1 2 x";
-static const char arrow[] = " => ";
-static const char overflowMsg[] = "stack overflow";
-static const char underflowMsg[] = "stack underflow";
-static const char badMsg[] = "bad input";
-static const char emptyMsg[] = "empty";
+const char case0[] = "3 4 +";
+const char case1[] = "3 4 + 2 *";
+const char case2[] = "1 3 /";
+const char case3[] = "3 4 -";
+const char case4[] = "3 4 + 2 * 1 3 / -";
+const char case5[] = "5";
+const char case6[] = "1 2 3";
+const char case7[] = "+";
+const char case8[] = "";
+const char case9[] = "1 2 x";
+const char arrow[] = " => ";
+const char overflowMsg[] = "stack overflow";
+const char underflowMsg[] = "stack underflow";
+const char badMsg[] = "bad input";
+const char emptyMsg[] = "empty";
 
 #define EVAL_OK 0
 #define EVAL_OVERFLOW 1
@@ -88,11 +88,11 @@ static const char emptyMsg[] = "empty";
 #define EVAL_BAD_INPUT 3
 #define EVAL_EMPTY 4
 
-static const char* cursor; /* read position within the expression buffer */
-static int cur;            /* lookahead character (-1 at end of the buffer) */
-static int status;         /* EVAL_OK, or the error kind eval() hit */
+const char* cursor; /* read position within the expression buffer */
+int cur;            /* lookahead character (-1 at end of the buffer) */
+int status;         /* EVAL_OK, or the error kind eval() hit */
 
-static void advance(void) {
+void advance(void) {
   if (*cursor == '\0') {
     cur = -1;
   } else {
@@ -101,7 +101,7 @@ static void advance(void) {
   }
 }
 
-static int is_operator(int character) {
+int is_operator(int character) {
   int is_plus;
   int is_minus;
   int is_times;
@@ -121,7 +121,7 @@ static int is_operator(int character) {
 }
 
 /* The pure core under test: evaluate a NUL-terminated RPN expression string. */
-static double eval(const char* expression) {
+double eval(const char* expression) {
   double stack[STACK_MAX];
   int depth = 0;
   int is_space;
@@ -219,7 +219,7 @@ static double eval(const char* expression) {
  * pinned golden is the expected-value oracle.  It exercises each operator, a
  * float division, a negative result, the whole-golden expression, a single
  * value and leftover operands, and each of eval()'s error kinds. */
-static const char* cases[] = {
+const char* cases[] = {
     case0,
     case1,
     case2,
@@ -240,7 +240,7 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = 10;
+  case_count = (int)(sizeof(cases) / sizeof(cases[0]));
   for (i = 0; i < case_count; i++) {
     value = eval(cases[i]);
     print_string(cases[i]);

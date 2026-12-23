@@ -49,7 +49,7 @@
 
 #include "io.h"
 
-static const char nl[] = "\n";
+const char nl[] = "\n";
 
 __attribute__((noreturn)) void _start(void) {
   char c = CHAR_MIN;

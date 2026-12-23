@@ -63,10 +63,10 @@
 #define MAX_ROWS 34
 #define DEFAULT_ROWS 10
 
-static const char usageMsg[] = "usage: pascals-triangle [N]   (1 <= N <= 34)\n";
+const char usageMsg[] = "usage: pascals-triangle [N]   (1 <= N <= 34)\n";
 
 /* MAX_ROWS+1 cells so the last row's rightmost value lands. */
-static int row[MAX_ROWS + 1] = {1};
+int row[MAX_ROWS + 1] = {1};
 
 int my_main(int argc, char** argv) {
   int rows = DEFAULT_ROWS;

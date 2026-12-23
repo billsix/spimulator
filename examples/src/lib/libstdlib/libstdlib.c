@@ -122,8 +122,8 @@ void* bsearch(const void* key,
  * MAX_ATEXIT = 32 is the C99 minimum portable count.  Plenty
  * for any teaching demo. */
 #define MAX_ATEXIT 32
-static void (*handlers[MAX_ATEXIT])(void);
-static int handler_count = 0;
+void (*handlers[MAX_ATEXIT])(void);
+int handler_count = 0;
 
 int atexit(void (*function)(void)) {
   if (handler_count >= MAX_ATEXIT) return -1;

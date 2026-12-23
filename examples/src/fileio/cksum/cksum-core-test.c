@@ -61,22 +61,22 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char l0[] = "\"\"";
-static const char l1[] = "\"a\"";
-static const char l2[] = "\"abc\"";
-static const char l3[] = "\"hello\"+LF";
-static const char l4[] = "\"123456789\"";
-static const char d0[] = "";
-static const char d1[] = "a";
-static const char d2[] = "abc";
-static const char d3[] = "hello\n";
-static const char d4[] = "123456789";
-static const char arrow[] = " => ";
+const char l0[] = "\"\"";
+const char l1[] = "\"a\"";
+const char l2[] = "\"abc\"";
+const char l3[] = "\"hello\"+LF";
+const char l4[] = "\"123456789\"";
+const char d0[] = "";
+const char d1[] = "a";
+const char d2[] = "abc";
+const char d3[] = "hello\n";
+const char d4[] = "123456789";
+const char arrow[] = " => ";
 
 /* A 256-entry table reads better packed in columns than one entry per line
    (.clang-format sets BinPackLongBracedList: false), so it is left as is. */
 /* clang-format off */
-static const unsigned int crctab[256] = {
+const unsigned int crctab[256] = {
     0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc, 0x17c56b6b,
     0x1a864db2, 0x1e475005, 0x2608edb8, 0x22c9f00f, 0x2f8ad6d6, 0x2b4bcb61,
     0x350c9b64, 0x31cd86d3, 0x3c8ea00a, 0x384fbdbd, 0x4c11db70, 0x48d0c6c7,
@@ -142,21 +142,21 @@ unsigned int cksum_of(const unsigned char* data, unsigned int length) {
 /* The test battery: a label, the bytes, and the byte count (NOT counting the
  * string literal's trailing NUL — the count is explicit so a buffer may contain
  * a newline, as "hello\n" does).  Expected values are from system `cksum`. */
-static const char* labels[] = {
+const char* labels[] = {
     l0,
     l1,
     l2,
     l3,
     l4,
 };
-static const unsigned char* datas[] = {
+const unsigned char* datas[] = {
     (const unsigned char*)d0,
     (const unsigned char*)d1,
     (const unsigned char*)d2,
     (const unsigned char*)d3,
     (const unsigned char*)d4,
 };
-static const unsigned int lens[] = {0, 1, 3, 6, 9};
+const unsigned int lens[] = {0, 1, 3, 6, 9};
 
 int my_main(int argc, char** argv) {
   int case_count;
@@ -166,7 +166,7 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = 5;
+  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
   for (i = 0; i < case_count; i++) {
     ck = cksum_of(datas[i], lens[i]);
     print_string(labels[i]);

@@ -49,7 +49,7 @@
 // doc-region-end include
 
 // doc-region-begin main
-static const char helloworld[] = "hello world\n";
+const char helloworld[] = "hello world\n";
 
 __attribute__((noreturn)) void _start(void) {
   print_string(helloworld);

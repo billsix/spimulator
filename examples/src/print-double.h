@@ -2,7 +2,7 @@
  * the calculator demos share (print-double.c, print-double.asm).
  *
  * Its own header, not io.h: rpn-3-float and calc-6-float, the
- * rungs that introduce the printer, keep a private static copy,
+ * rungs that introduce the printer, keep a private copy,
  * which a declaration in io.h would clash with.
  */
 

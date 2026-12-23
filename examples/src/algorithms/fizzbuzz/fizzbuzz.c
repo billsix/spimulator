@@ -62,10 +62,10 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char usageMsg[] = "usage: fizzbuzz [N]\n";
-static const char fizzBuzzMsg[] = "FizzBuzz";
-static const char fizzMsg[] = "Fizz";
-static const char buzzMsg[] = "Buzz";
+const char usageMsg[] = "usage: fizzbuzz [N]\n";
+const char fizzBuzzMsg[] = "FizzBuzz";
+const char fizzMsg[] = "Fizz";
+const char buzzMsg[] = "Buzz";
 
 int my_main(int argc, char** argv) {
   int n = 100;

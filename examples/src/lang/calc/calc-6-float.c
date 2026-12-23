@@ -67,16 +67,16 @@
 /* Fractional digits printed for a non-integral result. */
 #define FRAC_DIGITS 6
 
-static const char nanMsg[] = "nan";
-static const char infMsg[] = "inf";
+const char nanMsg[] = "nan";
+const char infMsg[] = "inf";
 
-static int cur; /* current lookahead character (-1 at EOF) */
+int cur; /* current lookahead character (-1 at EOF) */
 
-static void advance(void) { cur = read_char(); }
+void advance(void) { cur = read_char(); }
 
 /* Print `value` deterministically — identical to rpn/calc-sdt's printer, so all
  * three agree byte-for-byte. */
-static void print_double(double value) {
+void print_double(double value) {
   int integer_part;
   double fraction;
   int i;
@@ -111,10 +111,10 @@ static void print_double(double value) {
   }
 }
 
-static double parse_expr(void); /* forward decl for the '(' expr ')' rule */
+double parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := NUMBER | '-' factor | '(' expr ')' */
-static double parse_factor(void) {
+double parse_factor(void) {
   double value;
   double mantissa;
   int fractional_digits;
@@ -154,7 +154,7 @@ static double parse_factor(void) {
 }
 
 /* term := factor (('*' | '/') factor)* */
-static double parse_term(void) {
+double parse_term(void) {
   double value = parse_factor();
   while (true) {
     if (cur == '*') {
@@ -170,7 +170,7 @@ static double parse_term(void) {
 }
 
 /* expr := term (('+' | '-') term)* */
-static double parse_expr(void) {
+double parse_expr(void) {
   double value = parse_term();
   while (true) {
     if (cur == '+') {

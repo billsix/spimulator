@@ -36,7 +36,7 @@
 #           column (-. | -') joins the instructions of one C statement, its C
 #           on the first line.
 #
-#           STACK-VISIBLE STYLE: the lookahead char `cur` is a C `static`
+#           STACK-VISIBLE STYLE: the lookahead char `cur` is a C
 #           GLOBAL, so it lives in .data (label `curchar`), shared by every
 #           procedure — not on any frame.  Each C local lives in a stack slot
 #           of its procedure's frame (every procedure's `value` is at
@@ -116,7 +116,7 @@ main_done:
         jr   $ra                     # -'
 
 
-# static void advance(void)
+# void advance(void)
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
@@ -133,7 +133,7 @@ advance:
         jr   $ra                     # return;
 
 
-# static int parse_factor(void)
+# int parse_factor(void)
 #
 #  SYMBOL TABLE (routine: parse_factor)
 #
@@ -176,7 +176,7 @@ pf_number:
         jr   $ra                     # -'
 
 
-# static int parse_term(void)
+# int parse_term(void)
 #
 #  SYMBOL TABLE (routine: parse_term)
 #
@@ -226,7 +226,7 @@ pt_return:
         jr   $ra                     # -'
 
 
-# static int parse_expr(void)
+# int parse_expr(void)
 #
 #  SYMBOL TABLE (routine: parse_expr)
 #
@@ -276,7 +276,7 @@ pe_return:
         jr   $ra                     # -'
 
 
-# static int parse_number(void)
+# int parse_number(void)
 #
 #  SYMBOL TABLE (routine: parse_number)
 #

@@ -11,11 +11,9 @@
 
 #include "io.h"
 
-#define DIGITS_MAX 16 /* the digits of a 32-bit integer fit */
-
 void print_uint(unsigned int value) {
-  char buf[DIGITS_MAX];
-  int pos = DIGITS_MAX;
+  char buf[16];
+  int pos = (int)sizeof(buf);
 
   do {
     pos--;
@@ -23,5 +21,5 @@ void print_uint(unsigned int value) {
     value /= 10u;
   } while (value != 0);
 
-  os_write(STDOUT, &buf[pos], (size_t)(DIGITS_MAX - pos));
+  os_write(STDOUT, &buf[pos], (size_t)((int)sizeof(buf) - pos));
 }

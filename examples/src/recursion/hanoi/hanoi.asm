@@ -148,7 +148,7 @@ usage:
         syscall                      # -'
 
 
-# static void hanoi(int n, char src, char dst, char tmp)
+# void hanoi(int n, char src, char dst, char tmp)
 #
 #  SYMBOL TABLE (routine: hanoi)
 #

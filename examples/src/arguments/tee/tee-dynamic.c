@@ -74,9 +74,9 @@
 
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 
-static const char openErr1[] = "tee: cannot open ";
+const char openErr1[] = "tee: cannot open ";
 
-static char buf[BUFSIZE];
+char buf[BUFSIZE];
 
 int my_main(int argc, char** argv) {
   int* fds; /* file_count fds, at the old break */
@@ -106,7 +106,7 @@ int my_main(int argc, char** argv) {
   }
 
   while (1) {
-    n = os_read(STDIN, buf, BUFSIZE);
+    n = os_read(STDIN, buf, sizeof(buf));
     if (n <= 0) break; /* end of input */
     os_write(STDOUT, buf, n);
     for (j = 0; j < nfds; j++) os_write(fds[j], buf, n);

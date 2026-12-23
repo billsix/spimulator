@@ -60,7 +60,7 @@
 #define STACK_MAX 64 /* maximum evaluation-stack depth */
 
 /* True for the four binary operators this calculator understands. */
-static int is_operator(int character) {
+int is_operator(int character) {
   int is_plus;
   int is_minus;
   int is_times;

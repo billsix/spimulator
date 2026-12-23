@@ -34,7 +34,7 @@
 #           scratch register holds only a working COPY.  main saves $ra for its
 #           jals.  cksum_of is cksum-core.asm's pure core verbatim (ck/i in its
 #           own frame).  The case tables (labels, data buffers, lengths) and
-#           crctab are C `static`, so they stay in .data; print_uint is the shared
+#           crctab are file-scope, so they stay in .data; print_uint is the shared
 #           leaf helper in ../../print-uint.asm.
 #           Style reference: tasks/reference/mips-asm-teaching-style.md
 #
@@ -43,12 +43,12 @@
 #
 #  C variable  | memory addr             | register | C type         | bytes | role / notes
 #  ------------+-------------------------+----------+----------------+-------+---------------------------
-#  labels[]    | lptrs (.data)           | —        | const char*[5] |   20  | static: each case's printed label
-#  datas[]     | dptrs (.data)           | —        | uchar*[5]      |   20  | static: each case's bytes
-#  lens[]      | lens (.data)            | —        | uint[5]        |   20  | static: each case's byte count
+#  labels[]    | lptrs (.data)           | —        | const char*[5] |   20  | file-scope: each case's printed label
+#  datas[]     | dptrs (.data)           | —        | uchar*[5]      |   20  | file-scope: each case's bytes
+#  lens[]      | lens (.data)            | —        | uint[5]        |   20  | file-scope: each case's byte count
 #  (labels)    | l0/l1/l2/l3/l4 (.data)  | —        | char[]         |       | the label strings lptrs points at
 #  (data)      | d0/d1/d2/d3/d4 (.data)  | —        | char[]         |       | the data strings dptrs points at
-#  crctab      | crctab (.data)          | —        | uint[256]      | 1024  | static const CRC polynomial table
+#  crctab      | crctab (.data)          | —        | uint[256]      | 1024  | const CRC polynomial table
 #  arrow       | arrow (.data)           | —        | char[]         |    5  | " => " (a string literal in C)
 #  space       | space (.data)           | —        | char[]         |    2  | " " (print_char(' ') as a string)
 #  newline     | newline (.data)         | —        | char[]         |    2  | "\n" (print_char('\n') as a string)
@@ -64,8 +64,8 @@
 #  (saved $ra) | -4($fp)       | —          | code addr    |    4  | jal cksum_of / jal print_uint
 #  (saved $fp) | -8($fp)       | —          | frame ptr    |    4  | caller's frame pointer
 #
-#  case_count is the constant 5 (li $t1, 5).  cksum_of's SYMBOL TABLE is
-#  above its label, below main.
+#  case_count, sizeof(lens) / sizeof(lens[0]), is the constant 5
+#  (li $t1, 5).  cksum_of's SYMBOL TABLE is above its label, below main.
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (no args; case i = 3 — label "hello"+LF, data "hello\n",

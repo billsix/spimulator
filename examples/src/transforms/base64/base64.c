@@ -43,15 +43,15 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char usageMsg[] = "usage: base64 [FILE|-]\n";
-static const char errMsg[] = "base64: cannot open ";
+const char usageMsg[] = "usage: base64 [FILE|-]\n";
+const char errMsg[] = "base64: cannot open ";
 
-static const char alpha[] =
+const char alpha[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-static int out_col = 0;
+int out_col = 0;
 
-static void emit(char character) {
+void emit(char character) {
   print_char(character);
   out_col++;
   if (out_col == 76) {

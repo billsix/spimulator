@@ -30,13 +30,15 @@ declarations before it reads the first statement.
   integer). The `#include` lines name `io.h`, `os.h` and the other headers whose
   functions the compiler knows as builtins (below); `<limits.h>`'s `CHAR_MIN`,
   `CHAR_MAX`, `INT_MIN` and `INT_MAX` are known constants.
-- **File-scope variables**, optionally `static` and `const`, optionally initialized: a
-  scalar with a constant, an array with a brace list of constants, a `char` array or
-  `const char *` with a string literal. An initialized array may be written `[]`, and
-  takes its length from the initializer.
+- **File-scope variables**, optionally `const`, optionally initialized: a scalar with a
+  constant, an array with a brace list of constants, a `char` array or `const char *`
+  with a string literal. An initialized array may be written `[]`, and takes its length
+  from the initializer.
 - **Functions.** A definition gives each parameter a type and a name; at most four
-  parameters (the four argument registers `$a0`..`$a3`). `static` is accepted and
-  changes nothing: every routine in the output is file-local except `main`.
+  parameters (the four argument registers `$a0`..`$a3`). Every routine in the output is
+  file-local except `main`.
+- **`static` at file scope** is accepted and changes nothing, for C a student brings;
+  the examples do not use the word.
 - **Function declarations** (a prototype ending in `;`), so a function can call one
   defined further down; the compiler records the name and emits nothing.
 
@@ -83,7 +85,7 @@ of:
 | equality, relational | `==`, `!=`, `<`, `<=`, `>`, `>=` |
 | shift | `<<`, `>>` |
 | additive, multiplicative | `+`, `-`, `*`, `/`, `%` |
-| unary | `-`, `!`, `~`, `*p`, `&lvalue`, `(type) e`, `sizeof name`, `sizeof(type)` |
+| unary | `-`, `!`, `~`, `*p`, `&lvalue`, `(type) e`, `sizeof name`, `sizeof name[0]`, `sizeof(type)` |
 | postfix | `a[i]`, `f(args)` |
 | primary | a name, an integer, a character, a string literal, `( e )` |
 
@@ -108,7 +110,7 @@ SpimC").
   and the comma operator.
 - `float` and `double`.
 - Function pointers.
-- `static` locals (a function's persistent buffer is a file-scope `static`).
+- `static` locals (a function's persistent buffer is a file-scope variable).
 - Arrays of more than one dimension; initialized local arrays.
 - `++` / `--` and `=` used as a value inside a larger expression (decision 1 of
   `tasks/mini-c-compiler.md`); a statement is the only place they appear.
@@ -134,13 +136,13 @@ chosen to save the compiler a mechanism:
 3. **One declarator per declaration.** The parser reads a type, then one name; the
    SYMBOL TABLE has one row per declaration.
 
-4. **A `static` local becomes a file-scope `static`** next to the function that uses it.
-   The compiler then puts every local in the stack frame and every `static` in `.data`;
-   the asm already placed those buffers in `.data`.
+4. **A `static` local becomes a file-scope variable** next to the function that uses it.
+   The compiler then puts every local in the stack frame and every file-scope variable
+   in `.data`; the asm already placed those buffers in `.data`.
 
-5. **`#define` names an integer only**, on one line; a computed count
-   (`sizeof cases / sizeof cases[0]`) is written as its number, with the computation in
-   a comment.
+5. **`#define` names an integer only**, on one line. A computed count is a variable set
+   from the calculation: `case_count = (int)(sizeof(cases) / sizeof(cases[0]));`. The
+   library demos, which SpimC does not cover, put theirs in a `#define`.
 
 6. **A string is a named file-scope `char` array** (2026-12-23), as the assembly has it.
    The compiler still accepts a string literal in an expression, for programs a student

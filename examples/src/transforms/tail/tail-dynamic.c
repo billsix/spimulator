@@ -56,15 +56,15 @@
 
 #define LINEMAX 1024
 
-static const char flagN[] = "-n";
-static const char usageMsg[] = "usage: tail [-n N] [FILE|-]\n";
-static const char badNMsg[] = "tail: N must be at least 1\n";
-static const char dashStr[] = "-";
-static const char errMsg[] = "tail: cannot open ";
-static const char nlMsg[] = "\n";
+const char flagN[] = "-n";
+const char usageMsg[] = "usage: tail [-n N] [FILE|-]\n";
+const char badNMsg[] = "tail: N must be at least 1\n";
+const char dashStr[] = "-";
+const char errMsg[] = "tail: cannot open ";
+const char nlMsg[] = "\n";
 
-static int cur_line_len = 0;
-static char cur_line[LINEMAX];
+int cur_line_len = 0;
+char cur_line[LINEMAX];
 
 int my_main(int argc, char** argv) {
   int n = 10;

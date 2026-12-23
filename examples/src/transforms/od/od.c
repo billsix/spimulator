@@ -45,17 +45,17 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char esc_0[] = "  \\0";
-static const char esc_b[] = "  \\b";
-static const char esc_t[] = "  \\t";
-static const char esc_n[] = "  \\n";
-static const char esc_v[] = "  \\v";
-static const char esc_f[] = "  \\f";
-static const char esc_r[] = "  \\r";
-static const char usageMsg[] = "usage: od [FILE|-]\n";
-static const char errMsg[] = "od: cannot open ";
+const char esc_0[] = "  \\0";
+const char esc_b[] = "  \\b";
+const char esc_t[] = "  \\t";
+const char esc_n[] = "  \\n";
+const char esc_v[] = "  \\v";
+const char esc_f[] = "  \\f";
+const char esc_r[] = "  \\r";
+const char usageMsg[] = "usage: od [FILE|-]\n";
+const char errMsg[] = "od: cannot open ";
 
-static void print_offset(int offset) {
+void print_offset(int offset) {
   /* 7-digit octal, right-aligned, zero-padded */
   char buf[8];
   int i;
@@ -67,7 +67,7 @@ static void print_offset(int offset) {
   print_string(buf);
 }
 
-static void print_byte_c(unsigned char byte) {
+void print_byte_c(unsigned char byte) {
   /* 3-char representation, right-aligned to 3 chars when possible.
      This is what `od -c` does. */
   if (byte == '\0') {

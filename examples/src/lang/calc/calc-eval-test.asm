@@ -39,7 +39,7 @@
 #           one C statement, its C on the first line.
 #
 #           STACK-VISIBLE STYLE: `cursor`, `cur`, `had_error` and the case table
-#           are C `static` GLOBALS in .data.  main homes its C locals —
+#           are C GLOBALS in .data.  main homes its C locals —
 #           case_count, i and value — at -12, -16 and -24($fp); a scratch
 #           register holds only a working COPY.  The eval core (eval, advance,
 #           skip_blanks, parse_*) is calc-eval.asm's, verbatim:
@@ -65,7 +65,7 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | the number of cases, 8
+#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | sizeof(cases) / sizeof(cases[0]) = 8
 #  i           | -16($fp)    | $t0 (copy) | int       |   4   | case index
 #  value       | -24($fp)    | $f0 (copy) | double    |   8   | eval's result, held across the prints
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
@@ -112,8 +112,8 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 8                  # -.  case_count = 8;
-        sw   $t0, -12($fp)           # -'
+        li   $t0, 8                  # -.  case_count = (int)(sizeof(cases) /
+        sw   $t0, -12($fp)           # -'                sizeof(cases[0]));  32 / 4
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
 mt_loop:
@@ -164,7 +164,7 @@ mt_done:
 
 # ======== eval core — calc-eval.asm's eval and parse routines, verbatim ========
 
-# static double eval(const char* expression)
+# double eval(const char* expression)
 #
 #  SYMBOL TABLE (routine: eval)
 #
@@ -205,7 +205,7 @@ eval_ret:
         jr   $ra                     # -'
 
 
-# static void advance(void)
+# void advance(void)
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
@@ -229,7 +229,7 @@ adv_eof:
         jr   $ra                     # return;
 
 
-# static void skip_blanks(void)
+# void skip_blanks(void)
 #
 #  SYMBOL TABLE (routine: skip_blanks)
 #
@@ -268,7 +268,7 @@ sb_adv:
         j    sb_loop                 # }
 
 
-# static double parse_factor(void)
+# double parse_factor(void)
 #    factor := NUMBER | '-' factor | '(' expr ')'
 #
 #  SYMBOL TABLE (routine: parse_factor)
@@ -382,7 +382,7 @@ pf_ret:
         jr   $ra                     # the value is in $f0
 
 
-# static double parse_term(void)
+# double parse_term(void)
 #    term := factor (('*' | '/') factor)*
 #
 #  SYMBOL TABLE (routine: parse_term)
@@ -427,7 +427,7 @@ pt_div:
         j    pt_loop                 # }
 
 
-# static double parse_expr(void)
+# double parse_expr(void)
 #    expr := term (('+' | '-') term)*
 #
 #  SYMBOL TABLE (routine: parse_expr)

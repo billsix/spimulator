@@ -34,7 +34,7 @@
 #
 #          STACK-VISIBLE STYLE: the C locals fd and n live in stack
 #          slots; a scratch register holds only a working COPY.  The
-#          read buffer `buf` is `static` in C, so it stays in .data,
+#          read buffer `buf` is file-scope, so it stays in .data,
 #          not on the frame.  No `jal` (only syscalls), so $fp is set
 #          up for -N($fp) addressing but $ra is never at risk.
 #          Style reference: tasks/reference/mips-asm-teaching-style.md
@@ -50,8 +50,8 @@
 #  C variable  | memory addr        | register | C type    | bytes | role / notes
 #  ------------+--------------------+----------+-----------+-------+---------------------------
 #  path        | path (.data)       | —        | char[]    |   17  | "/etc/nologin.txt" (a string literal in C)
-#  altMessage  | altMessage (.data) | —        | char[]    |   39  | static fallback message
-#  buf         | buf (.data)        | —        | char[256] |  256  | static read buffer (C `static` -> .data)
+#  altMessage  | altMessage (.data) | —        | char[]    |   39  | fallback message
+#  buf         | buf (.data)        | —        | char[256] |  256  | file-scope read buffer
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
@@ -102,7 +102,7 @@ main:
 
 read_loop:
         # n = read(fd, buf, 256);
-        li $v0, 14                   # -.  n = os_read(fd, buf, BUFSIZE);
+        li $v0, 14                   # -.  n = os_read(fd, buf, sizeof(buf));
         lw $a0, -8($fp)              #  |  fd
         la $a1, buf                  #  |
         li $a2, 256                  #  |

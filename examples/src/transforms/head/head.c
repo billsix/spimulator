@@ -60,10 +60,10 @@
 
 #define DEFAULT_N 10
 
-static const char flagN[] = "-n";
-static const char usageMsg[] = "usage: head [-n N] [FILE|-]\n";
-static const char dashStr[] = "-";
-static const char errMsg[] = "head: cannot open ";
+const char flagN[] = "-n";
+const char usageMsg[] = "usage: head [-n N] [FILE|-]\n";
+const char dashStr[] = "-";
+const char errMsg[] = "head: cannot open ";
 
 int my_main(int argc, char** argv) {
   int fd = STDIN;

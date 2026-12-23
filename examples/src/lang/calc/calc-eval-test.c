@@ -63,22 +63,22 @@
 #include "print-double.h" /* print_double */
 #include "crt0.h"
 
-static const char case0[] = "2+3";
-static const char case1[] = "10/4";
-static const char case2[] = "(3+4)*2-10/4";
-static const char case3[] = "-5+3";
-static const char case4[] = "3*-2";
-static const char case5[] = "2 + 3 * 4";
-static const char case6[] = ".5*2";
-static const char case7[] = "(2+3";
-static const char arrow[] = " => ";
-static const char errMsg[] = "error";
+const char case0[] = "2+3";
+const char case1[] = "10/4";
+const char case2[] = "(3+4)*2-10/4";
+const char case3[] = "-5+3";
+const char case4[] = "3*-2";
+const char case5[] = "2 + 3 * 4";
+const char case6[] = ".5*2";
+const char case7[] = "(2+3";
+const char arrow[] = " => ";
+const char errMsg[] = "error";
 
-static const char* cursor; /* read position within the expression buffer */
-static int cur;            /* lookahead character (-1 at end of the buffer) */
-static int had_error;      /* set when the expression fails to parse */
+const char* cursor; /* read position within the expression buffer */
+int cur;            /* lookahead character (-1 at end of the buffer) */
+int had_error;      /* set when the expression fails to parse */
 
-static void advance(void) {
+void advance(void) {
   if (*cursor == '\0') {
     cur = -1;
   } else {
@@ -87,7 +87,7 @@ static void advance(void) {
   }
 }
 
-static void skip_blanks(void) {
+void skip_blanks(void) {
   int is_space;
   int is_tab;
   int is_return;
@@ -107,10 +107,10 @@ static void skip_blanks(void) {
   }
 }
 
-static double parse_expr(void);
+double parse_expr(void);
 
 /* factor := NUMBER | '-' factor | '(' expr ')' */
-static double parse_factor(void) {
+double parse_factor(void) {
   double value;
   double mantissa;
   int fractional_digits;
@@ -162,7 +162,7 @@ static double parse_factor(void) {
 }
 
 /* term := factor (('*' | '/') factor)* */
-static double parse_term(void) {
+double parse_term(void) {
   double value = parse_factor();
   while (true) {
     skip_blanks();
@@ -179,7 +179,7 @@ static double parse_term(void) {
 }
 
 /* expr := term (('+' | '-') term)* */
-static double parse_expr(void) {
+double parse_expr(void) {
   double value = parse_term();
   while (true) {
     skip_blanks();
@@ -196,7 +196,7 @@ static double parse_expr(void) {
 }
 
 /* The pure core under test: evaluate a NUL-terminated expression string. */
-static double eval(const char* expression) {
+double eval(const char* expression) {
   double value;
 
   cursor = expression;
@@ -212,7 +212,7 @@ static double eval(const char* expression) {
 
 /* The test battery: each string is fed to eval() and its result printed, so the
  * pinned golden is the expected-value oracle. */
-static const char* cases[] = {
+const char* cases[] = {
     case0,
     case1,
     case2,
@@ -231,7 +231,7 @@ int my_main(int argc, char** argv) {
   (void)argc;
   (void)argv;
 
-  case_count = 8;
+  case_count = (int)(sizeof(cases) / sizeof(cases[0]));
   for (i = 0; i < case_count; i++) {
     value = eval(cases[i]);
     print_string(cases[i]);

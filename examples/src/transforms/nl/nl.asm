@@ -170,7 +170,7 @@ usage:
         syscall                      # -'
 
 
-# static void print_padded(int number, int width)
+# void print_padded(int number, int width)
 #
 #  SYMBOL TABLE (routine: print_padded)
 #

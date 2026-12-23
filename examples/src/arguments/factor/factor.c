@@ -41,8 +41,8 @@
 #include "io.h"
 #include "crt0.h"
 
-static const char usageMsg[] = "usage: factor N\n";
-static const char badNMsg[] = "factor: N must be >= 1\n";
+const char usageMsg[] = "usage: factor N\n";
+const char badNMsg[] = "factor: N must be >= 1\n";
 
 int my_main(int argc, char** argv) {
   int n;

@@ -57,13 +57,13 @@
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
 
-static int cur; /* current lookahead character (-1 at EOF) */
+int cur; /* current lookahead character (-1 at EOF) */
 
-static void advance(void) { cur = read_char(); }
+void advance(void) { cur = read_char(); }
 
 /* Accumulate a run of decimal digits into an int (well-formed input assumed).
  */
-static int parse_number(void) {
+int parse_number(void) {
   int value = 0;
   while (cur >= '0' && cur <= '9') {
     value = value * 10 + (cur - '0');
@@ -73,7 +73,7 @@ static int parse_number(void) {
 }
 
 /* expr := DIGITS (('+' | '-') DIGITS)* — left-to-right fold. */
-static int parse_expr(void) {
+int parse_expr(void) {
   int value = parse_number();
   while (true) {
     if (cur == '+') {
