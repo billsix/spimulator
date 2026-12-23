@@ -40,9 +40,17 @@ Most open tasks are independent. The ones that aren't:
 
 - `examples-c-debug-build-via-meson` decides the fate of `examples-build-matrix`,
   `container-cross-env` and `pgu-build-matrix` (its open questions 1-3).
+
 - `mini-c-compiler` (capstone) builds on the shared asm library work, done in
   `tasks/archive/2026/12/22/multi-file-load.md`; its acceptance harness is the demo
   goldens.
+
+- `mini-c-compiler` (the hand-made assembly version) and `spimcc-haskell-definition`
+  come before `spimcc-v2-closer-to-c`, which also waits for the maintainer to call the
+  first version settled.
+
+- `explain-gui-c-imgui`, then `explain-gui-webassembly` and `explain-gui-compile-spimc`
+  in either order, then `explain-gui-web-file-system`, which needs both.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,
 `timing-model` and `software-alu` each have a ports step. The port suites fail until

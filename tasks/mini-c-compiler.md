@@ -212,6 +212,10 @@ compiler compiles the demo set with identical output to stage 1.
   provides the runtime-library linking model the compiler's output relies on.
 - [`timing-model.md`](timing-model.md) — a compiled-vs-hand-written demo comparison
   becomes a nice performance lesson once both exist.
+- `tasks/spimcc-haskell-definition.md` — a short Haskell `spimcc` that defines SpimC for
+  the maintainer; this compiler stays the one students read.
+- `tasks/spimcc-v2-closer-to-c.md` — the second language, built with this compiler once
+  it and its hand-made assembly version are settled.
 - `pgu/` — the book builds up exactly the C→asm mental model the student needs before
   attempting this; this task is the capstone after it.
 
@@ -291,3 +295,7 @@ included, and the conformance pass was finished
    function by function (decision 0), with the self-compiled output as a reference.
    Making the output less verbose (no push/pop around a constant operand) is optional
    and would change every compiled demo's text, not its behaviour.
+2. **The native build command in `spimcc.c`'s header does not link** (found 2026-12-23,
+   with clang in the project's image): it leaves out `../../print-char.c`, so
+   `print_char` is undefined. With that file added it builds. meson links the whole io
+   library, so no test sees this.
