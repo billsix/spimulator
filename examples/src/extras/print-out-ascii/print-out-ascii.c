@@ -28,7 +28,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o print-out-ascii print-out-ascii.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o print-out-ascii print-out-ascii.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./print-out-ascii
  *
  *   the paired MIPS assembly, in spimulator:

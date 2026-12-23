@@ -60,7 +60,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o binary-search binary-search.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c ../../read-int.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o binary-search binary-search.c ../../string-to-int.c ../../print-char.c ../../print-int.c ../../print-string.c ../../lib/libstr/libstr.c ../../read-int.c ../../read-char.c
  *     $ ./binary-search 5 < binary-search.input
  *
  *   the paired MIPS assembly, in spimulator:

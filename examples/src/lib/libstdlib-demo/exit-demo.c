@@ -14,7 +14,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o exit-demo exit-demo.c ../libstdlib/libstdlib.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -I../libctype -I../libstdlib -o exit-demo exit-demo.c ../libstdlib/libstdlib.c ../../print-string.c ../libctype/libctype.c ../../lib/libstr/libstr.c
  *     $ ./exit-demo
  *
  *   the paired MIPS assembly, in spimulator:

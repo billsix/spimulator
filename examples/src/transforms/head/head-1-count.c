@@ -35,7 +35,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o head-1-count head-1-count.c ../../print-char.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o head-1-count head-1-count.c ../../print-char.c ../../read-char.c
  *     $ ./head-1-count < head-1-count.input
  *
  *   the paired MIPS assembly, in spimulator:

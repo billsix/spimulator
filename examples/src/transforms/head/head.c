@@ -37,7 +37,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o head head.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o head head.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./head -n 3 head.input
  *
  *   the paired MIPS assembly, in spimulator:

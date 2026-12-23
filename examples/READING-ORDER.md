@@ -83,6 +83,25 @@ make -C examples/src clean      # remove all of it
 (The MIPS side is unchanged: `<demo>.asm` is the hand-written MIPS that runs under spim;
 the meson build assembles and golden-tests it.)
 
+## Stepping the C in a debugger
+
+`examples/src/bin-debug/<demo>` is each demo built for a debugger. `make shell` builds
+them all; elsewhere, run `make -C examples/src debug`. The build command in a demo's own
+header comment works too: it has `-g`.
+
+```
+[CONTAINER] gdb examples/src/bin-debug/fibonacci
+(gdb) break my_main             # or: break _start
+(gdb) run
+(gdb) next
+(gdb) info locals
+```
+
+**Break on `my_main` if the demo defines it, and on `_start` if it does not**
+(`helloworld`, for one). A demo with a `my_main` gets its `_start` from `crt0.h`, which
+is assembly, so there is no C to step there. In lldb the commands are
+`breakpoint set --name my_main`, `run`, `next` and `frame variable`.
+
 ## Real-Unix argv convention
 
 The filter demos (`wc`, `head`, `rev`, `expand`, `cat`, `cksum`) follow the standard

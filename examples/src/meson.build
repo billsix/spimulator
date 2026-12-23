@@ -345,3 +345,14 @@ test('documented-commands',
   suite: 'examples',
   timeout: 120,
 )
+
+# Each debugger stops at a breakpoint in a demo built as its header says, steps
+# a line and reads a variable. Skipped where a debugger is not installed.
+foreach debugger : ['gdb', 'lldb']
+  test('debugging-' + debugger,
+    files('../tests/check-debugging.sh'),
+    args: [debugger],
+    suite: 'examples',
+    timeout: 120,
+  )
+endforeach

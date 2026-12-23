@@ -33,7 +33,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o tail-dynamic tail-dynamic.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o tail-dynamic tail-dynamic.c ../../string-to-int.c ../../print-char.c ../../print-string.c ../../lib/libstr/libstr.c
  *     $ ./tail-dynamic -n 70 tail-dynamic.input
  *
  *   the paired MIPS assembly, in spimulator:

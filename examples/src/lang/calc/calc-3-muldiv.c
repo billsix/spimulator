@@ -39,7 +39,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o calc-3-muldiv calc-3-muldiv.c ../../print-char.c ../../print-int.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o calc-3-muldiv calc-3-muldiv.c ../../print-char.c ../../print-int.c ../../read-char.c
  *     $ ./calc-3-muldiv < calc-3-muldiv.input
  *
  *   the paired MIPS assembly, in spimulator:

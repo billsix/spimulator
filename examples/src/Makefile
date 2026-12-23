@@ -57,7 +57,8 @@ LINK_FLAGS = -nostdlib
 
 # Debug flags -- the OPPOSITE tradeoff from EDU_FLAGS: keep the frame
 # pointer and emit DWARF (-g) so a student can set a breakpoint on
-# my_main and step the C in gdb/lldb.  Still freestanding (own _start,
+# my_main (_start in a demo that defines its own) and step the C in
+# gdb/lldb.  Still freestanding (own _start,
 # -nostdlib).  These binaries are NOT meant to be read as assembly;
 # the readable listing is the <demo>.s from EDU_FLAGS.  See the task
 # tasks/examples-makefile-debug-build.md.

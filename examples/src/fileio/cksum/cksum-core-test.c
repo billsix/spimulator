@@ -41,7 +41,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o cksum-core-test cksum-core-test.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o cksum-core-test cksum-core-test.c ../../print-char.c ../../print-string.c ../../print-uint.c ../../lib/libstr/libstr.c
  *     $ ./cksum-core-test
  *
  *   the paired MIPS assembly, in spimulator:

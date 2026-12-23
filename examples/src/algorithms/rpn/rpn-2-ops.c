@@ -37,7 +37,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o rpn-2-ops rpn-2-ops.c ../../print-char.c ../../print-int.c ../../read-char.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o rpn-2-ops rpn-2-ops.c ../../print-char.c ../../print-int.c ../../read-char.c
  *     $ ./rpn-2-ops < rpn-2-ops.input
  *
  *   the paired MIPS assembly, in spimulator:

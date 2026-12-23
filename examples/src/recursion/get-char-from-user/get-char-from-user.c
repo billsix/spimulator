@@ -27,7 +27,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o get-char-from-user get-char-from-user.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o get-char-from-user get-char-from-user.c ../../print-char.c ../../print-int.c ../../print-string.c ../../read-char.c ../../lib/libstr/libstr.c
  *     $ printf 'abc\n' | ./get-char-from-user
  *
  *   each paired MIPS assembly version, in spimulator:

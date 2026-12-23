@@ -50,7 +50,7 @@
  *
  *          BUILD (native, from this file's directory), then compile a
  *          demo and run the output:
- *            $ gcc -std=gnu23 -nostdlib -I../.. -o spimcc spimcc.c \
+ *            $ gcc -g -std=gnu23 -nostdlib -I../.. -o spimcc spimcc.c \
  *                ../../print-string.c ../../read-char.c \
  *                ../../lib/libstr/libstr.c
  *            $ ./spimcc < ../../intro/helloworld/helloworld.c > hello.asm

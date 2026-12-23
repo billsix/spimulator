@@ -42,7 +42,7 @@
 /* BUILD AND RUN, from this file's directory:
  *
  *   native Linux build, then run:
- *     $ gcc -std=gnu23 -nostdlib -I../.. -o bubble-sort-1-fixed bubble-sort-1-fixed.c ../../print-char.c ../../print-int.c
+ *     $ gcc -g -std=gnu23 -nostdlib -I../.. -o bubble-sort-1-fixed bubble-sort-1-fixed.c ../../print-char.c ../../print-int.c
  *     $ ./bubble-sort-1-fixed
  *
  *   the paired MIPS assembly, in spimulator:
