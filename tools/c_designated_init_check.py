@@ -15,7 +15,9 @@ or union with designated initializers, ``{.x = 10, .y = 20}``, not ``{10, 20}``.
 clang's JSON AST of every translation unit in a compile database and finds each struct or union
 ``InitListExpr`` written in the given source paths. The first token after its ``{`` tells the
 spelling: ``.`` (or ``[``) is designated, ``}`` is the empty ``{}`` zero-initializer, anything else
-is positional and is reported. A positional row inside an array of structs is one site each.
+is positional and is reported. A positional row inside an array of structs is one site each, and
+so is each brace of a nested initializer: ``{{0, 0, 1}}`` is two sites, since both braces need
+field names. An initializer written in a macro is reported once, at the ``#define``.
 
 clang-tidy's ``modernize-use-designated-initializers`` would be the natural tool, but as of
 clang-tidy 23 it reports nothing for C translation units; this reads the AST instead.
@@ -157,6 +159,22 @@ def record_initializers(tree: Json) -> list[tuple[str, int, str]]:
 
     Returns:
         list[tuple[str, int, str]]: file, byte offset of the start, and type name.
+
+    Example:
+        An initializer that comes from a macro is located where the macro spells it:
+
+        >>> begin: Json = {
+        ...     "spellingLoc": {"offset": 14, "file": "p.h"},
+        ...     "expansionLoc": {"offset": 60, "file": "p.c"},
+        ... }
+        >>> record_initializers(
+        ...     {
+        ...         "kind": "InitListExpr",
+        ...         "range": {"begin": begin},
+        ...         "type": {"qualType": "struct point"},
+        ...     }
+        ... )
+        [('p.h', 14, 'struct point')]
     """
     found: list[tuple[str, int, str]] = []
     current_file: list[str] = [""]
@@ -171,10 +189,13 @@ def record_initializers(tree: Json) -> list[tuple[str, int, str]]:
                     if location in fields:
                         visit(fields[location])
             case {"kind": "InitListExpr", "range": {"begin": begin}, "type": type_info}:
-                visit(begin)
-                if "offset" in begin and is_record(type_info):
+                # A brace that comes from a macro is spelled in one place and expanded
+                # in another; the initializer to edit is the spelled one.
+                spelled: Json = begin.get("spellingLoc", begin)
+                visit(spelled)
+                if "offset" in spelled and is_record(type_info):
                     found.append(
-                        (current_file[0], begin["offset"], type_info["qualType"])
+                        (current_file[0], spelled["offset"], type_info["qualType"])
                     )
                 key: str
                 for key in ("range", "inner"):
@@ -289,6 +310,8 @@ def main(arguments: argparse.Namespace) -> int:
             ):
                 continue
             seen.add((path, offset))
+            if not path.is_file():
+                continue  # clang's scratch space, where a macro pastes tokens
             source: bytes = path.read_bytes()
             if spelling_after_brace(source, offset) != "positional":
                 continue
