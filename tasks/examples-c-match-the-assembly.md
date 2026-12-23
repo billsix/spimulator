@@ -1,80 +1,46 @@
 # Make the example C use only constructs that the paired assembly has
 
-**Status:** proposed — needs go-ahead
-
-**Priority:** 3
-
-**Difficulty:** 6
+**Done:** 2026-12-23
 
 **Created:** 2026-12-22 (William Emerison Six <billsix@gmail.com>)
 
-## BLUF
+The example C used constructs its paired assembly does not have, or has in another form:
+the maintainer named `static` locals and string literals. All such constructs were
+listed, the style docs got a rule for each, and the C was changed.
 
-Find every place where an example's C uses something its paired assembly does not have,
-or has in another form. Step 1 lists them all and updates the examples' C style doc,
-then **stops for the maintainer to commit**. Later steps change the C, one construct at
-a time, to something equivalent to the assembly. Done means each listed construct is
-either gone from the examples or recorded as a deliberate exception.
+## What was done
 
-## Context (read first)
+- **The list** is `tasks/reference/example-c-assembly-mismatches.md`, made from clang's
+  syntax tree and a reading of the assembly. The rules are in
+  `tasks/reference/example-c-teaching-style.md` ("Only what the assembly has") and rule
+  6 of `tasks/reference/spimc-subset.md`.
+- **The C**, one commit per group: string literals became named file-scope arrays;
+  `static` locals moved to file scope, and `sizeof` of a variable became a number or a
+  `#define`; `++` and `--` became statements; `?:`, `switch` and `enum` became `if`
+  chains and `#define`s, and `tee`'s second loop got its own `j`.
+- **The assembly's instructions did not change.** Its brackets and SYMBOL TABLE rows
+  quote the new C.
+- **The book:** `pgu/docs/source/examplesap.rst` includes regions of these files by line
+  number, so its ranges were moved with each commit.
+- **`spimcc`** did not read `char name[] = "..."` at file scope, only a numbered length.
+  It now takes the length from the initializer, for `int` arrays too.
 
-- `tasks/reference/example-c-teaching-style.md`: the examples' C style. This is the doc
-  step 1 updates.
-- `tasks/reference/spimc-subset.md`: SpimC, the subset the mini C compiler accepts. It
-  already leaves out `static` locals, `switch`, `?:` and `struct`, and lists "Demos
-  outside SpimC". It accepts string literals. The two docs must agree when this is done,
-  and `tasks/mini-c-compiler.md` depends on that subset.
-- `tasks/reference/mips-asm-teaching-style.md`: the assembly side, including the SYMBOL
-  TABLE that maps C variables to memory.
-- The demos are `examples/src/**/*.c` with their `.asm` siblings. Whether `pgu/`'s C is
-  included is for step 1 to propose; the style doc covers it today.
+## Decisions
 
-**The maintainer's two examples:**
+- Names are the assembly's labels, so one search finds both.
+- `sieve` and `pascals-triangle` had two different usage texts in C and one in the
+  assembly; the C now prints the assembly's.
+- `nologin` prints its message with `print_string`, the system call its assembly makes,
+  so its build command now names the two files that need.
+- `pgu/`'s C was left alone: it is the book's own code.
+- The exceptions kept are listed in the reference document.
 
-- **`static` locals.** The assembly has only a label in `.data`, visible to the whole
-  file. A quick search on 2026-12-22 found them in `arguments/tee/tee.c`,
-  `tee-dynamic.c`, `fileio/cat/cat.c`, `cp/cp.c`, `cksum/cksum.c`, `cksum-core.c` and
-  `nologin/nologin.c`. The equivalent is a file-scope variable.
-- **String literals in an expression**, such as `print_string("hello world\n")`. The
-  assembly defines the bytes under a label in `.data` and loads the address. The
-  equivalent is a named file-scope `char` array. Nearly every demo prints one, so this
-  is the largest change.
-
-**Others to look for** (a starting list, not checked): `switch`; `?:`; the value of an
-assignment or `n++` used inside an expression; `&&` and `||` where the assembly computes
-both sides, or the reverse; array and `for` initializers; `sizeof`; implicit widening of
-`char`; one variable that the assembly keeps in two places; a C function with no routine
-of its own; an argument the assembly passes differently.
-
-## Plan
-
-### Step 1: the list and the style doc, then stop
-
-- [ ] Read each `.c` beside its `.asm`. Take construct counts from the clang AST, not
-  from a text search, so that none is missed.
-- [ ] Write the list to `tasks/reference/example-c-assembly-mismatches.md`: for each
-  construct, what the C says, what the assembly has, the equivalent C, and every file
-  that uses it.
-- [ ] Update `example-c-teaching-style.md` with a rule for each construct, and
-  `spimc-subset.md` where it now differs.
-- [ ] **Stop. Stage it and report; the maintainer commits before step 2.**
-
-### Step 2 onward: change the C, one construct per commit
-
-- [ ] Start with `static` locals (few files), then string literals, then the rest in the
-  order step 1 proposes. If the list is long, give each construct its own task.
-- [ ] For each: change the C; check that names match the labels in the `.asm`; update
-  the SYMBOL TABLE where a name moved; keep the documented build commands working.
-- [ ] Check what quotes the changed lines: the `pgu/` book includes regions of these
-  files, and `examples/READING-ORDER.md` describes them.
+The work did not stop for a commit by the maintainer after the list, as first planned:
+the later instruction (William Emerison Six <billsix@gmail.com>, 2026-12-23) was to work
+the tasks through on a branch. The list is its own commit.
 
 ## Verification
 
-The examples suite passes with its goldens unchanged (it runs both the native C and the
-assembly), as does the `documented-commands` test. The mini compiler still compiles the
-demos it compiled before.
-
-## Open questions
-
-None block step 1. Step 1 will bring the list, and any construct where the plain C reads
-so badly that an exception looks better, back for a decision.
+The examples suite passed on every commit with its goldens unchanged, `spimcc`'s test
+among them, and `tools/check_asm_canonical.py --symbol-tables` found no problem. The
+full suite passed on the result.
