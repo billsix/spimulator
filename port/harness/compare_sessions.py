@@ -37,6 +37,17 @@ ENVIRONMENT: dict[str, str] = {
 # The seconds one program may take.
 TIMEOUT: int = 300
 
+# Texts whose words may be links, of each kind, and addresses to look for.
+LINKS: list[str] = [
+    "links\tstep\tt0 = data; at a0, *(int32_t *)(sp + 8): 0 -> an address",
+    "links\tstep\tan address -> an address -5 4194344. 268500992 zero ra pc hi é $s8",
+    "links\tprogram\tbne $a0, $31, 0 [main-0x00400028]\t0x10010000 main 0x10010000.",
+    "links\tprogram\t  0x10010000  0x10010000 $32 $f2 $zero $ 0x 0x100100000 __start",
+    "links\tmessage\tPC=0x00400028, 10010000 80000180 $sp main 0x7fffffff.",
+    *[f"locate\t{address}" for address in ("0x00400029", "10010002", "7fffeffc")],
+    *[f"locate\t{address}" for address in ("80000180", "0", "ffffffff", "10008000")],
+]
+
 # After loading: look at everything, step a little, and look again; then run on, and
 # end the input wherever the program waits for it.
 SCRIPT: list[str] = [
@@ -45,8 +56,11 @@ SCRIPT: list[str] = [
     "memory\tstack",
     "memory\tdata",
     "memory\tprogram",
+    *LINKS,
     *["step"] * 40,
+    *LINKS,
     *["statement"] * 10,
+    *LINKS,
     "memory\tstack",
     "back",
     "back",
@@ -115,6 +129,10 @@ CASES: dict[str, tuple[str, list[str]]] = {
             "settings",
             "bogus",
             "memory\tnowhere",
+            "locate\tnowhere",
+            "links\tnowhere\tmain",
+            "links\tstep\t",
+            "links\tstep",
             "memory\tffffffc0",
         ],
     ),
@@ -122,7 +140,7 @@ CASES: dict[str, tuple[str, list[str]]] = {
         "\t.globl main\nmain:\taddiu $8, $0, 1\n\tjr $31\n\tnop\n",
         ["set\tbare\t1", "set\thandler\t0", "open\tFILE\t--\ta b\té", "step", "step"],
     ),
-    "no-file": ("", ["open\t/nonexistent.asm", "step", "memory\tdata"]),
+    "no-file": ("", ["open\t/nonexistent.asm", "step", "memory\tdata", *LINKS]),
     "endless": (
         "\t.globl main\nmain:\tb main\n",
         [

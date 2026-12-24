@@ -196,6 +196,11 @@ void gui_place_next_window(gui_size position, gui_size size) {
 
 void gui_focus_next_window(void) { ImGui::SetNextWindowFocus(); }
 
+void gui_raise_next_window(void) {
+  ImGui::SetNextWindowFocus();
+  ImGui::SetNextWindowCollapsed(false);
+}
+
 bool gui_begin(const char* title, bool* open) {
   return ImGui::Begin(title, open);
 }
@@ -247,6 +252,11 @@ void gui_table_next_column(void) { ImGui::TableNextColumn(); }
 
 void gui_table_color_row(gui_color color) {
   ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0,
+                         ImGui::GetColorU32(opaque(color)));
+}
+
+void gui_table_color_cell(gui_color color) {
+  ImGui::TableSetBgColor(ImGuiTableBgTarget_CellBg,
                          ImGui::GetColorU32(opaque(color)));
 }
 
@@ -397,6 +407,18 @@ void gui_scroll_here(float part) { ImGui::SetScrollHereY(part); }
 
 bool gui_is_scrolled_to_end(void) {
   return ImGui::GetScrollY() >= ImGui::GetScrollMaxY();
+}
+
+float gui_scrolled(void) { return ImGui::GetScrollY(); }
+
+void gui_scroll_to(float scrolled) { ImGui::SetScrollY(scrolled); }
+
+float gui_view_height(void) { return ImGui::GetWindowHeight(); }
+
+void gui_leave_space(float height) { ImGui::Dummy(ImVec2(0.0F, height)); }
+
+bool gui_is_next_line_visible(void) {
+  return ImGui::IsRectVisible(ImVec2(1.0F, ImGui::GetTextLineHeight()));
 }
 
 /* ------------ the keyboard ------------ */

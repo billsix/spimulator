@@ -447,6 +447,17 @@ static const char* label_at(memory_address address) {
                                                              : "";
 }
 
+/* The address of the first LENGTH bytes of NAME as a label (the lowest, when
+   files define their own), or 0. */
+static memory_address address_of_label(const char* name, size_t length) {
+  for (size_t i = 0; i < label_count; i++) {
+    if (strncmp(labels[i].name, name, length) == 0 &&
+        labels[i].name[length] == '\0')
+      return labels[i].address;
+  }
+  return 0;
+}
+
 static void record_step(const step_facts* facts, void* context);
 
 /* Assemble the files twice: for the syntax tree, then to run. */
@@ -1099,7 +1110,11 @@ bool session_memory(const char* region, session_words* words) {
     errno = 0;
     const unsigned long long address = strtoull(region, &end, 16);
     if (end == region || *end != '\0' || errno != 0) return false;
-    add_words(words, (memory_address)address & ~3U, WORDS_AT_AN_ADDRESS);
+    constexpr memory_address BEFORE = WORDS_AT_AN_ADDRESS / 2 * BYTES_PER_WORD;
+    const memory_address middle = (memory_address)address & ~3U;
+    add_words(words,
+              middle > BEFORE ? middle - BEFORE : 0,
+              WORDS_AT_AN_ADDRESS);
     return true;
   }
 }
@@ -1108,4 +1123,265 @@ void session_free_words(session_words* words) {
   for (size_t i = 0; i < words->count; i++) free(words->words[i].text);
   free(words->words);
   *words = (session_words){};
+}
+
+/* ------------ where a link goes ------------ */
+
+const session_range* session_segments(int* count) {
+  /* The exception handler starts here; no program has instructions under it,
+     and its bottom, the least int32_t, is nearly always a number. */
+  constexpr memory_address HANDLER = KERNEL_TEXT_BOTTOM + 0x180;
+  static session_range segments[5];
+  segments[0] = (session_range){.low = TEXT_BOTTOM, .high = text_top};
+  segments[1] = (session_range){.low = DATA_BOTTOM, .high = data_top};
+  /* The same goes for the stack's last byte, the largest int32_t. */
+  segments[2] =
+      (session_range){.low = stack_bottom, .high = STACK_TOP - BYTES_PER_WORD};
+  segments[3] = (session_range){.low = HANDLER, .high = kernel_text_top};
+  segments[4] =
+      (session_range){.low = KERNEL_DATA_BOTTOM, .high = kernel_data_top};
+  *count = status == SESSION_EMPTY ? 0 : 5;
+  return segments;
+}
+
+bool session_is_address(uint32_t value) {
+  int count = 0;
+  const session_range* const segments = session_segments(&count);
+  for (int i = 0; i < count; i++) {
+    if (value >= segments[i].low && value < segments[i].high) return true;
+  }
+  return false;
+}
+
+/* Take the word at ADDRESS out of REGION's words into *WORD; false when it is
+   not among them. */
+static bool take_word(const char* region,
+                      memory_address address,
+                      session_word* word) {
+  session_words words;
+  bool found = false;
+  if (session_memory(region, &words)) {
+    for (size_t i = 0; i < words.count && !found; i++) {
+      if (words.words[i].address != address) continue;
+      found = true;
+      *word = words.words[i];
+      words.words[i].text = nullptr;
+    }
+  }
+  session_free_words(&words);
+  return found;
+}
+
+session_location session_locate(memory_address address) {
+  static const char* const regions[] = {"stack", "data", "program"};
+  const memory_address whole = address & ~3U;
+  session_location found = {.region = "an address", .word.address = whole};
+  mips_instruction* instruction = nullptr;
+  if (status != SESSION_EMPTY && memory_peek_instruction(whole, &instruction) &&
+      instruction != nullptr &&
+      (show_startup || !explain_source_is_startup(instruction->source_file)))
+    found.place = place_of(instruction);
+  for (size_t i = 0; i < sizeof regions / sizeof regions[0]; i++) {
+    if (take_word(regions[i], whole, &found.word)) {
+      found.region = regions[i];
+      return found;
+    }
+  }
+  char typed[9];
+  snprintf(typed, sizeof typed, "%08x", whole);
+  if (!take_word(typed, whole, &found.word)) found.word.name = "";
+  return found;
+}
+
+memory_address session_operand_address(const session_step* step, int index) {
+  const operand* const operand = &step->operands->operands[index];
+  switch (operand->kind) {
+    case OPERAND_MEMORY:
+      return step->facts.reads_memory || step->facts.writes_memory
+                 ? step->facts.memory_address
+                 : 0;
+    case OPERAND_LABEL:
+      return address_of_label(operand->text, strlen(operand->text));
+    case OPERAND_REGISTER:
+    case OPERAND_NUMBER:
+    default:
+      return 0;
+  }
+}
+
+static bool is_word_character(char c) {
+  return isalnum((unsigned char)c) || c == '_' || c == '.' || c == '$';
+}
+
+/* The register whose name, without its $, is the LENGTH bytes at NAME, or
+   -1. */
+static int register_named(const char* name, size_t length) {
+  static const char* const others[] = {"pc", "hi", "lo"};
+  for (int i = 1; i < GENERAL_PURPOSE_REGISTER_COUNT; i++) {
+    const char* const known = explain_register_name(i);
+    if (strlen(known) == length && strncmp(name, known, length) == 0) return i;
+  }
+  for (int i = 0; i < 3; i++) {
+    if (length == 2 && strncmp(name, others[i], length) == 0)
+      return GENERAL_PURPOSE_REGISTER_COUNT + i;
+  }
+  return -1;
+}
+
+/* The register that $ and the LENGTH bytes at NAME write, or -1. */
+static int register_written(const char* name, size_t length) {
+  if (length == 4 && strncmp(name, "zero", length) == 0) {
+    return 0;
+  } else if (length == 2 && strncmp(name, "r0", length) == 0) {
+    return 0;
+  } else if (length == 2 && strncmp(name, "s8", length) == 0) {
+    return FRAME_POINTER_REGISTER; /* its other name */
+  } else if (length >= 1 && length <= 2 && isdigit((unsigned char)name[0]) &&
+             isdigit((unsigned char)name[length - 1])) {
+    const int number =
+        length == 1 ? name[0] - '0' : (name[0] - '0') * 10 + name[1] - '0';
+    return number < GENERAL_PURPOSE_REGISTER_COUNT ? number : -1;
+  } else {
+    const int number = register_named(name, length);
+    return number < GENERAL_PURPOSE_REGISTER_COUNT ? number : -1;
+  }
+}
+
+/* The address that the LENGTH bytes at TEXT write in BASE, or 0 when they write
+   none in the program's memory. */
+static memory_address address_written(const char* text,
+                                      size_t length,
+                                      int base) {
+  constexpr size_t DIGITS_MAX = 10;
+  if (length == 0 || length > DIGITS_MAX) return 0;
+  for (size_t i = 0; i < length; i++) {
+    const unsigned char c = (unsigned char)text[i];
+    if (base == 16 ? !isxdigit(c) : !isdigit(c)) return 0;
+  }
+  char digits[DIGITS_MAX + 1] = "";
+  memcpy(digits, text, length);
+  const unsigned long long value = strtoull(digits, nullptr, base);
+  return value <= UINT32_MAX && session_is_address((uint32_t)value)
+             ? (memory_address)value
+             : 0;
+}
+
+/* The address that "an address" stands for in what the shown step changed:
+   the value before an arrow or the one after it.  0 for none. */
+static memory_address address_unwritten(const char* after_words) {
+  constexpr char ARROW[] = " -> ";
+  const session_step* const step = session_get_state()->step;
+  if (step == nullptr) return 0;
+  const step_facts* const facts = &step->facts;
+  const bool is_before = strncmp(after_words, ARROW, strlen(ARROW)) == 0;
+  uint32_t value = 0;
+  if (facts->writes_memory)
+    value = (uint32_t)(is_before ? facts->memory_before : facts->memory_after);
+  else if (facts->write_count == 1)
+    value = (uint32_t)(is_before ? facts->writes[0].before
+                                 : facts->writes[0].after);
+  else
+    return 0;
+  return session_is_address(value) ? value : 0;
+}
+
+/* Find the C variable named by PIECE among the shown step's operands: its
+   register or its address. */
+static bool find_variable(session_piece* piece) {
+  const session_step* const step = session_get_state()->step;
+  for (int i = 0; step != nullptr && i < step->operands->count; i++) {
+    const operand* const operand = &step->operands->operands[i];
+    const char* const name = step->operand_names[i];
+    if (strlen(name) != piece->length ||
+        strncmp(name, piece->text, piece->length) != 0)
+      continue;
+    if (operand->kind == OPERAND_REGISTER)
+      piece->register_number = operand->register_number;
+    else
+      piece->address = session_operand_address(step, i);
+    if (piece->register_number >= 0 || piece->address != 0) return true;
+  }
+  return false;
+}
+
+/* Say what the word PIECE is, in a text of KIND that begins at START. */
+static void classify(const char* start,
+                     session_text_kind kind,
+                     session_piece* piece) {
+  const char* const word = piece->text;
+  const size_t length = piece->length;
+  if (word[0] == '$') {
+    piece->register_number = register_written(word + 1, length - 1);
+    return;
+  } else if (length > 2 && word[0] == '0' && word[1] == 'x') {
+    /* In the listing an instruction's encoding is after a tab, or alone on a
+       line; it may look like an address. */
+    const bool is_encoding =
+        kind == SESSION_TEXT_PROGRAM && word >= start + 2 &&
+        (word[-1] == '\t' || strncmp(word - 2, "  ", 2) == 0) &&
+        (word[-1] == '\t' || word == start + 2 || word[-3] == '\n');
+    if (!is_encoding && length <= 10)
+      piece->address = address_written(word + 2, length - 2, 16);
+    return;
+  } else if (isdigit((unsigned char)word[0])) {
+    if (kind == SESSION_TEXT_STEP && (word == start || word[-1] != '-'))
+      piece->address = address_written(word, length, 10);
+    else if (kind == SESSION_TEXT_MESSAGE && length == 8)
+      piece->address = address_written(word, length, 16);
+    else
+      return;
+    return;
+  } else if (kind == SESSION_TEXT_MESSAGE) {
+    return; /* a name there may be an English word */
+  } else {
+    /* It is a name. */
+  }
+  if (kind == SESSION_TEXT_STEP) {
+    if (find_variable(piece)) return;
+    /* "at" is an English word more often than it is $at. */
+    piece->register_number = length == 2 && strncmp(word, "at", length) == 0
+                                 ? -1
+                                 : register_named(word, length);
+    if (piece->register_number >= 0) return;
+  }
+  piece->address = address_of_label(word, length);
+}
+
+bool session_next_piece(const char* start,
+                        const char** text,
+                        session_text_kind kind,
+                        session_piece* piece) {
+  constexpr char UNWRITTEN[] = "an address";
+  constexpr size_t UNWRITTEN_LENGTH = sizeof UNWRITTEN - 1;
+  const char* const first = *text;
+  *piece = (session_piece){.text = first, .register_number = -1};
+  if (*first == '\0') return false;
+  const char* at = first;
+  while (*at != '\0') {
+    /* A word, and whether it is a link. */
+    session_piece word = {.text = at, .register_number = -1};
+    if (kind == SESSION_TEXT_STEP &&
+        strncmp(at, UNWRITTEN, UNWRITTEN_LENGTH) == 0 &&
+        !is_word_character(at[UNWRITTEN_LENGTH])) {
+      word.length = UNWRITTEN_LENGTH;
+      word.address = address_unwritten(at + UNWRITTEN_LENGTH);
+    } else {
+      while (is_word_character(at[word.length])) word.length++;
+      /* A full stop ends a sentence, not a name. */
+      while (word.length > 0 && at[word.length - 1] == '.') word.length--;
+      if (word.length > 0) classify(start, kind, &word);
+    }
+    if (word.register_number >= 0 || word.address != 0) {
+      if (at == first) {
+        *piece = word;
+        *text = at + word.length;
+        return true;
+      }
+      break; /* it is the next piece */
+    }
+    at += word.length > 0 ? word.length : 1;
+  }
+  piece->length = (size_t)(at - first);
+  *text = at;
+  return true;
 }

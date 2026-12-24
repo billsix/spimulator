@@ -183,6 +183,10 @@ th {
   white-space: pre;
 }
 
+#words td {
+  white-space: pre;
+}
+
 #source td:last-child {
   width: 100%;
 }
@@ -202,6 +206,20 @@ th {
 
 #source tr.shown {
   background: #5c4c24;
+}
+
+/* What a link led to, lit up for a moment. */
+@keyframes marked {
+  0%,
+  70% {
+    background: #6b2975;
+  }
+}
+
+#source tr.marked,
+#words tr.marked,
+.registers div.marked {
+  animation: marked 1.2s;
 }
 
 #step-text p {

@@ -55,6 +55,8 @@ double gui_time(void);
 /* Where the next window goes and how large it is, until it is moved. */
 void gui_place_next_window(gui_size position, gui_size size);
 void gui_focus_next_window(void);
+/* The same, and open it if it is only a title. */
+void gui_raise_next_window(void);
 /* Always call gui_end.  OPEN is null, or set to false by the window's close
    button. */
 bool gui_begin(const char* title, bool* open);
@@ -81,6 +83,7 @@ void gui_end_table(void);
 void gui_table_next_row(void);
 void gui_table_next_column(void);
 void gui_table_color_row(gui_color color);
+void gui_table_color_cell(gui_color color);
 void gui_table_set_up_column(const char* heading);
 void gui_table_headings(void);
 
@@ -150,6 +153,15 @@ float gui_menu_height(void);
 /* Scroll so that the next thing is at PART of the height, 0 the top. */
 void gui_scroll_here(float part);
 bool gui_is_scrolled_to_end(void);
+/* How far the window is scrolled, to scroll back to later. */
+float gui_scrolled(void);
+void gui_scroll_to(float scrolled);
+/* The height of what the window shows at once. */
+float gui_view_height(void);
+/* Leave HEIGHT free. */
+void gui_leave_space(float height);
+/* False when a line of text drawn next would be scrolled out of sight. */
+bool gui_is_next_line_visible(void);
 
 /* ------------ the keyboard ------------ */
 

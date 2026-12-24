@@ -127,6 +127,34 @@ typedef struct {
   size_t count;
 } session_words;
 
+/* Addresses from LOW up to HIGH, which is not one of them. */
+typedef struct {
+  memory_address low;
+  memory_address high;
+} session_range;
+
+/* Where a front end shows an address. */
+typedef struct {
+  const char* region; /* "stack", "data", "program" or "an address" */
+  session_word word;  /* the word it is in; the caller frees its text */
+  source_place place; /* its instruction's line, if a front end shows it */
+} session_location;
+
+/* What a text is, which decides the words of it that are links. */
+typedef enum {
+  SESSION_TEXT_STEP,    /* the shown step's C and what it changed */
+  SESSION_TEXT_PROGRAM, /* instructions, the syntax tree, the listing */
+  SESSION_TEXT_MESSAGE  /* what the simulator said */
+} session_text_kind;
+
+/* A piece of a text: a register, an address, or neither. */
+typedef struct {
+  const char* text;
+  size_t length;
+  int register_number;    /* as in session_state's registers; -1 for none */
+  memory_address address; /* 0 for none */
+} session_piece;
+
 /* What a front end can change; it takes effect at the next open or
    restart. */
 typedef struct {
@@ -223,9 +251,25 @@ const char* session_tree(void);
 const char* session_listing(void);
 
 /* The words of REGION: "stack", "data", "program", or an address in hex,
-   for the 64 words from there.  Free them with session_free_words.
+   for the 64 words around it.  Free them with session_free_words.
    Returns false when REGION is none of these. */
 [[nodiscard]] bool session_memory(const char* region, session_words* words);
 void session_free_words(session_words* words);
+
+/* The memory the program has; sets *COUNT. */
+const session_range* session_segments(int* count);
+/* True when VALUE lies in it, so that a front end makes it a link. */
+bool session_is_address(uint32_t value);
+/* Where a front end shows ADDRESS. */
+session_location session_locate(memory_address address);
+/* The address of operand INDEX of STEP: what it read or wrote, or its label's;
+   0 for none. */
+memory_address session_operand_address(const session_step* step, int index);
+/* Take the next piece of *TEXT into *PIECE and move *TEXT past it.  Returns
+   false at the end.  START is the whole text. */
+bool session_next_piece(const char* start,
+                        const char** text,
+                        session_text_kind kind,
+                        session_piece* piece);
 
 #endif

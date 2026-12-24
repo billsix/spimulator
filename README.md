@@ -108,8 +108,11 @@ one in Rust (Tauri).
   **View** have the options.
 - **Step** (F10) runs one instruction; **Statement** (F11) runs to the next line of C;
   **Run** (F5) runs on; **Back** (F9) looks at earlier steps; **Restart** is F2.
-- **Click a blue word** (an instruction, a register, `-8($fp)`) to have it explained.
-  Ctrl-click opens the explanation in another window.
+- **Click a register** to see it in the Registers window, or **an address**, a C
+  variable or `-8($fp)` to see it in the middle of the Memory window. Rest the pointer
+  on one to see its value.
+- **Click an instruction**, or a register's name in the Registers window, to have it
+  explained. Ctrl-click opens the explanation in another window.
 - Click a line number for a breakpoint, or right-click it to run to that line.
 - When the program reads input, type it in the line under **Output**.
 

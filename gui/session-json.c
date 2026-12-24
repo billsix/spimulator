@@ -116,7 +116,6 @@ static void put_memory_access(text_buffer* out, const session_step* step) {
 }
 
 static void put_operands(text_buffer* out, const session_step* step) {
-  const step_facts* const facts = &step->facts;
   put_name(out, "operands");
   put(out, "[");
   for (int i = 0; i < step->operands->count; i++) {
@@ -134,11 +133,7 @@ static void put_operands(text_buffer* out, const session_step* step) {
                     ? operand->register_number
                     : -1);
     put_integer(out, "offset", is_memory ? operand->number : 0);
-    put_integer(out,
-                "address",
-                is_memory && (facts->reads_memory || facts->writes_memory)
-                    ? facts->memory_address
-                    : 0);
+    put_integer(out, "address", session_operand_address(step, i));
     put(out, "}");
   }
   put(out, "]");
@@ -269,6 +264,15 @@ static void put_state(text_buffer* out) {
   }
   put(out, "]");
   put_string(out, "stopped_at", stop_names[state->stopped_at]);
+  int segment_count = 0;
+  const session_range* const segments = session_segments(&segment_count);
+  put_name(out, "segments");
+  put(out, "[");
+  for (int i = 0; i < segment_count; i++) {
+    put_separator(out, (size_t)i);
+    text_append_format(out, "[%u,%u]", segments[i].low, segments[i].high);
+  }
+  put(out, "]");
   put(out, "}");
 }
 
@@ -329,6 +333,60 @@ static bool put_memory(text_buffer* out, const char* region) {
   }
   put(out, "]}");
   session_free_words(&words);
+  return true;
+}
+
+static bool put_location(text_buffer* out, const char* typed) {
+  char* end = nullptr;
+  errno = 0;
+  const unsigned long long address = strtoull(typed, &end, 16);
+  if (end == typed || *end != '\0' || errno != 0) return false;
+  const session_location location = session_locate((memory_address)address);
+  put(out, "{");
+  put_integer(out, "address", location.word.address);
+  put_string(out, "region", location.region);
+  put_integer(out, "value", location.word.value);
+  put_string(out, "name", location.word.name);
+  put_string(out,
+             "text",
+             location.word.text != nullptr ? location.word.text : "");
+  put_integer(out, "file", location.place.file);
+  put_integer(out, "line", location.place.line);
+  put(out, "}");
+  free(location.word.text);
+  return true;
+}
+
+/* The pieces of TEXT, which KIND_NAME says the kind of. */
+static bool put_pieces(text_buffer* out,
+                       const char* kind_name,
+                       const char* text) {
+  static const char* const kind_names[] = {
+      [SESSION_TEXT_STEP] = "step",
+      [SESSION_TEXT_PROGRAM] = "program",
+      [SESSION_TEXT_MESSAGE] = "message",
+  };
+  constexpr size_t KIND_COUNT = sizeof kind_names / sizeof kind_names[0];
+  size_t kind = 0;
+  while (kind < KIND_COUNT && strcmp(kind_name, kind_names[kind]) != 0) kind++;
+  if (kind == KIND_COUNT) return false;
+  put(out, "{\"pieces\":[");
+  const char* rest = text;
+  session_piece piece;
+  for (size_t i = 0;
+       session_next_piece(text, &rest, (session_text_kind)kind, &piece);
+       i++) {
+    char* const copy = strndup(piece.text, piece.length);
+    if (copy == nullptr) fatal_error("Insufficient memory\n");
+    put_separator(out, i);
+    put(out, "{");
+    put_string(out, "text", copy);
+    put_integer(out, "register", piece.register_number);
+    put_integer(out, "address", piece.address);
+    put(out, "}");
+    free(copy);
+  }
+  put(out, "]}");
   return true;
 }
 
@@ -466,6 +524,8 @@ static bool run_command(char* const* words, int count, text_buffer* answer) {
     return true;
   } else if (count == 2 && strcmp(name, "memory") == 0) {
     return put_memory(answer, words[1]);
+  } else if (count == 2 && strcmp(name, "locate") == 0) {
+    return put_location(answer, words[1]);
   } else if (count == 1 && strcmp(name, "program") == 0) {
     put_program(answer);
     return true;
@@ -502,6 +562,16 @@ bool session_command(const char* line, text_buffer* answer) {
     free(typed.text);
     put_state(answer);
     return true;
+  }
+  /* Nor is the text to find links in: links KIND TEXT. */
+  constexpr char LINKS[] = "links\t";
+  if (strncmp(line, LINKS, strlen(LINKS)) == 0) {
+    const char* const kind = line + strlen(LINKS);
+    const size_t length = strcspn(kind, "\t");
+    char name[16] = "";
+    if (kind[length] == '\0' || length >= sizeof name) return false;
+    memcpy(name, kind, length);
+    return put_pieces(answer, name, kind + length + 1);
   }
   const size_t size = strlen(line) + 1;
   char* const copy = memcpy(allocate_or_exit(size), line, size);

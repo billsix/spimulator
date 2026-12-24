@@ -36,6 +36,43 @@ pub enum Json {
     Object(Vec<(&'static str, Json)>),
 }
 
+impl Json {
+    /// The value of an object's member, or [`Json::Null`].
+    pub(crate) fn member(&self, name: &str) -> &Json {
+        match self {
+            Json::Object(members) => members
+                .iter()
+                .find(|(known, _): &&(&str, Json)| *known == name)
+                .map_or(&Json::Null, |(_, value): &(&str, Json)| value),
+            _ => &Json::Null,
+        }
+    }
+
+    /// The items of a list; none for another value.
+    pub(crate) fn items(&self) -> &[Json] {
+        match self {
+            Json::List(items) => items,
+            _ => &[],
+        }
+    }
+
+    /// A number, or 0 for another value.
+    pub(crate) fn number(&self) -> i64 {
+        match self {
+            Json::Number(value) => *value,
+            _ => 0,
+        }
+    }
+
+    /// A text, or "" for another value.
+    pub(crate) fn text(&self) -> &str {
+        match self {
+            Json::Text(text) => text,
+            _ => "",
+        }
+    }
+}
+
 impl From<bool> for Json {
     fn from(value: bool) -> Self {
         Json::Bool(value)

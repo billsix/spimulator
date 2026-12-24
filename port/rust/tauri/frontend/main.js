@@ -9,7 +9,12 @@ import { element, invoke, link, links, make, paragraph } from "./text.js";
 /** @typedef {{file: number, line: number}} Place */
 /** @typedef {{register: number, value: number}} Read */
 /** @typedef {{register: number, before: number, after: number}} Write */
-/** @typedef {{text: string, page: string, name: string}} Operand */
+/**
+ * @typedef {{text: string, page: string, name: string, register: number,
+ *   address: number}} Operand
+ */
+/** @typedef {{text: string, register: number, address: number}} Piece */
+/** @typedef {{region: string, address: string, margins: boolean, scrolled: number}} MemoryView */
 /** @typedef {{name: string, high: number, low: number, value: number}} Field */
 /**
  * @typedef {Place & {number: number, address: number, text: string, real: string,
@@ -24,11 +29,12 @@ import { element, invoke, link, links, make, paragraph } from "./text.js";
  * @typedef {{status: string, exit_status: number, next: Place & {address: number},
  *   step: Step | null, viewing: number, steps: number, output: string,
  *   messages: string, registers: number[], breakpoints: number[][],
- *   stopped_at: string}} State
+ *   stopped_at: string, segments: [number, number][]}} State
  */
 /** @typedef {{line: number, text: string, address: number}} Line */
 /** @typedef {{file: number, name: string, lines: Line[]}} SourceFile */
 /** @typedef {{address: number, value: number, name: string, text: string}} Row */
+/** @typedef {Place & Row & {region: string}} Location */
 /** @typedef {{topic: string, name: string, files: string[], arguments: string[]}} Demo */
 
 /** The program loaded when none is named. @type {string} */
@@ -80,6 +86,16 @@ let state = null;
 let running = false;
 /** The step whose explanation practice has shown. @type {number} */
 let revealed = 0;
+/** What the memory showed before each link to it. @type {MemoryView[]} */
+const viewsBehind = [];
+/**
+ * Whether half its height is free over and under the words of memory, so that the
+ * first and the last can be in the middle.
+ * @type {boolean}
+ */
+let memoryMargins = false;
+/** How often the memory was drawn; an older drawing gives way. @type {number} */
+let memoryDrawings = 0;
 /** Each source line's row, by "file:line". @type {Map<string, HTMLElement>} */
 const lineRows = new Map();
 
@@ -124,6 +140,213 @@ function written(value, form) {
  */
 function hex(address) {
   return address.toString(16).padStart(8, "0");
+}
+
+/**
+ * Whether a value lies in the program's memory, so that it is a link.
+ * @param {number} value
+ * @returns {boolean}
+ */
+function isAddress(value) {
+  return (state?.segments ?? []).some((
+    /** @type {[number, number]} */ [low, high],
+  ) => value >= low && value < high);
+}
+
+/**
+ * The registers after the shown step.
+ * @param {State} now
+ * @returns {number[]}
+ */
+function shownRegisters(now) {
+  return now.step !== null && lookingBack(now)
+    ? now.step.registers
+    : now.registers;
+}
+
+/**
+ * A register's name as assembly has it.
+ * @param {number} number - its place in a state's registers
+ * @returns {string}
+ */
+function registerName(number) {
+  return `${number < 32 ? "$" : ""}${REGISTERS[number]}`;
+}
+
+/**
+ * Light up one thing for a moment, and nothing that an earlier link led to.
+ * @param {Element} thing
+ * @returns {void}
+ */
+function mark(thing) {
+  for (const marked of document.querySelectorAll(".marked")) {
+    marked.classList.remove("marked");
+  }
+  // Asking for its size makes the browser start the same animation again.
+  thing.getBoundingClientRect();
+  thing.classList.add("marked");
+}
+
+/**
+ * Words that lead to another part of the window when they are clicked.
+ * @param {string} text
+ * @param {string} kind - its class, or ""
+ * @param {() => void} action
+ * @returns {HTMLElement}
+ */
+function jump(text, kind, action) {
+  /** @type {HTMLElement} */
+  const made = make("a", kind, text);
+  made.setAttribute("href", "#");
+  made.addEventListener("click", (/** @type {MouseEvent} */ event) => {
+    event.preventDefault();
+    // What the assembler did covers the parts that a link in it leads to.
+    element("assembler", HTMLDialogElement).close();
+    action();
+  });
+  return made;
+}
+
+/**
+ * Text that leads to a register; pointing at it shows the value.
+ * @param {string} text
+ * @param {number} number
+ * @returns {HTMLElement}
+ */
+function registerLink(text, number) {
+  /** @type {HTMLElement} */
+  const made = jump(text, "", () => {
+    /** @type {Element | null} */
+    const row = document.querySelectorAll("#register-values .registers > div")
+      .item(number);
+    if (row !== null) {
+      row.scrollIntoView({ block: "center" });
+      mark(row);
+    }
+  });
+  made.addEventListener("mouseenter", () => {
+    if (state !== null) {
+      /** @type {number} */
+      const value = shownRegisters(state)[number];
+      made.title = `${registerName(number)} = ${written(value, "decimal")} ` +
+        `(${written(value, "hex")})`;
+    }
+  });
+  return made;
+}
+
+/**
+ * Text that leads to an address; pointing at it shows what is there.
+ * @param {string} text
+ * @param {number} address
+ * @param {string} kind - its class, or ""
+ * @returns {HTMLElement}
+ */
+function addressLink(text, address, kind = "") {
+  /** @type {HTMLElement} */
+  const made = jump(text, kind, () => showAddress(address));
+  made.addEventListener("mouseenter", async () => {
+    /** @type {Location} */
+    const found = await ask("locate", hex(address));
+    /** @type {string} */
+    const name = found.name === "" ? "" : `${found.name}: `;
+    made.title = found.text === ""
+      ? `${hex(found.address)}  ${name}${written(found.value, "decimal")} ` +
+        `(${written(found.value, "hex")})`
+      : name + found.text.trim();
+  });
+  return made;
+}
+
+/**
+ * A value, a link if it is an address in the program's memory.
+ * @param {number} value
+ * @param {string} form
+ * @param {string} kind - its class, or ""
+ * @returns {HTMLElement}
+ */
+function valueText(value, form, kind = "") {
+  /** @type {string} */
+  const text = written(value, form);
+  return isAddress(value)
+    ? addressLink(text, value, kind)
+    : make("span", kind, text);
+}
+
+/**
+ * A text with its registers and addresses linked.
+ * @param {string} kind - "step", "program" or "message": what the text is
+ * @param {string} text
+ * @returns {Promise<(Node | string)[]>}
+ */
+async function linked(kind, text) {
+  /** @type {Piece[]} */
+  const pieces = text === "" ? [] : (await ask("links", kind, text)).pieces;
+  return pieces.map((/** @type {Piece} */ piece) =>
+    piece.register >= 0
+      ? registerLink(piece.text, piece.register)
+      : piece.address !== 0
+      ? addressLink(piece.text, piece.address)
+      : piece.text
+  );
+}
+
+/**
+ * Show a line of the program in the middle of its part of the window.
+ * @param {number} file
+ * @param {number} line
+ * @returns {void}
+ */
+function showLine(file, line) {
+  /** @type {HTMLElement | undefined} */
+  const row = lineRows.get(`${file}:${line}`);
+  if (row !== undefined) {
+    row.scrollIntoView({ block: "center" });
+    mark(row);
+  }
+}
+
+/**
+ * Show an address in the middle of the memory.
+ * @param {number} address
+ * @returns {Promise<void>}
+ */
+async function showAddress(address) {
+  /** @type {Location} */
+  const found = await ask("locate", hex(address));
+  /** @type {HTMLSelectElement} */
+  const region = element("region", HTMLSelectElement);
+  /** @type {HTMLInputElement} */
+  const typed = element("address", HTMLInputElement);
+  viewsBehind.push({
+    region: region.value,
+    address: typed.value,
+    margins: memoryMargins,
+    scrolled: element("words", HTMLElement).scrollTop,
+  });
+  region.value = found.region;
+  if (found.region === "an address") {
+    typed.value = hex(found.address);
+  }
+  memoryMargins = true;
+  if (state !== null) {
+    await drawMemory(state, { address: found.address });
+  }
+}
+
+/**
+ * Show what the memory did before the last link to it.
+ * @returns {Promise<void>}
+ */
+async function showMemoryBehind() {
+  /** @type {MemoryView | undefined} */
+  const view = viewsBehind.pop();
+  if (view !== undefined && state !== null) {
+    element("region", HTMLSelectElement).value = view.region;
+    element("address", HTMLInputElement).value = view.address;
+    memoryMargins = view.margins;
+    await drawMemory(state, { scrolled: view.scrolled });
+  }
 }
 
 /**
@@ -208,7 +431,9 @@ async function drawSource() {
         make(
           "td",
           "quiet address",
-          line.address === 0 ? "" : hex(line.address),
+          line.address === 0
+            ? ""
+            : addressLink(hex(line.address), line.address, "quiet"),
         ),
         make(
           "td",
@@ -264,24 +489,44 @@ function markSource(now, scroll) {
 /**
  * The instruction as written, with its name and operands linked.
  * @param {Step} step
+ * @param {(Node | string)[]} real - the machine's instruction
  * @returns {HTMLElement}
  */
-function instructionLine(step) {
+function instructionLine(step, real) {
   /** @type {HTMLElement} */
   const line = make("p", "", link(step.mnemonic, `instr:${step.mnemonic}`));
   for (const operand of step.operands) {
-    line.append(" ", link(operand.text, operand.page));
+    /** @type {(text: string) => HTMLElement | null} */
+    const leads = (text) =>
+      operand.page.startsWith("reg:")
+        ? registerLink(text, operand.register)
+        : operand.address !== 0
+        ? addressLink(text, operand.address)
+        : null;
+    line.append(" ", leads(operand.text) ?? link(operand.text, operand.page));
     if (operand.name !== "") {
-      line.append(" ", make("span", "quiet", `(${operand.name})`));
+      /** @type {string} */
+      const name = `(${operand.name})`;
+      line.append(" ", leads(name) ?? make("span", "quiet", name));
     }
   }
   if (step.parts > 1) {
     line.append(
       make("span", "quiet", `   part ${step.part} of ${step.parts}: `),
-      step.real,
+      ...real,
       " ",
       link("why?", "term:pseudo-instruction"),
     );
+  }
+  if (lineRows.has(`${step.file}:${step.line}`)) {
+    /** @type {HTMLElement} */
+    const place = jump(
+      `line ${step.line}`,
+      "quiet",
+      () => showLine(step.file, step.line),
+    );
+    place.title = "Show it in the program";
+    line.append(" ", place);
   }
   return line;
 }
@@ -289,35 +534,46 @@ function instructionLine(step) {
 /**
  * The machine's side of a step.
  * @param {Step} step
+ * @param {(Node | string)[]} real - the machine's instruction
  * @returns {HTMLElement}
  */
-function detail(step) {
+function detail(step, real) {
   /** @type {string} */
   const form = element("register-format", HTMLSelectElement).value;
-  /** @type {string[]} */
-  const lines = [
-    `${hex(step.address)}  ${step.real}`,
-    ...step.reads.map((/** @type {Read} */ read) =>
-      `read   $${REGISTERS[read.register]} = ${written(read.value, form)}`
-    ),
-    ...step.writes.map((/** @type {Write} */ write) =>
-      `wrote  $${REGISTERS[write.register]}: ${
-        written(write.before, form)
-      } -> ` +
-      written(write.after, form)
-    ),
-  ];
+  /** @type {(Node | string)[]} */
+  const lines = [addressLink(hex(step.address), step.address), "  ", ...real];
+  for (const read of step.reads) {
+    lines.push(
+      "\nread   ",
+      registerLink(registerName(read.register), read.register),
+      " = ",
+      valueText(read.value, form),
+    );
+  }
+  for (const write of step.writes) {
+    lines.push(
+      "\nwrote  ",
+      registerLink(registerName(write.register), write.register),
+      ": ",
+      valueText(write.before, form),
+      " -> ",
+      valueText(write.after, form),
+    );
+  }
   if (step.memory !== null) {
     lines.push(
-      `${
+      `\n${
         step.memory.wrote ? "wrote" : "read "
-      }  ${step.memory.width} bytes at ` +
+      }  ${step.memory.width} bytes at `,
+      addressLink(
         hex(step.memory.address) +
-        (step.memory.name === "" ? "" : ` (${step.memory.name})`),
+          (step.memory.name === "" ? "" : ` (${step.memory.name})`),
+        step.memory.address,
+      ),
     );
   }
   /** @type {HTMLElement} */
-  const made = make("div", "", make("pre", "", lines.join("\n")));
+  const made = make("div", "", make("pre", "", ...lines));
   /** @type {Field[]} */
   const fields = step.bits.fields;
   if (fields.length === 0) {
@@ -354,13 +610,11 @@ function detail(step) {
 /**
  * What the shown step did: the C, the change, and one sentence.
  * @param {State} now
- * @returns {void}
+ * @returns {Promise<void>}
  */
-function drawStep(now) {
+async function drawStep(now) {
   /** @type {HTMLElement} */
   const place = element("step-text", HTMLElement);
-  /** @type {boolean} */
-  const wasOpen = place.querySelector("details")?.open ?? false;
   /** @type {Step | null} */
   const step = now.step;
   if (step === null) {
@@ -385,18 +639,30 @@ function drawStep(now) {
     );
     return;
   }
+  /** @type {(Node | string)[][]} */
+  const [c, changed, real, realAgain] = await Promise.all([
+    linked("step", step.c),
+    linked("step", step.changed),
+    linked("program", step.real),
+    linked("program", step.real),
+  ]);
+  if (state !== now) {
+    return; // the program has moved on, and that is drawn
+  }
+  /** @type {boolean} */
+  const wasOpen = place.querySelector("details")?.open ?? false;
   place.replaceChildren();
   if (step.statement !== "") {
     place.append(
       make("p", "", make("span", "quiet", "C statement "), step.statement),
     );
   }
-  place.append(instructionLine(step));
+  place.append(instructionLine(step, real));
   if (step.c !== "") {
-    place.append(make("p", "strong", step.c));
+    place.append(make("p", "strong", ...c));
   }
   if (step.changed !== "") {
-    place.append(make("p", "changed", `=> ${step.changed}`));
+    place.append(make("p", "changed", "=> ", ...changed));
   }
   /** @type {string} */
   const call = `syscall:${step.syscall}`;
@@ -419,7 +685,7 @@ function drawStep(now) {
   /** @type {HTMLDetailsElement} */
   const more = document.createElement("details");
   more.open = wasOpen;
-  more.append(make("summary", "", "In detail"), detail(step));
+  more.append(make("summary", "", "In detail"), detail(step, realAgain));
   place.append(more);
 }
 
@@ -432,9 +698,7 @@ function drawRegisters(now) {
   /** @type {string} */
   const form = element("register-format", HTMLSelectElement).value;
   /** @type {number[]} */
-  const values = now.step !== null && lookingBack(now)
-    ? now.step.registers
-    : now.registers;
+  const values = shownRegisters(now);
   /** @type {Set<number>} */
   const changed = new Set(
     (now.step?.writes ?? []).map((/** @type {Write} */ write) =>
@@ -450,16 +714,13 @@ function drawRegisters(now) {
           "div",
           "",
           link(
-            `${number < 32 ? "$" : ""}${name}`,
+            registerName(number),
             REGISTER_PAGES[name] ?? `reg:${name}`,
           ),
-          make(
-            "span",
+          valueText(
+            values[number],
+            form === "decimal" && ADDRESSES.has(name) ? "hex" : form,
             changed.has(number) ? "changed" : "",
-            written(
-              values[number],
-              form === "decimal" && ADDRESSES.has(name) ? "hex" : form,
-            ),
           ),
         ),
       );
@@ -471,9 +732,14 @@ function drawRegisters(now) {
 /**
  * One region of memory; the stack with its highest address on top.
  * @param {State} now
+ * @param {{address?: number, scrolled?: number}} where - an address to put in the
+ *   middle and mark, or how far to scroll; without either, the stack's top is shown
  * @returns {Promise<void>}
  */
-async function drawMemory(now) {
+async function drawMemory(now, where = {}) {
+  memoryDrawings += 1;
+  /** @type {number} */
+  const drawing = memoryDrawings;
   /** @type {string} */
   const region = element("region", HTMLSelectElement).value;
   /** @type {HTMLInputElement} */
@@ -484,6 +750,9 @@ async function drawMemory(now) {
   /** @type {Row[]} */
   const rows =
     (await ask("memory", region === "an address" ? digits : region)).rows;
+  if (drawing !== memoryDrawings) {
+    return; // it is being drawn anew
+  }
   /** @type {boolean} */
   const isStack = region === "stack";
   if (isStack) {
@@ -500,13 +769,13 @@ async function drawMemory(now) {
   /** @type {HTMLElement} */
   const table = make("table", "");
   /** @type {HTMLElement | null} */
-  let top = null;
+  let middle = null;
   for (const row of rows) {
-    /** @type {string[]} */
+    /** @type {(Node | string)[]} */
     const notes = [row.name];
     for (const number of [STACK_POINTER, FRAME_POINTER]) {
       if (isStack && now.registers[number] === row.address) {
-        notes.push(`<- $${REGISTERS[number]}`);
+        notes.push(" ", registerLink(`<- $${REGISTERS[number]}`, number));
       }
     }
     /** @type {HTMLElement} */
@@ -516,20 +785,97 @@ async function drawMemory(now) {
       make("td", "quiet", hex(row.address)),
       make(
         "td",
-        (row.address | 0) === touched ? "changed" : "",
-        row.text === "" ? written(row.value, form) : row.text,
+        "",
+        row.text === ""
+          ? valueText(
+            row.value,
+            form,
+            (row.address | 0) === touched ? "changed" : "",
+          )
+          : instructionLink(row),
       ),
-      make("td", "", notes.join(" ").trim()),
+      make("td", "", ...notes),
     );
-    if (isStack && now.registers[STACK_POINTER] === row.address) {
-      top = drawn;
+    if (
+      where.address === undefined
+        ? isStack && now.registers[STACK_POINTER] === row.address
+        : where.address === row.address
+    ) {
+      middle = drawn;
     }
     table.append(drawn);
   }
-  element("words", HTMLElement).replaceChildren(
+  /** @type {HTMLElement} */
+  const words = element("words", HTMLElement);
+  /** @type {number} */
+  const scrolled = where.scrolled ?? words.scrollTop;
+  table.style.marginBlock = memoryMargins
+    ? `${Math.floor(words.clientHeight / 2)}px`
+    : "0";
+  words.replaceChildren(
     rows.length === 0 ? make("p", "quiet", "Nothing there.") : table,
   );
-  top?.scrollIntoView({ block: "center" });
+  element("memory-back", HTMLButtonElement).disabled = viewsBehind.length === 0;
+  if (middle === null || where.scrolled !== undefined) {
+    words.scrollTop = scrolled;
+  } else {
+    middle.scrollIntoView({ block: "center" });
+    if (where.address !== undefined) {
+      mark(middle);
+    }
+  }
+}
+
+/**
+ * An instruction in memory, which leads to its line in the program.
+ * @param {Row} row
+ * @returns {HTMLElement}
+ */
+function instructionLink(row) {
+  /** @type {HTMLElement} */
+  const made = jump(row.text.trim(), "", async () => {
+    /** @type {Location} */
+    const found = await ask("locate", hex(row.address));
+    showLine(found.file, found.line);
+  });
+  made.title = "Show its line in the program";
+  return made;
+}
+
+/**
+ * Draw the memory for the region or the address just chosen by hand.
+ * @returns {void}
+ */
+function chooseMemory() {
+  /** @type {string} */
+  const typed = element("address", HTMLInputElement).value;
+  /** @type {boolean} */
+  const isAddressTyped =
+    element("region", HTMLSelectElement).value === "an address" &&
+    /^[0-9a-f]{1,8}$/i.test(typed);
+  memoryMargins = isAddressTyped;
+  if (state !== null) {
+    element("words", HTMLElement).scrollTop = 0;
+    drawMemory(
+      state,
+      isAddressTyped ? { address: (parseInt(typed, 16) & ~3) >>> 0 } : {},
+    );
+  }
+}
+
+/**
+ * Add what the simulator said to what the program printed.
+ * @param {State} now
+ * @param {HTMLElement} printed
+ * @returns {Promise<void>}
+ */
+async function drawMessages(now, printed) {
+  /** @type {(Node | string)[]} */
+  const said = await linked("message", now.messages);
+  if (state === now) {
+    printed.replaceChildren(now.output, make("span", "problem", ...said));
+    printed.scrollTop = printed.scrollHeight;
+  }
 }
 
 /**
@@ -548,7 +894,7 @@ function take(now, scroll = true) {
   const printed = element("printed", HTMLElement);
   printed.replaceChildren(now.output);
   if (now.messages !== "") {
-    printed.append(make("span", "problem", now.messages));
+    drawMessages(now, printed);
   }
   printed.scrollTop = printed.scrollHeight;
   element("where", HTMLElement).textContent = where(now);
@@ -580,6 +926,7 @@ function take(now, scroll = true) {
 async function loaded(now) {
   running = false;
   revealed = 0;
+  viewsBehind.length = 0;
   await drawSource();
   take(now);
 }
@@ -730,8 +1077,6 @@ function connect() {
     const id of [
       "register-format",
       "memory-format",
-      "region",
-      "address",
       "practice",
     ]
   ) {
@@ -741,6 +1086,13 @@ function connect() {
       }
     });
   }
+  for (const id of ["region", "address"]) {
+    element(id, HTMLElement).addEventListener("change", chooseMemory);
+  }
+  element("memory-back", HTMLButtonElement).addEventListener(
+    "click",
+    showMemoryBehind,
+  );
   element("addresses", HTMLInputElement).addEventListener(
     "change",
     showAddresses,
@@ -772,8 +1124,12 @@ function connect() {
       closeMenus();
       /** @type {{tree: string, listing: string}} */
       const made = await ask("assembly");
-      element("tree", HTMLElement).textContent = made.tree;
-      element("listing", HTMLElement).textContent = made.listing;
+      element("tree", HTMLElement).replaceChildren(
+        ...await linked("program", made.tree),
+      );
+      element("listing", HTMLElement).replaceChildren(
+        ...await linked("program", made.listing),
+      );
       element("assembler", HTMLDialogElement).showModal();
     },
   );
