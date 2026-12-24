@@ -15,7 +15,7 @@ status=0
 
 # pgu/upstreamSource/ holds third-party sources kept byte-identical to
 # upstream -- never reformat them (William Emerison Six <billsix@gmail.com>, 2026-07-29).
-# deps/ holds the vendored ncurses and libedit sources, third-party too.
+# deps/ holds the vendored ncurses, libedit and Dear ImGui sources, third-party too.
 # port/rust/tauri/.container-* holds the crates `make gui-rust` downloads.
 find . \( -path ./pgu/upstreamSource -o -path ./deps -o -path './port/rust/tauri/.container-*' \) -prune -o \( -iname "*.c" -o -iname "*.cpp" -o -iname "*.h" -o -iname "*.hpp" \) -print0 | xargs -0 clang-format -i || status=1
 
