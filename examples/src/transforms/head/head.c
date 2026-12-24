@@ -67,12 +67,12 @@ const char errMsg[] = "head: cannot open ";
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int fd = STDIN;
-  int n = DEFAULT_N;
+  int32_t fd = STDIN;
+  int32_t n = DEFAULT_N;
   const char* file_arg = 0;
-  int line_count;
+  int32_t line_count;
   char c;
-  long bytes_read;
+  int32_t bytes_read;
 
   /* Parse argv.  The shape is:  [-n N] [FILE|-] */
   if (argc == 1) {
@@ -90,7 +90,7 @@ int my_main(int argc, char** argv) {
   }
 
   if (file_arg && strcmp(file_arg, dashStr) != 0) {
-    fd = (int)os_open(file_arg, OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(file_arg, OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(file_arg);

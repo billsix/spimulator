@@ -456,14 +456,14 @@ main:
 # "<label>=FAIL\n".  Leaf: only syscalls (no jal), so $ra is
 # untouched and needs no saving.
 #
-# void report(const char* name, int ok)
+# void report(const char* name, int32_t ok)
 #
 #  SYMBOL TABLE (routine: report — leaf, register-based)
 #
 #  C variable | memory addr | register | C type       | bytes | role / notes
 #  -----------+-------------+----------+--------------+-------+----------------------------
 #  name       | —           | $a0      | const char * |   4   | the subcase label, printed first
-#  ok         | —           | $a1      | int          |   4   | nonzero = PASS
+#  ok         | —           | $a1      | int32_t      |   4   | nonzero = PASS
 #  (suffix)   | —           | $t0      | const char * |   4   | ok ? "=PASS\n" : "=FAIL\n"
 #--------------------------------------------------------------
 report:

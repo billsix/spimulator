@@ -8,15 +8,21 @@ cd /spimulator
 # compile_commands.json without compiling anything.
 builddir_source=$(sed -n 's/.*"source": *"\([^"]*\)".*/\1/p' \
     builddir/meson-info/meson-info.json 2>/dev/null || true)
+setup_options=(--buildtype=debug -Dwarning_level=3 -Dmusl_prefix="$MUSL_DEPS_PREFIX")
 if [ "$builddir_source" != "/spimulator" ]; then
     if [ -n "$builddir_source" ]; then
         echo "shell.sh: builddir was configured for $builddir_source;" \
             "reconfiguring it for /spimulator" >&2
         rm -rf builddir
     fi
-    CC=clang meson setup builddir --buildtype=debug -Dwarning_level=3 \
-        -Dline_editing=enabled >/dev/null ||
+    CC=clang meson setup builddir "${setup_options[@]}" >/dev/null ||
         echo "shell.sh: meson setup builddir failed; clangd has no compile database" >&2
+elif ! grep -q -- "--sysroot=$MUSL_DEPS_PREFIX" builddir/build.ninja; then
+    # Configured without the vendored C library.  The first command makes meson read
+    # meson_options.txt again, without which it does not know a new option.
+    { meson setup --reconfigure builddir &&
+        meson setup --reconfigure builddir "${setup_options[@]}"; } >/dev/null ||
+        echo "shell.sh: meson setup --reconfigure builddir failed" >&2
 fi
 ln -sfn builddir/compile_commands.json compile_commands.json
 

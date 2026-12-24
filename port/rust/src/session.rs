@@ -464,7 +464,13 @@ impl Session {
         let listing: Listing = Listing::default();
         let sink: Listing = listing.clone();
         self.guard(|session: &mut Session| session.load_to_run(sink));
-        self.listing = String::from_utf8_lossy(&listing.0.borrow()).into_owned();
+        // `assemble` takes the listing back when it is whole.  An error that
+        // stops the assembler leaves part of one, which is not shown.
+        self.listing = if self.machine.listing.take().is_some() {
+            String::new()
+        } else {
+            String::from_utf8_lossy(&listing.0.borrow()).into_owned()
+        };
         self.labels.clear();
         for line in self.listing.split('\n') {
             if let Some((name, address)) = label_definition(line) {

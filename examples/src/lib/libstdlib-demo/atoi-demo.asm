@@ -23,7 +23,7 @@
 #  C variable   | memory addr      | register | C type    | bytes | role / notes
 #  -------------+------------------+----------+-----------+-------+----------------------------
 #  cases[]      | inputs (.data)   | —        | char*[12] |   48  | file-scope table of the input strings
-#  N_CASES      | n_inputs (.data) | —        | int       |   4   | the C's #define, kept as a word (12)
+#  N_CASES      | n_inputs (.data) | —        | int32_t   |   4   | the C's #define, kept as a word (12)
 #  (the inputs) | in* (.data)      | —        | char[]    |       | in0..in11, the twelve string literals
 #  fmt_pre      | fmt_pre (.data)  | —        | char[7]   |   7   | string literal
 #  fmt_mid      | fmt_mid (.data)  | —        | char[6]   |   6   | string literal
@@ -33,7 +33,7 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+----------------------------
-#  i           | -12($fp)    | $t0 (copy) | int       |   4   | loop index 0..n_inputs-1
+#  i           | -12($fp)    | $t0 (copy) | int32_t   |   4   | loop index 0..n_inputs-1
 #  s           | -16($fp)    | $t0 (copy) | char *    |   4   | inputs[i]; survives the jals
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal _ps / jal atoi / jal _pi
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer

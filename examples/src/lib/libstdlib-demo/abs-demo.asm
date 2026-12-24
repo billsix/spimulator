@@ -23,21 +23,21 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable       | memory addr     | register | C type   | bytes | role / notes
-#  -----------------+-----------------+----------+----------+-------+----------------------------
-#  cases[]          | cases (.data)   | —        | int[8]   |   32  | file-scope table of test values
-#  N_CASES          | n_cases (.data) | —        | int      |   4   | the C's #define, kept as a word (8)
-#  fmt_abs          | fmt_abs (.data) | —        | char[10] |   10  | string literal
-#  fmt_mid          | fmt_mid (.data) | —        | char[5]  |   5   | string literal
-#  fmt_lab          | fmt_lab (.data) | —        | char[15] |   15  | string literal
-#  fmt_nl           | fmt_nl (.data)  | —        | char[2]  |   2   | print_char('\n') as a string
+#  C variable       | memory addr     | register | C type     | bytes | role / notes
+#  -----------------+-----------------+----------+------------+-------+----------------------------
+#  cases[]          | cases (.data)   | —        | int32_t[8] |   32  | file-scope table of test values
+#  N_CASES          | n_cases (.data) | —        | int32_t    |   4   | the C's #define, kept as a word (8)
+#  fmt_abs          | fmt_abs (.data) | —        | char[10]   |   10  | string literal
+#  fmt_mid          | fmt_mid (.data) | —        | char[5]    |   5   | string literal
+#  fmt_lab          | fmt_lab (.data) | —        | char[15]   |   15  | string literal
+#  fmt_nl           | fmt_nl (.data)  | —        | char[2]    |   2   | print_char('\n') as a string
 #
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+----------------------------
-#  i           | -12($fp)    | $t0 (copy) | int       |   4   | loop index 0..n_cases-1
-#  v           | -16($fp)    | $t0 (copy) | int       |   4   | cases[i]; printed and passed to abs/labs
+#  i           | -12($fp)    | $t0 (copy) | int32_t   |   4   | loop index 0..n_cases-1
+#  v           | -16($fp)    | $t0 (copy) | int32_t   |   4   | cases[i]; printed and passed to abs/labs
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal _ps / absolute / labsolute / _pi
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 
@@ -105,13 +105,13 @@ loop:
         la      $a0, fmt_lab        # -.  print_string(fmt_lab);
         jal     _ps                 # -'
         # print v (same value, as long)
-        lw      $a0, -16($fp)       # -.  print_int((long)cases[i]);  (v)
+        lw      $a0, -16($fp)       # -.  print_int((int32_t)cases[i]);  (v)
         jal     _pi                 # -'
         # print ") = "
         la      $a0, fmt_mid        # -.  print_string(fmt_mid);
         jal     _ps                 # -'
         # labsolute(v)
-        lw      $a0, -16($fp)       # -.  print_int((int)labsolute(...));
+        lw      $a0, -16($fp)       # -.  print_int((int32_t)labsolute(...));
         jal     labsolute           #  |  labsolute((long)cases[i]) -> $v0
         move    $a0, $v0            #  |  the result is print_int's argument
         jal     _pi                 # -'

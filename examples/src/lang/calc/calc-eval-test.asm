@@ -52,8 +52,8 @@
 #  C variable  | memory addr           | register | C type          | bytes | role / notes
 #  ------------+-----------------------+----------+-----------------+-------+---------------------------
 #  cursor      | cursor (.data)        | —        | const char *    |   4   | read position within the expression buffer
-#  cur         | curchar (.data)       | —        | int             |   4   | lookahead character (-1 at end of the buffer)
-#  had_error   | errflag (.data)       | —        | int             |   4   | set when the expression fails to parse
+#  cur         | curchar (.data)       | —        | int32_t         |   4   | lookahead character (-1 at end of the buffer)
+#  had_error   | errflag (.data)       | —        | int32_t         |   4   | set when the expression fails to parse
 #  cases[]     | cases (.data)         | —        | const char *[8] |  32   | the test battery: one string pointer per case
 #  "2+3" ...   | case* (.data)         | —        | char[]          |   —   | the eight case strings cases[] points at
 #  arrow       | arrow (.data)         | —        | char[5]         |   5   | string literal printed after each case
@@ -65,8 +65,8 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | sizeof(cases) / sizeof(cases[0]) = 8
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | case index
+#  case_count  | -12($fp)    | $t1 (copy) | int32_t   |   4   | sizeof(cases) / sizeof(cases[0]) = 8
+#  i           | -16($fp)    | $t0 (copy) | int32_t   |   4   | case index
 #  value       | -24($fp)    | $f0 (copy) | double    |   8   | eval's result, held across the prints
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
@@ -112,7 +112,7 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 8                  # -.  case_count = (int)(sizeof(cases) /
+        li   $t0, 8                  # -.  case_count = (int32_t)(sizeof(cases) /
         sw   $t0, -12($fp)           # -'                sizeof(cases[0]));  32 / 4
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
@@ -219,7 +219,7 @@ advance:
         lw   $t0, cursor             # -.  if (*cursor == '\0')
         lbu  $t1, 0($t0)             #  |
         beqz $t1, adv_eof            # -'
-        sw   $t1, curchar            # cur = (unsigned char)*cursor;
+        sw   $t1, curchar            # cur = (uint8_t)*cursor;
         addi $t0, $t0, 1             # -.  cursor++;
         sw   $t0, cursor             # -'
         jr   $ra                     # return;
@@ -235,11 +235,11 @@ adv_eof:
 #
 #  C variable   | memory addr | register | C type    | bytes | role / notes
 #  -------------+-------------+----------+-----------+-------+---------------------------
-#  is_space     | —           | $t1      | int       |   4   | cur == ' '; used once, right after it is made
-#  is_tab       | —           | $t2      | int       |   4   | cur == '\t'
-#  is_return    | —           | $t3      | int       |   4   | cur == '\r'
-#  space_or_tab | —           | $t4      | int       |   4   | is_space || is_tab
-#  is_blank     | —           | $t5      | int       |   4   | space_or_tab || is_return; the loop's test
+#  is_space     | —           | $t1      | int32_t   |   4   | cur == ' '; used once, right after it is made
+#  is_tab       | —           | $t2      | int32_t   |   4   | cur == '\t'
+#  is_return    | —           | $t3      | int32_t   |   4   | cur == '\r'
+#  space_or_tab | —           | $t4      | int32_t   |   4   | is_space || is_tab
+#  is_blank     | —           | $t5      | int32_t   |   4   | space_or_tab || is_return; the loop's test
 #  (saved $ra)  | -4($fp)     | —        | code addr |   4   | return into the caller
 #  (saved $fp)  | -8($fp)     | —        | frame ptr |   4   | caller's frame pointer
 #
@@ -277,9 +277,9 @@ sb_adv:
 #  ------------------+-------------+------------+-----------+-------+---------------------------
 #  value             | -16($fp)    | $f0 (copy) | double    |   8   | '(' expr ')': held across skip_blanks/advance; NUMBER: $f0
 #  mantissa          | —           | $f0        | double    |   8   | built digit by digit; advance() touches no FP register
-#  fractional_digits | —           | $t2        | int       |   4   | digits after the '.'; advance() touches only $t0/$t1
-#  seen_digit        | —           | $t3        | int       |   4   | 1 once a digit has been read
-#  i                 | —           | —          | int       |   4   | not kept: the scale loop counts $t2 down instead
+#  fractional_digits | —           | $t2        | int32_t   |   4   | digits after the '.'; advance() touches only $t0/$t1
+#  seen_digit        | —           | $t3        | int32_t   |   4   | 1 once a digit has been read
+#  i                 | —           | —          | int32_t   |   4   | not kept: the scale loop counts $t2 down instead
 #  (saved $ra)       | -4($fp)     | —          | code addr |   4   | return into the caller
 #  (saved $fp)       | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #

@@ -49,9 +49,9 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr     | register | C type | bytes | role / notes
-#  ------------+-----------------+----------+--------+-------+---------------------------
-#  cur         | curchar (.data) | —        | int    |   4   | lookahead char (-1 at EOF)
+#  C variable  | memory addr     | register | C type  | bytes | role / notes
+#  ------------+-----------------+----------+---------+-------+---------------------------
+#  cur         | curchar (.data) | —        | int32_t |   4   | lookahead char (-1 at EOF)
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
 #  stdin: lang/calc/calc-4-parens.input
@@ -74,7 +74,7 @@ curchar:    .word 0
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  value       | -12($fp)    | $a0 (copy) | int       |   4   | the line's value, printed
+#  value       | -12($fp)    | $a0 (copy) | int32_t   |   4   | the line's value, printed
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal advance / parse_expr
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 main:
@@ -120,9 +120,9 @@ main_done:
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
-#  C variable  | memory addr | register | C type | bytes | role / notes
-#  ------------+-------------+----------+--------+-------+---------------------------
-#  (the byte)  | —           | $v0      | int    |   4   | read_char()'s result, stored to cur
+#  C variable  | memory addr | register | C type  | bytes | role / notes
+#  ------------+-------------+----------+---------+-------+---------------------------
+#  (the byte)  | —           | $v0      | int32_t |   4   | read_char()'s result, stored to cur
 #
 #  advance has no C locals and makes no `jal` (a syscall keeps $ra), so it
 #  builds no frame.
@@ -133,13 +133,13 @@ advance:
         jr   $ra                     # return;
 
 
-# int parse_factor(void)
+# int32_t parse_factor(void)
 #
 #  SYMBOL TABLE (routine: parse_factor)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  value       | -12($fp)    | $v0 (copy) | int       |   4   | the parenthesised value, held across ')'
+#  value       | -12($fp)    | $v0 (copy) | int32_t   |   4   | the parenthesised value, held across ')'
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal advance / parse_expr / parse_number
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -176,14 +176,14 @@ pf_number:
         jr   $ra                     # -'
 
 
-# int parse_term(void)
+# int32_t parse_term(void)
 #
 #  SYMBOL TABLE (routine: parse_term)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  value       | -12($fp)    | $t2 (copy) | int       |   4   | running value, folded left to right
-#  (rhs)       | —           | $v0        | int       |   4   | transient operand from parse_factor
+#  value       | -12($fp)    | $t2 (copy) | int32_t   |   4   | running value, folded left to right
+#  (rhs)       | —           | $v0        | int32_t   |   4   | transient operand from parse_factor
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_factor / advance
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -196,7 +196,7 @@ parse_term:
         sw   $fp, 4($sp)             # -> -8($fp)
         addiu $fp, $sp, 12
 
-        jal  parse_factor            # -.  int value = parse_factor();
+        jal  parse_factor            # -.  int32_t value = parse_factor();
         sw   $v0, -12($fp)           # -'
 pt_loop:
         lw   $t0, curchar            # -.  if (cur == '*')
@@ -226,14 +226,14 @@ pt_return:
         jr   $ra                     # -'
 
 
-# int parse_expr(void)
+# int32_t parse_expr(void)
 #
 #  SYMBOL TABLE (routine: parse_expr)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  value       | -12($fp)    | $t2 (copy) | int       |   4   | running value, folded left to right
-#  (rhs)       | —           | $v0        | int       |   4   | transient operand from parse_term
+#  value       | -12($fp)    | $t2 (copy) | int32_t   |   4   | running value, folded left to right
+#  (rhs)       | —           | $v0        | int32_t   |   4   | transient operand from parse_term
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_term / advance
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -246,7 +246,7 @@ parse_expr:
         sw   $fp, 4($sp)             # -> -8($fp)
         addiu $fp, $sp, 12
 
-        jal  parse_term            # -.  int value = parse_term();
+        jal  parse_term            # -.  int32_t value = parse_term();
         sw   $v0, -12($fp)           # -'
 pe_loop:
         lw   $t0, curchar            # -.  if (cur == '+')
@@ -276,14 +276,14 @@ pe_return:
         jr   $ra                     # -'
 
 
-# int parse_number(void)
+# int32_t parse_number(void)
 #
 #  SYMBOL TABLE (routine: parse_number)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  value       | -12($fp)    | $t2 (copy) | int       |   4   | accumulated DIGITS value
-#  (a digit)   | —           | $t0        | int       |   4   | transient cur - '0'
+#  value       | -12($fp)    | $t2 (copy) | int32_t   |   4   | accumulated DIGITS value
+#  (a digit)   | —           | $t0        | int32_t   |   4   | transient cur - '0'
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal advance
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -295,7 +295,7 @@ parse_number:
         sw   $fp, 4($sp)             # -> -8($fp)
         addiu $fp, $sp, 12
 
-        li   $t2, 0                  # -.  int value = 0;
+        li   $t2, 0                  # -.  int32_t value = 0;
         sw   $t2, -12($fp)           # -'
 pn_loop:
         lw   $t0, curchar            # -.  while (cur >= '0' && cur <= '9')

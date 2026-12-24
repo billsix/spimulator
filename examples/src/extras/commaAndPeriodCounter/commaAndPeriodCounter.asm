@@ -53,9 +53,9 @@
 #
 #  C variable   | memory addr | register   | C type    | bytes | role / notes
 #  -------------+-------------+------------+-----------+-------+---------------------------
-#  comma_count  | -8($fp)     | $t1 (copy) | int       |   4   | running tally of ','
-#  period_count | -12($fp)    | $t1 (copy) | int       |   4   | running tally of '.'
-#  this_char    | -16($fp)    | $t0 (copy) | int       |   4   | most recent read_char() byte; -1 at EOF
+#  comma_count  | -8($fp)     | $t1 (copy) | int32_t   |   4   | running tally of ','
+#  period_count | -12($fp)    | $t1 (copy) | int32_t   |   4   | running tally of '.'
+#  this_char    | -16($fp)    | $t0 (copy) | int32_t   |   4   | most recent read_char() byte; -1 at EOF
 #  (saved $fp)  | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------

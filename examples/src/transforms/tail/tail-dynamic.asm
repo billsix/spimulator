@@ -55,7 +55,7 @@
 #  nlMsg         | nlMsg (.data)      | —        | char[]     |   2   | "\n", after each line
 #  flagN         | flagN (.data)      | —        | char[]     |   3   | "-n", compared by strcmp
 #  dashStr       | dashStr (.data)    | —        | char[]     |   2   | "-", compared by strcmp
-#  cur_line_len  | curLineLen (.data) | —        | int        |   4   | file-scope: bytes in the current line ($t8 copy)
+#  cur_line_len  | curLineLen (.data) | —        | int32_t    |   4   | file-scope: bytes in the current line ($t8 copy)
 #  cur_line[]    | curLine (.data)    | —        | char[1024] | 1024  | file-scope current line
 #
 #  SYMBOL TABLE (routine: main)
@@ -63,21 +63,21 @@
 #  C variable    | memory addr    | register   | C type    | bytes | role / notes
 #  --------------+----------------+------------+-----------+-------+---------------------------
 #  argc          | —              | $a0        | int       |   4   | entry only; tested by the dispatch
-#  fd            | -12($fp)       | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
-#  n             | -16($fp)       | $t1 (copy) | int       |   4   | number of trailing lines (>= 1)
+#  fd            | -12($fp)       | $t0 (copy) | int32_t   |   4   | STDIN (0) or opened file descriptor
+#  n             | -16($fp)       | $t1 (copy) | int32_t   |   4   | number of trailing lines (>= 1)
 #  file_arg      | -20($fp)       | $t0 (copy) | char *    |   4   | NULL, dashStr, or FILE from argv
 #  argv          | -24($fp)       | $t0 (copy) | char **   |   4   | entry $a1, kept across the jals
-#  slot          | -28($fp)       | $t7 (copy) | int       |   4   | ring write index (mod n)
-#  total         | -32($fp)       | $t7 (copy) | int       |   4   | total lines committed
-#  ring_len      | -36($fp)       | $t2 (copy) | int *     |   4   | n line lengths, at the old break (heap)
+#  slot          | -28($fp)       | $t7 (copy) | int32_t   |   4   | ring write index (mod n)
+#  total         | -32($fp)       | $t7 (copy) | int32_t   |   4   | total lines committed
+#  ring_len      | -36($fp)       | $t2 (copy) | int32_t * |   4   | n line lengths, at the old break (heap)
 #  ring          | -40($fp)       | $t2 (copy) | char *    |   4   | n slots of 1024 bytes, after the lengths
 #  c             | -44($fp)       | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  line          | —              | $t2, $t7   | char *    |   4   | ring + slot * 1024, one slot
-#  bytes_read    | —              | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
-#  i             | —              | $t4        | int       |   4   | transient: copy index, then emit index
-#  count         | —              | $t2        | int       |   4   | transient: min(total, n), lines to emit
-#  start         | —              | $t3        | int       |   4   | transient: oldest slot to emit
-#  s             | —              | $t5        | int       |   4   | transient: (start + i) % n
+#  bytes_read    | —              | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the loop
+#  i             | —              | $t4        | int32_t   |   4   | transient: copy index, then emit index
+#  count         | —              | $t2        | int32_t   |   4   | transient: min(total, n), lines to emit
+#  start         | —              | $t3        | int32_t   |   4   | transient: oldest slot to emit
+#  s             | —              | $t5        | int32_t   |   4   | transient: (start + i) % n
 #  (saved $ra)   | -4($fp)        | —          | code addr |   4   | jal strcmp / parse_int
 #  (saved $fp)   | -8($fp)        | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -97,7 +97,7 @@ errMsg:     .asciiz "tail: cannot open "
 nlMsg:      .asciiz "\n"
 flagN:      .asciiz "-n"
 dashStr:    .asciiz "-"
-curLineLen: .word 0                 # int cur_line_len = 0;
+curLineLen: .word 0                 # int32_t cur_line_len = 0;
 curLine:    .space 1024
 
         .text
@@ -109,9 +109,9 @@ main:
         sw $fp, 36($sp)              # -> -8($fp)
         addiu $fp, $sp, 44
 
-        li $t0, 0                    # -.  int fd = STDIN;
+        li $t0, 0                    # -.  int32_t fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
-        li $t0, 10                   # -.  int n = 10;
+        li $t0, 10                   # -.  int32_t n = 10;
         sw $t0, -16($fp)             # -'
         sw $zero, -20($fp)           # const char* file_arg = 0;
         sw $a1, -24($fp)             # argv, kept across the jals
@@ -166,7 +166,7 @@ after_argv:
         blt $t1, $t0, badn           # -'
 
         # Allocate the ring: sbrk(n * 1028) = n lengths + n slots of 1024.
-        li $t0, 1028                 # -.  ring_len = (int*)os_brk(0);
+        li $t0, 1028                 # -.  ring_len = (int32_t*)os_brk(0);
         mult $t1, $t0                #  |  with os_brk(ring + n * LINEMAX)
         mflo $a0                     #  |  n * (4 + 1024) bytes
         li $v0, 9                    #  |  syscall 9 = sbrk; $v0 = old break
@@ -184,7 +184,7 @@ after_argv:
         la $a1, dashStr              #  |
         jal strcmp                   #  |
         beqz $v0, read_setup         # -'  (file_arg is "-": stdin)
-        lw $a0, -20($fp)             # -.  fd = (int)os_open(file_arg,
+        lw $a0, -20($fp)             # -.  fd = (int32_t)os_open(file_arg,
         li $v0, 13                   #  |       OS_O_RDONLY, 0);
         li $a1, 0                    #  |
         li $a2, 0                    #  |

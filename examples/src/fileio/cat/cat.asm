@@ -54,13 +54,13 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register   | C type     | bytes | role / notes
-#  ------------+-------------+------------+------------+-------+---------------------------
-#  open_file   | —           | (a branch) | int        |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
-#  fd          | -8($fp)     | $t0 (copy) | int        |    4  | STDIN (0) or the opened file descriptor
-#  argv1       | -12($fp)    | $t0 (copy) | char *     |    4  | argv[1]; "-"/FILE, kept for error msg
-#  n           | -16($fp)    | $v0 (copy) | int        |    4  | bytes read this chunk; < 0 on a read error
-#  (saved $fp) | -4($fp)     | —          | frame ptr  |    4  | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  open_file   | —           | (a branch) | int32_t   |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  fd          | -8($fp)     | $t0 (copy) | int32_t   |    4  | STDIN (0) or the opened file descriptor
+#  argv1       | -12($fp)    | $t0 (copy) | char *    |    4  | argv[1]; "-"/FILE, kept for error msg
+#  n           | -16($fp)    | $v0 (copy) | int32_t   |    4  | bytes read this chunk; < 0 on a read error
+#  (saved $fp) | -4($fp)     | —          | frame ptr |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (stdin mode; in read_loop, just read n = 18 bytes into buf,

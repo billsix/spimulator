@@ -1218,6 +1218,7 @@ typedef enum {
   TERM_EXPANDED,
   TERM_LABEL,
   TERM_BASE_OFFSET,
+  TERM_SIZED_TYPE,
   TERM_SYSCALL,
   TERM_HIGH_LOW,
   TERM_SIGN_EXTENSION,
@@ -1302,6 +1303,12 @@ static const glossary_entry glossary[TERM_COUNT] = {
          .name = "N($reg)",
          .text = "base + offset addressing: the memory at the address in "
                  "the register plus N bytes."},
+    [TERM_SIZED_TYPE] =
+        {.level = 2,
+         .name = "int32_t",
+         .text = "a C integer 32 bits wide, as a register is; it is the type "
+                 "that C calls `int` here. uint32_t is the same without a "
+                 "sign, and int16_t and int8_t are 2 bytes and 1 byte wide."},
     [TERM_SYSCALL] =
         {.level = 2,
          .name = "syscall",
@@ -1420,6 +1427,9 @@ static void say_new_terms(const step_facts* facts, int level, bool force) {
                      kind == STATEMENT_CALL;
   uses[TERM_RETURN_ADDRESS] =
       uses[TERM_RETURN_ADDRESS] || opcode == TOKEN_JAL_OPCODE;
+  uses[TERM_SIZED_TYPE] = strstr(facts->real_c, "int32_t") != nullptr ||
+                          strstr(facts->real_c, "int16_t") != nullptr ||
+                          strstr(facts->real_c, "int8_t") != nullptr;
   uses[TERM_SYSCALL] = facts->is_syscall;
   uses[TERM_VALUE_REGISTER] = uses[TERM_VALUE_REGISTER] || facts->is_syscall;
   uses[TERM_HIGH_LOW] = facts->high_changed || facts->low_changed ||
@@ -1727,7 +1737,8 @@ static void say_preamble(view_depth depth) {
                   "and what changed. A C statement that takes several "
                   "instructions is shown, indented, above them. A register "
                   "($t0, $a0, ...) is a variable the machine provides; the C "
-                  "drops its `$`.");
+                  "drops its `$`. `int32_t` is C's `int` with its size, 32 "
+                  "bits, in the name.");
       break;
     case DEPTH_INSTRUCTION:
     case DEPTH_MACHINE:

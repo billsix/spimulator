@@ -8,7 +8,7 @@
 
 **Created:** 2026-12-22, by the agent in the overnight batch the maintainer (William
 Emerison Six <billsix@gmail.com>) authorized that day, found while making the mini C
-compiler compile itself (`tasks/mini-c-compiler.md`).
+compiler compile itself (`tasks/archive/2026/12/24/mini-c-compiler.md`).
 
 ## BLUF
 

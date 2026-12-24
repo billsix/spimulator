@@ -14,9 +14,11 @@
  * digits in reverse.
  */
 
-void integer2string(int value, char* buffer) {
+#include <stdint.h>
+
+void integer2string(int32_t value, char* buffer) {
   char digits[16];
-  int count = 0;
+  int32_t count = 0;
 
   do {
     digits[count] = (value % 10) + '0';

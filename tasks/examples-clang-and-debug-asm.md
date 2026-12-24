@@ -32,9 +32,9 @@ and `documented-commands` meson suites pass.
   `tasks/examples-build-matrix.md` (listings for five architectures). Settle the order
   with them.
 - Teaching style: `tasks/reference/example-c-teaching-style.md`.
-- The example C is also the input of `tasks/mini-c-compiler.md` (a C compiler that
-  targets spim), so this task changes compilers and flags only, never the C itself: the
-  demos stay inside that compiler's simple subset.
+- The example C is also the input of `tasks/archive/2026/12/24/mini-c-compiler.md` (a C
+  compiler that targets spim), so this task changes compilers and flags only, never the
+  C itself: the demos stay inside that compiler's simple subset.
 
 ## Open questions
 

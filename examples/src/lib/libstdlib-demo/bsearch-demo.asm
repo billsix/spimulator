@@ -25,26 +25,26 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr     | register | C type   | bytes | role / notes
-#  ------------+-----------------+----------+----------+-------+----------------------------
-#  data[]      | data (.data)    | —        | int[10]  |   40  | the sorted array searched
-#  N           | N (.data)       | —        | int      |   4   | the C's #define, kept as a word (10)
-#  keys[]      | keys (.data)    | —        | int[9]   |   36  | the query keys
-#  N_KEYS      | N_KEYS (.data)  | —        | int      |   4   | the C's #define, kept as a word (9)
-#  fmt_pre     | fmt_pre (.data) | —        | char[9]  |   9   | string literal
-#  fmt_eq      | fmt_eq (.data)  | —        | char[5]  |   5   | string literal
-#  fmt_idx     | fmt_idx (.data) | —        | char[5]  |   5   | string literal
-#  fmt_nf      | fmt_nf (.data)  | —        | char[10] |   10  | string literal
-#  fmt_nl      | fmt_nl (.data)  | —        | char[2]  |   2   | print_char('\n') as a string
+#  C variable  | memory addr     | register | C type      | bytes | role / notes
+#  ------------+-----------------+----------+-------------+-------+----------------------------
+#  data[]      | data (.data)    | —        | int32_t[10] |   40  | the sorted array searched
+#  N           | N (.data)       | —        | int32_t     |   4   | the C's #define, kept as a word (10)
+#  keys[]      | keys (.data)    | —        | int32_t[9]  |   36  | the query keys
+#  N_KEYS      | N_KEYS (.data)  | —        | int32_t     |   4   | the C's #define, kept as a word (9)
+#  fmt_pre     | fmt_pre (.data) | —        | char[9]     |   9   | string literal
+#  fmt_eq      | fmt_eq (.data)  | —        | char[5]     |   5   | string literal
+#  fmt_idx     | fmt_idx (.data) | —        | char[5]     |   5   | string literal
+#  fmt_nf      | fmt_nf (.data)  | —        | char[10]    |   10  | string literal
+#  fmt_nl      | fmt_nl (.data)  | —        | char[2]     |   2   | print_char('\n') as a string
 #
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable    | memory addr | register   | C type    | bytes | role / notes
 #  --------------+-------------+------------+-----------+-------+----------------------------
-#  k             | -12($fp)    | $t0 (copy) | int *     |   4   | cursor walking keys[]: the C's i, as &keys[i]
-#  end           | -16($fp)    | $t1 (copy) | int *     |   4   | &keys[N_KEYS] (loop bound)
-#  key           | -20($fp)    | $t2 (copy) | int       |   4   | *k; its ADDRESS ($fp-20) is bsearch arg 1
-#  found         | -24($fp)    | $v0 (copy) | int *     |   4   | bsearch return (stored when non-NULL)
+#  k             | -12($fp)    | $t0 (copy) | int32_t * |   4   | cursor walking keys[]: the C's i, as &keys[i]
+#  end           | -16($fp)    | $t1 (copy) | int32_t * |   4   | &keys[N_KEYS] (loop bound)
+#  key           | -20($fp)    | $t2 (copy) | int32_t   |   4   | *k; its ADDRESS ($fp-20) is bsearch arg 1
+#  found         | -24($fp)    | $v0 (copy) | int32_t * |   4   | bsearch return (stored when non-NULL)
 #  cmp (5th arg) | 16($sp)     | —          | fn ptr    |   4   | int_cmp — O32 outgoing-arg slot bsearch reads
 #  (saved $ra)   | -4($fp)     | —          | code addr |   4   | across the jal bsearch calls
 #  (saved $fp)   | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
@@ -84,7 +84,7 @@ fmt_nl:  .asciiz "\n"
         .text
 
 #--------------------------------------------------------------
-# int_cmp(a, b) — return *(int*)a - *(int*)b
+# int_cmp(a, b) — return *(int32_t*)a - *(int32_t*)b
 #
 # Leaf comparator for bsearch.  Same calling convention as any
 # C function: args in $a0 / $a1, result in $v0, $ra preserved.
@@ -98,9 +98,9 @@ fmt_nl:  .asciiz "\n"
 #  -----------+-------------+----------+--------------+-------+----------------------------
 #  a          | —           | $a0      | const void * |   4   | points at the key
 #  b          | —           | $a1      | const void * |   4   | points at the candidate element
-#  ia         | —           | $t0      | int          |   4   | *(const int*)a
-#  ib         | —           | $t1      | int          |   4   | *(const int*)b
-#  (return)   | —           | $v0      | int          |   4   | ia - ib: <0, 0 or >0
+#  ia         | —           | $t0      | int32_t      |   4   | *(const int32_t*)a
+#  ib         | —           | $t1      | int32_t      |   4   | *(const int32_t*)b
+#  (return)   | —           | $v0      | int32_t      |   4   | ia - ib: <0, 0 or >0
 #
 #  .globl only so this table names a routine the checker and the
 #  teaching mode can find.
@@ -108,8 +108,8 @@ fmt_nl:  .asciiz "\n"
         .globl  int_cmp
 # doc-region-begin int_cmp
 int_cmp:
-        lw      $t0, 0($a0)         # int ia = *(const int*)a;
-        lw      $t1, 0($a1)         # int ib = *(const int*)b;
+        lw      $t0, 0($a0)         # int32_t ia = *(const int32_t*)a;
+        lw      $t1, 0($a1)         # int32_t ib = *(const int32_t*)b;
         subu    $v0, $t0, $t1       # -.  return ia - ib;
         jr      $ra                 # -'
 # doc-region-end int_cmp
@@ -164,12 +164,12 @@ loop:
         li      $v0, 4              #  |
         syscall                     # -'
 
-        # found = bsearch(&key, data, N, sizeof(int), int_cmp);
+        # found = bsearch(&key, data, N, sizeof(int32_t), int_cmp);
         # 5th arg (int_cmp ptr) already at 16($sp).
-        addiu   $a0, $fp, -20       # -.  found = (int*)bsearch(&key, ...);
+        addiu   $a0, $fp, -20       # -.  found = (int32_t*)bsearch(&key, ...);
         la      $a1, data           #  |  data
         lw      $a2, N              #  |  N
-        li      $a3, 4              #  |  sizeof(int)
+        li      $a3, 4              #  |  sizeof(int32_t)
         jal     bsearch             # -'  int_cmp waits at 16($sp)
         beqz    $v0, not_found      # if (found)  (NULL -> not_found)
 
@@ -178,11 +178,11 @@ loop:
         la      $a0, fmt_idx        # -.  print_string(fmt_idx);
         li      $v0, 4              #  |
         syscall                     # -'
-        # index = (found - data) / sizeof(int)
-        lw      $t0, -24($fp)       # -.  print_int((int)(found - data));
+        # index = (found - data) / sizeof(int32_t)
+        lw      $t0, -24($fp)       # -.  print_int((int32_t)(found - data));
         la      $t1, data           #  |
         subu    $t0, $t0, $t1       #  |  found - data, in bytes
-        srl     $t0, $t0, 2         #  |  / sizeof(int)
+        srl     $t0, $t0, 2         #  |  / sizeof(int32_t)
         move    $a0, $t0            #  |
         li      $v0, 1              #  |
         syscall                     # -'

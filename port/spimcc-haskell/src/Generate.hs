@@ -32,6 +32,8 @@ data Context = Context
   { names :: Map String Meaning,
     -- | the function's label
     routine :: String,
+    -- | what the function returns
+    returned :: Type,
     -- | the statement's line, for an error
     currentLine :: Int,
     -- | where @break@ and @continue@ go, inside a loop
@@ -55,7 +57,7 @@ type Generate = RWST Context Assembly Int (Either (Int, String))
 -- >>> generate [Function 3 (Declaration "f" Void) [] (Just (Body [] [Statement 4 Break]))]
 -- Left (4,"break or continue outside a loop")
 generate :: [Item] -> Either (Int, String) String
-generate program = layout . snd <$> evalRWST (items program) (Context Map.empty "" 0 Nothing) 0
+generate program = layout . snd <$> evalRWST (items program) (Context Map.empty "" Void 0 Nothing) 0
   where
     layout :: Assembly -> String
     layout (Assembly dataLines textLines) =
@@ -94,7 +96,7 @@ items (declared : rest) = do
   meaning :: (String, Meaning) <- local (\context -> context {currentLine = start}) $ case declared of
     Variable _ (Declaration n t) first -> (n, Global t) <$ variable n t first
     Function _ (Declaration n t) parameters contents ->
-      (n, Routine t) <$ with (n, Routine t) (traverse_ (function n parameters) contents)
+      (n, Routine t) <$ with (n, Routine t) (traverse_ (function n t parameters) contents)
   with meaning (items rest)
   where
     start :: Int
@@ -116,7 +118,7 @@ variable n t first = do
     Constants values -> do
       shown :: [String] <- traverse constant values
       pure
-        [ (if sizeOf element == 1 then ".byte " else ".word ") ++ intercalate ", " shown,
+        [ directive ++ intercalate ", " shown,
           ".space " ++ show (max 0 (sizeOf t - length values * sizeOf element))
         ]
   dataLine "        .align 2"
@@ -127,6 +129,11 @@ variable n t first = do
     element = case t of
       Array _ inner -> inner
       _ -> t
+    directive :: String
+    directive = case sizeOf element of
+      1 -> ".byte "
+      2 -> ".half "
+      _ -> ".word "
     constant :: Constant -> Generate String
     constant (Literal number) = pure (show number)
     constant (AddressOfName used) = do
@@ -148,8 +155,8 @@ bytes :: String -> String
 bytes text = ".byte " ++ intercalate ", " [show (fromIntegral (ord c) :: Int8) | c <- text]
 
 -- | A function: build the frame, store the parameters, run the body, pop the frame.
-function :: String -> [Declaration] -> Body -> Generate ()
-function n parameters (Body locals statements) = do
+function :: String -> Type -> [Declaration] -> Body -> Generate ()
+function n result parameters (Body locals statements) = do
   label own
   emit ("addiu $sp, $sp, -" ++ show size)
   emit ("sw $ra, " ++ show (size - 4) ++ "($sp)")
@@ -160,7 +167,7 @@ function n parameters (Body locals statements) = do
     (take (length parameters) [0 :: Int ..])
     offsets
   local
-    (\context -> context {names = Map.union slots (names context), routine = own, loop = Nothing})
+    (\context -> context {names = Map.union slots (names context), routine = own, returned = result, loop = Nothing})
     (traverse_ statement statements)
   label (own ++ "_return")
   traverse_ emit ["lw $ra, -4($fp)", "move $sp, $fp", "lw $fp, -8($sp)", "jr $ra"]
@@ -230,7 +237,11 @@ statement (Statement at what) = local (\context -> context {currentLine = at}) $
   Break -> leave fst
   Continue -> leave snd
   Return result -> do
-    for_ result (\expression -> value expression >> emit "move $v0, $t0")
+    wanted :: Type <- asks returned
+    for_ result $ \expression -> do
+      given :: Type <- value expression
+      unless (given == wanted) (narrow wanted)
+      emit "move $v0, $t0"
     own :: String <- asks routine
     emit ("j " ++ own ++ "_return")
   where
@@ -261,12 +272,31 @@ assignTo target compute = do
       emit (store t ++ "$t0, " ++ operand)
   where
     store :: Type -> String
-    store t = if sizeOf t == 1 then "sb " else "sw "
+    store t = case sizeOf t of
+      1 -> "sb "
+      2 -> "sh "
+      _ -> "sw "
 
 load :: Type -> String
 load Char = "lb "
-load UnsignedChar = "lbu "
+load (Signed 1) = "lb "
+load (Signed 2) = "lh "
+load (Unsigned 1) = "lbu "
+load (Unsigned 2) = "lhu "
 load _ = "lw "
+
+-- | Make the value in @$t0@ one that the type holds: keep its low bytes, and extend them.
+narrow :: Type -> Generate ()
+narrow t = case t of
+  Char -> signExtend 24
+  Signed 1 -> signExtend 24
+  Signed 2 -> signExtend 16
+  Unsigned 1 -> emit "andi $t0, $t0, 255"
+  Unsigned 2 -> emit "andi $t0, $t0, 65535"
+  _ -> pure ()
+  where
+    signExtend :: Int -> Generate ()
+    signExtend bits = traverse_ (\shift -> emit (shift ++ " $t0, $t0, " ++ show bits)) ["sll", "sra"]
 
 -- * Expressions
 
@@ -297,10 +327,10 @@ address InT0 = pure ()
 -- is left in @$t0@.
 place :: Expression -> Generate (Type, Maybe Place)
 place expression = case expression of
-  Number n -> computed Int (emit ("li $t0, " ++ show n))
+  Number n -> computed (Signed 4) (emit ("li $t0, " ++ show n))
   Text text -> computed (Pointer Char) (string text >>= \at -> emit ("la $t0, " ++ at))
   Name n
-    | Just limit <- lookup n limits -> computed Int (emit ("li $t0, " ++ limit))
+    | Just limit <- lookup n limits -> computed (Signed 4) (emit ("li $t0, " ++ limit))
     | otherwise -> named n
   -- a variable of the function hides the definition
   Defined n meaning ->
@@ -319,17 +349,12 @@ place expression = case expression of
       (_, Nothing) -> refuse "& needs a variable"
       (Array _ element, Just at) -> computed (Pointer element) (address at)
       (t, Just at) -> computed (Pointer t) (address at)
-  Unary Not operand -> computed Int (value operand >> emit "seq $t0, $t0, $zero")
+  Unary Not operand -> computed (Signed 4) (value operand >> emit "seq $t0, $t0, $zero")
   Unary Negate operand -> (,Nothing) <$> (value operand <* emit "negu $t0, $t0")
   Unary Complement operand -> (,Nothing) <$> (value operand <* emit "not $t0, $t0")
   -- (void)name marks a name as unused, and evaluates nothing
   Cast Void operand -> computed Void (void (place operand))
-  Cast t operand -> computed t $ do
-    void (value operand)
-    case t of
-      Char -> emit "sll $t0, $t0, 24" >> emit "sra $t0, $t0, 24"
-      UnsignedChar -> emit "andi $t0, $t0, 255"
-      _ -> pure ()
+  Cast t operand -> computed t (value operand >> narrow t)
   SizeOfType t -> size t
   SizeOfName n -> typeOf n >>= size
   SizeOfElement n ->
@@ -348,10 +373,17 @@ place expression = case expression of
     computed :: Type -> Generate () -> Generate (Type, Maybe Place)
     computed t code = (t, Nothing) <$ code
     size :: Type -> Generate (Type, Maybe Place)
-    size t = computed Int (emit ("li $t0, " ++ show (sizeOf t)))
-    -- the names <limits.h> gives the ends of char's and int's ranges
+    size t = computed (Unsigned 4) (emit ("li $t0, " ++ show (sizeOf t)))
+    -- the names <limits.h> and <stdint.h> give the ends of the types' ranges
     limits :: [(String, String)]
-    limits = [("CHAR_MIN", "-128"), ("CHAR_MAX", "127"), ("INT_MIN", "-2147483648"), ("INT_MAX", "2147483647")]
+    limits =
+      [ ("CHAR_MIN", "-128"),
+        ("CHAR_MAX", "127"),
+        ("INT_MIN", "-2147483648"),
+        ("INT_MAX", "2147483647"),
+        ("INT32_MIN", "-2147483648"),
+        ("INT32_MAX", "2147483647")
+      ]
     named :: String -> Generate (Type, Maybe Place)
     named n =
       asks (Map.lookup n . names) >>= \case
@@ -367,7 +399,7 @@ place expression = case expression of
         _ -> refuse "sizeof needs a declared name or a type"
     -- the right operand is evaluated only when the left one does not decide
     shortCircuit :: String -> String -> Expression -> Expression -> Generate (Type, Maybe Place)
-    shortCircuit branch decided left right = computed Int $ do
+    shortCircuit branch decided left right = computed (Signed 4) $ do
       known :: String <- newLabel "logical_known"
       end :: String <- newLabel "logical_end"
       void (value left)
@@ -390,7 +422,7 @@ binary operator left right = do
   when (sums && not (isPointer left)) (scale "$t1" right)
   emit (instruction ++ " $t0, $t1, $t0")
   if sums && isPointer left && isPointer right
-    then Int <$ unless (elementSize left == 1) (emit "sra $t0, $t0, 2")
+    then Signed 4 <$ unless (elementShift left == 0) (emit ("sra $t0, $t0, " ++ show (elementShift left)))
     else pure result
   where
     sums :: Bool
@@ -399,23 +431,24 @@ binary operator left right = do
     isPointer t = case t of
       Pointer _ -> True
       _ -> False
-    elementSize :: Type -> Int
-    elementSize t = case t of
-      Pointer element -> sizeOf element
-      _ -> 1
+    -- how far to shift left to multiply by the size of what a pointer points at
+    elementShift :: Type -> Int
+    elementShift t = case t of
+      Pointer element -> sizeOf element `div` 2
+      _ -> 0
     scale :: String -> Type -> Generate ()
-    scale register t = unless (elementSize t == 1) (emit ("sll " ++ register ++ ", " ++ register ++ ", 2"))
+    scale register t = unless (elementShift t == 0) (emit ("sll " ++ register ++ ", " ++ register ++ ", " ++ show (elementShift t)))
     isUnsigned :: Type -> Bool
-    isUnsigned t = isPointer t || t == UnsignedInt
+    isUnsigned t = isPointer t || t == Unsigned 4
     unsigned :: Bool
     unsigned = isUnsigned left || (isUnsigned right && operator `notElem` [ShiftLeft, ShiftRight])
     result :: Type
     result
-      | operator `elem` [Less, LessOrEqual, Greater, GreaterOrEqual, Equal, NotEqual] = Int
+      | operator `elem` [Less, LessOrEqual, Greater, GreaterOrEqual, Equal, NotEqual] = Signed 4
       | sums && isPointer left = left
       | sums && isPointer right = right
-      | unsigned = UnsignedInt
-      | otherwise = Int
+      | unsigned = Unsigned 4
+      | otherwise = Signed 4
     -- the instruction, and the one for unsigned operands
     signedOr :: String -> String -> String
     signedOr signed other = if unsigned then other else signed
@@ -439,7 +472,7 @@ binary operator left right = do
       BitOr -> "or"
 
 -- | A call: the arguments in @$a0@ to @$a3@, the result in @$t0@.  The @io.h@ and @os.h@
--- functions are syscalls.  A function the file does not declare returns an @int@.
+-- functions are syscalls.  A function the file does not declare returns an @int32_t@.
 call :: String -> [Expression] -> Generate Type
 call n arguments = do
   traverse_ (\argument -> value argument >> push) arguments
@@ -450,14 +483,14 @@ call n arguments = do
     "print_string" -> syscall Void 4
     "print_int" -> syscall Void 1
     "print_char" -> syscall Void 11
-    "read_char" -> syscall Int 12
+    "read_char" -> syscall (Signed 4) 12
     "os_exit" -> syscall Void 17
-    "os_open" -> syscall Int 13
-    "os_read" -> syscall Int 14
-    "os_write" -> syscall Int 15
-    "os_close" -> syscall Int 16
+    "os_open" -> syscall (Signed 4) 13
+    "os_read" -> syscall (Signed 4) 14
+    "os_write" -> syscall (Signed 4) 15
+    "os_close" -> syscall (Signed 4) 16
     -- the number goes through the pointer; $a3 is not 0 at the end of the input
-    "read_int_from_stdin" -> syscall Int 5 <* emit "sw $v0, 0($a0)" <* emit "move $t0, $a3"
+    "read_int_from_stdin" -> syscall (Signed 4) 5 <* emit "sw $v0, 0($a0)" <* emit "move $t0, $a3"
     "os_brk" -> breakTo
     _ -> do
       emit ("jal " ++ n)
@@ -465,7 +498,7 @@ call n arguments = do
       meaning :: Maybe Meaning <- asks (Map.lookup n . names)
       pure $ case meaning of
         Just (Routine t) -> t
-        _ -> Int
+        _ -> Signed 4
   where
     syscall :: Type -> Int -> Generate Type
     syscall t number = t <$ traverse_ emit ["li $v0, " ++ show number, "syscall", "move $t0, $v0"]

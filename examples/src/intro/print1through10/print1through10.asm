@@ -42,7 +42,7 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  i           | -8($fp)     | $t0 (copy) | int       |   4   | loop counter 0..10; home on stack
+#  i           | -8($fp)     | $t0 (copy) | int32_t   |   4   | loop counter 0..10; home on stack
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------
@@ -86,8 +86,8 @@ main:
         sw $fp, 4($sp)               # save caller's $fp -> -4($fp)
         addiu $fp, $sp, 8            # $fp = top of our frame
 
-        # int i = 0;
-        li $t0, 0                    # -.  int i = 0;
+        # int32_t i = 0;
+        li $t0, 0                    # -.  int32_t i = 0;
         sw $t0, -8($fp)              # -'
 
 beginningOfLoop:

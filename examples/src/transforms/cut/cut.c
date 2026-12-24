@@ -50,8 +50,8 @@ char line[LINEMAX];
 
 /* Parse "N-M" into *low, *high.  Returns 0 on success, -1 on
  * parse error.  Both halves required. */
-int parse_range(const char* text, int* low, int* high) {
-  int v = 0;
+int32_t parse_range(const char* text, int32_t* low, int32_t* high) {
+  int32_t v = 0;
   if (*text < '0' || *text > '9') return -1;
   while (*text >= '0' && *text <= '9') {
     v = v * 10 + (*text - '0');
@@ -71,22 +71,22 @@ int parse_range(const char* text, int* low, int* high) {
 }
 
 int my_main(int argc, char** argv) {
-  int open_file;
-  int enough_arguments;
-  int not_too_many;
-  int argument_count_ok;
-  int usage_ok;
-  int parsed;
-  int lo_positive;
-  int in_order;
-  int range_ok;
-  int fd;
-  int len;
+  int32_t open_file;
+  int32_t enough_arguments;
+  int32_t not_too_many;
+  int32_t argument_count_ok;
+  int32_t usage_ok;
+  int32_t parsed;
+  int32_t lo_positive;
+  int32_t in_order;
+  int32_t range_ok;
+  int32_t fd;
+  int32_t len;
   char c;
-  int i;
-  int lo;
-  int hi;
-  long bytes_read;
+  int32_t i;
+  int32_t lo;
+  int32_t hi;
+  int32_t bytes_read;
   /* Require: cut -c N-M [FILE|-] */
   enough_arguments = argc >= 3;
   not_too_many = argc <= 4;
@@ -133,7 +133,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (open_file) {
-    fd = (int)os_open(argv[3], OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(argv[3], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(argv[3]);

@@ -113,9 +113,9 @@ brings. Registers are variables named without the `$` (`t0`); `$zero` is written
 | `addiu $t0, $t0, 1` | `t0 = t0 + 1;` |
 | `sll $t4, $t2, 2` | `t4 = t2 << 2;` |
 | `slt $t3, $t0, $t1` | `t3 = (t0 < t1);` |
-| `lw $t0, -8($fp)` | `t0 = i;` with a name, else `t0 = *(int *)(fp - 8);` |
-| `sw $t0, -8($fp)` | `i = t0;` with a name, else `*(int *)(fp - 8) = t0;` |
-| `lb` / `lbu` | the same with `signed char` / `unsigned char` |
+| `lw $t0, -8($fp)` | `t0 = i;` with a name, else `t0 = *(int32_t *)(fp - 8);` |
+| `sw $t0, -8($fp)` | `i = t0;` with a name, else `*(int32_t *)(fp - 8) = t0;` |
+| `lb` / `lbu` | the same with `int8_t` / `uint8_t` |
 | `beq $at, $zero, done` | `if (at == 0) goto done;` |
 | `j loop` | `goto loop;` |
 | `jal square` | `square();` |
@@ -131,6 +131,10 @@ brings. Registers are variables named without the `$` (`t0`); `$zero` is written
   is false: go on". At L2 each real instruction it became has its own block, headed by
   the source line and its place (`1 of 2: slti $at, $t0, 11`), with its own rendering
   (`at = (t0 < 11);`); the last one leads with the source line's outcome.
+- **An integer type is written with its size** (`int32_t`, `(uint32_t)t0`), because the
+  size and the sign are what tell `lw`, `lhu` and `lb` apart (William Emerison Six
+  <billsix@gmail.com>, 2026-12-24). The learner knows `int`, so L1's opening text and
+  L2's first `new here` say that `int32_t` is the same type.
 - **Where C has no honest equivalent** (an overflow trap, HI/LO, a delay slot,
   `lwl`/`lwr`), the rendering is the nearest C and L3 says where the machine differs. A
   rendering never claims more than the instruction did.
@@ -139,10 +143,10 @@ brings. Registers are variables named without the `$` (`t0`); `$zero` is written
   the table names, an operand that matches a row's `memory addr` column (`-8($fp)`, a
   `.data` label) is written with the row's `C variable` name. Parenthesized bookkeeping
   rows (`(saved $fp)`) keep their text. A file without a table, or an operand without a
-  row, shows the slot (`*(int *)(fp - 8)`). The table is therefore input the simulator
-  parses (`src/explain-source.c`: a comment line containing `SYMBOL TABLE (routine:`
-  opens it (`SYMBOL TABLE (global)` opens the file-scope data's table, whose rows are
-  named in every routine after the routine's own rows; golden
+  row, shows the slot (`*(int32_t *)(fp - 8)`). The table is therefore input the
+  simulator parses (`src/explain-source.c`: a comment line containing
+  `SYMBOL TABLE (routine:` opens it (`SYMBOL TABLE (global)` opens the file-scope data's
+  table, whose rows are named in every routine after the routine's own rows; golden
   `tests/tt.explain_views.global.expected`), each `|`-separated row gives the name in
   its first column and the location in its second, a blank line or a full-width rule
   closes it). Only memory locations are named: a variable the table says lives in a

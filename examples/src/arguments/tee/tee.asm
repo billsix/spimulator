@@ -40,7 +40,7 @@
 #          rather than silent truncation of the file list.
 #
 #          STACK-VISIBLE STYLE: every C local lives in main's stack
-#          frame — including the array `int fds[8]`, which occupies a
+#          frame — including the array `int32_t fds[8]`, which occupies a
 #          contiguous 32-byte region of the frame (fds[0] at the
 #          lowest address, &fds[k] = ($fp-60) + 4*k).  `char
 #          buf[4096]` is not a local: the C declares it at file
@@ -73,13 +73,13 @@
 #  ------------+---------------+------------+------------+-------+---------------------------
 #  argc        | -8($fp)       | $t1 (copy) | int        |    4  | arrives in $a0; homed, reloaded to test
 #  argv        | -12($fp)      | $t1 (copy) | char **    |    4  | arrives in $a1; argv[i] fetched per open
-#  nfds        | -16($fp)      | $t0 (copy) | int        |    4  | count of open fds (also next fds[] slot)
-#  i           | -20($fp)      | $t0 (copy) | int        |    4  | open-loop index 1..argc-1
-#  file_count  | —             | $t0        | int        |    4  | argc - 1, checked against MAX_OUT
-#  fd          | —             | $v0        | int        |    4  | os_open result, stored straight into fds[nfds]
-#  n           | -24($fp)      | $t0 (copy) | long       |    4  | bytes from the last read; sign -> exit status
-#  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1
-#  fds[8]      | -60..-32($fp) | $t0 (addr) | int[8]     |   32  | open() results; fds[0] at -60, fds[7] at -32
+#  nfds        | -16($fp)      | $t0 (copy) | int32_t    |    4  | count of open fds (also next fds[] slot)
+#  i           | -20($fp)      | $t0 (copy) | int32_t    |    4  | open-loop index 1..argc-1
+#  file_count  | —             | $t0        | int32_t    |    4  | argc - 1, checked against MAX_OUT
+#  fd          | —             | $v0        | int32_t    |    4  | os_open result, stored straight into fds[nfds]
+#  n           | -24($fp)      | $t0 (copy) | int32_t    |    4  | bytes from the last read; sign -> exit status
+#  j           | -28($fp)      | $t0 (copy) | int32_t    |    4  | fan/close-loop index 0..nfds-1
+#  fds[8]      | -60..-32($fp) | $t0 (addr) | int32_t[8] |   32  | open() results; fds[0] at -60, fds[7] at -32
 #  (saved $fp) | -4($fp)       | —          | frame ptr  |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------

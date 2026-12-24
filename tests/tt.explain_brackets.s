@@ -4,8 +4,8 @@
 # heading.  The golden is tt.explain_views.brackets.expected.
 #
 #   int main(void) {
-#     int i;
-#     int sum;
+#     int32_t i;
+#     int32_t sum;
 #     sum = 0;
 #     for (i = 1; i <= 2; i++) sum = sum + i * '(';
 #     print_int(sum);
@@ -26,8 +26,8 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------
-#  i           | -12($fp)    | $t0 (copy) | int       |   4   | loop counter, 1..2
-#  sum         | -16($fp)    | $t1 (copy) | int       |   4   | running total
+#  i           | -12($fp)    | $t0 (copy) | int32_t   |   4   | loop counter, 1..2
+#  sum         | -16($fp)    | $t1 (copy) | int32_t   |   4   | running total
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 main:
         # the frame

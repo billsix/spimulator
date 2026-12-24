@@ -43,21 +43,21 @@
 #  nlMsg       | nlMsg (.data)    | —        | char[]     |   2   | "\n", after a line and the file name
 #  prev_line[] | prevLine (.data) | —        | char[1024] | 1024  | file-scope previous line
 #  cur_line[]  | curLine (.data)  | —        | char[1024] | 1024  | file-scope current line
-#  prev_len    | prevLen (.data)  | —        | int        |   4   | file-scope; -1 = "no previous line yet"
-#  cur_len     | curLen (.data)   | —        | int        |   4   | file-scope; bytes in cur_line
+#  prev_len    | prevLen (.data)  | —        | int32_t    |   4   | file-scope; -1 = "no previous line yet"
+#  cur_len     | curLen (.data)   | —        | int32_t    |   4   | file-scope; bytes in cur_line
 #
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr      | register   | C type     | bytes | role / notes
-#  ------------+------------------+------------+------------+-------+---------------------------
-#  open_file   | —                | (a branch) | int        |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
-#  argc        | —                | $a0        | int        |   4   | entry only; tested by the dispatch
-#  fd          | -12($fp)         | $t0 (copy) | int        |   4   | STDIN (0) or opened file descriptor
-#  argv1       | -16($fp)         | $t0 (copy) | char *     |   4   | argv[1]; "-"/FILE, kept for error msg
-#  c           | -20($fp)         | —          | char       |   1   | read byte's stack slot; &c passed to os_read
-#  bytes_read  | —                | $v0        | long       |   4   | os_read's return; <= 0 ends the loop
-#  (saved $ra) | -4($fp)          | —          | code addr  |   4   | jal emit_if_new
-#  (saved $fp) | -8($fp)          | —          | frame ptr  |   4   | caller's frame pointer
+#  C variable  | memory addr      | register   | C type    | bytes | role / notes
+#  ------------+------------------+------------+-----------+-------+---------------------------
+#  open_file   | —                | (a branch) | int32_t   |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  argc        | —                | $a0        | int       |   4   | entry only; tested by the dispatch
+#  fd          | -12($fp)         | $t0 (copy) | int32_t   |   4   | STDIN (0) or opened file descriptor
+#  argv1       | -16($fp)         | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
+#  c           | -20($fp)         | —          | char      |   1   | read byte's stack slot; &c passed to os_read
+#  bytes_read  | —                | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the loop
+#  (saved $ra) | -4($fp)          | —          | code addr |   4   | jal emit_if_new
+#  (saved $fp) | -8($fp)          | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
 #  stdin: transforms/uniq/uniq.input
@@ -85,7 +85,7 @@ main:
         sw $fp, 12($sp)              # -> -8($fp)
         addiu $fp, $sp, 20
 
-        li $t0, 0                    # -.  int fd = STDIN;
+        li $t0, 0                    # -.  int32_t fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
         sw $zero, -16($fp)           # argv1 = 0
 
@@ -100,7 +100,7 @@ main:
         beq $t1, $0, read_loop       # -'  open_file = 0: stdin
 
 do_open:
-        lw $a0, -16($fp)             # -.  fd = (int)os_open(argv[1],
+        lw $a0, -16($fp)             # -.  fd = (int32_t)os_open(argv[1],
         li $v0, 13                   #  |       OS_O_RDONLY, 0);
         li $a1, 0                    #  |
         li $a2, 0                    #  |
@@ -186,7 +186,7 @@ usage:
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  i           | -12($fp)    | $t5 (copy) | int       |   4   | copy index into prev_line
+#  i           | -12($fp)    | $t5 (copy) | int32_t   |   4   | copy index into prev_line
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal lines_equal
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -250,18 +250,18 @@ emit_return:
         jr $ra                       # -'
 
 
-# int lines_equal(const char* left, int left_length,
-#                        const char* right, int right_length)
+# int32_t lines_equal(const char* left, int32_t left_length,
+#                        const char* right, int32_t right_length)
 #
 #  SYMBOL TABLE (routine: lines_equal)
 #
 #  C variable   | memory addr | register   | C type       | bytes | role / notes
 #  -------------+-------------+------------+--------------+-------+---------------------------
 #  left         | -8($fp)     | $a0, $t3   | const char * |   4   | first line (arrives in $a0)
-#  left_length  | -12($fp)    | $a1, $t1   | int          |   4   | its length (arrives in $a1)
+#  left_length  | -12($fp)    | $a1, $t1   | int32_t      |   4   | its length (arrives in $a1)
 #  right        | -16($fp)    | $a2, $t4   | const char * |   4   | second line (arrives in $a2)
-#  right_length | -20($fp)    | $a3, $t2   | int          |   4   | its length (arrives in $a3)
-#  i            | -24($fp)    | $t5 (copy) | int          |   4   | compare index
+#  right_length | -20($fp)    | $a3, $t2   | int32_t      |   4   | its length (arrives in $a3)
+#  i            | -24($fp)    | $t5 (copy) | int32_t      |   4   | compare index
 #  (saved $fp)  | -4($fp)     | —          | frame ptr    |   4   | caller's frame pointer
 #
 #  Returns $v0 = 1 if the lines are equal, 0 if not.  lines_equal makes no

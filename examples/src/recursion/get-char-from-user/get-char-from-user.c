@@ -59,7 +59,7 @@ const char commaSpaceValue[] = ", value ";
 const char nl[] = "\n";
 
 __attribute__((noreturn)) void _start(void) {
-  int ch = read_char();
+  int32_t ch = read_char();
   while (ch != -1) {
     if (ch != '\n') {
       print_string(chWas);

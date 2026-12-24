@@ -57,12 +57,15 @@ line 11   li $t0, 0x10010001           (2 of 2: ori $t0, $at, 1)
 
 line 12   lw $t1, 0($t0)
   => exception 4 (an address error on a load): the instruction did not finish
-     in C      t1 = *(int *)t0;
+     in C      t1 = *(int32_t *)t0;
      read      $t0 = 0x10010001
      wrote     nothing
      next      the exception handler
      new here  N($reg): base + offset addressing: the memory at the address in
                the register plus N bytes.
+               int32_t: a C integer 32 bits wide, as a register is; it is the
+               type that C calls `int` here. uint32_t is the same without a
+               sign, and int16_t and int8_t are 2 bytes and 1 byte wide.
                Data transfer instructions: Move data between registers and
                memory. MIPS is load/store — math never operates on memory
                directly.

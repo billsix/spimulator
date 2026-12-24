@@ -49,9 +49,9 @@ const char commasText[] = " commas, ";
 const char stopsText[] = " stops\n";
 
 __attribute__((noreturn)) void _start(void) {
-  int comma_count = 0;
-  int period_count = 0;
-  int this_char = read_char();
+  int32_t comma_count = 0;
+  int32_t period_count = 0;
+  int32_t this_char = read_char();
   while (this_char != -1) {
     if (this_char == '.') period_count = period_count + 1;
     if (this_char == ',') comma_count = comma_count + 1;

@@ -41,8 +41,8 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+-----------------------
-#  a           | -8($fp)     | $t0 (copy) | int       |   4   | first int; home on stack
-#  b           | -12($fp)    | $t0 (copy) | int       |   4   | second int; home on stack
+#  a           | -8($fp)     | $t0 (copy) | int32_t   |   4   | first int; home on stack
+#  b           | -12($fp)    | $t0 (copy) | int32_t   |   4   | second int; home on stack
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------

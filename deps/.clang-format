@@ -1,5 +1,5 @@
-# Third-party sources vendored as released (ncurses from ftp.gnu.org/gnu/ncurses,
+# Third-party sources vendored as released (musl from musl.libc.org, ncurses from ftp.gnu.org/gnu/ncurses,
 # libedit from thrysoee.dk/editline, Dear ImGui from github.com/ocornut/imgui): never
-# reformat them. tools/update-ncurses.sh, tools/update-libedit.sh and
-# tools/update-imgui.sh replace them.
+# reformat them. tools/update-<name>.sh replaces
+# each.
 DisableFormat: true

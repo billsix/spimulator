@@ -60,13 +60,13 @@ const char errMsg[] = "expand: cannot open ";
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int open_file;
-  int fd = STDIN;
-  int col;
+  int32_t open_file;
+  int32_t fd = STDIN;
+  int32_t col;
   char c;
-  int spaces;
-  int i;
-  long bytes_read;
+  int32_t spaces;
+  int32_t i;
+  int32_t bytes_read;
 
   if (argc > 2) {
     print_string(usageMsg);
@@ -83,7 +83,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (open_file) {
-    fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(argv[1]);

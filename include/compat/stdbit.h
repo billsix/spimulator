@@ -1,7 +1,7 @@
 /* SPIM S20 MIPS simulator.
    The part of C23's <stdbit.h> the simulator uses (stdc_leading_zeros and
    stdc_leading_ones), for a C library that has no <stdbit.h>: musl 1.2.6,
-   which the static build links (tasks/reference/static-musl-binary.md).
+   which spimulator is linked with (tasks/reference/static-musl-binary.md).
    meson.build puts this directory on the include path only when the C
    library's own <stdbit.h> is missing.
    SPDX-License-Identifier: BSD-3-Clause

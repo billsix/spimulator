@@ -70,17 +70,17 @@
 const char nanMsg[] = "nan";
 const char infMsg[] = "inf";
 
-int cur; /* current lookahead character (-1 at EOF) */
+int32_t cur; /* current lookahead character (-1 at EOF) */
 
 void advance(void) { cur = read_char(); }
 
 /* Print `value` deterministically — identical to rpn/calc-sdt's printer, so all
  * three agree byte-for-byte. */
 void print_double(double value) {
-  int integer_part;
+  int32_t integer_part;
   double fraction;
-  int i;
-  int digit;
+  int32_t i;
+  int32_t digit;
   double doubled;
 
   if (value != value) {
@@ -96,7 +96,7 @@ void print_double(double value) {
     print_string(infMsg);
     return;
   }
-  integer_part = (int)value;
+  integer_part = (int32_t)value;
   fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
@@ -105,7 +105,7 @@ void print_double(double value) {
   print_char('.');
   for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    digit = (int)fraction;
+    digit = (int32_t)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
@@ -117,8 +117,8 @@ double parse_expr(void); /* forward decl for the '(' expr ')' rule */
 double parse_factor(void) {
   double value;
   double mantissa;
-  int fractional_digits;
-  int i;
+  int32_t fractional_digits;
+  int32_t i;
 
   if (cur == '-') {
     advance();

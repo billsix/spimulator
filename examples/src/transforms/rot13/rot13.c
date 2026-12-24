@@ -81,7 +81,7 @@
 
 // doc-region-begin start
 __attribute__((noreturn)) void _start(void) {
-  int ch;
+  int32_t ch;
   while (1) {
     ch = read_char();
     if (ch == -1) break; /* end of input */

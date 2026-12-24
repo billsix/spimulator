@@ -89,7 +89,7 @@ const char toMsg[] = " to ";
 const char usageMsg[] = "usage: hanoi N\n";
 
 // doc-region-begin hanoi
-void hanoi(int n, char src, char dst, char tmp) {
+void hanoi(int32_t n, char src, char dst, char tmp) {
   if (n == 0) return;
   hanoi(n - 1, src, tmp, dst);
   print_string(moveMsg);
@@ -102,7 +102,7 @@ void hanoi(int n, char src, char dst, char tmp) {
 // doc-region-end hanoi
 
 int my_main(int argc, char** argv) {
-  int n;
+  int32_t n;
 
   if (argc != 2) {
     print_string(usageMsg);

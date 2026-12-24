@@ -37,7 +37,22 @@ endif
 # BSD-licensed line-editing library. Auto by default; gate with
 # -Dline_editing=disabled to skip if not packaged, or -Dline_editing=enabled
 # to fail hard if missing.
-libedit_dep = dependency('libedit', required: get_option('line_editing'))
+#
+# -Dmusl_prefix=DIR links spimulator, and only spimulator, with the vendored musl
+# (tasks/reference/static-musl-binary.md): clang takes the C library's headers and
+# archives from DIR, and libedit and ncurses, built against it, come from there too.
+musl_prefix = get_option('musl_prefix')
+musl_args = []
+musl_link_args = []
+if musl_prefix != ''
+  musl_args = ['--target=' + host_machine.cpu_family() + '-linux-musl',
+               '--sysroot=' + musl_prefix]
+  musl_link_args = musl_args + ['-static']
+  libedit_dep = declare_dependency(
+    link_args: [musl_prefix / 'lib' / 'libedit.a', musl_prefix / 'lib' / 'libncurses.a'])
+else
+  libedit_dep = dependency('libedit', required: get_option('line_editing'))
+endif
 if libedit_dep.found()
   add_project_arguments('-DHAVE_LIBEDIT=1', language: 'c')
 endif
@@ -91,11 +106,15 @@ spim_source_files = source_files + files('src/spim.c')
 # Include directories
 # Note: meson.current_build_dir() allows accessing generated files
 inc = include_directories('include')
+spimulator_inc = inc
 # C23's <stdbit.h> (run.c's stdc_leading_zeros and stdc_leading_ones): musl
-# 1.2.6, which the static build links, has none, so include/compat supplies the
-# two functions when the C library lacks the header.
+# 1.2.6 has none, so include/compat supplies the two functions when the C
+# library lacks the header.  spimulator's C library may not be the system's.
 if not cc.has_header('stdbit.h')
   inc = include_directories('include', 'include/compat')
+endif
+if not cc.has_header('stdbit.h', args: musl_args)
+  spimulator_inc = include_directories('include', 'include/compat')
 endif
 
 link_libraries = [
@@ -133,8 +152,9 @@ if get_option('software_alu')
 endif
 spimulator_exe = executable('spimulator',
   spim_source_files,
-  include_directories: inc,
-  c_args: core_c_args,
+  include_directories: spimulator_inc,
+  c_args: core_c_args + musl_args,
+  link_args: musl_link_args,
   dependencies: link_libraries + [libedit_dep],
   install: true
 )
@@ -266,12 +286,24 @@ if clang_for_ast.found()
   # initializer in the core is written `{.name = …}`.  tools/c_designated_init_check.py
   # reads the same AST and fails on a positional one not accepted with a
   # `designated-init-check: ok` comment.  Scoped to the core: the teaching C under
-  # examples/ stays in the subset tasks/mini-c-compiler.md compiles.
+  # examples/ stays in the subset that spimcc compiles.
   test('designated_init_check', find_program('python3'),
        args: [meson.current_source_dir() / 'tools' / 'c_designated_init_check.py',
               meson.current_build_dir(), 'src', 'include', 'gui'],
        workdir: meson.current_source_dir(),
        suite: 'regression', timeout: ast_check_timeout)
+endif
+
+# A debugger steps from src/ into the C library, libedit and ncurses, and shows
+# their sources (tests/check-libc-debugging.sh); only the vendored ones, built with
+# debug information, allow it.
+if musl_prefix != ''
+  foreach debugger : ['gdb', 'lldb']
+    test('libc-debugging-' + debugger, files('tests/check-libc-debugging.sh'),
+         args: [debugger, spimulator_exe.full_path(),
+                meson.current_source_dir() / 'helloworld.s'],
+         suite: 'libc', timeout: 120)
+  endforeach
 endif
 
 # --- Examples curriculum (paired C + MIPS-asm teaching demos) -----------

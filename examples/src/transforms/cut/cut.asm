@@ -50,13 +50,13 @@
 #  c           | -36($fp)     | —          | char      |   1   | read byte's stack slot; &c passed to os_read
 #  usage_ok, range_ok, open_file and their steps: branches, not slots (each is tested once,
 #              right where it is made; the comments on the branches below name them)
-#  lo          | -12($fp)     | $t1 (copy) | int       |   4   | range start (1-indexed)
-#  hi          | -16($fp)     | $t1 (copy) | int       |   4   | range end (1-indexed, inclusive)
-#  fd          | -20($fp)     | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
+#  lo          | -12($fp)     | $t1 (copy) | int32_t   |   4   | range start (1-indexed)
+#  hi          | -16($fp)     | $t1 (copy) | int32_t   |   4   | range end (1-indexed, inclusive)
+#  fd          | -20($fp)     | $t0 (copy) | int32_t   |   4   | STDIN (0) or opened file descriptor
 #  argv        | -24($fp)     | $a1 (copy) | char **   |   4   | kept for argv[2]/argv[3] + error msg
-#  len         | -28($fp)     | $t2 (copy) | int       |   4   | current line length
-#  parsed      | —            | $v0        | int       |   4   | parse_range's return; < 0 is a bad range
-#  bytes_read  | —            | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
+#  len         | -28($fp)     | $t2 (copy) | int32_t   |   4   | current line length
+#  parsed      | —            | $v0        | int32_t   |   4   | parse_range's return; < 0 is a bad range
+#  bytes_read  | —            | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)      | —          | code addr |   4   | jal parse_range / emit_range
 #  (saved $fp) | -8($fp)      | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -131,7 +131,7 @@ argc_ok:
         beq $t1, $0, read_setup      # -'  "-" means stdin
 
 do_open:
-        move $a0, $t0                # -.  fd = (int)os_open(argv[3], 0, 0);
+        move $a0, $t0                # -.  fd = (int32_t)os_open(argv[3], 0, 0);
         li $v0, 13                   #  |
         li $a1, 0                    #  |
         li $a2, 0                    #  |
@@ -235,16 +235,16 @@ usage:
         syscall                      # -'
 
 
-# int parse_range(const char* text, int* low, int* high)
+# int32_t parse_range(const char* text, int32_t* low, int32_t* high)
 #
 #  SYMBOL TABLE (routine: parse_range)
 #
 #  C variable  | memory addr | register   | C type       | bytes | role / notes
 #  ------------+-------------+------------+--------------+-------+---------------------------
 #  text        | -8($fp)     | $a0, $t0   | const char * |   4   | the "N-M" text (arrives in $a0); advanced
-#  low         | -12($fp)    | $a1, $t4   | int *        |   4   | &lo in main's frame (arrives in $a1)
-#  high        | -16($fp)    | $a2, $t4   | int *        |   4   | &hi in main's frame (arrives in $a2)
-#  v           | -20($fp)    | $t1 (copy) | int          |   4   | the number being accumulated
+#  low         | -12($fp)    | $a1, $t4   | int32_t *    |   4   | &lo in main's frame (arrives in $a1)
+#  high        | -16($fp)    | $a2, $t4   | int32_t *    |   4   | &hi in main's frame (arrives in $a2)
+#  v           | -20($fp)    | $t1 (copy) | int32_t      |   4   | the number being accumulated
 #  (*text)     | —           | $t2        | char         |   1   | transient: the byte at text
 #  (saved $fp) | -4($fp)     | —          | frame ptr    |   4   | caller's frame pointer
 #
@@ -329,10 +329,10 @@ pr_return:
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  lo          | —           | $a0        | int       |   4   | range start (arrives in $a0; used once)
-#  hi          | —           | $a1        | int       |   4   | range end (stays in $a1)
-#  len         | —           | $a2        | int       |   4   | line length (stays in $a2)
-#  i           | -8($fp)     | $t0 (copy) | int       |   4   | index into line[]
+#  lo          | —           | $a0        | int32_t   |   4   | range start (arrives in $a0; used once)
+#  hi          | —           | $a1        | int32_t   |   4   | range end (stays in $a1)
+#  len         | —           | $a2        | int32_t   |   4   | line length (stays in $a2)
+#  i           | -8($fp)     | $t0 (copy) | int32_t   |   4   | index into line[]
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  The args stay in $a1/$a2 (preserved across the print syscall, which only

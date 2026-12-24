@@ -15,24 +15,29 @@ import Data.Int (Int32)
 data Type
   = Void
   | Char
-  | UnsignedChar
-  | -- | also @long@
-    Int
-  | UnsignedInt
+  | -- | a signed integer of this many bytes: @int8_t@, @int16_t@ and @int32_t@.
+    -- @int@ and @long@ are @int32_t@.
+    Signed Int
+  | -- | an unsigned one: @uint8_t@, @uint16_t@ and @uint32_t@.  @unsigned char@ is
+    -- @uint8_t@; @unsigned int@ and @size_t@ are @uint32_t@.
+    Unsigned Int
   | Pointer Type
   | Array Int Type
   deriving (Eq, Show)
 
 -- | Bytes a variable of the type takes.
 --
--- >>> map sizeOf [Char, UnsignedInt, Pointer Char, Array 5 Int]
--- [1,4,4,20]
+-- >>> map sizeOf [Char, Unsigned 2, Pointer Char, Array 5 (Signed 4)]
+-- [1,2,4,20]
 sizeOf :: Type -> Int
-sizeOf (Array count element) = count * sizeOf element
-sizeOf t
+sizeOf t = case t of
   -- void's 1 is GNU C's: it makes void * arithmetic count bytes
-  | t `elem` [Void, Char, UnsignedChar] = 1
-  | otherwise = 4
+  Void -> 1
+  Char -> 1
+  Signed bytes -> bytes
+  Unsigned bytes -> bytes
+  Pointer _ -> 4
+  Array count element -> count * sizeOf element
 
 -- | An operator that evaluates both its operands.
 data BinaryOperator
@@ -60,7 +65,7 @@ data UnaryOperator = Negate | Not | Complement
 
 -- | An expression.  @a[i]@ is @*(a + i)@, as in C.
 data Expression
-  = -- | a number or a character; an @int@, whatever its suffix
+  = -- | a number or a character; an @int32_t@, whatever its suffix
     Number Int32
   | -- | a string literal, without its final 0
     Text String

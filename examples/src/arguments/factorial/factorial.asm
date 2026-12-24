@@ -63,13 +63,13 @@
 #
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register   | C type       | bytes | role / notes
-#  ------------+-------------+------------+--------------+-------+---------------------------
-#  argc        | —           | $a0        | int          |   4   | entry only; tested, then dead
-#  argv        | —           | $a1        | char **      |   4   | entry only; argv[1] fetched
-#  n           | -12($fp)    | $a0 (copy) | int          |   4   | the parsed argument
-#  (saved $ra) | -4($fp)     | —          | code addr    |   4   | return into the runtime
-#  (saved $fp) | -8($fp)     | —          | frame ptr    |   4   | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  argc        | —           | $a0        | int       |   4   | entry only; tested, then dead
+#  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched
+#  n           | -12($fp)    | $a0 (copy) | int32_t   |   4   | the parsed argument
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
+#  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (input: factorial 5, at factorial_loop pass 3, inside
@@ -151,15 +151,15 @@ usage:
         syscall                      # -'
 
 
-# unsigned int factorial(int n)
+# uint32_t factorial(int32_t n)
 #
 #  SYMBOL TABLE (routine: factorial)
 #
-#  C variable  | memory addr | register   | C type       | bytes | role / notes
-#  ------------+-------------+------------+--------------+-------+---------------------------
-#  n           | -8($fp)     | $a0, $t0   | int          |   4   | loop counter (arrives in $a0)
-#  result      | -12($fp)    | $t1 (copy) | unsigned int |   4   | running product; the return
-#  (saved $fp) | -4($fp)     | —          | frame ptr    |   4   | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  n           | -8($fp)     | $a0, $t0   | int32_t   |   4   | loop counter (arrives in $a0)
+#  result      | -12($fp)    | $t1 (copy) | uint32_t  |   4   | running product; the return
+#  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  factorial makes no `jal`, so it keeps its return address in $ra and
 #  saves only $fp.
@@ -170,14 +170,14 @@ factorial:
         addiu $fp, $sp, 12
         sw $a0, -8($fp)              # n (arrives in $a0)
 
-        li $t1, 1                    # -.  unsigned int result = 1;
+        li $t1, 1                    # -.  uint32_t result = 1;
         sw $t1, -12($fp)             # -'
 
 factorial_loop:
         lw $t0, -8($fp)              # -.  while (n > 1)
         li $t1, 1                    #  |
         ble $t0, $t1, factorial_done # -'  (leave the loop when n <= 1)
-        lw $t1, -12($fp)             # -.  result = result * (unsigned int)n;
+        lw $t1, -12($fp)             # -.  result = result * (uint32_t)n;
         lw $t0, -8($fp)              #  |
         mult $t1, $t0                #  |  result * n
         mflo $t1                     #  |
@@ -202,13 +202,13 @@ factorial_done:
 #
 #  SYMBOL TABLE (routine: atoi — leaf helper, register-based)
 #
-#  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+------------------------------
-#  (arg) str  | —           | $a0      | char * |   4   | address of the string, walked
-#  value      | —           | $v0      | int    |   4   | accumulator; becomes the return
-#  sign       | —           | $t1      | int    |   4   | +1 or -1
-#  digit      | —           | $t0      | int    |   4   | one byte decoded to 0..9
-#  ten        | —           | $t2      | int    |   4   | constant multiplier
+#  C variable | memory addr | register | C type  | bytes | role / notes
+#  -----------+-------------+----------+---------+-------+------------------------------
+#  (arg) str  | —           | $a0      | char *  |   4   | address of the string, walked
+#  value      | —           | $v0      | int32_t |   4   | accumulator; becomes the return
+#  sign       | —           | $t1      | int32_t |   4   | +1 or -1
+#  digit      | —           | $t0      | int32_t |   4   | one byte decoded to 0..9
+#  ten        | —           | $t2      | int32_t |   4   | constant multiplier
 #
 # Input:  $a0 = address of null-terminated decimal string
 # Output: $v0 = parsed value

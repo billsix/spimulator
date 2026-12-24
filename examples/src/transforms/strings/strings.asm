@@ -45,9 +45,9 @@
 #  C variable  | memory addr     | register   | C type    | bytes | role / notes
 #  ------------+-----------------+------------+-----------+-------+---------------------------
 #  pending[]   | -16..-13($fp)   | —          | char[4]   |   4   | first 4 bytes of a candidate run; pending[0] at -16($fp)
-#  run         | -8($fp)         | $t1 (copy) | int       |   4   | current printable-run length
-#  ch          | -12($fp)        | $t0 (copy) | int       |   4   | byte from read_char (-1 at EOF)
-#  i           | —               | $t3        | int       |   4   | transient flush index
+#  run         | -8($fp)         | $t1 (copy) | int32_t   |   4   | current printable-run length
+#  ch          | -12($fp)        | $t0 (copy) | int32_t   |   4   | byte from read_char (-1 at EOF)
+#  i           | —               | $t3        | int32_t   |   4   | transient flush index
 #  (saved $fp) | -4($fp)         | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)

@@ -1,63 +1,69 @@
-# The static musl binary
+# spimulator's C library: the vendored musl
 
-**Reference document.** How the image builds `spimulator-static`, one statically linked
-x86-64 executable with line editing that runs on any Linux without shared libraries, and
-why it is built that way. Written 2026-12-22 (William Emerison Six <billsix@gmail.com>,
-decisions of 2026-11-14) from `tasks/archive/2026/12/22/static-musl-binary.md`.
+**Reference document.** How the image links `spimulator` with a musl, a libedit and an
+ncurses built here from vendored source, so that a debugger can step into any of them,
+and how the same build gives one file that runs on any x86-64 Linux. Records:
+`tasks/archive/2026/12/22/static-musl-binary.md` and
+`tasks/archive/2026/12/24/vendored-musl-for-debugging.md`.
 
 ## What gets built, and where
 
-- **musl 1.2.6** from Fedora 45 (`musl-devel`, `musl-gcc`, `musl-libc-static`;
-  `entrypoint/06-install-musl.sh`). Fedora's static archives of libedit and ncurses are
-  built against glibc and cannot link with musl, so both are built from source.
-- **ncurses and libedit, vendored by source** under `deps/ncurses` and `deps/libedit`,
-  the unpacked upstream release tarballs (ftp.gnu.org/gnu/ncurses; thrysoee.dk/editline,
-  the portable NetBSD libedit). The pins match Fedora 45's packages: ncurses 6.6,
-  libedit 20260512-3.1. The pin is the subject of the commit that vendored it
+- **musl, ncurses and libedit, vendored by source** under `deps/`, the unpacked upstream
+  release tarballs (musl.libc.org; ftp.gnu.org/gnu/ncurses; thrysoee.dk/editline, the
+  portable NetBSD libedit). The pins match Fedora 45's packages: musl 1.2.6, ncurses
+  6.6, libedit 20260512-3.1. The pin is the subject of the commit that vendored it
   (`git log --oneline -- deps/`).
-- **`entrypoint/build-musl-deps.sh <deps> <prefix>`** builds both with `musl-gcc` into
-  `/opt/musl-deps` (`MUSL_DEPS_PREFIX`) in the image, offline: the Dockerfile
-  bind-mounts `deps/`, so the sources do not stay in the image. It copies each tree to a
-  scratch directory first, so the vendored tree is never written to.
-- **The static build** (Dockerfile, "Static musl build"): `meson setup` with
-  `CC=musl-gcc`, `PKG_CONFIG_PATH=/opt/musl-deps/lib/pkgconfig`, `-Dprefer_static=true`,
-  `-Dc_link_args=-static`, `-Dline_editing=enabled`, `--buildtype=release`. The image
-  build fails unless the result has no `INTERP` program header (no dynamic loader) and
-  the `regression` suite passes against it. It is installed stripped as
-  `/usr/local/bin/spimulator-static`, about 830 KB.
-- **`make static`** copies it to `output/spimulator-static` on the host (gitignored). It
-  runs on the existing image, like `make shell-exec`.
+- **`entrypoint/build-musl-deps.sh <deps> <prefix>`** builds the three as static
+  libraries with `-g -O0` into `/opt/musl-deps` (`MUSL_DEPS_PREFIX`) in the image,
+  offline: the Dockerfile bind-mounts `deps/`, so the sources do not stay in the image.
+  It copies each tree to a scratch directory first, so the vendored tree is never
+  written to.
+- **`-Dmusl_prefix=/opt/musl-deps`** (`meson.build`) compiles and links the `spimulator`
+  target with `clang --target=x86_64-linux-musl --sysroot=/opt/musl-deps`, and
+  `-static`. Everything else in the same build directory uses the system's glibc. The
+  option is on in the image's main build, the software-ALU build, the release build and
+  the `builddir` that `make shell` configures. Without it, as in a build on a host,
+  `spimulator` uses the system's C library and libedit.
+- **`spimulator-static`** is the same program built with `--buildtype=release` and
+  stripped. The image build fails unless it has no `INTERP` program header (no dynamic
+  loader) and the `regression` suite passes against it. **`make static`** copies it to
+  `output/spimulator-static` on the host (gitignored), from the existing image.
+
+## Stepping into the library
+
+In `make shell`: `meson compile -C builddir`, then
+`gdb --args builddir/spimulator -f helloworld.s`, `break fopen`, `run`, `step`. The
+debug information names the sources as `/spimulator/deps/...` (`-ffile-prefix-map` in
+`build-musl-deps.sh`), which is where `make shell` has them. The meson suite `libc`
+(`tests/check-libc-debugging.sh`, with gdb and with lldb) fails if the debugger cannot
+go from `src/` into musl and show its source, or show a function of libedit or ncurses.
 
 ## Decisions, with the reason
 
-- **Static binary only.** Of the readings of "link against musl" (William Emerison Six
-  <billsix@gmail.com>, 2026-11-14), the static `spimulator` was kept; musl for the C
-  examples was dropped. A future GUI could not be static (OpenGL drivers load
-  dynamically), so this covers the command-line binary.
-- **Line editing kept**, so libedit and ncurses are built against musl rather than
-  shipping with `-Dline_editing=disabled`.
-- **Sanitizers stay on the glibc build.** The ASan and UBSan runtimes target glibc; the
-  static build is an extra build, not a replacement.
-- **musl-gcc, not musl-clang.** Fedora's `musl-clang` wrapper adds linker flags to every
-  compile, and meson's `has_argument` probes run with
-  `-Werror=unused-command-line-argument`, so every warning probe failed and the core's
-  `-Wconversion`/`-Wsign-conversion`/`-Wswitch-enum` were silently dropped. It also
-  passes `-nostdinc`, which hides clang's own `<stdckdint.h>`. gcc's headers stay on the
-  path under `musl-gcc`.
-- **`-Dcore_werror=false` in the static build.** The clang build is the warning gate.
-  gcc reports what clang does not: `-Wshadow` on a parameter named after its own typedef
-  (`const statement* statement` in `src/explain-c.c`, `src/explain-views.c`; also seen
-  in a glibc gcc build), `-Wformat-truncation` in `src/explain-views.c`, and
-  `-Wsign-conversion` inside musl's `FD_SET` macro (`src/spim.c`, musl only). Follow-on:
-  `tasks/core-warnings-under-gcc.md`.
+- **Only `spimulator` is linked with it.** "every build of spimulator itself should use
+  the vendored one, all other programs should use system glibc or whatever" (William
+  Emerison Six <billsix@gmail.com>, 2026-12-24). The graphical teaching mode could not
+  be static: OpenGL drivers load dynamically.
+- **Sanitizers stay on glibc.** The ASan and UBSan runtimes target it.
+- **`--sysroot`, not a compiler wrapper.** musl's `musl-clang` wrapper adds linker flags
+  to every compile, and meson's `has_argument` probes run with
+  `-Werror=unused-command-line-argument`, so every warning probe fails and the core's
+  `-Wconversion`/`-Wsign-conversion`/`-Wswitch-enum` are dropped without a message. It
+  also passes `-nostdinc`, which hides clang's own `<stdckdint.h>`. Two clang flags have
+  neither problem, and can be given to one target. musl's `musl-gcc` wrapper builds
+  ncurses and libedit, whose `configure` scripts want a compiler that needs no flags.
+- **The libraries are `-O0` in the release build too**, which is one build of them
+  instead of two. It costs little: `spimcc.asm` compiling `od.c` takes 2.0 to 2.1 s,
+  against 1.8 to 2.0 s for the same release build on glibc (2026-12-24).
+- **Line editing kept**, so libedit and ncurses are built against musl as well.
 
 ## musl gaps the build works around
 
 - **No `<stdbit.h>` in musl 1.2.6.** `src/run.c` uses C23's `stdc_leading_zeros` and
   `stdc_leading_ones` (the `clz` and `clo` instructions). `include/compat/stdbit.h`
   defines those two (type-generic over `unsigned int`, `unsigned long`,
-  `unsigned long long`), and `meson.build` adds `include/compat` to the include path
-  only when `cc.has_header('stdbit.h')` is false, so the glibc builds use glibc's
+  `unsigned long long`), and `meson.build` adds `include/compat` to a target's include
+  path only when its C library has no `stdbit.h`, so the glibc builds use glibc's
   header.
 - **`__STDC_ISO_10646__` is not predefined under musl-gcc.** libedit's `chartype.h`
   refuses to build without it. musl's `stdc-predef.h` defines it, but gcc includes that
@@ -81,15 +87,18 @@ fallbacks for `linux`, `vt100`, `vt220`, `xterm`, `xterm-256color`, `screen`,
 
 ## Bumping a dependency
 
-1. `[HOST] make update-ncurses NCURSES_REF=<version>` (or
-   `make update-libedit LIBEDIT_REF=<date>-3.1`). Pick the version Fedora's package has
-   (`dnf info ncurses libedit`). The scripts are `tools/update-ncurses.sh` and
-   `tools/update-libedit.sh`, sourcing `tools/update_dep_common.sh`, a byte-identical
-   copy of github.com/billsix/runClaudeInContainer
-   `tasks/reference/update_dep_common.sh` (the pattern:
-   `tasks/reference/vendoring-third-party-source-deps.md` there).
+1. `[HOST] make update-musl MUSL_REF=<version>`,
+   `make update-ncurses NCURSES_REF=<version>` or
+   `make update-libedit LIBEDIT_REF=<date>-3.1`. Pick the version Fedora's package has
+   (`dnf info musl-devel ncurses libedit`). The scripts are `tools/update-<name>.sh`,
+   sourcing `tools/update_dep_common.sh`, a byte-identical copy of
+   github.com/billsix/runClaudeInContainer `tasks/reference/update_dep_common.sh` (the
+   pattern: `tasks/reference/vendoring-third-party-source-deps.md` there).
 2. Commit the tree alone, subject `<dep> <version>`.
-3. `make image`: the static build and its regression run are the test.
+3. For musl, compare the tarball's SHA-512 with the one Fedora records
+   (`https://src.fedoraproject.org/rpms/musl/raw/rawhide/f/sources`), and read
+   `deps/musl/WHATSNEW`.
+4. `make image` is the test.
 
 Re-vendoring the current pin leaves `git status deps` empty (checked 2026-12-22).
 

@@ -69,11 +69,11 @@ const char buzzMsg[] = "Buzz";
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int n = 100;
-  int i;
-  int remainder_15;
-  int remainder_3;
-  int remainder_5;
+  int32_t n = 100;
+  int32_t i;
+  int32_t remainder_15;
+  int32_t remainder_3;
+  int32_t remainder_5;
   if (argc == 2) {
     n = parse_int(argv[1]);
   } else if (argc > 2) {

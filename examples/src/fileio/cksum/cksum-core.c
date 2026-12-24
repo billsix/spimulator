@@ -23,7 +23,7 @@
  * default stdin path, but the ALGORITHM is split from the I/O: the core is a
  * pure function
  *
- *     unsigned int cksum_of(const unsigned char* data, unsigned int len);
+ *     uint32_t cksum_of(const uint8_t* data, uint32_t len);
  *
  * that computes the POSIX CRC32 of a byte BUFFER (the table loop, the length
  * fold, the final complement) and does no I/O; my_main slurps stdin into a
@@ -71,7 +71,7 @@
 /* A 256-entry table reads better packed in columns than one entry per line
    (.clang-format sets BinPackLongBracedList: false), so it is left as is. */
 /* clang-format off */
-const unsigned int crctab[256] = {
+const uint32_t crctab[256] = {
     0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc, 0x17c56b6b,
     0x1a864db2, 0x1e475005, 0x2608edb8, 0x22c9f00f, 0x2f8ad6d6, 0x2b4bcb61,
     0x350c9b64, 0x31cd86d3, 0x3c8ea00a, 0x384fbdbd, 0x4c11db70, 0x48d0c6c7,
@@ -121,10 +121,10 @@ const unsigned int crctab[256] = {
 /* cksum_of — the PURE core: POSIX CRC32 of a byte buffer, no I/O.  Runs each
  * byte through the 256-entry polynomial table, folds in the byte count one byte
  * at a time, and complements — identical to cksum's algorithm. */
-unsigned int cksum_of(const unsigned char* data, unsigned int length) {
-  unsigned int ck = 0;
-  unsigned int i;
-  unsigned int n;
+uint32_t cksum_of(const uint8_t* data, uint32_t length) {
+  uint32_t ck = 0;
+  uint32_t i;
+  uint32_t n;
   for (i = 0; i < length; i++) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ data[i]];
   }
@@ -136,12 +136,12 @@ unsigned int cksum_of(const unsigned char* data, unsigned int length) {
   return ~ck;
 }
 
-unsigned char buf[BUFSIZE];
+uint8_t buf[BUFSIZE];
 
 int my_main(int argc, char** argv) {
-  unsigned int len;
-  int c;
-  unsigned int ck;
+  uint32_t len;
+  int32_t c;
+  uint32_t ck;
 
   (void)argc;
   (void)argv;
@@ -152,7 +152,7 @@ int my_main(int argc, char** argv) {
   c = read_char();
   while (c != -1) {
     if (len < BUFSIZE) {
-      buf[len] = (unsigned char)c;
+      buf[len] = (uint8_t)c;
       len++;
     }
     c = read_char();

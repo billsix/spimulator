@@ -1,6 +1,8 @@
 # Publish the browser version of the teaching mode on GitHub Pages
 
-**Status:** proposed — needs go-ahead
+**Status:** parked — the maintainer deferred it: "I want github actions by default, not
+github pages, until I say otherwise" (William Emerison Six <billsix@gmail.com>,
+2026-12-24)
 
 **Priority:** 8
 

@@ -1161,6 +1161,7 @@ class _Term(enum.IntEnum):
     EXPANDED = enum.auto()
     LABEL = enum.auto()
     BASE_OFFSET = enum.auto()
+    SIZED_TYPE = enum.auto()
     SYSCALL = enum.auto()
     HIGH_LOW = enum.auto()
     SIGN_EXTENSION = enum.auto()
@@ -1243,6 +1244,13 @@ _GLOSSARY: dict[_Term, tuple[int, str, str]] = {
         "N($reg)",
         "base + offset addressing: the memory at the address in the register plus "
         "N bytes.",
+    ),
+    _Term.SIZED_TYPE: (
+        2,
+        "int32_t",
+        "a C integer 32 bits wide, as a register is; it is the type that C calls "
+        "`int` here. uint32_t is the same without a sign, and int16_t and int8_t "
+        "are 2 bytes and 1 byte wide.",
     ),
     _Term.SYSCALL: (
         2,
@@ -1365,6 +1373,9 @@ def _say_new_terms(facts: StepFacts, at_level: int, force: bool) -> None:
         _Term.LABEL: kind
         in (StatementKind.BRANCH, StatementKind.GOTO, StatementKind.CALL),
         _Term.RETURN_ADDRESS: _Term.RETURN_ADDRESS in uses or opcode == Tok.JAL_OPCODE,
+        _Term.SIZED_TYPE: any(
+            name in facts.real_c for name in ("int32_t", "int16_t", "int8_t")
+        ),
         _Term.SYSCALL: facts.is_syscall,
         _Term.VALUE_REGISTER: _Term.VALUE_REGISTER in uses or facts.is_syscall,
         _Term.HIGH_LOW: facts.high_changed
@@ -1678,7 +1689,8 @@ _PREAMBLES: dict[Depth, str] = {
     "carry it out: the line number, the instruction as written, the same thing in "
     "C, and what changed. A C statement that takes several instructions is shown, "
     "indented, above them. A register ($t0, $a0, ...) is a variable the machine "
-    "provides; the C drops its `$`.",
+    "provides; the C drops its `$`. `int32_t` is C's `int` with its size, 32 bits, "
+    "in the name.",
     Depth.INSTRUCTION: "Teaching mode: one block for each instruction. Read the "
     "`=>` line first; it says what the instruction did. The sections under it are "
     "always in the same order, so you can skip to the one you want. `new here` "

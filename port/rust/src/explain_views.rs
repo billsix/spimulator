@@ -199,6 +199,8 @@ enum Term {
     Label,
     /// `N($reg)`.
     BaseOffset,
+    /// `int32_t` and the other sized types.
+    SizedType,
     /// `syscall`.
     Syscall,
     /// HI and LO.
@@ -218,7 +220,7 @@ enum Term {
 }
 
 /// How many terms there are.
-const TERM_COUNT: usize = 20;
+const TERM_COUNT: usize = 21;
 
 /// One glossary entry: the lowest level that may use the term, its name
 /// and what it means.
@@ -307,6 +309,12 @@ const GLOSSARY: [GlossaryEntry; TERM_COUNT] = [
         level: 2,
         name: "N($reg)",
         text: "base + offset addressing: the memory at the address in the register plus N bytes.",
+    },
+    GlossaryEntry {
+        term: Term::SizedType,
+        level: 2,
+        name: "int32_t",
+        text: "a C integer 32 bits wide, as a register is; it is the type that C calls `int` here. uint32_t is the same without a sign, and int16_t and int8_t are 2 bytes and 1 byte wide.",
     },
     GlossaryEntry {
         term: Term::Syscall,
@@ -1717,6 +1725,9 @@ impl Machine {
             StatementKind::Branch | StatementKind::Goto | StatementKind::Call
         );
         uses[Term::ReturnAddress as usize] |= opcode == TOKEN_JAL_OPCODE;
+        uses[Term::SizedType as usize] = ["int32_t", "int16_t", "int8_t"]
+            .iter()
+            .any(|name: &&str| String::from_utf8_lossy(&facts.real_c).contains(name));
         uses[Term::Syscall as usize] = facts.is_syscall;
         uses[Term::ValueRegister as usize] |= facts.is_syscall;
         uses[Term::HighLow as usize] = facts.high_changed
@@ -1959,7 +1970,7 @@ impl Machine {
             Depth::C => say_wrapped(
                 b"",
                 b"",
-                b"Teaching mode, level 1. Each group is one statement of the C program (the comment that heads it in the assembly file), then the instructions that carry it out: the line number, the instruction as written, the same thing in C, and what changed. A C statement that takes several instructions is shown, indented, above them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops its `$`.",
+                b"Teaching mode, level 1. Each group is one statement of the C program (the comment that heads it in the assembly file), then the instructions that carry it out: the line number, the instruction as written, the same thing in C, and what changed. A C statement that takes several instructions is shown, indented, above them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops its `$`. `int32_t` is C's `int` with its size, 32 bits, in the name.",
             ),
             Depth::Instruction | Depth::Machine => say_wrapped(
                 b"",

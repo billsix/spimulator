@@ -31,17 +31,17 @@
 
 #include "io.h"
 
-int read_int_from_stdin(int* result) {
-  int ch;
-  int is_space;
-  int is_tab;
-  int is_newline;
-  int is_return;
-  int space_or_tab;
-  int newline_or_return;
-  int is_whitespace;
-  int sign;
-  int value;
+int32_t read_int_from_stdin(int32_t* result) {
+  int32_t ch;
+  int32_t is_space;
+  int32_t is_tab;
+  int32_t is_newline;
+  int32_t is_return;
+  int32_t space_or_tab;
+  int32_t newline_or_return;
+  int32_t is_whitespace;
+  int32_t sign;
+  int32_t value;
 
   /* Skip leading whitespace, including any blank lines. */
   do {

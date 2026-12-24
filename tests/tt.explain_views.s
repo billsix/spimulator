@@ -3,7 +3,7 @@
 # comments, a SYMBOL TABLE, a loop, a call and a pseudo-instruction the
 # assembler writes as two instructions.
 #
-#   int total(int n) { int sum = 0; while (n > 0) { sum += n; n--; } return sum; }
+#   int32_t total(int32_t n) { int32_t sum = 0; while (n > 0) { sum += n; n--; } return sum; }
 #   int main(void) { print_int(total(2)); return 0; }
 
         .data
@@ -61,7 +61,7 @@ total:
         sw      $fp, 0($sp)
         addiu   $fp, $sp, 8
 
-        # int sum = 0;
+        # int32_t sum = 0;
         sw      $zero, -4($fp)
 
         # while (n > 0) {

@@ -24,7 +24,7 @@
 # for comparison).
 
 
-#PURPOSE:  Run `int mxPlusB(int m, int x, int b)` twice from main and
+#PURPOSE:  Run `int32_t mxPlusB(int32_t m, int32_t x, int32_t b)` twice from main and
 #          print each result on its own line.  Uses the idiomatic
 #          MIPS calling convention (register-passed args, `jal`/`jr
 #          $ra` for the call/return).  Compare with -1.asm, which
@@ -84,11 +84,11 @@ nl:    .asciiz     "\n"
         .globl main
 
 
-# ---------- int mxPlusB(int m, int x, int b) ----------
+# ---------- int32_t mxPlusB(int32_t m, int32_t x, int32_t b) ----------
 mxPlusB:
         move $fp, $sp                # $fp = $sp (formal frame; not actually used)
 
-        # int result = m * x + b;
+        # int32_t result = m * x + b;
         mult $a1, $a0                # hi:lo = x * m  (hidden product registers)
         mflo $v0                     # $v0 = low 32 bits of m*x
         addu $v0, $a2, $v0           # $v0 = b + (m*x)  = m*x + b

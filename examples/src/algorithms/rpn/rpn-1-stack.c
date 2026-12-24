@@ -60,17 +60,17 @@
 #define STACK_MAX 64 /* maximum evaluation-stack depth */
 
 int my_main(int argc, char** argv) {
-  int stack[STACK_MAX];
-  int depth;
-  int is_space;
-  int is_newline;
-  int is_tab;
-  int is_return;
-  int space_or_newline;
-  int tab_or_return;
-  int is_whitespace;
-  int c;
-  int value;
+  int32_t stack[STACK_MAX];
+  int32_t depth;
+  int32_t is_space;
+  int32_t is_newline;
+  int32_t is_tab;
+  int32_t is_return;
+  int32_t space_or_newline;
+  int32_t tab_or_return;
+  int32_t is_whitespace;
+  int32_t c;
+  int32_t value;
 
   (void)argc;
   (void)argv;

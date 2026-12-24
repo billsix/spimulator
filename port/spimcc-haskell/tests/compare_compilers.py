@@ -24,6 +24,8 @@ import sys
 import tempfile
 
 EXAMPLES: pathlib.Path = pathlib.Path(__file__).resolve().parents[3] / "examples/src"
+# The C compiler translated to MIPS by hand.
+BY_HAND: pathlib.Path = EXAMPLES / "lang/spimcc/spimcc.asm"
 
 # An error's line number: "spimcc: line 12: ...".
 ERROR_LINE: re.Pattern[str] = re.compile(r"^spimcc: line (\d+): ")
@@ -75,7 +77,10 @@ ACCEPTED: dict[str, tuple[str, str]] = {
         ),
         "4231",
     ),
-    "2[a] is a[2]": (main_with("int a[3]; a[2] = 8; print_int(*(2 + a));"), "8"),
+    "2[a] is a[2]": (
+        main_with("int a[3]; a[2] = 8; print_int(*(2 + a)); print_int(2[a]);"),
+        "88",
+    ),
     "an element's address is computed once": (
         main_with(
             "int a[2]; a[1] = 3; a[f()] += 4; print_int(a[1]);",
@@ -93,6 +98,72 @@ ACCEPTED: dict[str, tuple[str, str]] = {
             " print_int(sizeof(char)); print_int(sizeof a / sizeof a[0]);",
         ),
         "104110",
+    ),
+    "the sizes of the sized types": (
+        main_with(
+            "uint16_t a[5]; print_int(sizeof(int8_t)); print_int(sizeof(uint8_t));"
+            " print_int(sizeof(int16_t)); print_int(sizeof a); print_int(sizeof(int32_t));"
+            " print_int(sizeof(uint32_t)); print_int(sizeof(size_t));",
+        ),
+        "11210444",
+    ),
+    "a variable keeps only what its type holds": (
+        main_with(
+            "int8_t a; uint8_t b; int16_t c; uint16_t d; uint32_t e;"
+            " a = 200; print_int(a); b = 456; print_int(b); c = 40000; print_int(c);"
+            " d = 70000; print_int(d); d--; print_int(d); e = 0; e--; print_int(e > 1);",
+        ),
+        "-56200-25536446444631",
+    ),
+    "a cast to 16 bits": (
+        main_with("print_int((int16_t)40000); print_int((uint16_t)-1);"),
+        "-2553665535",
+    ),
+    "a pointer to 16 bits counts in halves": (
+        main_with(
+            "int16_t *p; p = t + 1; print_int(*p); print_int(p[1]); p++;"
+            " print_int(p - t); p += 1; print_int(*p); print_int(2[t]);",
+            "int16_t t[5] = {7, -8, 9, 10}; ",
+        ),
+        "-892109",
+    ),
+    "a file-scope table of each size": (
+        main_with(
+            "print_int(t1[1]); print_int(t2[1]); print_int(t3[1]); print_int(t4[2]);",
+            "uint8_t t1[2] = {1, 255}; uint16_t t2[3] = {1, 65535}; int8_t t3[2] = {1, -1};"
+            " uint32_t t4[] = {1, 2, 3}; ",
+        ),
+        "25565535-13",
+    ),
+    "16-bit operands are widened to int": (
+        main_with(
+            "uint16_t a; int32_t b; a = 1; b = -1; print_int(b < a);"
+            " a = 65535; print_int(a + a);",
+        ),
+        "1131070",
+    ),
+    "return converts to the function's type": (
+        main_with(
+            "print_int(f1(456)); print_int(f2(40000)); print_int(f3(200));",
+            "uint8_t f1(int n) { return n; } int16_t f2(int n) { return n; }"
+            " char f3(int n) { return n; } ",
+        ),
+        "200-25536-56",
+    ),
+    "sizeof is unsigned": (
+        main_with("int a; a = -1; print_int(a < sizeof(int));"),
+        "0",
+    ),
+    "the types can still have their plain names": (
+        main_with(
+            "unsigned int a; long b; unsigned char c; a = 0; a--; b = -1; c = 255;"
+            " print_int(a > 1); print_int(b); print_int(c);",
+        ),
+        "1-1255",
+    ),
+    "INT32_MIN and INT32_MAX": (
+        main_with("print_int(INT32_MIN + INT32_MAX);"),
+        "-1",
     ),
     "adjacent strings are one": (main_with('print_string("a" "b\\n");'), "ab\n"),
     "a #define's names are looked up at its use": (
@@ -163,6 +234,10 @@ ACCEPTED: dict[str, tuple[str, str]] = {
         main_with("print_int(sizeof a);", "\n#define N 0x10\nchar a[N]; "),
         "16",
     ),
+    "a #define that starts with a number": (
+        main_with("print_int(N);", "\n#define N 8 / 2\n"),
+        "4",
+    ),
     "void * counts bytes": (
         main_with(
             "char *p; void *q; p = s; q = p; q = q + 1; p = (char *)q; print_char(*p);",
@@ -200,20 +275,13 @@ REFUSED: dict[str, tuple[str, int | None]] = {
     "a #define over two lines": ("#define A 1 + \\\n  2\nint a;\n", None),
     "a brace left open": (main_with("while (1) {"), 5),
     "a local array with an initializer": (main_with('char s[4] = "abc";'), 2),
+    "* on a value that is no pointer": (main_with("int a;\n  a = *f(1);"), 3),
+    "[] on two integers": (main_with("int a;\n  a = 1[2];"), 3),
     "an array as a parameter": ("int f(int a[4]) { return a[0]; }\n", 1),
 }
 
-# Cases where the C compiler does something else, and what
-# (tasks/spimcc-differs-from-its-definition.md).
-KNOWN: dict[str, str] = {
-    "octal numbers": "reads 0644 as decimal 644",
-    "every escape sequence": "reads the b of \\b, and f, v and a, as themselves",
-    "a character is a signed char": "gives a character over 127 its unsigned value",
-    "a string shorter than its array": "leaves no room for the rest of the array",
-    "a hexadecimal #define as a length": "takes only a decimal one",
-    "void * counts bytes": "counts words",
-    "an array as a parameter": "accepts it, and stores the pointer as the array",
-}
+# Cases where the C compiler does something else, and what it does.
+KNOWN: dict[str, str] = {}
 
 
 def run(command: list[str], text: str) -> tuple[int, str]:
@@ -278,6 +346,37 @@ def problem(name: str, compiler: str, spimulator: str) -> str | None:
     )
 
 
+def by_hand_problem(name: str, compiler: str, spimulator: str) -> str | None:
+    """Try one case with the hand translation, spimcc.asm.
+
+    Args:
+        name: The case, a key of ACCEPTED or of REFUSED.
+        compiler: The C compiler's native build.
+        spimulator: The simulator's path.
+
+    Returns:
+        None if it writes what the native build writes, else what it writes.
+    """
+    source: str = (REFUSED if name in REFUSED else ACCEPTED)[name][0]
+    want: tuple[int, str] = run([compiler], source)
+    got: tuple[int, str] = run([*on_spim(spimulator), "-f", str(BY_HAND)], source)
+    return None if got == want else f"writes {got!r}, not {want!r}"
+
+
+def on_spim(spimulator: str) -> list[str]:
+    """The command that runs a compiler on the simulator, but for its own file.
+
+    Args:
+        spimulator: The simulator's path.
+
+    Returns:
+        The command, with the library the compiler calls.
+    """
+    library: pathlib.Path = EXAMPLES / "lib/libstr/libstr.asm"
+    # spimcc's arrays need more than spimulator's default data segment
+    return [spimulator, "-quiet", "-ldata", "8000000", "-f", str(library)]
+
+
 def compiled_compiler(spimulator: str, compiler_c: str, compiler_haskell: str) -> bool:
     """Compile the C compiler with the Haskell one and run it on the simulator.
 
@@ -295,11 +394,8 @@ def compiled_compiler(spimulator: str, compiler_c: str, compiler_haskell: str) -
         program.write_text(
             run([compiler_haskell], (EXAMPLES / "lang/spimcc/spimcc.c").read_text())[1],
         )
-        library: pathlib.Path = EXAMPLES / "lib/libstr/libstr.asm"
-        # spimcc's arrays need more than spimulator's default data segment
-        flags: list[str] = ["-quiet", "-ldata", "8000000"]
         return run([compiler_c], demo) == run(
-            [spimulator, *flags, "-f", str(library), "-f", str(program)],
+            [*on_spim(spimulator), "-f", str(program)],
             demo,
         )
 
@@ -320,9 +416,14 @@ def main() -> int:
         by_haskell: list[str | None] = list(
             pool.map(lambda name: problem(name, compiler_haskell, spimulator), cases),
         )
-    for name, c, haskell in zip(cases, by_c, by_haskell, strict=True):
-        if haskell is not None:
-            verdict: str = f"FAIL: {name}: spimcc-haskell {haskell}"
+        by_hand: list[str | None] = list(
+            pool.map(lambda name: by_hand_problem(name, compiler_c, spimulator), cases),
+        )
+    for name, c, haskell, hand in zip(cases, by_c, by_haskell, by_hand, strict=True):
+        if hand is not None:
+            verdict: str = f"FAIL: {name}: spimcc.asm {hand}"
+        elif haskell is not None:
+            verdict = f"FAIL: {name}: spimcc-haskell {haskell}"
         elif c is not None and name not in KNOWN:
             verdict = f"FAIL: {name}: spimcc {c}"
         elif c is None and name in KNOWN:

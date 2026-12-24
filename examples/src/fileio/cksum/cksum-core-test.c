@@ -76,7 +76,7 @@ const char arrow[] = " => ";
 /* A 256-entry table reads better packed in columns than one entry per line
    (.clang-format sets BinPackLongBracedList: false), so it is left as is. */
 /* clang-format off */
-const unsigned int crctab[256] = {
+const uint32_t crctab[256] = {
     0x00000000, 0x04c11db7, 0x09823b6e, 0x0d4326d9, 0x130476dc, 0x17c56b6b,
     0x1a864db2, 0x1e475005, 0x2608edb8, 0x22c9f00f, 0x2f8ad6d6, 0x2b4bcb61,
     0x350c9b64, 0x31cd86d3, 0x3c8ea00a, 0x384fbdbd, 0x4c11db70, 0x48d0c6c7,
@@ -124,10 +124,10 @@ const unsigned int crctab[256] = {
 /* clang-format on */
 
 /* The pure core under test (cksum-core's cksum_of, verbatim). */
-unsigned int cksum_of(const unsigned char* data, unsigned int length) {
-  unsigned int ck = 0;
-  unsigned int i;
-  unsigned int n;
+uint32_t cksum_of(const uint8_t* data, uint32_t length) {
+  uint32_t ck = 0;
+  uint32_t i;
+  uint32_t n;
   for (i = 0; i < length; i++) {
     ck = (ck << 8) ^ crctab[(ck >> 24) ^ data[i]];
   }
@@ -149,24 +149,24 @@ const char* labels[] = {
     l3,
     l4,
 };
-const unsigned char* datas[] = {
-    (const unsigned char*)d0,
-    (const unsigned char*)d1,
-    (const unsigned char*)d2,
-    (const unsigned char*)d3,
-    (const unsigned char*)d4,
+const uint8_t* datas[] = {
+    (const uint8_t*)d0,
+    (const uint8_t*)d1,
+    (const uint8_t*)d2,
+    (const uint8_t*)d3,
+    (const uint8_t*)d4,
 };
-const unsigned int lens[] = {0, 1, 3, 6, 9};
+const uint32_t lens[] = {0, 1, 3, 6, 9};
 
 int my_main(int argc, char** argv) {
-  int case_count;
-  int i;
-  unsigned int ck;
+  int32_t case_count;
+  int32_t i;
+  uint32_t ck;
 
   (void)argc;
   (void)argv;
 
-  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
+  case_count = (int32_t)(sizeof(lens) / sizeof(lens[0]));
   for (i = 0; i < case_count; i++) {
     ck = cksum_of(datas[i], lens[i]);
     print_string(labels[i]);

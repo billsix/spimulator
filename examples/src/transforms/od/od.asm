@@ -54,14 +54,14 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  open_file   | —           | (a branch) | int       |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file   | —           | (a branch) | int32_t   |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  argc        | —           | $a0        | int       |   4   | entry only; tested by the dispatch
-#  fd          | -12($fp)    | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
+#  fd          | -12($fp)    | $t0 (copy) | int32_t   |   4   | STDIN (0) or opened file descriptor
 #  argv1       | -16($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
-#  offset      | -20($fp)    | $t1 (copy) | int       |   4   | bytes dumped so far
-#  col         | -24($fp)    | $t0 (copy) | int       |   4   | bytes in the current row (0..15)
+#  offset      | -20($fp)    | $t1 (copy) | int32_t   |   4   | bytes dumped so far
+#  col         | -24($fp)    | $t0 (copy) | int32_t   |   4   | bytes in the current row (0..15)
 #  c           | -28($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
-#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
+#  bytes_read  | —           | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal print_offset / print_byte_c
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -91,7 +91,7 @@ main:
         sw $fp, 20($sp)              # -> -8($fp)
         addiu $fp, $sp, 28
 
-        li $t0, 0                    # -.  int fd = STDIN;
+        li $t0, 0                    # -.  int32_t fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
         sw $zero, -16($fp)           # argv1 = 0
 
@@ -106,7 +106,7 @@ main:
         beq $t1, $0, read_setup      # -'  open_file = 0: stdin
 
 do_open:
-        lw $a0, -16($fp)             # -.  fd = (int)os_open(argv[1],
+        lw $a0, -16($fp)             # -.  fd = (int32_t)os_open(argv[1],
         li $v0, 13                   #  |       OS_O_RDONLY, 0);
         li $a1, 0                    #  |
         li $a2, 0                    #  |
@@ -134,7 +134,7 @@ read_loop:
         jal print_offset             # -'
 
 after_offset:
-        lbu $a0, -28($fp)            # -.  print_byte_c((unsigned char)c);
+        lbu $a0, -28($fp)            # -.  print_byte_c((uint8_t)c);
         jal print_byte_c             # -'
 
         lw $t0, -24($fp)             # -.  col++;
@@ -204,14 +204,14 @@ usage:
         syscall                      # -'
 
 
-# void print_offset(int offset)
+# void print_offset(int32_t offset)
 #
 #  SYMBOL TABLE (routine: print_offset)
 #
 #  C variable  | memory addr   | register   | C type    | bytes | role / notes
 #  ------------+---------------+------------+-----------+-------+---------------------------
-#  offset      | -8($fp)       | $a0, $t0   | int       |   4   | value to print (arrives in $a0); shifted down
-#  i           | -12($fp)      | $t1 (copy) | int       |   4   | buf index, 6 down to 0
+#  offset      | -8($fp)       | $a0, $t0   | int32_t   |   4   | value to print (arrives in $a0); shifted down
+#  i           | -12($fp)      | $t1 (copy) | int32_t   |   4   | buf index, 6 down to 0
 #  buf[]       | -20..-13($fp) | —          | char[8]   |   8   | 7 octal digits + NUL; buf is -20($fp)
 #  (saved $fp) | -4($fp)       | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -251,14 +251,14 @@ po_print:
         jr $ra                       # -'
 
 
-# void print_byte_c(unsigned char byte)
+# void print_byte_c(uint8_t byte)
 #
 #  SYMBOL TABLE (routine: print_byte_c)
 #
-#  C variable  | memory addr | register   | C type        | bytes | role / notes
-#  ------------+-------------+------------+---------------+-------+---------------------------
-#  byte        | -8($fp)     | $a0, $t0   | unsigned char |   4   | the byte to show (arrives in $a0); word slot
-#  (saved $fp) | -4($fp)     | —          | frame ptr     |   4   | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  byte        | -8($fp)     | $a0, $t0   | uint8_t   |   4   | the byte to show (arrives in $a0); word slot
+#  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  Emits a 4-char column per byte (od -c's convention): an escape, a
 #  printable char after three spaces, or a space and 3 octal digits.

@@ -60,8 +60,8 @@
 #  ------------+-------------+-------------+-----------+-------+--------------------------
 #  argc        | —           | $a0         | int       |   4   | entry only; tested, then dead
 #  argv        | -12($fp)    | $a1 (copy)  | char **   |   4   | saved to fetch argv[2] post-jal
-#  a           | -16($fp)    | $t0 (copy)  | int       |   4   | gcd's first operand
-#  b           | -20($fp)    | $t1 (copy)  | int       |   4   | gcd's second operand
+#  a           | -16($fp)    | $t0 (copy)  | int32_t   |   4   | gcd's first operand
+#  b           | -20($fp)    | $t1 (copy)  | int32_t   |   4   | gcd's second operand
 #  (saved $ra) | -4($fp)     | —           | code addr |   4   | return into the runtime
 #  (saved $fp) | -8($fp)     | —           | frame ptr |   4   | caller's frame pointer
 #
@@ -151,15 +151,15 @@ usage:
         syscall                      # -'
 
 
-# int gcd(int a, int b)
+# int32_t gcd(int32_t a, int32_t b)
 #
 #  SYMBOL TABLE (routine: gcd)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+--------------------------
-#  a           | -8($fp)     | $a0, $t0   | int       |   4   | first operand (arrives in $a0); the result
-#  b           | -12($fp)    | $a1, $t1   | int       |   4   | second operand (arrives in $a1)
-#  t           | -16($fp)    | $t2 (copy) | int       |   4   | a % b, the next b
+#  a           | -8($fp)     | $a0, $t0   | int32_t   |   4   | first operand (arrives in $a0); the result
+#  b           | -12($fp)    | $a1, $t1   | int32_t   |   4   | second operand (arrives in $a1)
+#  t           | -16($fp)    | $t2 (copy) | int32_t   |   4   | a % b, the next b
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  gcd makes no `jal`, so it keeps its return address in $ra and saves

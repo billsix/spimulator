@@ -317,7 +317,7 @@ endforeach
 # This runs each documented command verbatim from the demo's directory
 # (in a scratch copy) and checks the native and spimulator runs agree.
 # tools/check_example_commands.py; takes about a second.
-# spimcc, the mini C compiler (tasks/mini-c-compiler.md): a native build
+# spimcc, the mini C compiler (tasks/archive/2026/12/24/mini-c-compiler.md): a native build
 # (not installed), checked against the hand-written asm of every demo.
 spimcc_exe = executable('spimcc',
   'lang/spimcc/spimcc.c',
@@ -329,9 +329,12 @@ spimcc_exe = executable('spimcc',
 python3 = find_program('python3')
 test('spimcc',
   python3,
-  args: [files('lang/spimcc/test_spimcc.py'), spimulator_exe.full_path(), spimcc_exe.full_path()],
+  args: [files('lang/spimcc/test_spimcc.py'), spimulator_exe.full_path(), spimcc_exe.full_path(),
+         '--by-hand'],
   depends: [spimulator_exe, spimcc_exe],
   suite: 'examples',
+  # A few seconds alone, more beside the port suites.
+  timeout: 300,
 )
 
 test('documented-commands',

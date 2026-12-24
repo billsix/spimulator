@@ -2,5 +2,5 @@
 # not project source: exclude from GitHub language statistics, collapse in diffs.
 entrypoint/dotfiles/.emacs.d/elpa/** linguist-vendored
 
-# Third-party sources vendored by tools/update-ncurses.sh and tools/update-libedit.sh.
+# Third-party sources vendored by tools/update-<name>.sh.
 deps/** linguist-vendored

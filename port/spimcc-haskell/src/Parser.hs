@@ -24,7 +24,7 @@ type Parser = Parsec String Definitions
 -- | The program, or the line and the text of the first error.
 --
 -- >>> parseProgram "int f(int x) { return x[1]; }"
--- Right [Function 1 (Declaration {declaredName = "f", declaredType = Int}) [Declaration {declaredName = "x", declaredType = Int}] (Just (Body [] [Statement {line = 1, action = Return (Just (Dereference (Binary Add (Name "x") (Number 1))))}]))]
+-- Right [Function 1 (Declaration {declaredName = "f", declaredType = Signed 4}) [Declaration {declaredName = "x", declaredType = Signed 4}] (Just (Body [] [Statement {line = 1, action = Return (Just (Dereference (Binary Add (Name "x") (Number 1))))}]))]
 -- >>> parseProgram "void f(void) {\n  int x, y;\n}"
 -- Left (2,"expecting \"[\", \"=\" or \";\"")
 parseProgram :: String -> Either (Int, String) [Item]
@@ -90,7 +90,20 @@ keyword :: String -> Parser ()
 keyword text = try (word >>= guard . (== text)) <?> text
 
 typeWords :: [String]
-typeWords = ["int", "char", "unsigned", "long", "void", "const", "signed"]
+typeWords = ["int", "char", "unsigned", "long", "void", "const", "signed"] ++ Map.keys sizedTypes
+
+-- | The types of @<stdint.h>@ and @<stddef.h>@.
+sizedTypes :: Map String Type
+sizedTypes =
+  Map.fromList
+    [ ("int8_t", Signed 1),
+      ("int16_t", Signed 2),
+      ("int32_t", Signed 4),
+      ("uint8_t", Unsigned 1),
+      ("uint16_t", Unsigned 2),
+      ("uint32_t", Unsigned 4),
+      ("size_t", Unsigned 4)
+    ]
 
 -- | A name the program chose: any word that C does not keep for itself.
 name :: Parser String
@@ -156,9 +169,10 @@ typeName = do
   where
     base :: [String] -> Type
     base parts
+      | sized : _ <- mapMaybe (`Map.lookup` sizedTypes) parts = sized
       | "void" `elem` parts = Void
-      | "char" `elem` parts = if unsigned then UnsignedChar else Char
-      | otherwise = if unsigned then UnsignedInt else Int
+      | "char" `elem` parts = if unsigned then Unsigned 1 else Char
+      | otherwise = if unsigned then Unsigned 4 else Signed 4
       where
         unsigned :: Bool
         unsigned = "unsigned" `elem` parts

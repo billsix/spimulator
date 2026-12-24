@@ -66,10 +66,10 @@
 
 const char usageMsg[] = "usage: factorial N\n";
 
-unsigned int factorial(int n) {
-  unsigned int result = 1;
+uint32_t factorial(int32_t n) {
+  uint32_t result = 1;
   while (n > 1) {
-    result = result * (unsigned int)n;
+    result = result * (uint32_t)n;
     n = n - 1;
   }
   return result;
@@ -77,7 +77,7 @@ unsigned int factorial(int n) {
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int n;
+  int32_t n;
 
   if (argc != 2) {
     print_string(usageMsg);

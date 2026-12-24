@@ -39,10 +39,10 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; tested (== 2), then dead
 #  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched for parse_int
-#  n           | -12($fp)    | $t0 (copy) | int       |   4   | the number, divided down by its factors
-#  d           | -16($fp)    | $t1 (copy) | int       |   4   | trial divisor, 2 upward
-#  square      | —           | $t1        | int       |   4   | d * d, the outer loop's test
-#  remainder   | —           | $t2        | int       |   4   | n % d, the inner loop's test
+#  n           | -12($fp)    | $t0 (copy) | int32_t   |   4   | the number, divided down by its factors
+#  d           | -16($fp)    | $t1 (copy) | int32_t   |   4   | trial divisor, 2 upward
+#  square      | —           | $t1        | int32_t   |   4   | d * d, the outer loop's test
+#  remainder   | —           | $t2        | int32_t   |   4   | n % d, the inner loop's test
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime (parse_int uses jal)
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #

@@ -33,9 +33,9 @@ side cannot reproduce that string.
   only value with `value != value`) and `inf` (`value != 0 && value + value == value`)
   by name; take the sign; print the integer part; if a fraction remains, print `.` and a
   fixed number of **truncated** fractional digits. Truncation, not rounding, is what
-  makes C's `(int)x` cast and asm's `trunc.w.d` agree — do NOT use `cvt.w.d` for this
-  (it honors the rounding mode, default round-to-nearest, and will disagree with the C
-  cast).
+  makes C's `(int32_t)x` cast and asm's `trunc.w.d` agree — do NOT use `cvt.w.d` for
+  this (it honors the rounding mode, default round-to-nearest, and will disagree with
+  the C cast).
 - **Read stdin byte-at-a-time with `syscall 12`** (`read_char`): returns the byte in
   `$v0`, or `-1` at EOF — exactly matching C's `read_char()` in `io.h`.
 - **Verify by battery**: run many expressions through both C and asm and `diff` each

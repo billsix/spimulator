@@ -3,14 +3,14 @@ comment that heads it in the assembly file), then the instructions that carry it
 out: the line number, the instruction as written, the same thing in C, and what
 changed. A C statement that takes several instructions is shown, indented, above
 them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops
-its `$`.
+its `$`. `int32_t` is C's `int` with its size, 32 bits, in the name.
 
 [startup code: 6 instructions set up argc and argv, then called main]
 in main:
 prologue
    25  addiu $sp, $sp, -8         sp = sp - 8;                   sp = an address
-   26  sw $ra, 4($sp)             *(int *)(sp + 4) = ra;         *(int *)(sp + 4): 0 -> an address
-   27  sw $fp, 0($sp)             *(int *)sp = fp;               *(int *)sp = 0
+   26  sw $ra, 4($sp)             *(int32_t *)(sp + 4) = ra;     *(int32_t *)(sp + 4): 0 -> an address
+   27  sw $fp, 0($sp)             *(int32_t *)sp = fp;           *(int32_t *)sp = 0
    28  addiu $fp, $sp, 8          fp = sp + 8;                   fp = an address
 print_int(total(2));
    31  li $a0, 2                  a0 = 2;                        a0 = 2
@@ -18,9 +18,9 @@ print_int(total(2));
 in total:
 prologue
    60  addiu $sp, $sp, -8         sp = sp - 8;                   sp = an address
-   61  sw $fp, 0($sp)             *(int *)sp = fp;               *(int *)sp: 0 -> an address
+   61  sw $fp, 0($sp)             *(int32_t *)sp = fp;           *(int32_t *)sp: 0 -> an address
    62  addiu $fp, $sp, 8          fp = sp + 8;                   fp = an address
-int sum = 0;
+int32_t sum = 0;
    65  sw $zero, -4($fp)          sum = 0;                       sum = 0
 again:
 while (n > 0) {

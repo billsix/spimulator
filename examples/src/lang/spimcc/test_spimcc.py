@@ -14,18 +14,23 @@ names a line.  A demo is in one list or the other, so a new demo is checked
 without a change here.  spimcc must also accept its own source, and the commands in
 its header (BUILD) must work as written.
 
-With --self-host, it also compiles spimcc.c with spimcc, runs that output under
-spimulator on spimcc.c again, and requires the same assembly back.  That run
-takes about two minutes, so the meson test leaves it out.
+With --by-hand, spimcc.asm, the compiler translated to MIPS by hand, runs under
+spimulator on every demo too, and must print what SPIMCC prints, errors included, and
+exit with the same status.  Only the native build of spimcc.c writes the same text.
+
+With --self-host, spimcc.c is compiled on spimulator as well: by spimcc.asm, and by
+the assembly spimcc writes for it.  Each must write the native spimcc's assembly.
+That takes a few minutes, so the meson test leaves it out.
 
 Usage:
-    test_spimcc.py SPIMULATOR SPIMCC [--self-host]
+    test_spimcc.py SPIMULATOR SPIMCC [--by-hand] [--self-host]
 
 Exit status: 0 if every case passes, 1 otherwise.
 """
 
 import argparse
 import concurrent.futures
+import itertools
 import os
 import pathlib
 import re
@@ -36,6 +41,8 @@ import tempfile
 
 SRC: pathlib.Path = pathlib.Path(__file__).resolve().parents[2]
 TIMEOUT_SECONDS: int = 60
+# The compiler translated to MIPS by hand.
+BY_HAND: pathlib.Path = SRC / "lang/spimcc/spimcc.asm"
 
 DOUBLE: str = "uses double"
 REFUSED: dict[str, str] = {
@@ -226,6 +233,65 @@ def compile_c(spimcc: pathlib.Path, source: pathlib.Path) -> tuple[int, str]:
     return ran.returncode, ran.stdout.decode(errors="replace")
 
 
+def compile_on_spim(
+    spimulator: pathlib.Path,
+    program: pathlib.Path,
+    source: pathlib.Path,
+) -> tuple[int, str]:
+    """Run a compiler written in assembly on a C file.
+
+    Args:
+        spimulator: The simulator.
+        program: The compiler's assembly, which calls libstr's routines.
+        source: The C file.
+
+    Returns:
+        Its exit status, and its stdout (the assembly, or the error).
+    """
+    # spimcc's arrays need more than spim's default 1 MB data segment.
+    flags: list[str] = ["-quiet", "-ldata", "8000000"]
+    library: pathlib.Path = SRC / "lib/libstr/libstr.asm"
+    with source.open("rb") as stdin:
+        ran: subprocess.CompletedProcess[bytes] = subprocess.run(
+            [spimulator, *flags, "-f", str(library), "-f", str(program)],
+            stdin=stdin,
+            capture_output=True,
+            check=False,
+        )
+    return ran.returncode, ran.stdout.decode(errors="replace")
+
+
+def check_by_hand(
+    demo: pathlib.Path,
+    spimulator: pathlib.Path,
+    spimcc: pathlib.Path,
+) -> str | None:
+    """Compare spimcc.asm with the native spimcc on one C file.
+
+    Args:
+        demo: The C file.
+        spimulator: The simulator.
+        spimcc: The native compiler.
+
+    Returns:
+        None if they agree, else the first line on which they do not.
+    """
+    want: tuple[int, str] = compile_c(spimcc, demo)
+    got: tuple[int, str] = compile_on_spim(spimulator, BY_HAND, demo)
+    if got == want:
+        return None
+    for expected, actual in itertools.zip_longest(
+        want[1].splitlines(),
+        got[1].splitlines(),
+    ):
+        if expected != actual:
+            return (
+                f"spimcc.asm differs from spimcc\n  expected: {expected!r}\n"
+                f"  got:      {actual!r}"
+            )
+    return f"spimcc.asm exits with status {got[0]}, not {want[0]}"
+
+
 def check(demo: pathlib.Path, spimcc: pathlib.Path, env: dict[str, str]) -> str | None:
     """Check one demo.
 
@@ -297,25 +363,11 @@ def self_host(spimulator: pathlib.Path, spimcc: pathlib.Path) -> str | None:
     """
     source: pathlib.Path = SRC / "lang/spimcc/spimcc.c"
     stage1: str = compile_c(spimcc, source)[1]
-    with tempfile.TemporaryDirectory() as tmp, source.open("rb") as stdin:
+    with tempfile.TemporaryDirectory() as tmp:
         program: pathlib.Path = pathlib.Path(tmp) / "stage1.asm"
         program.write_text(stage1)
-        # spimcc's arrays need more than spim's default 1 MB data segment.
-        flags: list[str] = ["-quiet", "-ldata", "8000000"]
-        files: list[str] = [
-            "-f",
-            str(SRC / "lib/libstr/libstr.asm"),
-            "-f",
-            str(program),
-        ]
-        ran: subprocess.CompletedProcess[bytes] = subprocess.run(
-            [spimulator, *flags, *files],
-            stdin=stdin,
-            capture_output=True,
-            check=False,
-        )
-    if ran.stdout.decode(errors="replace") == stage1:
-        return None
+        if compile_on_spim(spimulator, program, source) == (0, stage1):
+            return None
     return "the assembly spimcc writes on spim differs from the native one's"
 
 
@@ -366,6 +418,7 @@ def main() -> int:
     )
     parser.add_argument("spimulator", type=pathlib.Path)
     parser.add_argument("spimcc", type=pathlib.Path)
+    parser.add_argument("--by-hand", action="store_true")
     parser.add_argument("--self-host", action="store_true")
     args: argparse.Namespace = parser.parse_args()
     spimulator: pathlib.Path = args.spimulator.resolve()
@@ -386,6 +439,13 @@ def main() -> int:
                 strict=True,
             ):
                 results[demo.relative_to(SRC).as_posix()] = problem
+            by_hand: list[pathlib.Path] = demos if args.by_hand else []
+            for demo, problem in zip(
+                by_hand,
+                pool.map(lambda d: check_by_hand(d, spimulator, spimcc), by_hand),
+                strict=True,
+            ):
+                results[f"spimcc.asm on {demo.relative_to(SRC).as_posix()}"] = problem
     for name in REFUSED.keys() - results.keys():
         results[name] = "is in REFUSED but is not a demo"
     status: int
@@ -394,6 +454,11 @@ def main() -> int:
     results["spimcc accepts spimcc.c"] = None if status == 0 else text.strip()
     results["the commands in spimcc.c's header"] = header_commands(spimulator)
     if args.self_host:
+        results["spimcc.asm on lang/spimcc/spimcc.c"] = check_by_hand(
+            SRC / "lang/spimcc/spimcc.c",
+            spimulator,
+            spimcc,
+        )
         results["spimcc compiled by itself"] = self_host(spimulator, spimcc)
     for name, problem in results.items():
         note: str = f" (refused: {REFUSED[name]})" if name in REFUSED else ""

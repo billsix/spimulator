@@ -61,9 +61,9 @@ C to mirror, is outside it.
 ```
 #  SYMBOL TABLE (global)
 #
-#  C variable | memory addr  | register | C type | bytes | role / notes
-#  -----------+--------------+----------+--------+-------+--------------------------
-#  data[]     | data (.data) | —        | int[6] |  24   | file-scope array, sorted in place
+#  C variable | memory addr  | register | C type     | bytes | role / notes
+#  -----------+--------------+----------+------------+-------+--------------------------
+#  data[]     | data (.data) | —        | int32_t[6] |  24   | file-scope array, sorted in place
 ```
 
 - **The ASCII bracket: one C statement, several instructions.** When a C statement takes
@@ -105,8 +105,8 @@ Before (the statement's comment on its last instruction, one table for everythin
 ```
 #  SYMBOL TABLE (routine: main)
 #  ...
-#  n           | -8($fp)     | $t9 (copy) | int       |   4   | element count (6)
-#  data[]      | data (.data)| —          | int[6]    |  24   | file-scope array
+#  n           | -8($fp)     | $t9 (copy) | int32_t   |   4   | element count (6)
+#  data[]      | data (.data)| —          | int32_t[6]|  24   | file-scope array
 ...
 main:
         ...
@@ -120,7 +120,7 @@ After (`examples/src/algorithms/bubble-sort/bubble-sort-1-fixed.asm`):
 ```
 #  SYMBOL TABLE (global)
 #  ...
-#  data[]      | data (.data) | —          | int[6]    |  24   | file-scope array
+#  data[]      | data (.data) | —          | int32_t[6]|  24   | file-scope array
 ...
 main:
         ...
@@ -128,7 +128,7 @@ main:
         li   $a1, 6                  #  |
         jal  bubble_sort             # -'
 ...
-# void bubble_sort(int* array, int count)
+# void bubble_sort(int32_t* array, int32_t count)
 #
 #  SYMBOL TABLE (routine: bubble_sort)
 #  ...
@@ -190,7 +190,7 @@ memory would be noise, and its value lands on the stack as soon as it is assigne
 real variable.
 
 Worked example (`gcd`): `a` and `b` survive the whole loop, so they get stack slots in
-`gcd`'s frame. The loop's `int t = a % b;` is a C local the next two statements read
+`gcd`'s frame. The loop's `int32_t t = a % b;` is a C local the next two statements read
 (`a = b; b = t;`), so it gets a slot too (`-16($fp)`); the remainder in `$t2` before it
 is stored is the transient temporary. A value the C never names (`j * 4`, an element's
 address) is the kind that stays in a register.
@@ -230,14 +230,14 @@ A fixed, aligned, six-column table per routine, placed in the routine's header c
 ```
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register   | C type       | bytes | role / notes
-#  ------------+-------------+------------+--------------+-------+---------------------------
-#  argc        | —           | $a0        | int          |   4   | entry only; tested, then dead
-#  argv        | —           | $a1        | char **      |   4   | entry only; argv[1] fetched
-#  n           | -12($fp)    | $t0 (copy) | int          |   4   | loop counter; home on stack
-#  result      | -16($fp)    | $t1 (copy) | unsigned int |   4   | running product
-#  (saved $ra) | -4($fp)     | —          | code addr    |   4   | return into the runtime
-#  (saved $fp) | -8($fp)     | —          | frame ptr    |   4   | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  argc        | —           | $a0        | int       |   4   | entry only; tested, then dead
+#  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched
+#  n           | -12($fp)    | $t0 (copy) | int32_t   |   4   | loop counter; home on stack
+#  result      | -16($fp)    | $t1 (copy) | uint32_t  |   4   | running product
+#  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
+#  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 ```
 
 - **`C variable`** — the C name; machine bookkeeping that isn't a C variable is
@@ -247,7 +247,8 @@ A fixed, aligned, six-column table per routine, placed in the routine's header c
 - **`register`** — the register holding it, or a working copy (`$t0 (copy)`); `—` if it
   lives only in memory. A value with BOTH columns filled is "on the stack, currently
   shadowed in a register" — that is the relationship the table is built to show.
-- **`C type`** — the C type (`int`, `unsigned int`, `char **`, `char[16]`, …).
+- **`C type`** — the C type (`int32_t`, `uint32_t`, `char **`, `char[16]`, …); only what
+  C itself fixes is an `int` (`argc`).
 - **`bytes`** — width of the storage (pointers are 4 bytes under MIPS32; `char` is 1).
 - **`role / notes`** — short; keep it terse.
 
@@ -300,14 +301,15 @@ under spim and fails on a mismatch:
 #  | 120
 ```
 
-`load: ../../string-to-int.asm …` names the shared files to load first (paths relative
-to the demo's folder), `stdin: <path rel to examples/src>` replaces `args:` for
-stdin-driven demos, and `status: N` pins a canonical run that exits nonzero (the
-error-path runs of `cp.asm` and `touch.asm`; the default is 0). The checker compares
-stdout and the exit status, and fails when it finds no block. It guarantees the
-canonical run's **final output** — the anchor the snapshot values are derived from. The
-intermediate slot/register values in the diagram remain **human-traced from that same
-canonical run** and human-reviewed; the checker does not single-step them. Run it with
+`flags: -ldata 8000000` gives spimulator's own flags; `load: ../../string-to-int.asm …`
+names the shared files to load first (paths relative to the demo's folder),
+`stdin: <path rel to examples/src>` replaces `args:` for stdin-driven demos, and
+`status: N` pins a canonical run that exits nonzero (the error-path runs of `cp.asm` and
+`touch.asm`; the default is 0). The checker compares stdout and the exit status, and
+fails when it finds no block. It guarantees the canonical run's **final output** — the
+anchor the snapshot values are derived from. The intermediate slot/register values in
+the diagram remain **human-traced from that same canonical run** and human-reviewed; the
+checker does not single-step them. Run it with
 `SPIM=builddir/spimulator python3 tools/check_asm_canonical.py <files>` (or `--all`). It
 is not wired into the meson/CI gate (proposed, not auto-added).
 

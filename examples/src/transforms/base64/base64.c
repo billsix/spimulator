@@ -49,7 +49,7 @@ const char errMsg[] = "base64: cannot open ";
 const char alpha[] =
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-int out_col = 0;
+int32_t out_col = 0;
 
 void emit(char character) {
   print_char(character);
@@ -62,15 +62,15 @@ void emit(char character) {
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int open_file;
-  int fd = STDIN;
-  unsigned char trio[3];
-  int filled;
+  int32_t open_file;
+  int32_t fd = STDIN;
+  uint8_t trio[3];
+  int32_t filled;
   char c;
-  long n;
-  unsigned int b0;
-  unsigned int b1;
-  unsigned int b2;
+  int32_t n;
+  uint32_t b0;
+  uint32_t b1;
+  uint32_t b2;
   if (argc > 2) {
     print_string(usageMsg);
     return 1;
@@ -86,7 +86,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (open_file) {
-    fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(argv[1]);
@@ -100,7 +100,7 @@ int my_main(int argc, char** argv) {
     while (filled < 3) {
       n = os_read(fd, &c, 1);
       if (n <= 0) break;
-      trio[filled] = (unsigned char)c;
+      trio[filled] = (uint8_t)c;
       filled++;
     }
     if (filled == 0) break;

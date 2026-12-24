@@ -20,20 +20,20 @@
 
         .text
 
-# int parse_int(const char* string)
+# int32_t parse_int(const char* string)
 #
 #  SYMBOL TABLE (routine: parse_int — leaf helper, register-based)
 #
 #  C variable | memory addr | register | C type       | bytes | role / notes
 #  -----------+-------------+----------+--------------+-------+------------------------------
 #  string     | —           | $a0      | const char * |   4   | walked forward one byte per digit
-#  value      | —           | $v0      | int          |   4   | accumulator; becomes the return
-#  sign       | —           | $t1      | int          |   4   | +1 or -1
+#  value      | —           | $v0      | int32_t      |   4   | accumulator; becomes the return
+#  sign       | —           | $t1      | int32_t      |   4   | +1 or -1
 #  (*string)  | —           | $t0      | char         |   1   | one byte, then its digit 0..9
-#  (ten)      | —           | $t2      | int          |   4   | the constant multiplier 10
+#  (ten)      | —           | $t2      | int32_t      |   4   | the constant multiplier 10
         .globl parse_int
 parse_int:
-        li $t1, 1                    # int sign = 1;
+        li $t1, 1                    # int32_t sign = 1;
         lb $t0, ($a0)                # -.  if (*string == '-')
         bne $t0, '-', parse_int_digits # -'
         li $t1, -1                   # sign = -1;

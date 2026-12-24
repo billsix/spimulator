@@ -43,8 +43,8 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  line_count  | -8($fp)     | $t2 (copy) | int       |   4   | newlines echoed so far (stop at N=10)
-#  (c)         | —           | $v0/$a0    | int       |   4   | transient byte (-1 at EOF)
+#  line_count  | -8($fp)     | $t2 (copy) | int32_t   |   4   | newlines echoed so far (stop at N=10)
+#  (c)         | —           | $v0/$a0    | int32_t   |   4   | transient byte (-1 at EOF)
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)

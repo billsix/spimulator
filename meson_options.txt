@@ -6,6 +6,10 @@ option('core_werror',
        type: 'boolean',
        value: true,
        description: 'Treat warnings as errors when compiling the simulator core (src/). Does not gate the teaching examples under examples/, which carry their own warning posture. Override with -Dcore_werror=false.')
+option('musl_prefix',
+       type: 'string',
+       value: '',
+       description: 'Link spimulator statically with the musl, libedit and ncurses that entrypoint/build-musl-deps.sh installed under this directory, built with debug information, so that a debugger can step into them. Needs clang. Empty: the system C library and libedit. The other programs always use the system C library.')
 option('software_alu',
        type: 'boolean',
        value: false,

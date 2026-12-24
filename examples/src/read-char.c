@@ -9,9 +9,9 @@
 
 #include "io.h"
 
-int read_char(void) {
-  unsigned char c;
-  long n = os_read(STDIN, &c, 1);
+int32_t read_char(void) {
+  uint8_t c;
+  int32_t n = os_read(STDIN, &c, 1);
   if (n <= 0) {
     return -1;
   }

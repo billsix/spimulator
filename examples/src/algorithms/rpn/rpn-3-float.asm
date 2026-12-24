@@ -59,23 +59,23 @@
 #  argc                | —           | $a0       | int       |   4   | unused ((void)argc)
 #  argv                | —           | $a1       | char **   |   4   | unused ((void)argv)
 #  stack[]             | —           | $sp       | double[]  | 8 each| the $sp stack itself; top at 0($sp)
-#  depth               | —           | $s2       | int       |   4   | evaluation-stack depth
-#  c                   | —           | $s3       | int       |   4   | lookahead from read_char (-1 at EOF)
+#  depth               | —           | $s2       | int32_t   |   4   | evaluation-stack depth
+#  c                   | —           | $s3       | int32_t   |   4   | lookahead from read_char (-1 at EOF)
 #  mantissa            | —           | $f0       | double    |   8   | the digits read so far
-#  fractional_digits   | —           | $t2       | int       |   4   | digits after the '.'
+#  fractional_digits   | —           | $t2       | int32_t   |   4   | digits after the '.'
 #  value               | —           | $f0       | double    |   8   | mantissa scaled in place
-#  i                   | —           | $t2       | int       |   4   | counts fractional_digits down
+#  i                   | —           | $t2       | int32_t   |   4   | counts fractional_digits down
 #  right               | —           | $f2       | double    |   8   | popped first (top of stack)
 #  left                | —           | $f0       | double    |   8   | popped second
 #  result              | —           | $f0       | double    |   8   | left op right, overwrites left
 #  (ten)               | —           | $f4       | double    |   8   | the constant 10.0
 #  (digit)             | —           | $f2       | double    |   8   | (double)(c - '0'), transient
-#  is_space..is_return | —           | $t1..$t4  | int       |   4   | one seq each (transient steps)
-#  space_or_newline    | —           | $t5       | int       |   4   | transient step
-#  tab_or_return       | —           | $t6       | int       |   4   | transient step
-#  is_whitespace       | —           | $t7       | int       |   4   | tested by bnez
+#  is_space..is_return | —           | $t1..$t4  | int32_t   |   4   | one seq each (transient steps)
+#  space_or_newline    | —           | $t5       | int32_t   |   4   | transient step
+#  tab_or_return       | —           | $t6       | int32_t   |   4   | transient step
+#  is_whitespace       | —           | $t7       | int32_t   |   4   | tested by bnez
 #  (saved $ra)         | —           | $s0       | code addr |   4   | return into the runtime
-#  (stack base)        | —           | $s1       | int *     |   4   | original $sp, restored at return
+#  (stack base)        | —           | $s1       | int32_t * |   4   | original $sp, restored at return
 
         .data
 nanMsg:     .asciiz "nan"
@@ -231,17 +231,17 @@ at_eof:
 #
 #  SYMBOL TABLE (routine: print_double — leaf, register-based)
 #
-#  C variable   | memory addr | register  | C type | bytes | role / notes
-#  -------------+-------------+-----------+--------+-------+---------------------------
-#  value        | —           | $f12      | double |   8   | the argument; negated in place
-#  doubled      | —           | $f16      | double |   8   | value + value (the inf test)
-#  integer_part | —           | $f4, $t0  | int    |   4   | trunc(value), moved out to print
-#  fraction     | —           | $f12      | double |   8   | reuses value's register
-#  i            | —           | $t2       | int    |   4   | counts FRAC_DIGITS (6) down
-#  digit        | —           | $f4, $t0  | int    |   4   | trunc(fraction), 0..9
-#  (zero)       | —           | $f14      | double |   8   | the constant 0.0
-#  (ten)        | —           | $f18      | double |   8   | the constant 10.0
-#  (as double)  | —           | $f6       | double |   8   | (double)integer_part, (double)digit
+#  C variable   | memory addr | register  | C type  | bytes | role / notes
+#  -------------+-------------+-----------+---------+-------+---------------------------
+#  value        | —           | $f12      | double  |   8   | the argument; negated in place
+#  doubled      | —           | $f16      | double  |   8   | value + value (the inf test)
+#  integer_part | —           | $f4, $t0  | int32_t |   4   | trunc(value), moved out to print
+#  fraction     | —           | $f12      | double  |   8   | reuses value's register
+#  i            | —           | $t2       | int32_t |   4   | counts FRAC_DIGITS (6) down
+#  digit        | —           | $f4, $t0  | int32_t |   4   | trunc(fraction), 0..9
+#  (zero)       | —           | $f14      | double  |   8   | the constant 0.0
+#  (ten)        | —           | $f18      | double  |   8   | the constant 10.0
+#  (as double)  | —           | $f6       | double  |   8   | (double)integer_part, (double)digit
 #
 #  print_double never touches $sp, which is main's operand stack: it makes
 #  only syscalls, has no frame, and returns on the untouched $ra.  The fixed
@@ -276,7 +276,7 @@ pd_finite:
         li   $t1, 10
         mtc1 $t1, $f18
         cvt.d.w $f18, $f18           # ten = 10.0
-        trunc.w.d $f4, $f12          # -.  integer_part = (int)value;
+        trunc.w.d $f4, $f12          # -.  integer_part = (int32_t)value;
         mfc1 $t0, $f4                # -'
         move $a0, $t0                # -.  print_int(integer_part);
         li   $v0, 1                  #  |
@@ -292,7 +292,7 @@ pd_finite:
 pd_frac_loop:
         blez $t2, pd_done            # for (...; i < FRAC_DIGITS; ...)
         mul.d $f12, $f12, $f18       # fraction *= 10.0;
-        trunc.w.d $f4, $f12          # -.  digit = (int)fraction;
+        trunc.w.d $f4, $f12          # -.  digit = (int32_t)fraction;
         mfc1 $t0, $f4                # -'
         addi $a0, $t0, 48            # -.  print_char((char)('0' + digit));
         li   $v0, 11                 #  |
@@ -305,17 +305,17 @@ pd_done:
         jr   $ra                     # return;
 
 
-# int is_operator(int character)
+# int32_t is_operator(int32_t character)
 #
 #  SYMBOL TABLE (routine: is_operator — leaf, register-based)
 #
-#  C variable         | memory addr | register  | C type | bytes | role / notes
-#  -------------------+-------------+-----------+--------+-------+---------------------------
-#  character          | —           | $a0       | int    |   4   | the character to classify
-#  is_plus..is_divide | —           | $t1..$t4  | int    |   4   | one seq each (transient steps)
-#  plus_or_minus      | —           | $t5       | int    |   4   | transient step
-#  times_or_divide    | —           | $t6       | int    |   4   | transient step
-#  result             | —           | $v0       | int    |   4   | 1 for + - * /, else 0; returned
+#  C variable         | memory addr | register  | C type  | bytes | role / notes
+#  -------------------+-------------+-----------+---------+-------+---------------------------
+#  character          | —           | $a0       | int32_t |   4   | the character to classify
+#  is_plus..is_divide | —           | $t1..$t4  | int32_t |   4   | one seq each (transient steps)
+#  plus_or_minus      | —           | $t5       | int32_t |   4   | transient step
+#  times_or_divide    | —           | $t6       | int32_t |   4   | transient step
+#  result             | —           | $v0       | int32_t |   4   | 1 for + - * /, else 0; returned
 #
 #  is_operator never touches $sp, which is main's operand stack: it makes
 #  no `jal` and has no frame, and returns on the untouched $ra.

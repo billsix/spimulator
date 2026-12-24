@@ -44,16 +44,16 @@
 #  --------------------+-------------+-----------+-----------+-------+---------------------------
 #  argc                | —           | $a0       | int       |   4   | unused ((void)argc)
 #  argv                | —           | $a1       | char **   |   4   | unused ((void)argv)
-#  stack[]             | —           | $sp       | int[]     | 4 each| the $sp stack itself; top at 0($sp)
-#  depth               | —           | $s2       | int       |   4   | evaluation-stack depth
-#  c                   | —           | $s3       | int       |   4   | lookahead from read_char (-1 at EOF)
-#  value               | —           | $t2       | int       |   4   | the integer being parsed
-#  is_space..is_return | —           | $t1..$t4  | int       |   4   | one seq each (transient steps)
-#  space_or_newline    | —           | $t5       | int       |   4   | transient step
-#  tab_or_return       | —           | $t6       | int       |   4   | transient step
-#  is_whitespace       | —           | $t7       | int       |   4   | tested by bnez
+#  stack[]             | —           | $sp       | int32_t[] | 4 each| the $sp stack itself; top at 0($sp)
+#  depth               | —           | $s2       | int32_t   |   4   | evaluation-stack depth
+#  c                   | —           | $s3       | int32_t   |   4   | lookahead from read_char (-1 at EOF)
+#  value               | —           | $t2       | int32_t   |   4   | the integer being parsed
+#  is_space..is_return | —           | $t1..$t4  | int32_t   |   4   | one seq each (transient steps)
+#  space_or_newline    | —           | $t5       | int32_t   |   4   | transient step
+#  tab_or_return       | —           | $t6       | int32_t   |   4   | transient step
+#  is_whitespace       | —           | $t7       | int32_t   |   4   | tested by bnez
 #  (saved $ra)         | —           | $s0       | code addr |   4   | return into the runtime
-#  (stack base)        | —           | $s1       | int *     |   4   | original $sp, restored at return
+#  (stack base)        | —           | $s1       | int32_t * |   4   | original $sp, restored at return
 
         .text
         .globl main

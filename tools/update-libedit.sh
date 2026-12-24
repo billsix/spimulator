@@ -3,7 +3,7 @@
 # update-libedit.sh -- re-vendor libedit into deps/libedit from Jess
 # Thrysoee's portable release tarball (thrysoee.dk/editline, the NetBSD
 # libedit packaged with autotools), the whole unpacked tree as released.
-# libedit is the line editor of the static musl build of spimulator
+# libedit is the line editor spimulator is linked with
 # (entrypoint/build-musl-deps.sh; tasks/reference/static-musl-binary.md).
 #
 # Usage: tools/update-libedit.sh <version>     e.g. 20260512-3.1

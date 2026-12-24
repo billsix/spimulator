@@ -323,6 +323,7 @@ TERM_IDS: dict[str, str] = {
     "EXPANDED": "expanded-instruction",
     "LABEL": "label",
     "BASE_OFFSET": "base-offset",
+    "SIZED_TYPE": "sized-types",
     "SYSCALL": "syscall",
     "HIGH_LOW": "hi-lo",
     "SIGN_EXTENSION": "sign-extension",
@@ -340,6 +341,15 @@ TERM_DETAILS: dict[str, tuple[list[str], list[str]]] = {
             "counter grows by 4. A branch or a jump puts another address in it.",
         ],
         ["term:label", "reg:ra", "table:instructions"],
+    ),
+    "sized-types": (
+        [
+            "The number in the name is the number of bits, and it says which "
+            "instruction moves the value: [[instr:lw]] for 32, [[instr:lh]] and "
+            "[[instr:lhu]] for 16, [[instr:lb]] and [[instr:lbu]] for 8. The names come "
+            "from C's `<stdint.h>`.",
+        ],
+        ["term:sign-extension", "instr:lw", "instr:lb"],
     ),
     "pseudo-instruction": (
         [

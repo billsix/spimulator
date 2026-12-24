@@ -56,22 +56,22 @@ const char errMsg[] = "tail: cannot open ";
 const char nlMsg[] = "\n";
 
 char ring[RING_BYTES]; /* MAX_N slots of LINEMAX bytes */
-int ring_len[MAX_N];
-int cur_line_len = 0;
+int32_t ring_len[MAX_N];
+int32_t cur_line_len = 0;
 char cur_line[LINEMAX];
 
 int my_main(int argc, char** argv) {
-  int n = 10;
-  int fd = STDIN;
+  int32_t n = 10;
+  int32_t fd = STDIN;
   const char* file_arg = 0;
-  int slot;
-  int total;
+  int32_t slot;
+  int32_t total;
   char c;
-  int i;
-  int count;
-  int start;
-  int s;
-  long bytes_read;
+  int32_t i;
+  int32_t count;
+  int32_t start;
+  int32_t s;
+  int32_t bytes_read;
 
   /* Parse [-n N] [FILE|-] */
   if (argc == 1) {
@@ -94,7 +94,7 @@ int my_main(int argc, char** argv) {
   }
 
   if (file_arg && strcmp(file_arg, dashStr) != 0) {
-    fd = (int)os_open(file_arg, OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(file_arg, OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(file_arg);

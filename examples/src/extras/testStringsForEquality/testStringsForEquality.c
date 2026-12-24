@@ -61,7 +61,7 @@ const char str1[] = "str1";
 const char str2[] = "str2";
 const char str3[] = "str1";
 
-int str_eq(const char* left, const char* right) {
+int32_t str_eq(const char* left, const char* right) {
   while (*left == *right) {
     /* end of both strings reached together => equal */
     if (*left == 0) return 0;

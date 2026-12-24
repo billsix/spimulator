@@ -27,8 +27,8 @@ line 60   addiu $sp, $sp, -8
                lower addresses
 
 line 61   sw $fp, 0($sp)
-  => *(int *)sp: 0 -> 0x7fffffdc
-     in C      *(int *)sp = fp;
+  => *(int32_t *)sp: 0 -> 0x7fffffdc
+     in C      *(int32_t *)sp = fp;
      read      $sp = 0x7fffffcc
                $fp = 0x7fffffdc
      wrote     the word at 0x7fffffcc ($sp + 0): 0 -> 0x7fffffdc
@@ -38,6 +38,9 @@ line 61   sw $fp, 0($sp)
                (-8($fp) is the word 8 bytes below it).
                N($reg): base + offset addressing: the memory at the address in
                the register plus N bytes.
+               int32_t: a C integer 32 bits wide, as a register is; it is the
+               type that C calls `int` here. uint32_t is the same without a
+               sign, and int16_t and int8_t are 2 bytes and 1 byte wide.
                Data transfer instructions: Move data between registers and
                memory. MIPS is load/store — math never operates on memory
                directly.

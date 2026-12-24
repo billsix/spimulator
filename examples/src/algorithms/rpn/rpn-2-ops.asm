@@ -47,19 +47,19 @@
 #  --------------------+-------------+-----------+-----------+-------+---------------------------
 #  argc                | —           | $a0       | int       |   4   | unused ((void)argc)
 #  argv                | —           | $a1       | char **   |   4   | unused ((void)argv)
-#  stack[]             | —           | $sp       | int[]     | 4 each| the $sp stack itself; top at 0($sp)
-#  depth               | —           | $s2       | int       |   4   | evaluation-stack depth
-#  c                   | —           | $s3       | int       |   4   | lookahead from read_char (-1 at EOF)
-#  value               | —           | $t2       | int       |   4   | the integer being parsed
-#  right               | —           | $t5       | int       |   4   | popped first (top of stack)
-#  left                | —           | $t4       | int       |   4   | popped second
-#  result              | —           | $t4       | int       |   4   | left op right, overwrites left
-#  is_space..is_return | —           | $t1..$t4  | int       |   4   | one seq each (transient steps)
-#  space_or_newline    | —           | $t5       | int       |   4   | transient step
-#  tab_or_return       | —           | $t6       | int       |   4   | transient step
-#  is_whitespace       | —           | $t7       | int       |   4   | tested by bnez
+#  stack[]             | —           | $sp       | int32_t[] | 4 each| the $sp stack itself; top at 0($sp)
+#  depth               | —           | $s2       | int32_t   |   4   | evaluation-stack depth
+#  c                   | —           | $s3       | int32_t   |   4   | lookahead from read_char (-1 at EOF)
+#  value               | —           | $t2       | int32_t   |   4   | the integer being parsed
+#  right               | —           | $t5       | int32_t   |   4   | popped first (top of stack)
+#  left                | —           | $t4       | int32_t   |   4   | popped second
+#  result              | —           | $t4       | int32_t   |   4   | left op right, overwrites left
+#  is_space..is_return | —           | $t1..$t4  | int32_t   |   4   | one seq each (transient steps)
+#  space_or_newline    | —           | $t5       | int32_t   |   4   | transient step
+#  tab_or_return       | —           | $t6       | int32_t   |   4   | transient step
+#  is_whitespace       | —           | $t7       | int32_t   |   4   | tested by bnez
 #  (saved $ra)         | —           | $s0       | code addr |   4   | return into the runtime
-#  (stack base)        | —           | $s1       | int *     |   4   | original $sp, restored at return
+#  (stack base)        | —           | $s1       | int32_t * |   4   | original $sp, restored at return
 
         .text
         .globl main
@@ -174,17 +174,17 @@ at_eof:
         jr   $ra                     # -'
 
 
-# int is_operator(int character)
+# int32_t is_operator(int32_t character)
 #
 #  SYMBOL TABLE (routine: is_operator — leaf, register-based)
 #
-#  C variable         | memory addr | register  | C type | bytes | role / notes
-#  -------------------+-------------+-----------+--------+-------+---------------------------
-#  character          | —           | $a0       | int    |   4   | the character to classify
-#  is_plus..is_divide | —           | $t1..$t4  | int    |   4   | one seq each (transient steps)
-#  plus_or_minus      | —           | $t5       | int    |   4   | transient step
-#  times_or_divide    | —           | $t6       | int    |   4   | transient step
-#  result             | —           | $v0       | int    |   4   | 1 for + - * /, else 0; returned
+#  C variable         | memory addr | register  | C type  | bytes | role / notes
+#  -------------------+-------------+-----------+---------+-------+---------------------------
+#  character          | —           | $a0       | int32_t |   4   | the character to classify
+#  is_plus..is_divide | —           | $t1..$t4  | int32_t |   4   | one seq each (transient steps)
+#  plus_or_minus      | —           | $t5       | int32_t |   4   | transient step
+#  times_or_divide    | —           | $t6       | int32_t |   4   | transient step
+#  result             | —           | $v0       | int32_t |   4   | 1 for + - * /, else 0; returned
 #
 #  is_operator never touches $sp, which is main's operand stack: it makes
 #  no `jal` and has no frame, and returns on the untouched $ra.

@@ -28,7 +28,7 @@
 # MIPS register-passing + jal convention.
 
 
-#PURPOSE:  Run `int mxPlusB(int m, int x, int b)` twice from main and
+#PURPOSE:  Run `int32_t mxPlusB(int32_t m, int32_t x, int32_t b)` twice from main and
 #          print each result on its own line.  Demonstrates the most
 #          explicit possible subroutine-calling convention: every
 #          part of the call (args, result address, continuation,
@@ -106,12 +106,12 @@ nl:    .asciiz     "\n"
         .globl main
 
 
-# ---------- int mxPlusB(int m, int x, int b) ----------
+# ---------- int32_t mxPlusB(int32_t m, int32_t x, int32_t b) ----------
 mxPlusB:
         # Adopt the caller-laid-out args block as our frame.
         move $fp, $sp                # $fp = $sp
 
-        # int result = m * x + b;
+        # int32_t result = m * x + b;
         lw $t0, 0($fp)               # $t0 = m
         lw $t1, 4($fp)               # $t1 = x
         lw $t2, 8($fp)               # $t2 = b
@@ -135,7 +135,7 @@ main:
         move $fp, $sp                # set the frame pointer to the stack pointer
         addi $fp, $fp, -12           # reserve 3 int32_t cells
 
-        # int result1, result2; int return_value = 0; (default-initialise)
+        # int32_t result1, result2; int32_t return_value = 0; (default-initialise)
         li $t0, 0
         sw $t0, 0($fp)               # result1 = 0
         li $t0, 0

@@ -989,7 +989,7 @@
   "title": "bgeu: branch if greater than or equal unsigned",
   "summary": "Goes to the label if the first unsigned value is not less than the second.",
   "text": [
-   "In C: `if ((unsigned)rs >= (unsigned)rt) goto label;`",
+   "In C: `if ((uint32_t)rs >= (uint32_t)rt) goto label;`",
    "Branch if Greater or Equal (unsigned) — branch if $rs >= $rt unsigned. Expands to `sltu $at, $rs, $rt` + `beq $at, $0, label`.",
    "It is a [[term:pseudo-instruction|pseudo-instruction]]: the assembler writes real instructions in its place. The program window shows them as you step."
   ],
@@ -1113,7 +1113,7 @@
   "title": "bgtu: branch if greater than unsigned",
   "summary": "Goes to the label if the first unsigned value is greater than the second.",
   "text": [
-   "In C: `if ((unsigned)rs > (unsigned)rt) goto label;`",
+   "In C: `if ((uint32_t)rs > (uint32_t)rt) goto label;`",
    "Branch if Greater Than (unsigned) — branch if $rs > $rt unsigned. Expands to `sltu $at, $rt, $rs` + `bne $at, $0, label`.",
    "It is a [[term:pseudo-instruction|pseudo-instruction]]: the assembler writes real instructions in its place. The program window shows them as you step."
   ],
@@ -1187,7 +1187,7 @@
   "title": "bleu: branch if less than or equal unsigned",
   "summary": "Goes to the label if the first unsigned value is not greater than the second.",
   "text": [
-   "In C: `if ((unsigned)rs <= (unsigned)rt) goto label;`",
+   "In C: `if ((uint32_t)rs <= (uint32_t)rt) goto label;`",
    "Branch if Less or Equal (unsigned) — branch if $rs <= $rt unsigned. Expands to `sltu $at, $rt, $rs` + `beq $at, $0, label`.",
    "It is a [[term:pseudo-instruction|pseudo-instruction]]: the assembler writes real instructions in its place. The program window shows them as you step."
   ],
@@ -1261,7 +1261,7 @@
   "title": "bltu: branch if less than unsigned",
   "summary": "Goes to the label if the first unsigned value is less than the second.",
   "text": [
-   "In C: `if ((unsigned)rs < (unsigned)rt) goto label;`",
+   "In C: `if ((uint32_t)rs < (uint32_t)rt) goto label;`",
    "Branch if Less Than (unsigned) — branch if $rs < $rt unsigned. Expands to `sltu $at, $rs, $rt` + `bne $at, $0, label`.",
    "It is a [[term:pseudo-instruction|pseudo-instruction]]: the assembler writes real instructions in its place. The program window shows them as you step."
   ],
@@ -2564,7 +2564,7 @@
   "title": "lb: load byte",
   "summary": "Copies 1 byte from memory to a register, keeping the sign.",
   "text": [
-   "In C: `rt = *(signed char *)(base + offset);`",
+   "In C: `rt = *(int8_t *)(base + offset);`",
    "Written: `lb` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0x80000000`.",
@@ -2589,7 +2589,7 @@
   "title": "lbu: load byte unsigned",
   "summary": "Copies 1 byte from memory to a register, filling the rest with 0.",
   "text": [
-   "In C: `rt = *(unsigned char *)(base + offset);`",
+   "In C: `rt = *(uint8_t *)(base + offset);`",
    "Written: `lbu` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0x90000000`.",
@@ -2670,7 +2670,7 @@
   "title": "lh: load halfword",
   "summary": "Copies 2 bytes from memory to a register, keeping the sign.",
   "text": [
-   "In C: `rt = *(short *)(base + offset);`",
+   "In C: `rt = *(int16_t *)(base + offset);`",
    "Written: `lh` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0x84000000`.",
@@ -2695,7 +2695,7 @@
   "title": "lhu: load halfword unsigned",
   "summary": "Copies 2 bytes from memory to a register, filling the rest with 0.",
   "text": [
-   "In C: `rt = *(unsigned short *)(base + offset);`",
+   "In C: `rt = *(uint16_t *)(base + offset);`",
    "Written: `lhu` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0x94000000`.",
@@ -2756,7 +2756,7 @@
   "title": "ll: load linked",
   "summary": "Copies a word from memory and marks the address, so that `sc` can tell whether it was changed since.",
   "text": [
-   "In C: `rt = *(int *)(base + offset);`",
+   "In C: `rt = *(int32_t *)(base + offset);`",
    "Written: `ll` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0xc0000000`."
@@ -2800,7 +2800,7 @@
   "title": "lw: load word",
   "summary": "Copies 4 bytes from memory to a register.",
   "text": [
-   "In C: `rt = *(int *)(base + offset);`",
+   "In C: `rt = *(int32_t *)(base + offset);`",
    "Written: `lw` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0x8c000000`.",
@@ -3862,7 +3862,7 @@
   "title": "remu: remainder unsigned",
   "summary": "Writes the remainder of an unsigned division.",
   "text": [
-   "In C: `rd = (unsigned)rs % (unsigned)rt;`",
+   "In C: `rd = (uint32_t)rs % (uint32_t)rt;`",
    "Unsigned Remainder — set $rd = $rs % $rt unsigned. Expands to a zero-divisor check, then `divu $rs, $rt` + `mfhi $rd`.",
    "It is a [[term:pseudo-instruction|pseudo-instruction]]: the assembler writes real instructions in its place. The program window shows them as you step."
   ],
@@ -4040,7 +4040,7 @@
   "title": "sb: store byte",
   "summary": "Copies the low byte of a register to memory.",
   "text": [
-   "In C: `*(char *)(base + offset) = rt;`",
+   "In C: `*(int8_t *)(base + offset) = rt;`",
    "Written: `sb` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0xa0000000`.",
@@ -4202,7 +4202,7 @@
   "title": "sgeu: set if greater than or equal unsigned",
   "summary": "Writes 1 if the first unsigned register is not less than the second, and 0 if not.",
   "text": [
-   "In C: `rd = (unsigned)rs >= (unsigned)rt;`",
+   "In C: `rd = (uint32_t)rs >= (uint32_t)rt;`",
    "Set if Greater or Equal (unsigned).",
    "It is a [[term:pseudo-instruction|pseudo-instruction]]: the assembler writes real instructions in its place. The program window shows them as you step."
   ],
@@ -4228,7 +4228,7 @@
   "title": "sgtu: set if greater than unsigned",
   "summary": "Writes 1 if the first unsigned register is greater than the second, and 0 if not.",
   "text": [
-   "In C: `rd = (unsigned)rs > (unsigned)rt;`",
+   "In C: `rd = (uint32_t)rs > (uint32_t)rt;`",
    "Set if Greater Than (unsigned).",
    "It is a [[term:pseudo-instruction|pseudo-instruction]]: the assembler writes real instructions in its place. The program window shows them as you step."
   ],
@@ -4241,7 +4241,7 @@
   "title": "sh: store halfword",
   "summary": "Copies the low 2 bytes of a register to memory.",
   "text": [
-   "In C: `*(short *)(base + offset) = rt;`",
+   "In C: `*(int16_t *)(base + offset) = rt;`",
    "Written: `sh` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0xa4000000`.",
@@ -4279,7 +4279,7 @@
   "title": "sleu: set if less than or equal unsigned",
   "summary": "Writes 1 if the first unsigned register is not greater than the second, and 0 if not.",
   "text": [
-   "In C: `rd = (unsigned)rs <= (unsigned)rt;`",
+   "In C: `rd = (uint32_t)rs <= (uint32_t)rt;`",
    "Set if Less or Equal (unsigned).",
    "It is a [[term:pseudo-instruction|pseudo-instruction]]: the assembler writes real instructions in its place. The program window shows them as you step."
   ],
@@ -4376,7 +4376,7 @@
   "title": "sltiu: set on less than immediate unsigned",
   "summary": "Writes 1 if the unsigned register is less than the constant, and 0 if not.",
   "text": [
-   "In C: `rt = (unsigned)rs < (unsigned)imm;`",
+   "In C: `rt = (uint32_t)rs < (uint32_t)imm;`",
    "Written: `sltiu` [[field:rt|rt]], [[field:rs|rs]], [[field:immediate|imm]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0x2c000000`.",
@@ -4396,7 +4396,7 @@
   "title": "sltu: set on less than unsigned",
   "summary": "Writes 1 if the first unsigned register is less than the second, and 0 if not.",
   "text": [
-   "In C: `rd = (unsigned)rs < (unsigned)rt;`",
+   "In C: `rd = (uint32_t)rs < (uint32_t)rt;`",
    "Written: `sltu` [[field:rd|rd]], [[field:rs|rs]], [[field:rt|rt]]",
    "Its 32 bits are laid out as [[format:R|R-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:rd|rd]] (5) [[field:shamt|shamt]] (5) [[field:funct|funct]] (6).",
    "The bits that are always the same: `0x0000002b`.",
@@ -4503,7 +4503,7 @@
   "title": "srl: shift right logical",
   "summary": "Moves the bits right by a fixed number of places and fills with 0; each place divides an unsigned number by 2.",
   "text": [
-   "In C: `rd = (unsigned)rt >> shamt;`",
+   "In C: `rd = (uint32_t)rt >> shamt;`",
    "Written: `srl` [[field:rd|rd]], [[field:rt|rt]], [[field:shamt|shamt]]",
    "Its 32 bits are laid out as [[format:R|R-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:rd|rd]] (5) [[field:shamt|shamt]] (5) [[field:funct|funct]] (6).",
    "The bits that are always the same: `0x00000002`.",
@@ -4526,7 +4526,7 @@
   "title": "srlv: shift right logical variable",
   "summary": "Moves the bits right by the number of places a register holds, and fills with 0.",
   "text": [
-   "In C: `rd = (unsigned)rt >> rs;`",
+   "In C: `rd = (uint32_t)rt >> rs;`",
    "Written: `srlv` [[field:rd|rd]], [[field:rt|rt]], [[field:rs|rs]]",
    "Its 32 bits are laid out as [[format:R|R-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:rd|rd]] (5) [[field:shamt|shamt]] (5) [[field:funct|funct]] (6).",
    "The bits that are always the same: `0x00000006`.",
@@ -4651,7 +4651,7 @@
   "title": "sw: store word",
   "summary": "Copies the 4 bytes in a register to memory.",
   "text": [
-   "In C: `*(int *)(base + offset) = rt;`",
+   "In C: `*(int32_t *)(base + offset) = rt;`",
    "Written: `sw` [[field:rt|rt]], [[term:base-offset|address]]",
    "Its 32 bits are laid out as [[format:I|I-type]], with this many bits for each field: [[field:opcode|opcode]] (6) [[field:rs|rs]] (5) [[field:rt|rt]] (5) [[field:immediate|immediate]] (16).",
    "The bits that are always the same: `0xac000000`.",
@@ -5866,6 +5866,20 @@
    "term:stack",
    "instr:lw",
    "instr:sw",
+   "table:terms"
+  ]
+ },
+ "term:sized-types": {
+  "title": "int32_t",
+  "summary": "A C integer 32 bits wide, as a register is; it is the type that C calls `int` here. uint32_t is the same without a sign, and int16_t and int8_t are 2 bytes and 1 byte wide.",
+  "text": [
+   "The number in the name is the number of bits, and it says which instruction moves the value: [[instr:lw]] for 32, [[instr:lh]] and [[instr:lhu]] for 16, [[instr:lb]] and [[instr:lbu]] for 8. The names come from C's `<stdint.h>`."
+  ],
+  "table": [],
+  "see": [
+   "term:sign-extension",
+   "instr:lw",
+   "instr:lb",
    "table:terms"
   ]
  },
@@ -8004,6 +8018,10 @@
    [
     "[[term:base-offset|N($reg)]]",
     "Base + offset addressing: the memory at the address in the register plus N bytes."
+   ],
+   [
+    "[[term:sized-types|int32_t]]",
+    "A C integer 32 bits wide, as a register is; it is the type that C calls `int` here. uint32_t is the same without a sign, and int16_t and int8_t are 2 bytes and 1 byte wide."
    ],
    [
     "[[term:syscall|syscall]]",

@@ -43,18 +43,18 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr      | register | C type   | bytes | role / notes
-#  ------------+------------------+----------+----------+-------+------------------------------------------
-#  row[]       | row (.data)      | —        | int[35]  | 140   | file-scope row buffer (first cell is 1)
-#  usageMsg    | usageMsg (.data) | —        | char[46] |  46   | the usage line, string literal
+#  C variable  | memory addr      | register | C type      | bytes | role / notes
+#  ------------+------------------+----------+-------------+-------+------------------------------------------
+#  row[]       | row (.data)      | —        | int32_t[35] | 140   | file-scope row buffer (first cell is 1)
+#  usageMsg    | usageMsg (.data) | —        | char[46]    |  46   | the usage line, string literal
 #
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  rows        | -12($fp)    | $t1 (copy) | int       |   4   | number of rows (argv[1] or 10)
-#  n           | -16($fp)    | $t0 (copy) | int       |   4   | outer loop: current row index
-#  j           | -20($fp)    | $t0 (copy) | int       |   4   | inner loop: update + print index
+#  rows        | -12($fp)    | $t1 (copy) | int32_t   |   4   | number of rows (argv[1] or 10)
+#  n           | -16($fp)    | $t0 (copy) | int32_t   |   4   | outer loop: current row index
+#  j           | -20($fp)    | $t0 (copy) | int32_t   |   4   | inner loop: update + print index
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -75,7 +75,7 @@ main:
         sw $fp, 16($sp)              # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li $t0, 10                   # -.  int rows = DEFAULT_ROWS;
+        li $t0, 10                   # -.  int32_t rows = DEFAULT_ROWS;
         sw $t0, -12($fp)             # -'  (10)
 
         li $t0, 1                    # -.  if (argc == 2) / else if (argc > 2)

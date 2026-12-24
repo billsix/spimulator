@@ -37,7 +37,7 @@
 #  errMsg      | errMsg (.data)   | —        | char[]   |  21   | "base64: cannot open "
 #  nlMsg       | nlMsg (.data)    | —        | char[]   |   2   | "\n", after the failed path
 #  alpha[]     | alpha (.data)    | —        | char[65] |  65   | the 64-symbol base64 alphabet
-#  out_col     | out_col (.data)  | —        | int      |   4   | output column (shared by main and emit; wrap at 76)
+#  out_col     | out_col (.data)  | —        | int32_t  |   4   | output column (shared by main and emit; wrap at 76)
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -45,15 +45,15 @@
 #  ------------+---------------+------------+-----------+-------+---------------------------
 #  argc        | —             | $a0        | int       |   4   | entry only; tested, then dead
 #  argv        | —             | $a1        | char **   |   4   | entry only; argv[1] fetched
-#  open_file   | —             | (a branch) | int       |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
-#  fd          | -12($fp)      | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
+#  open_file   | —             | (a branch) | int32_t   |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  fd          | -12($fp)      | $t0 (copy) | int32_t   |   4   | STDIN (0) or opened file descriptor
 #  argv1       | -16($fp)      | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
-#  filled      | -20($fp)      | $t5 (copy) | int       |   4   | bytes read into the current trio (0..3)
-#  b0          | -24($fp)      | $t0        | int       |   4   | first input byte of the group
-#  b1          | -28($fp)      | $t1        | int       |   4   | second input byte
-#  b2          | -32($fp)      | $t2        | int       |   4   | third input byte
+#  filled      | -20($fp)      | $t5 (copy) | int32_t   |   4   | bytes read into the current trio (0..3)
+#  b0          | -24($fp)      | $t0        | int32_t   |   4   | first input byte of the group
+#  b1          | -28($fp)      | $t1        | int32_t   |   4   | second input byte
+#  b2          | -32($fp)      | $t2        | int32_t   |   4   | third input byte
 #  c           | -36($fp)      | —          | char      |   1   | read byte's stack slot; &c passed to os_read
-#  n           | —             | $v0        | long      |   4   | os_read's return; <= 0 ends the group
+#  n           | —             | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the group
 #  (saved $ra) | -4($fp)       | —          | code addr |   4   | jal emit
 #  (saved $fp) | -8($fp)       | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -79,7 +79,7 @@ main:
         sw $fp, 28($sp)              # -> -8($fp)
         addiu $fp, $sp, 36
 
-        li $t0, 0                    # -.  int fd = STDIN;
+        li $t0, 0                    # -.  int32_t fd = STDIN;
         sw $t0, -12($fp)             # -'  fd = STDIN (0)
         sw $zero, -16($fp)           # argv1 = 0
         sw $zero, out_col            # out_col = 0;
@@ -96,7 +96,7 @@ main:
         beq $t1, $0, trio_loop       # -'  "-" means stdin
 
 do_open:
-        lw $a0, -16($fp)             # -.  fd = (int)os_open(argv[1], 0, 0);
+        lw $a0, -16($fp)             # -.  fd = (int32_t)os_open(argv[1], 0, 0);
         li $v0, 13                   #  |
         li $a1, 0                    #  |
         li $a2, 0                    #  |

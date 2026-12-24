@@ -9,6 +9,7 @@
 #define OS_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 #define ALWAYS_INLINE __attribute__((always_inline))
 #define STDIN 0
@@ -16,8 +17,8 @@
 #define STDERR 2
 #define END_OF_FILE 0
 
-long os_read(int file_descriptor, void* buffer, size_t length);
-long os_write(int file_descriptor, const void* buffer, size_t length);
-__attribute__((noreturn)) void os_exit(int status);
+int32_t os_read(int32_t file_descriptor, void* buffer, size_t length);
+int32_t os_write(int32_t file_descriptor, const void* buffer, size_t length);
+__attribute__((noreturn)) void os_exit(int32_t status);
 
 #endif

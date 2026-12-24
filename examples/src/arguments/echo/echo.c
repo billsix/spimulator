@@ -64,8 +64,8 @@
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int i;
-  int next;
+  int32_t i;
+  int32_t next;
 
   for (i = 1; i < argc; i++) {
     print_string(argv[i]);

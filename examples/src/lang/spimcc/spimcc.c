@@ -28,9 +28,9 @@
  *          tasks/reference/spimc-subset.md; anything else stops the
  *          compiler with a line-numbered error and exit status 1.
  *
- *          The compiler is written in SpimC itself, so that it can later
- *          be translated to MIPS by hand and compile itself
- *          (tasks/mini-c-compiler.md).
+ *          The compiler is written in SpimC itself, so it can compile
+ *          itself.  spimcc.asm, beside this file, is this program translated
+ *          to MIPS by hand; a change here is made there too.
  *
  *          SHAPE: syntax-directed translation in one pass, Crenshaw's
  *          "Let's Build a Compiler" style: a recursive-descent parser
@@ -94,9 +94,12 @@
    depth plus, for an array, its element count. */
 #define BASE_VOID 0
 #define BASE_CHAR 1
-#define BASE_INT 2
-#define BASE_UCHAR 3
-#define BASE_UINT 4
+#define BASE_INT8 2
+#define BASE_UINT8 3
+#define BASE_INT16 4
+#define BASE_UINT16 5
+#define BASE_INT32 6  /* also int and long */
+#define BASE_UINT32 7 /* also uint32_t and size_t */
 
 /* Symbol kinds. */
 #define SYMBOL_GLOBAL 1
@@ -114,74 +117,76 @@
 
 /* ---- the source and the lexer ---- */
 char source[SOURCE_MAX];
-int source_length;
-int position; /* next unread byte of source */
-int line;     /* line of the next unread byte */
+int32_t source_length;
+int32_t position; /* next unread byte of source */
+int32_t line;     /* line of the next unread byte */
 
-int token;                 /* TOKEN_* */
+int32_t token;             /* TOKEN_* */
 char token_text[WORD_MAX]; /* a word or a punctuator */
-int token_value;           /* a number's or a character's value */
-int token_start;           /* offset of the token in source */
-int token_line;
+int32_t token_value;       /* a number's or a character's value */
+int32_t token_start;       /* offset of the token in source */
+int32_t token_line;
 char string_bytes[DATA_MAX]; /* a string literal's bytes, decoded */
-int string_length;
+int32_t string_length;
 
 /* ---- the output ---- */
 char code[CODE_MAX]; /* the .text section, routine by routine */
-int code_length;
+int32_t code_length;
 char data[DATA_MAX]; /* the .data section */
-int data_length;
+int32_t data_length;
 char statement[STATEMENT_MAX]; /* the current statement's lines */
-int statement_length;
+int32_t statement_length;
 char line_text[256]; /* the instruction being built */
-int line_text_length;
+int32_t line_text_length;
 char note_text[128]; /* its note, after the bracket mark */
-int note_text_length;
+int32_t note_text_length;
 
 /* ---- symbols: parallel arrays, one entry per name ---- */
 char names[NAMES_MAX];
-int names_length;
-int symbol_count;
-int global_symbol_count;          /* symbols below this are file scope */
-int symbol_name[SYMBOLS_MAX];     /* offset into names */
-int symbol_kind[SYMBOLS_MAX];     /* SYMBOL_* */
-int symbol_base[SYMBOLS_MAX];     /* BASE_* */
-int symbol_depth[SYMBOLS_MAX];    /* pointer depth */
-int symbol_count_of[SYMBOLS_MAX]; /* array length, 0 if not an array */
-int symbol_value[SYMBOLS_MAX];    /* frame offset, constant value, or a macro's
-                                     offset in source */
+int32_t names_length;
+int32_t symbol_count;
+int32_t global_symbol_count;          /* symbols below this are file scope */
+int32_t symbol_name[SYMBOLS_MAX];     /* offset into names */
+int32_t symbol_kind[SYMBOLS_MAX];     /* SYMBOL_* */
+int32_t symbol_base[SYMBOLS_MAX];     /* BASE_* */
+int32_t symbol_depth[SYMBOLS_MAX];    /* pointer depth */
+int32_t symbol_count_of[SYMBOLS_MAX]; /* array length, 0 if not an array */
+int32_t symbol_value[SYMBOLS_MAX]; /* frame offset, constant value, or a macro's
+                                  offset in source */
 
 /* ---- the expression just parsed ---- */
-int place;         /* PLACE_* */
-int place_symbol;  /* for PLACE_LOCAL and PLACE_GLOBAL */
-int type_base;     /* BASE_* */
-int type_depth;    /* pointer depth */
-int type_is_array; /* an array not yet decayed to a pointer */
+int32_t place;         /* PLACE_* */
+int32_t place_symbol;  /* for PLACE_LOCAL and PLACE_GLOBAL */
+int32_t type_base;     /* BASE_* */
+int32_t type_depth;    /* pointer depth */
+int32_t type_is_array; /* an array not yet decayed to a pointer */
 
 /* ---- the function being compiled ---- */
 char function_name[WORD_MAX];
-int frame_size;
-int label_number;
+int32_t function_base; /* what it returns */
+int32_t function_depth;
+int32_t frame_size;
+int32_t label_number;
 char break_labels[LOOP_LABELS_BYTES];
 char continue_labels[LOOP_LABELS_BYTES];
-int loop_depth;
+int32_t loop_depth;
 
 /* ---- the SYMBOL TABLE rows: six cells each; the global table's rows
    come first, the current routine's start at ROUTINE_ROW_FIRST ---- */
 char cells[CELLS_BYTES];
-int global_rows;
-int routine_rows;
-int string_count;
-int text_started;
+int32_t global_rows;
+int32_t routine_rows;
+int32_t string_count;
+int32_t text_started;
 
 /* ---- small string helpers ---- */
 
 /* Report an error at the current token's line and stop. */
 void fail(const char* message) {
   char number[16];
-  int length;
-  int value;
-  int index;
+  int32_t length;
+  int32_t value;
+  int32_t index;
   print_string("spimcc: line ");
   length = 0;
   value = token_line;
@@ -206,8 +211,8 @@ void fail(const char* message) {
 }
 
 /* Append text to one of the output buffers. */
-void append(char* buffer, int* length, int capacity, const char* text) {
-  int index;
+void append(char* buffer, int32_t* length, int32_t capacity, const char* text) {
+  int32_t index;
   index = 0;
   while (text[index] != 0) {
     if (*length >= capacity - 1) fail("output too large");
@@ -219,19 +224,19 @@ void append(char* buffer, int* length, int capacity, const char* text) {
 }
 
 /* Write value in decimal into text (at least 16 bytes). */
-void decimal(int value, char* text) {
+void decimal(int32_t value, char* text) {
   char digits[16];
-  int count;
-  int index;
-  unsigned int magnitude;
+  int32_t count;
+  int32_t index;
+  uint32_t magnitude;
   count = 0;
   index = 0;
   if (value < 0) {
     text[index] = '-';
     index++;
-    magnitude = (unsigned int)0 - (unsigned int)value;
+    magnitude = (uint32_t)0 - (uint32_t)value;
   } else {
-    magnitude = (unsigned int)value;
+    magnitude = (uint32_t)value;
   }
   if (magnitude == 0) {
     digits[count] = '0';
@@ -252,13 +257,13 @@ void decimal(int value, char* text) {
 
 /* ---- the lexer ---- */
 
-int is_letter(int c) {
+int32_t is_letter(int32_t c) {
   return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
 }
 
-int is_digit(int c) { return c >= '0' && c <= '9'; }
+int32_t is_digit(int32_t c) { return c >= '0' && c <= '9'; }
 
-int peek(int offset) {
+int32_t peek(int32_t offset) {
   if (position + offset >= source_length) return 0;
   return source[position + offset];
 }
@@ -269,14 +274,18 @@ void advance(void) {
 }
 
 /* Read one escape sequence after a backslash; return the byte. */
-int escape(void) {
-  int c;
-  int value;
+int32_t escape(void) {
+  int32_t c;
+  int32_t value;
   c = peek(0);
   advance();
   if (c == 'n') return '\n';
   if (c == 't') return '\t';
   if (c == 'r') return '\r';
+  if (c == 'a') return '\a';
+  if (c == 'b') return '\b';
+  if (c == 'f') return '\f';
+  if (c == 'v') return '\v';
   if (c >= '0' && c <= '7') {
     value = c - '0';
     while (peek(0) >= '0' && peek(0) <= '7') {
@@ -288,15 +297,45 @@ int escape(void) {
   return c; /* \\ \' \" */
 }
 
+/* The value of the character c as a digit, or 99 if it is none. */
+int32_t digit_value(int32_t c) {
+  if (is_digit(c)) return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  return 99;
+}
+
+/* Read a decimal, hexadecimal (0x) or octal (0) number and its suffix. */
+int32_t read_number(void) {
+  uint32_t value;
+  int32_t radix;
+  radix = 10;
+  if (peek(0) == '0' && (peek(1) == 'x' || peek(1) == 'X')) {
+    radix = 16;
+    advance();
+    advance();
+  } else if (peek(0) == '0') {
+    radix = 8;
+  }
+  value = 0;
+  while (digit_value(peek(0)) < radix) {
+    value = value * (uint32_t)radix + (uint32_t)digit_value(peek(0));
+    advance();
+  }
+  while (peek(0) == 'u' || peek(0) == 'U' || peek(0) == 'l' || peek(0) == 'L')
+    advance();
+  return (int32_t)value;
+}
+
 /* Record `#define NAME INTEGER` as a constant, and `#define NAME EXPRESSION`
    by where its expression starts, to be compiled at each use. */
-void add_symbol(const char* name, int kind, int base, int depth);
+void add_symbol(const char* name, int32_t kind, int32_t base, int32_t depth);
 
 void read_define(void) {
   char name[WORD_MAX];
-  int length;
-  int value;
-  int start;
+  int32_t length;
+  int32_t value;
+  int32_t start;
   token_line = line; /* for fail() */
   while (peek(0) == ' ') advance();
   length = 0;
@@ -312,16 +351,16 @@ void read_define(void) {
   if (peek(0) == '\\') fail("a #define must fit on one line");
   start = position;
   value = 0;
-  while (is_digit(peek(0))) {
-    value = value * 10 + (peek(0) - '0');
-    advance();
-  }
+  if (is_digit(peek(0))) value = read_number();
   while (peek(0) == ' ') advance();
-  if (position > start && (peek(0) == '\n' || peek(0) == '/')) {
-    add_symbol(name, SYMBOL_CONSTANT, BASE_INT, 0);
+  /* Only a comment may follow the number, or it starts an expression. */
+  if (position > start &&
+      (peek(0) == '\n' || peek(0) == 0 ||
+       (peek(0) == '/' && (peek(1) == '*' || peek(1) == '/')))) {
+    add_symbol(name, SYMBOL_CONSTANT, BASE_INT32, 0);
     symbol_value[symbol_count - 1] = value;
   } else {
-    add_symbol(name, SYMBOL_MACRO, BASE_INT, 0);
+    add_symbol(name, SYMBOL_MACRO, BASE_INT32, 0);
     symbol_value[symbol_count - 1] = start;
   }
 }
@@ -337,9 +376,9 @@ void skip_comment(void) {
 }
 
 void skip_blanks(void) {
-  int at_line_start;
+  int32_t at_line_start;
   char word[WORD_MAX];
-  int length;
+  int32_t length;
   at_line_start = 1;
   while (position < source_length) {
     if (peek(0) == '\n') {
@@ -383,9 +422,9 @@ const char* punctuators =
 
 /* Read the next token into token, token_text and token_value. */
 void next(void) {
-  int length;
-  int index;
-  int start;
+  int32_t length;
+  int32_t index;
+  int32_t start;
   skip_blanks();
   token_start = position;
   token_line = line;
@@ -409,36 +448,14 @@ void next(void) {
   }
   if (is_digit(peek(0))) {
     token = TOKEN_NUMBER;
-    token_value = 0;
-    if (peek(0) == '0' && (peek(1) == 'x' || peek(1) == 'X')) {
-      advance();
-      advance();
-      while (is_digit(peek(0)) || (peek(0) >= 'a' && peek(0) <= 'f') ||
-             (peek(0) >= 'A' && peek(0) <= 'F')) {
-        if (is_digit(peek(0))) {
-          token_value = token_value * 16 + (peek(0) - '0');
-        } else if (peek(0) >= 'a') {
-          token_value = token_value * 16 + (peek(0) - 'a' + 10);
-        } else {
-          token_value = token_value * 16 + (peek(0) - 'A' + 10);
-        }
-        advance();
-      }
-    } else {
-      while (is_digit(peek(0))) {
-        token_value = token_value * 10 + (peek(0) - '0');
-        advance();
-      }
-    }
-    while (peek(0) == 'u' || peek(0) == 'U' || peek(0) == 'l' || peek(0) == 'L')
-      advance();
+    token_value = read_number();
     return;
   }
   if (peek(0) == '\'') {
     advance();
     token_value = peek(0);
     advance();
-    if (token_value == '\\') token_value = escape();
+    if (token_value == '\\') token_value = (char)escape(); /* -128..127 */
     if (peek(0) != '\'') fail("bad character literal");
     advance();
     token = TOKEN_CHARACTER;
@@ -489,7 +506,7 @@ void next(void) {
   fail("unexpected character");
 }
 
-int is(const char* text) {
+int32_t is(const char* text) {
   return (token == TOKEN_PUNCT || token == TOKEN_WORD) &&
          strcmp(token_text, text) == 0;
 }
@@ -505,7 +522,7 @@ void expect(const char* text) {
 }
 
 /* Move the lexer to a saved position and read the token there. */
-void rewind_to(int saved_position, int saved_line) {
+void rewind_to(int32_t saved_position, int32_t saved_line) {
   position = saved_position;
   line = saved_line;
   next();
@@ -513,7 +530,7 @@ void rewind_to(int saved_position, int saved_line) {
 
 /* ---- symbols ---- */
 
-void add_symbol(const char* name, int kind, int base, int depth) {
+void add_symbol(const char* name, int32_t kind, int32_t base, int32_t depth) {
   if (symbol_count >= SYMBOLS_MAX) fail("too many names");
   symbol_name[symbol_count] = names_length;
   append(names, &names_length, NAMES_MAX, name);
@@ -527,8 +544,8 @@ void add_symbol(const char* name, int kind, int base, int depth) {
 }
 
 /* The newest symbol called name, or -1. */
-int find_symbol(const char* name) {
-  int index;
+int32_t find_symbol(const char* name) {
+  int32_t index;
   index = symbol_count - 1;
   while (index >= 0) {
     if (strcmp(&names[symbol_name[index]], name) == 0) return index;
@@ -537,33 +554,39 @@ int find_symbol(const char* name) {
   return -1;
 }
 
-int base_size(int base) {
-  if (base == BASE_CHAR || base == BASE_UCHAR) return 1;
-  return 4;
+/* Bytes a base type takes; void's 1 makes void * arithmetic count bytes, as
+   GNU C does. */
+int32_t base_size(int32_t base) {
+  if (base == BASE_INT16 || base == BASE_UINT16) return 2;
+  if (base == BASE_INT32 || base == BASE_UINT32) return 4;
+  return 1;
 }
 
 /* Bytes of one element a pointer of this type points at. */
-int element_size(int base, int depth) {
+int32_t element_size(int32_t base, int32_t depth) {
   if (depth > 1) return 4;
   return base_size(base);
 }
 
-int symbol_bytes(int index) {
-  int size;
+int32_t symbol_bytes(int32_t index) {
+  int32_t size;
   size = element_size(symbol_base[index], symbol_depth[index] + 1);
   if (symbol_count_of[index] > 0) return size * symbol_count_of[index];
   return size;
 }
 
-/* Write a type as C spells it ("unsigned int", "char *", "char[16]"). */
-void type_name(int base, int depth, int count, char* text) {
+/* Write a type as C spells it ("uint32_t", "char *", "char[16]"). */
+void type_name(int32_t base, int32_t depth, int32_t count, char* text) {
   char number[16];
   text[0] = 0;
   if (base == BASE_VOID) strcpy(text, "void");
   if (base == BASE_CHAR) strcpy(text, "char");
-  if (base == BASE_INT) strcpy(text, "int");
-  if (base == BASE_UCHAR) strcpy(text, "unsigned char");
-  if (base == BASE_UINT) strcpy(text, "unsigned int");
+  if (base == BASE_INT8) strcpy(text, "int8_t");
+  if (base == BASE_UINT8) strcpy(text, "uint8_t");
+  if (base == BASE_INT16) strcpy(text, "int16_t");
+  if (base == BASE_UINT16) strcpy(text, "uint16_t");
+  if (base == BASE_INT32) strcpy(text, "int32_t");
+  if (base == BASE_UINT32) strcpy(text, "uint32_t");
   if (depth > 0) strcpy(&text[strlen(text)], " ");
   while (depth > 0) {
     strcpy(&text[strlen(text)], "*");
@@ -579,9 +602,9 @@ void type_name(int base, int depth, int count, char* text) {
 
 /* ---- the SYMBOL TABLE writer ---- */
 
-void set_cell(int row, int column, const char* text) {
-  int offset;
-  int index;
+void set_cell(int32_t row, int32_t column, const char* text) {
+  int32_t offset;
+  int32_t index;
   if (row >= ROWS_MAX ||
       (row < ROUTINE_ROW_FIRST && row == ROUTINE_ROW_FIRST - 1))
     fail("too many names for the SYMBOL TABLE");
@@ -594,16 +617,19 @@ void set_cell(int row, int column, const char* text) {
   cells[offset + index] = 0;
 }
 
-void add_row(int row, const char* name, const char* where, const char* type) {
+void add_row(int32_t row,
+             const char* name,
+             const char* where,
+             const char* type) {
   set_cell(row, 0, name);
   set_cell(row, 1, where);
   set_cell(row, 2, "—");
   set_cell(row, 3, type);
 }
 
-int display_width(const char* text) {
-  int index;
-  int width;
+int32_t display_width(const char* text) {
+  int32_t index;
+  int32_t width;
   index = 0;
   width = 0;
   while (text[index] != 0) {
@@ -613,7 +639,7 @@ int display_width(const char* text) {
   return width;
 }
 
-void pad(char* buffer, int* length, int capacity, int count) {
+void pad(char* buffer, int32_t* length, int32_t capacity, int32_t count) {
   while (count > 0) {
     append(buffer, length, capacity, " ");
     count--;
@@ -621,14 +647,14 @@ void pad(char* buffer, int* length, int capacity, int count) {
 }
 
 /* Write a table's header and rows first..first+count-1 into code. */
-void write_table(const char* title, int first, int count) {
-  int widths[6];
-  int column;
-  int row;
-  int width;
+void write_table(const char* title, int32_t first, int32_t count) {
+  int32_t widths[6];
+  int32_t column;
+  int32_t row;
+  int32_t width;
   const char* headers;
   char header[TEXT_MAX];
-  int offset;
+  int32_t offset;
   strcpy(header, "C variable");
   strcpy(&header[16], "memory addr");
   strcpy(&header[32], "register");
@@ -702,30 +728,30 @@ void write_table(const char* title, int first, int count) {
 /* Start an instruction line. */
 void op(const char* text) {
   strcpy(line_text, text);
-  line_text_length = (int)strlen(text);
+  line_text_length = (int32_t)strlen(text);
   note_text[0] = 0;
   note_text_length = 0;
 }
 
 void op_text(const char* text) {
   strcpy(&line_text[line_text_length], text);
-  line_text_length = line_text_length + (int)strlen(text);
+  line_text_length = line_text_length + (int32_t)strlen(text);
 }
 
-void op_number(int value) {
+void op_number(int32_t value) {
   char number[16];
   decimal(value, number);
   op_text(number);
 }
 
-void note_number(int value);
+void note_number(int32_t value);
 
 void note(const char* text) {
   strcpy(&note_text[note_text_length], text);
-  note_text_length = note_text_length + (int)strlen(text);
+  note_text_length = note_text_length + (int32_t)strlen(text);
 }
 
-void note_number(int value) {
+void note_number(int32_t value) {
   char number[16];
   decimal(value, number);
   note(number);
@@ -753,9 +779,9 @@ void emit_label(const char* label) {
 }
 
 /* Copy source[start..end) into text, each run of blanks as one space. */
-void source_text(int start, int end, char* text, int capacity) {
-  int length;
-  int blank;
+void source_text(int32_t start, int32_t end, char* text, int32_t capacity) {
+  int32_t length;
+  int32_t blank;
   length = 0;
   blank = 0;
   while (start < end && length < capacity - 1) {
@@ -780,13 +806,13 @@ void source_text(int start, int end, char* text, int capacity) {
    between labels is joined by a bracket, the first run's first line
    carrying the C text. */
 void flush(const char* c_text) {
-  int index;
-  int end;
-  int run_end;
-  int in_run;
-  int first_run;
-  int count;
-  int width;
+  int32_t index;
+  int32_t end;
+  int32_t run_end;
+  int32_t in_run;
+  int32_t first_run;
+  int32_t count;
+  int32_t width;
   index = 0;
   first_run = 1;
   in_run = 0;
@@ -865,17 +891,20 @@ void flush(const char* c_text) {
 }
 
 /* Flush the statement whose source runs from start to end. */
-void flush_range(int start, int end) {
+void flush_range(int32_t start, int32_t end) {
   char text[200];
   source_text(start, end, text, 200);
   flush(text);
 }
 
 /* Flush the statement whose source runs from start to the current token. */
-void flush_source(int start) { flush_range(start, token_start); }
+void flush_source(int32_t start) { flush_range(start, token_start); }
 
 /* Make a fresh label "kind_N" (with a suffix) in text. */
-void make_label(const char* kind, int number, const char* suffix, char* text) {
+void make_label(const char* kind,
+                int32_t number,
+                const char* suffix,
+                char* text) {
   char digits[16];
   strcpy(text, kind);
   strcpy(&text[strlen(text)], "_");
@@ -906,8 +935,12 @@ void expression(void);
 void load(void) {
   const char* load_op;
   load_op = "lw ";
-  if (type_depth == 0 && type_base == BASE_CHAR) load_op = "lb ";
-  if (type_depth == 0 && type_base == BASE_UCHAR) load_op = "lbu ";
+  if (type_depth == 0) {
+    if (type_base == BASE_CHAR || type_base == BASE_INT8) load_op = "lb ";
+    if (type_base == BASE_UINT8) load_op = "lbu ";
+    if (type_base == BASE_INT16) load_op = "lh ";
+    if (type_base == BASE_UINT16) load_op = "lhu ";
+  }
   if (place == PLACE_LOCAL) {
     if (type_is_array) {
       op("addiu $t0, $fp, ");
@@ -947,10 +980,14 @@ void load(void) {
 
 /* Store $t0 into the lvalue whose address is in $t1 (PLACE_ADDRESS) or
    whose slot is place_symbol; size from the lvalue's type. */
-void store(int target_place, int target_symbol, int base, int depth) {
+void store(int32_t target_place,
+           int32_t target_symbol,
+           int32_t base,
+           int32_t depth) {
   const char* store_op;
   store_op = "sw ";
   if (depth == 0 && base_size(base) == 1) store_op = "sb ";
+  if (depth == 0 && base_size(base) == 2) store_op = "sh ";
   op(store_op);
   if (target_place == PLACE_LOCAL) {
     op_text("$t0, ");
@@ -974,9 +1011,9 @@ void string_data(const char* label) {
   char number[16];
   char shown[CELL_MAX];
   char type[32];
-  int index;
-  int printable;
-  int shown_length;
+  int32_t index;
+  int32_t printable;
+  int32_t shown_length;
   printable = 1;
   index = 0;
   while (index < string_length) {
@@ -1061,25 +1098,38 @@ void string_literal(void) {
   type_is_array = 0;
 }
 
+/* The base type the current token names, if it is one of <stdint.h>'s and
+   <stddef.h>'s names; -1 if not. */
+int32_t sized_type(void) {
+  if (is("int8_t")) return BASE_INT8;
+  if (is("uint8_t")) return BASE_UINT8;
+  if (is("int16_t")) return BASE_INT16;
+  if (is("uint16_t")) return BASE_UINT16;
+  if (is("int32_t")) return BASE_INT32;
+  if (is("uint32_t") || is("size_t")) return BASE_UINT32;
+  return -1;
+}
+
 /* Is the current token the first word of a type? */
-int is_type_word(void) {
-  return is("int") || is("char") || is("unsigned") || is("long") ||
-         is("void") || is("const") || is("signed");
+int32_t is_type_word(void) {
+  return sized_type() >= 0 || is("int") || is("char") || is("unsigned") ||
+         is("long") || is("void") || is("const") || is("signed");
 }
 
 /* Read a type's base and the stars after it into type_base, type_depth. */
 void read_type(void) {
-  int unsigned_seen;
+  int32_t unsigned_seen;
   unsigned_seen = 0;
-  type_base = BASE_INT;
+  type_base = BASE_INT32;
   while (is_type_word()) {
+    if (sized_type() >= 0) type_base = sized_type();
     if (is("unsigned")) unsigned_seen = 1;
     if (is("char")) type_base = BASE_CHAR;
     if (is("void")) type_base = BASE_VOID;
     next();
   }
-  if (unsigned_seen && type_base == BASE_CHAR) type_base = BASE_UCHAR;
-  if (unsigned_seen && type_base == BASE_INT) type_base = BASE_UINT;
+  if (unsigned_seen && type_base == BASE_CHAR) type_base = BASE_UINT8;
+  if (unsigned_seen && type_base == BASE_INT32) type_base = BASE_UINT32;
   type_depth = 0;
   while (is("*") || is("const")) {
     if (is("*")) type_depth++;
@@ -1120,9 +1170,9 @@ void os_brk_call(void) {
 
 /* A call: arguments pushed left to right, popped into $a0..$a3. */
 void call(const char* name) {
-  int count;
-  int index;
-  int function;
+  int32_t count;
+  int32_t index;
+  int32_t function;
   char callee[WORD_MAX];
   strcpy(callee, name);
   count = 0;
@@ -1159,7 +1209,7 @@ void call(const char* name) {
     done();
     index--;
   }
-  type_base = BASE_INT;
+  type_base = BASE_INT32;
   type_depth = 0;
   type_is_array = 0;
   place = PLACE_VALUE;
@@ -1236,10 +1286,10 @@ void call(const char* name) {
 
 /* A use of `#define NAME EXPRESSION`: go back to the expression in the
    source, compile it here, and come back. */
-void macro_use(int macro) {
-  int saved_position;
-  int saved_line;
-  int saved_length;
+void macro_use(int32_t macro) {
+  int32_t saved_position;
+  int32_t saved_line;
+  int32_t saved_length;
   saved_position = token_start;
   saved_line = token_line;
   saved_length = source_length;
@@ -1258,26 +1308,30 @@ void macro_use(int macro) {
 /* A name: a constant's value, a call, a function's address, or a variable
    (left unloaded). */
 void name_reference(void) {
+  const char* limit;
   char name[WORD_MAX];
   char message[TEXT_MAX];
-  int index;
+  int32_t index;
   strcpy(name, token_text);
   next();
   if (is("(")) {
     call(name);
     return;
   }
-  if (strcmp(name, "CHAR_MIN") == 0 || strcmp(name, "CHAR_MAX") == 0 ||
-      strcmp(name, "INT_MIN") == 0 || strcmp(name, "INT_MAX") == 0) {
+  limit = "";
+  if (strcmp(name, "CHAR_MIN") == 0) limit = "-128";
+  if (strcmp(name, "CHAR_MAX") == 0) limit = "127";
+  if (strcmp(name, "INT_MIN") == 0 || strcmp(name, "INT32_MIN") == 0)
+    limit = "-2147483648";
+  if (strcmp(name, "INT_MAX") == 0 || strcmp(name, "INT32_MAX") == 0)
+    limit = "2147483647";
+  if (limit[0] != 0) {
     op("li $t0, ");
-    if (strcmp(name, "CHAR_MIN") == 0) op_text("-128");
-    if (strcmp(name, "CHAR_MAX") == 0) op_text("127");
-    if (strcmp(name, "INT_MIN") == 0) op_text("-2147483648");
-    if (strcmp(name, "INT_MAX") == 0) op_text("2147483647");
+    op_text(limit);
     note(name);
     done();
     place = PLACE_VALUE;
-    type_base = BASE_INT;
+    type_base = BASE_INT32;
     type_depth = 0;
     type_is_array = 0;
     return;
@@ -1309,7 +1363,7 @@ void name_reference(void) {
     note(name);
     done();
     place = PLACE_VALUE;
-    type_base = BASE_INT;
+    type_base = BASE_INT32;
     type_depth = 0;
     type_is_array = 0;
     return;
@@ -1330,7 +1384,7 @@ void primary(void) {
     done();
     next();
     place = PLACE_VALUE;
-    type_base = BASE_INT;
+    type_base = BASE_INT32;
     type_depth = 0;
     type_is_array = 0;
   } else if (token == TOKEN_STRING) {
@@ -1347,10 +1401,30 @@ void primary(void) {
   }
 }
 
+/* How far to shift left to multiply by the size of the element that a pointer
+   of this type points at: 0 for 1 byte, 1 for 2, 2 for 4. */
+int32_t element_shift(int32_t base, int32_t depth) {
+  return element_size(base, depth) / 2;
+}
+
+/* Multiply the index in a register by the size of that element. */
+void scale_index(const char* index_register, int32_t base, int32_t depth) {
+  if (element_shift(base, depth) == 0) return;
+  op("sll ");
+  op_text(index_register);
+  op_text(", ");
+  op_text(index_register);
+  op_text(", ");
+  op_number(element_shift(base, depth));
+  note("index * ");
+  note_number(element_size(base, depth));
+  done();
+}
+
 /* postfix: primary, then any number of [index]. */
 void postfix(void) {
-  int base;
-  int depth;
+  int32_t base;
+  int32_t depth;
   primary();
   while (is("[")) {
     next();
@@ -1360,12 +1434,16 @@ void postfix(void) {
     push_t0();
     expression();
     load();
-    if (element_size(base, depth) == 4) {
-      op("sll $t0, $t0, 2");
-      note("index * 4");
-      done();
+    if (depth > 0) {
+      scale_index("$t0", base, depth);
+      pop_t1();
+    } else { /* 2[a] is a[2] */
+      base = type_base;
+      depth = type_depth;
+      if (depth == 0) fail("* and [] need a pointer or an array");
+      pop_t1();
+      scale_index("$t1", base, depth);
     }
-    pop_t1();
     op("addu $t0, $t1, $t0");
     note("address of the element");
     done();
@@ -1377,13 +1455,39 @@ void postfix(void) {
   }
 }
 
+/* Make the value in $t0 one that the type holds: keep its low byte or two,
+   and extend them. */
+void narrow(int32_t base, int32_t depth) {
+  int32_t bits;
+  char type[32];
+  if (depth > 0 || base == BASE_VOID || base_size(base) == 4) return;
+  type_name(base, 0, 0, type);
+  bits = 32 - 8 * base_size(base);
+  if (base == BASE_UINT8) {
+    op("andi $t0, $t0, 255");
+    note("keep the low byte: ");
+  } else if (base == BASE_UINT16) {
+    op("andi $t0, $t0, 65535");
+    note("keep the low two bytes: ");
+  } else {
+    op("sll $t0, $t0, ");
+    op_number(bits);
+    done();
+    op("sra $t0, $t0, ");
+    op_number(bits);
+    note("keep the low bytes, with their sign: ");
+  }
+  note(type);
+  done();
+}
+
 /* unary: - ! ~ * & (type) sizeof, then postfix. */
 void unary(void) {
-  int saved_position;
-  int saved_line;
-  int index;
-  int cast_base;
-  int cast_depth;
+  int32_t saved_position;
+  int32_t saved_line;
+  int32_t index;
+  int32_t cast_base;
+  int32_t cast_depth;
   if (is("-") || is("!") || is("~")) {
     if (is("-")) {
       next();
@@ -1395,7 +1499,7 @@ void unary(void) {
       unary();
       load();
       emit("seq $t0, $t0, $zero");
-      type_base = BASE_INT;
+      type_base = BASE_INT32;
       type_depth = 0;
     } else {
       next();
@@ -1409,6 +1513,7 @@ void unary(void) {
     next();
     unary();
     load();
+    if (type_depth == 0) fail("* and [] need a pointer or an array");
     place = PLACE_ADDRESS;
     type_depth--;
     return;
@@ -1461,7 +1566,7 @@ void unary(void) {
     note("sizeof");
     done();
     place = PLACE_VALUE;
-    type_base = BASE_INT;
+    type_base = BASE_UINT32;
     type_depth = 0;
     type_is_array = 0;
     return;
@@ -1482,19 +1587,7 @@ void unary(void) {
         return;
       }
       load();
-      if (cast_depth == 0 && cast_base == BASE_CHAR) {
-        op("sll $t0, $t0, 24");
-        note("(char): keep the low byte,");
-        done();
-        op("sra $t0, $t0, 24");
-        note("sign-extended");
-        done();
-      }
-      if (cast_depth == 0 && cast_base == BASE_UCHAR) {
-        op("andi $t0, $t0, 255");
-        note("(unsigned char)");
-        done();
-      }
+      narrow(cast_base, cast_depth);
       type_base = cast_base;
       type_depth = cast_depth;
       return;
@@ -1505,10 +1598,12 @@ void unary(void) {
 }
 
 /* Is the parsed value unsigned (for /, %, >>, and the comparisons)? */
-int is_unsigned_type(void) { return type_depth > 0 || type_base == BASE_UINT; }
+int32_t is_unsigned_type(void) {
+  return type_depth > 0 || type_base == BASE_UINT32;
+}
 
 /* Emit "OP $t0, $t1, $t0" for a binary operator, $t1 the left operand. */
-void binary_op(const char* symbol, int both_unsigned) {
+void binary_op(const char* symbol, int32_t both_unsigned) {
   const char* mnemonic;
   mnemonic = "";
   if (strcmp(symbol, "+") == 0) mnemonic = "addu";
@@ -1549,7 +1644,7 @@ void binary_op(const char* symbol, int both_unsigned) {
 }
 
 /* The binary operator levels, tightest first; level 0 is unary. */
-int operator_level(void) {
+int32_t operator_level(void) {
   if (token != TOKEN_PUNCT) return 0;
   if (is("*") || is("/") || is("%")) return 1;
   if (is("+") || is("-")) return 2;
@@ -1562,24 +1657,14 @@ int operator_level(void) {
   return 0;
 }
 
-/* Multiply the index in a register by the size of the element a pointer of
-   this type points at. */
-void scale_index(const char* instruction, int base, int depth) {
-  if (element_size(base, depth) == 4) {
-    op(instruction);
-    note("scale by the element size");
-    done();
-  }
-}
-
 /* Operators at level and tighter: left operand pushed, right in $t0. */
-void binary(int level) {
+void binary(int32_t level) {
   char symbol[4];
-  int left_base;
-  int left_depth;
-  int left_unsigned;
-  int use_unsigned;
-  int is_sum;
+  int32_t left_base;
+  int32_t left_depth;
+  int32_t left_unsigned;
+  int32_t use_unsigned;
+  int32_t is_sum;
   if (level == 0) {
     unary();
     return;
@@ -1599,28 +1684,29 @@ void binary(int level) {
     use_unsigned = left_unsigned || is_unsigned_type();
     if (level == 3) use_unsigned = left_unsigned; /* a shift: only the left */
     if (is_sum && left_depth > 0 && type_depth == 0)
-      scale_index("sll $t0, $t0, 2", left_base, left_depth);
+      scale_index("$t0", left_base, left_depth);
     pop_t1();
     if (is_sum && left_depth == 0 && type_depth > 0)
-      scale_index("sll $t1, $t1, 2", type_base, type_depth);
+      scale_index("$t1", type_base, type_depth);
     binary_op(symbol, use_unsigned);
     if (is_sum && left_depth > 0 && type_depth > 0) {
-      if (element_size(left_base, left_depth) == 4) {
-        op("sra $t0, $t0, 2");
+      if (element_shift(left_base, left_depth) > 0) {
+        op("sra $t0, $t0, ");
+        op_number(element_shift(left_base, left_depth));
         note("bytes to elements");
         done();
       }
-      type_base = BASE_INT; /* pointer - pointer */
+      type_base = BASE_INT32; /* pointer - pointer */
       type_depth = 0;
     } else if (is_sum && left_depth > 0) {
-      type_base = left_base; /* pointer + int */
+      type_base = left_base; /* pointer + integer */
       type_depth = left_depth;
     } else if (is_sum && type_depth > 0) {
-      type_is_array = 0; /* int + pointer: the type is the right one's */
+      type_is_array = 0; /* integer + pointer: the type is the right one's */
     } else {
-      type_base = BASE_INT;
+      type_base = BASE_INT32;
       if (level < 4 || level > 5) {
-        if (use_unsigned) type_base = BASE_UINT;
+        if (use_unsigned) type_base = BASE_UINT32;
       }
       type_depth = 0;
     }
@@ -1629,10 +1715,10 @@ void binary(int level) {
 }
 
 /* && and ||: the right operand is evaluated only when it decides. */
-void logical(int is_or) {
+void logical(int32_t is_or) {
   char false_label[LABEL_MAX];
   char end_label[LABEL_MAX];
-  int number;
+  int32_t number;
   if (is_or) {
     logical(0);
   } else {
@@ -1671,7 +1757,7 @@ void logical(int is_or) {
       emit("li $t0, 0");
     }
     emit_label(end_label);
-    type_base = BASE_INT;
+    type_base = BASE_INT32;
     type_depth = 0;
     place = PLACE_VALUE;
   }
@@ -1687,15 +1773,15 @@ void statement_or_block(void);
    --, or a call (its value dropped), ending at terminator (";", or ")"
    for a for loop's step). */
 void expression_statement(const char* terminator) {
-  int target_place;
-  int target_symbol;
-  int target_base;
-  int target_depth;
+  int32_t target_place;
+  int32_t target_symbol;
+  int32_t target_base;
+  int32_t target_depth;
   char symbol[4];
-  int start;
-  int end;
-  int step;
-  int use_unsigned;
+  int32_t start;
+  int32_t end;
+  int32_t step;
+  int32_t use_unsigned;
   start = token_start;
   if (is("++") || is("--")) {
     strcpy(symbol, token_text);
@@ -1715,7 +1801,7 @@ void expression_statement(const char* terminator) {
       !is("<<=") && !is(">>=")) {
     if (place != PLACE_VALUE && type_base != BASE_VOID)
       fail("a statement must assign or call");
-    end = token_start + (int)strlen(terminator);
+    end = token_start + (int32_t)strlen(terminator);
     if (is(")")) end = token_start;
     expect(terminator);
     flush_range(start, end);
@@ -1747,17 +1833,16 @@ void expression_statement(const char* terminator) {
     push_t0();
     expression();
     load();
-    if (target_depth > 0)
-      scale_index("sll $t0, $t0, 2", target_base, target_depth);
+    if (target_depth > 0) scale_index("$t0", target_base, target_depth);
     pop_t1();
-    use_unsigned = target_base == BASE_UINT;
+    use_unsigned = target_base == BASE_UINT32;
     if (symbol[0] != '<' && symbol[0] != '>' && is_unsigned_type())
       use_unsigned = 1; /* a shift looks only at the variable */
     binary_op(symbol, use_unsigned);
   }
   if (target_place == PLACE_ADDRESS) pop_t1();
   store(target_place, target_symbol, target_base, target_depth);
-  end = token_start + (int)strlen(terminator);
+  end = token_start + (int32_t)strlen(terminator);
   if (is(")")) end = token_start;
   expect(terminator);
   flush_range(start, end);
@@ -1780,8 +1865,8 @@ void jump(const char* label, const char* comment) {
 void if_statement(void) {
   char else_label[LABEL_MAX];
   char end_label[LABEL_MAX];
-  int start;
-  int number;
+  int32_t start;
+  int32_t number;
   label_number++;
   number = label_number;
   make_label("if", number, "_else", else_label);
@@ -1821,8 +1906,8 @@ void push_loop(const char* break_label, const char* continue_label) {
 void while_statement(void) {
   char top_label[LABEL_MAX];
   char end_label[LABEL_MAX];
-  int start;
-  int number;
+  int32_t start;
+  int32_t number;
   label_number++;
   number = label_number;
   make_label("while", number, "_top", top_label);
@@ -1849,8 +1934,8 @@ void do_statement(void) {
   char top_label[LABEL_MAX];
   char test_label[LABEL_MAX];
   char end_label[LABEL_MAX];
-  int start;
-  int number;
+  int32_t start;
+  int32_t number;
   label_number++;
   number = label_number;
   make_label("do", number, "_top", top_label);
@@ -1884,13 +1969,13 @@ void for_statement(void) {
   char test_label[LABEL_MAX];
   char step_label[LABEL_MAX];
   char end_label[LABEL_MAX];
-  int start;
-  int number;
-  int step_position;
-  int step_line;
-  int depth;
-  int after_position;
-  int after_line;
+  int32_t start;
+  int32_t number;
+  int32_t step_position;
+  int32_t step_line;
+  int32_t depth;
+  int32_t after_position;
+  int32_t after_line;
   label_number++;
   number = label_number;
   make_label("for", number, "_test", test_label);
@@ -1939,13 +2024,15 @@ void for_statement(void) {
 }
 
 void return_statement(void) {
-  int start;
+  int32_t start;
   char label[LABEL_MAX];
   start = token_start;
   next();
   if (!is(";")) {
     expression();
     load();
+    if (type_base != function_base || type_depth != function_depth)
+      narrow(function_base, function_depth);
     emit("move $v0, $t0");
   }
   strcpy(label, function_name);
@@ -1958,7 +2045,7 @@ void return_statement(void) {
 }
 
 void statement_or_block(void) {
-  int start;
+  int32_t start;
   if (is("{")) {
     next();
     while (!is("}")) {
@@ -2008,10 +2095,10 @@ void statement_or_block(void) {
 
 /* After a type: a name, and [N] for an array; the symbol is added. At file
    scope the array may be [], which takes its length from its initializer. */
-void declarator(int kind) {
+void declarator(int32_t kind) {
   char name[WORD_MAX];
-  int count;
-  int constant;
+  int32_t count;
+  int32_t constant;
   if (token != TOKEN_WORD) fail("expected a name");
   strcpy(name, token_text);
   next();
@@ -2037,10 +2124,10 @@ void declarator(int kind) {
 }
 
 /* Round up to a multiple of 4. */
-int word_round(int bytes) { return (bytes + 3) / 4 * 4; }
+int32_t word_round(int32_t bytes) { return (bytes + 3) / 4 * 4; }
 
 /* The type and role cells of a routine's or the global table's row. */
-void describe(int row, int symbol, const char* role) {
+void describe(int32_t row, int32_t symbol, const char* role) {
   char text[CELL_MAX];
   char number[16];
   type_name(symbol_base[symbol],
@@ -2054,7 +2141,7 @@ void describe(int row, int symbol, const char* role) {
 }
 
 /* A local's frame slot and its row in the routine's table. */
-void place_local(int symbol, int* used, const char* role) {
+void place_local(int32_t symbol, int32_t* used, const char* role) {
   char where[32];
   *used = *used + word_round(symbol_bytes(symbol));
   symbol_value[symbol] = -*used;
@@ -2078,22 +2165,26 @@ void bookkeeping_row(const char* name,
 }
 
 /* A function definition, its name and return type already read. */
-void function_definition(const char* name, int return_base, int return_depth) {
-  int parameters;
-  int used;
-  int index;
-  int first_local;
-  int initializer_count;
-  int initializer_starts[64];
-  int initializer_lines[64];
-  int initializer_symbols[64];
-  int start;
-  int saved_position;
-  int saved_line;
+void function_definition(const char* name,
+                         int32_t return_base,
+                         int32_t return_depth) {
+  int32_t parameters;
+  int32_t used;
+  int32_t index;
+  int32_t first_local;
+  int32_t initializer_count;
+  int32_t initializer_starts[64];
+  int32_t initializer_lines[64];
+  int32_t initializer_symbols[64];
+  int32_t start;
+  int32_t saved_position;
+  int32_t saved_line;
   char title[TEXT_MAX];
   add_symbol(name, SYMBOL_FUNCTION, return_base, return_depth);
   global_symbol_count = symbol_count;
   strcpy(function_name, name);
+  function_base = return_base;
+  function_depth = return_depth;
   if (strcmp(name, "_start") == 0 || strcmp(name, "my_main") == 0)
     strcpy(function_name, "main");
   routine_rows = 0;
@@ -2111,6 +2202,8 @@ void function_definition(const char* name, int return_base, int return_depth) {
   while (!is(")")) {
     read_type();
     declarator(SYMBOL_LOCAL);
+    if (symbol_count_of[symbol_count - 1] > 0)
+      fail("a parameter cannot be an array: write a pointer");
     place_local(symbol_count - 1, &used, "parameter");
     parameters++;
     if (is(",")) next();
@@ -2224,16 +2317,16 @@ void function_definition(const char* name, int return_base, int return_depth) {
   flush("epilogue: pop the frame and return");
 }
 
-void global_row(int symbol);
+void global_row(int32_t symbol);
 
 /* A file-scope variable, its type and name read: its .data entry. */
-void global_variable(int symbol) {
+void global_variable(int32_t symbol) {
   char number[16];
-  int count;
-  int element;
-  int negative;
+  int32_t count;
+  int32_t element;
+  int32_t negative;
   char label[LABEL_MAX];
-  /* Every file-scope variable starts on a word boundary, so an int after
+  /* Every file-scope variable starts on a word boundary, so an int32_t after
      a string or a char array is aligned for lw and sw. */
   append(data, &data_length, DATA_MAX, "        .align 2\n");
   if (is("=")) {
@@ -2243,6 +2336,13 @@ void global_variable(int symbol) {
       set_cell(global_rows - 1, 0, &names[symbol_name[symbol]]);
       if (symbol_count_of[symbol] == UNSIZED)
         symbol_count_of[symbol] = string_length + 1;
+      describe(global_rows - 1, symbol, "string literal");
+      if (symbol_count_of[symbol] > string_length + 1) {
+        append(data, &data_length, DATA_MAX, "        .space ");
+        decimal(symbol_count_of[symbol] - string_length - 1, number);
+        append(data, &data_length, DATA_MAX, number);
+        append(data, &data_length, DATA_MAX, "\n");
+      }
       next();
       return;
     }
@@ -2263,6 +2363,8 @@ void global_variable(int symbol) {
     element = element_size(symbol_base[symbol], symbol_depth[symbol] + 1);
     if (element == 1) {
       append(data, &data_length, DATA_MAX, " .byte ");
+    } else if (element == 2) {
+      append(data, &data_length, DATA_MAX, " .half ");
     } else {
       append(data, &data_length, DATA_MAX, " .word ");
     }
@@ -2322,7 +2424,7 @@ void global_variable(int symbol) {
 }
 
 /* A file-scope variable's row in the global SYMBOL TABLE. */
-void global_row(int symbol) {
+void global_row(int32_t symbol) {
   char where[TEXT_MAX];
   strcpy(where, &names[symbol_name[symbol]]);
   strcpy(&where[strlen(where)], " (.data)");
@@ -2334,8 +2436,8 @@ void global_row(int symbol) {
 }
 
 /* A constant whose #define is in a header, which spimcc does not read. */
-void header_constant(const char* name, int value) {
-  add_symbol(name, SYMBOL_CONSTANT, BASE_INT, 0);
+void header_constant(const char* name, int32_t value) {
+  add_symbol(name, SYMBOL_CONSTANT, BASE_INT32, 0);
   symbol_value[symbol_count - 1] = value;
 }
 
@@ -2356,10 +2458,10 @@ void header_constants(void) {
 /* The file: declarations of variables and functions. */
 void translation_unit(void) {
   char name[WORD_MAX];
-  int base;
-  int depth;
-  int start;
-  int start_line;
+  int32_t base;
+  int32_t depth;
+  int32_t start;
+  int32_t start_line;
   next();
   while (token != TOKEN_END) {
     if (is("__attribute__")) {
@@ -2396,8 +2498,8 @@ void translation_unit(void) {
 }
 
 __attribute__((noreturn)) void _start(void) {
-  int c;
-  int text_end;
+  int32_t c;
+  int32_t text_end;
   c = read_char();
   while (c != -1) {
     if (source_length >= SOURCE_MAX - 1) fail("source too large");

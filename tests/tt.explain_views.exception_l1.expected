@@ -3,7 +3,7 @@ comment that heads it in the assembly file), then the instructions that carry it
 out: the line number, the instruction as written, the same thing in C, and what
 changed. A C statement that takes several instructions is shown, indented, above
 them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops
-its `$`.
+its `$`. `int32_t` is C's `int` with its size, 32 bits, in the name.
 
 [startup code: 6 instructions set up argc and argv, then called main]
 main:
@@ -11,7 +11,7 @@ main:
     9  li $a0, 7                  a0 = 7;                        a0 = 7
    10  syscall                    print_int(a0);                 printed "7"
    11  li $t0, 0x10010001         t0 = 0x10010001;               t0 = an address
-   12  lw $t1, 0($t0)             t1 = *(int *)t0;               exception 4 (an address error on a load): the instruction did not finish
+   12  lw $t1, 0($t0)             t1 = *(int32_t *)t0;           exception 4 (an address error on a load): the instruction did not finish
 Exception occurred at PC=0x0040003c
   Unaligned address in instruction/data fetch: 0x10010001
 [the exception handler ran 44 instructions]

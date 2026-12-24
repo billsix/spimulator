@@ -6,6 +6,8 @@
  *   License: MIT — see LICENSE-musl in this directory.
  */
 
+#include <stdint.h>
+
 #include "libstdlib.h"
 #include "libctype.h"
 #include "os.h"
@@ -28,7 +30,7 @@
  *   C99 spec for atoi).
  */
 int atoi(const char* string) {
-  int n = 0, neg = 0;
+  int32_t n = 0, neg = 0;
   while (isspace(*string)) string++;
   switch (*string) {
     case '-':
@@ -97,7 +99,7 @@ void* bsearch(const void* key,
               int (*compare)(const void*, const void*)) {
   while (element_count > 0) {
     void* try = (char*)array + element_size * (element_count / 2);
-    int sign = compare(key, try);
+    int32_t sign = compare(key, try);
     if (sign < 0) {
       element_count /= 2;
     } else if (sign > 0) {
@@ -123,7 +125,7 @@ void* bsearch(const void* key,
  * for any teaching demo. */
 #define MAX_ATEXIT 32
 void (*handlers[MAX_ATEXIT])(void);
-int handler_count = 0;
+int32_t handler_count = 0;
 
 int atexit(void (*function)(void)) {
   if (handler_count >= MAX_ATEXIT) return -1;
@@ -133,7 +135,7 @@ int atexit(void (*function)(void)) {
 
 __attribute__((noreturn)) void exit(int status) {
   /* POSIX: handlers run in reverse registration order (LIFO). */
-  for (int i = handler_count - 1; i >= 0; i--) {
+  for (int32_t i = handler_count - 1; i >= 0; i--) {
     handlers[i]();
   }
   _Exit(status);

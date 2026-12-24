@@ -59,9 +59,9 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; selects 1- or 2-arg form
 #  argv        | -12($fp)    | $t0 (copy) | char **   |   4   | homed on entry; survives the parse_int calls
-#  m           | -16($fp)    | $t0 (copy) | int       |   4   | range start (1, or argv[1])
-#  n           | -20($fp)    | $t1 (copy) | int       |   4   | range end (argv[1] or argv[2])
-#  i           | -24($fp)    | $t0 (copy) | int       |   4   | loop counter m..n
+#  m           | -16($fp)    | $t0 (copy) | int32_t   |   4   | range start (1, or argv[1])
+#  n           | -20($fp)    | $t1 (copy) | int32_t   |   4   | range end (argv[1] or argv[2])
+#  i           | -24($fp)    | $t0 (copy) | int32_t   |   4   | loop counter m..n
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime (parse_int uses jal)
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #

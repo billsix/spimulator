@@ -68,18 +68,18 @@
 #
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr   | register   | C type     | bytes | role / notes
-#  ------------+---------------+------------+------------+-------+---------------------------
-#  argc        | -8($fp)       | $t1 (copy) | int        |    4  | arrives in $a0; homed, reloaded to test
-#  argv        | -12($fp)      | $t1 (copy) | char **    |    4  | arrives in $a1; argv[i] fetched per open
-#  nfds        | -16($fp)      | $t0 (copy) | int        |    4  | count of open fds (also next fds[] slot)
-#  i           | -20($fp)      | $t0 (copy) | int        |    4  | open-loop index 1..argc-1
-#  file_count  | —             | $t0        | int        |    4  | argc - 1, the size of the fd list
-#  fd          | —             | $v0        | int        |    4  | os_open result, stored straight into fds[nfds]
-#  n           | -24($fp)      | $t0 (copy) | long       |    4  | bytes from the last read; sign -> exit status
-#  j           | -28($fp)      | $t0 (copy) | int        |    4  | fan/close-loop index 0..nfds-1
-#  fds         | -32($fp)      | $t1 (copy) | int *      |    4  | file_count open() results, in the heap
-#  (saved $fp) | -4($fp)       | —          | frame ptr  |    4  | caller's frame pointer
+#  C variable  | memory addr   | register   | C type    | bytes | role / notes
+#  ------------+---------------+------------+-----------+-------+---------------------------
+#  argc        | -8($fp)       | $t1 (copy) | int       |    4  | arrives in $a0; homed, reloaded to test
+#  argv        | -12($fp)      | $t1 (copy) | char **   |    4  | arrives in $a1; argv[i] fetched per open
+#  nfds        | -16($fp)      | $t0 (copy) | int32_t   |    4  | count of open fds (also next fds[] slot)
+#  i           | -20($fp)      | $t0 (copy) | int32_t   |    4  | open-loop index 1..argc-1
+#  file_count  | —             | $t0        | int32_t   |    4  | argc - 1, the size of the fd list
+#  fd          | —             | $v0        | int32_t   |    4  | os_open result, stored straight into fds[nfds]
+#  n           | -24($fp)      | $t0 (copy) | int32_t   |    4  | bytes from the last read; sign -> exit status
+#  j           | -28($fp)      | $t0 (copy) | int32_t   |    4  | fan/close-loop index 0..nfds-1
+#  fds         | -32($fp)      | $t1 (copy) | int32_t * |    4  | file_count open() results, in the heap
+#  (saved $fp) | -4($fp)       | —          | frame ptr |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (illustrative, hand-traced from `echo hello | tee a.txt
@@ -135,7 +135,7 @@ main:
         # file_count = argc - 1; fds = sbrk(file_count * 4);
         lw $t0, -8($fp)              # -.  file_count = argc - 1;
         addi $t0, $t0, -1            # -'
-        sll $a0, $t0, 2              # -.  fds = (int*)os_brk(0);
+        sll $a0, $t0, 2              # -.  fds = (int32_t*)os_brk(0);
         li $v0, 9                    #  |  os_brk(fds + file_count);
         syscall                      #  |  (one sbrk of file_count * 4
         sw $v0, -32($fp)             # -'  bytes; $v0 = the old break)

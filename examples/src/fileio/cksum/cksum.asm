@@ -48,32 +48,32 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr       | register | C type     | bytes | role / notes
-#  ------------+-------------------+----------+------------+-------+---------------------------
-#  buf         | buf (.data)       | —        | char[4096] | 4096  | file-scope read buffer
-#  crctab      | crctab (.data)    | —        | uint[256]  | 1024  | const CRC polynomial table
-#  usageMsg    | usageMsg (.data)  | —        | char[]     |   23  | "usage: cksum [FILE|-]\n"
-#  errMsg      | errMsg (.data)    | —        | char[]     |   20  | "cksum: cannot open "
-#  space       | space (.data)     | —        | char[]     |    2  | " " (print_char(' ') as a string)
-#  newline     | newline (.data)   | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
+#  C variable  | memory addr       | register | C type        | bytes | role / notes
+#  ------------+-------------------+----------+---------------+-------+---------------------------
+#  buf         | buf (.data)       | —        | char[4096]    | 4096  | file-scope read buffer
+#  crctab      | crctab (.data)    | —        | uint32_t[256] | 1024  | const CRC polynomial table
+#  usageMsg    | usageMsg (.data)  | —        | char[]        |   23  | "usage: cksum [FILE|-]\n"
+#  errMsg      | errMsg (.data)    | —        | char[]        |   20  | "cksum: cannot open "
+#  space       | space (.data)     | —        | char[]        |    2  | " " (print_char(' ') as a string)
+#  newline     | newline (.data)   | —        | char[]        |    2  | "\n" (print_char('\n') as a string)
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr    | register   | C type       | bytes | role / notes
-#  ------------+----------------+------------+--------------+-------+---------------------------
-#  open_file   | —              | (a branch) | int          |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
-#  argc        | —              | $a0        | int          |    4  | entry only; selects stdin/file mode
-#  argv        | —              | $a1        | char **      |    4  | entry only; argv[1] inspected
-#  fd          | -12($fp)       | $t0 (copy) | int          |    4  | STDIN (0) or opened file descriptor
-#  filename    | -16($fp)       | $t0 (copy) | char *       |    4  | 0 in stdin mode, else argv[1]
-#  ck          | -20($fp)       | $t0 (copy) | unsigned int |    4  | running CRC32
-#  len         | -24($fp)       | $t1 (copy) | unsigned int |    4  | byte count; also folded into ck
-#  n           | —              | $v0        | long         |    4  | transient: bytes this read, used at once
-#  i           | —              | $t2        | long         |    4  | kept as a cursor, buf + i; $t3 = buf + n
-#  remaining   | —              | $t4        | unsigned int |    4  | the fold loop's len, shifted down a byte a pass
-#  (saved $ra) | -4($fp)        | —          | code addr    |    4  | jal print_uint (x2)
-#  (saved $fp) | -8($fp)        | —          | frame ptr    |    4  | caller's frame pointer
+#  C variable  | memory addr    | register   | C type    | bytes | role / notes
+#  ------------+----------------+------------+-----------+-------+---------------------------
+#  open_file   | —              | (a branch) | int32_t   |    —  | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  argc        | —              | $a0        | int       |    4  | entry only; selects stdin/file mode
+#  argv        | —              | $a1        | char **   |    4  | entry only; argv[1] inspected
+#  fd          | -12($fp)       | $t0 (copy) | int32_t   |    4  | STDIN (0) or opened file descriptor
+#  filename    | -16($fp)       | $t0 (copy) | char *    |    4  | 0 in stdin mode, else argv[1]
+#  ck          | -20($fp)       | $t0 (copy) | uint32_t  |    4  | running CRC32
+#  len         | -24($fp)       | $t1 (copy) | uint32_t  |    4  | byte count; also folded into ck
+#  n           | —              | $v0        | int32_t   |    4  | transient: bytes this read, used at once
+#  i           | —              | $t2        | int32_t   |    4  | kept as a cursor, buf + i; $t3 = buf + n
+#  remaining   | —              | $t4        | uint32_t  |    4  | the fold loop's len, shifted down a byte a pass
+#  (saved $ra) | -4($fp)        | —          | code addr |    4  | jal print_uint (x2)
+#  (saved $fp) | -8($fp)        | —          | frame ptr |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (stdin "hello\n"; in byte_loop after a 6-byte read, about
@@ -150,7 +150,7 @@ main:
         sw $fp, 16($sp)              # save caller's $fp -> -8($fp)
         addiu $fp, $sp, 24
 
-        li $t0, 0                    # -.  int fd = STDIN;
+        li $t0, 0                    # -.  int32_t fd = STDIN;
         sw $t0, -12($fp)             # -'  fd = STDIN (0)
         sw $t0, -16($fp)             # const char* filename = 0;  ($t0 still 0)
 
@@ -192,7 +192,7 @@ read_loop:
         blez $v0, after_read         # -'  if (n <= 0) break;  (0 EOF, <0 error)
 
         # len += n;  walk buf[0 .. n)
-        lw $t1, -24($fp)             # -.  len = len + (unsigned int)n;
+        lw $t1, -24($fp)             # -.  len = len + (uint32_t)n;
         add $t1, $t1, $v0            #  |  (done before the byte loop here)
         sw $t1, -24($fp)             # -'  len += n
         la $t2, buf                  # -.  for (i = 0; ...)  i as a cursor

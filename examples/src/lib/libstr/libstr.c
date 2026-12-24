@@ -15,6 +15,8 @@
  * head at once.
  */
 
+#include <stdint.h>
+
 #include "libstr.h"
 
 /* strlen — count bytes up to (not including) the NUL sentinel.
@@ -34,7 +36,7 @@ size_t strlen(const char* string) {
  * Walk both in lockstep while the bytes match and the left isn't
  * NUL.  The loop exits on the first differing byte OR at a shared
  * NUL; either way the byte difference is the answer.  Casting to
- * unsigned char makes the sign well-defined for high bytes.  Most
+ * uint8_t makes the sign well-defined for high bytes.  Most
  * students reach for `if (left<right) return -1; ...`; musl's single
  * subtraction is shorter and returns the same sign. */
 int strcmp(const char* left, const char* right) {
@@ -42,7 +44,7 @@ int strcmp(const char* left, const char* right) {
     left++;
     right++;
   }
-  return (unsigned char)*left - (unsigned char)*right;
+  return (uint8_t)*left - (uint8_t)*right;
 }
 
 /* strncmp — strcmp bounded by a byte count.
@@ -59,7 +61,7 @@ int strncmp(const char* left, const char* right, size_t count) {
   if (count == 0) {
     return 0;
   }
-  return (unsigned char)*left - (unsigned char)*right;
+  return (uint8_t)*left - (uint8_t)*right;
 }
 
 /* strcpy — copy source (including its NUL) into destination; return
@@ -115,10 +117,10 @@ char* strchr(const char* string, int character) {
 /* memchr — first byte equal to `byte` within the first count bytes of memory.
  *
  * strchr's bounded cousin: no NUL sentinel, a count governs the
- * walk, and bytes are compared as unsigned char. */
+ * walk, and bytes are compared as uint8_t. */
 void* memchr(const void* memory, int byte, size_t count) {
-  const unsigned char* p = memory;
-  unsigned char ch = (unsigned char)byte;
+  const uint8_t* p = memory;
+  uint8_t ch = (uint8_t)byte;
   while (count) {
     if (*p == ch) {
       return (void*)p;
@@ -134,8 +136,8 @@ void* memchr(const void* memory, int byte, size_t count) {
  * The count-driven copy loop.  Undefined if the regions overlap
  * — that is exactly what memmove exists to handle. */
 void* memcpy(void* destination, const void* source, size_t count) {
-  unsigned char* d = destination;
-  const unsigned char* s = source;
+  uint8_t* d = destination;
+  const uint8_t* s = source;
   while (count) {
     *d++ = *s++;
     count--;
@@ -147,8 +149,8 @@ void* memcpy(void* destination, const void* source, size_t count) {
  *
  * The count-driven fill loop — the zero-init/clear primitive. */
 void* memset(void* memory, int byte, size_t count) {
-  unsigned char* p = memory;
-  unsigned char v = (unsigned char)byte;
+  uint8_t* p = memory;
+  uint8_t v = (uint8_t)byte;
   while (count) {
     *p++ = v;
     count--;
@@ -164,8 +166,8 @@ void* memset(void* memory, int byte, size_t count) {
  * before it is read.  Get this wrong and the overlapping case
  * scrambles bytes. */
 void* memmove(void* destination, const void* source, size_t count) {
-  unsigned char* d = destination;
-  const unsigned char* s = source;
+  uint8_t* d = destination;
+  const uint8_t* s = source;
   if (d < s) {
     while (count) {
       *d++ = *s++;

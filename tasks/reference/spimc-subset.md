@@ -2,13 +2,13 @@
 
 **Reference document.** Read before writing or changing an example program's C under
 `examples/src/`, or the mini C compiler in `examples/src/lang/spimcc/`
-(`tasks/mini-c-compiler.md`). It explains SpimC, the subset of C that the compiler
-accepts. **The definition is the Haskell program `port/spimcc-haskell/`**:
+(`tasks/archive/2026/12/24/mini-c-compiler.md`). It explains SpimC, the subset of C that
+the compiler accepts. **The definition is the Haskell program `port/spimcc-haskell/`**:
 `src/Syntax.hs` and `src/Parser.hs` for the syntax, `src/Generate.hs` for the meaning.
 This document records each way the example C is written so the compiler stays small.
 Defined 2026-12-22 under that task's decisions (William Emerison Six
 <billsix@gmail.com>, 2026-12-22), from a clang-AST inventory of the 77 teaching demos
-(the table in `tasks/mini-c-compiler.md`, "Construct inventory").
+(the table in `tasks/archive/2026/12/24/mini-c-compiler.md`, "Construct inventory").
 
 ## Compared with what you know
 
@@ -43,6 +43,9 @@ declarations before it reads the first statement.
 - **Functions.** A definition gives each parameter a type and a name; at most four
   parameters (the four argument registers `$a0`..`$a3`). Every routine in the output is
   file-local except `main`.
+- **Names.** A function's or a file-scope variable's name becomes a label in the
+  assembly, so it cannot be the name of an instruction (`b`, `add`, `move`): the
+  assembler reports it, not the compiler.
 - **`static` at file scope** is accepted and changes nothing, for C a student brings;
   the examples do not use the word.
 - **Function declarations** (a prototype ending in `;`), so a function can call one
@@ -53,17 +56,24 @@ which the compiler accepts and ignores) for a stdin program, or
 `int my_main(int argc, char **argv)` for an argv program (v2). Either is emitted as the
 routine `main`.
 
-**Types** (`unsigned` alone means `unsigned int`):
+**Types.** The examples use the sized names, which say how many bytes `lw`, `lh` or `lb`
+moves; the compiler knows them itself, since it reads no header. The plain names are
+accepted for C a student brings: `int` and `long` are `int32_t`, `unsigned int` (or
+`unsigned` alone) is `uint32_t`, and `unsigned char` is `uint8_t`.
 
 | SpimC type | bytes | notes |
 | -- | -: | -- |
-| `int`, `long` | 4 | `long` is `int` under MIPS32; the `os_*` calls return it |
-| `unsigned int` | 4 | divides, shifts right and compares unsigned (`divu`, `srl`, `sltu`) |
-| `char`, `unsigned char` | 1 | loaded with `lb` / `lbu` |
+| `int32_t` | 4 | the type of a number, and of most expressions |
+| `uint32_t`, `size_t` | 4 | divides, shifts right and compares unsigned (`divu`, `srl`, `sltu`) |
+| `int16_t`, `uint16_t` | 2 | loaded with `lh` / `lhu`, stored with `sh` |
+| `char` | 1 | text; signed, loaded with `lb` |
+| `int8_t`, `uint8_t` | 1 | bytes that are not text; loaded with `lb` / `lbu` |
 | `T *`, `T **` | 4 | a pointer to any of the above; `void *` only as a parameter |
 | `T[N]` | N × size | one dimension; N an integer or a `#define` constant |
 
-`const` is accepted anywhere a type is and changes nothing.
+`const` is accepted anywhere a type is and changes nothing. A value narrower than 32
+bits is widened when it is loaded, so arithmetic is done on 32 bits, as in C; a cast, an
+assignment and a `return` keep the bytes that fit.
 
 **Declarations.** Every local is declared at the top of its function body, before the
 first statement, one declarator per declaration (`int i;` then `int j;`, not
@@ -95,13 +105,11 @@ of:
 | postfix | `a[i]`, `f(args)` |
 | primary | a name, an integer, a character, a string literal, `( e )` |
 
-Integer literals are decimal, hexadecimal or octal, and always `int`, whatever their
+Integer literals are decimal, hexadecimal or octal, and always `int32_t`, whatever their
 suffix. Character and string literals take C's one-letter escapes and octal ones (`\0`).
-The C compiler does not yet do all of this:
-`tasks/spimcc-differs-from-its-definition.md`. Pointer arithmetic scales by the
-pointed-to size, as in C, and the difference of two pointers is a count of elements. A
-function's name on its own is its address. `sizeof` is folded to a constant by the
-compiler.
+Pointer arithmetic scales by the pointed-to size, as in C, and the difference of two
+pointers is a count of elements. A function's name on its own is its address. `sizeof`
+is folded to a constant by the compiler, and is a `size_t`.
 
 **Builtins.** The `io.h` and `os.h` functions (`print_string`, `print_int`,
 `print_char`, `read_char`, `read_int_from_stdin`, `os_brk`, `os_read`, `os_write`,
@@ -125,7 +133,8 @@ SpimC").
 - `static` locals (a function's persistent buffer is a file-scope variable).
 - Arrays of more than one dimension; initialized local arrays.
 - `++` / `--` and `=` used as a value inside a larger expression (decision 1 of
-  `tasks/mini-c-compiler.md`); a statement is the only place they appear.
+  `tasks/archive/2026/12/24/mini-c-compiler.md`); a statement is the only place they
+  appear.
 - More than one declarator per declaration; a declaration after a statement, in a nested
   block or in a `for`.
 - More than four parameters, or arguments in a call; variadic functions; inline asm; any
@@ -135,9 +144,9 @@ SpimC").
 ## How the example C is written for the compiler (the conformance rules)
 
 Where a demo strayed from SpimC, the subset-conformance pass of
-`tasks/mini-c-compiler.md` rewrote it, one demo per commit, with its asm updated so it
-still mirrors the C and the goldens proving its behaviour unchanged. The rules, each
-chosen to save the compiler a mechanism:
+`tasks/archive/2026/12/24/mini-c-compiler.md` rewrote it, one demo per commit, with its
+asm updated so it still mirrors the C and the goldens proving its behaviour unchanged.
+The rules, each chosen to save the compiler a mechanism:
 
 1. **`?:` becomes `if` / `else`** assigning a local. Saves the compiler a third kind of
    branch join inside an expression.

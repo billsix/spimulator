@@ -66,11 +66,11 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr           | register | C type       | bytes | role / notes
-#  ------------+-----------------------+----------+--------------+-------+---------------------------
-#  cur         | curchar (.data)       | —        | int          |   4   | current lookahead character (-1 at EOF)
-#  had_error   | errflag (.data)       | —        | int          |   4   | set when the current line fails to parse
-#  errMsg      | errMsg (.data)        | —        | char[6]      |   6   | string literal main prints for a bad line
+#  C variable  | memory addr           | register | C type  | bytes | role / notes
+#  ------------+-----------------------+----------+---------+-------+---------------------------
+#  cur         | curchar (.data)       | —        | int32_t |   4   | current lookahead character (-1 at EOF)
+#  had_error   | errflag (.data)       | —        | int32_t |   4   | set when the current line fails to parse
+#  errMsg      | errMsg (.data)        | —        | char[6] |   6   | string literal main prints for a bad line
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -196,11 +196,11 @@ advance:
 #
 #  C variable   | memory addr | register | C type    | bytes | role / notes
 #  -------------+-------------+----------+-----------+-------+---------------------------
-#  is_space     | —           | $t1      | int       |   4   | cur == ' '; used once, right after it is made
-#  is_tab       | —           | $t2      | int       |   4   | cur == '\t'
-#  is_return    | —           | $t3      | int       |   4   | cur == '\r'
-#  space_or_tab | —           | $t4      | int       |   4   | is_space || is_tab
-#  is_blank     | —           | $t5      | int       |   4   | space_or_tab || is_return; the loop's test
+#  is_space     | —           | $t1      | int32_t   |   4   | cur == ' '; used once, right after it is made
+#  is_tab       | —           | $t2      | int32_t   |   4   | cur == '\t'
+#  is_return    | —           | $t3      | int32_t   |   4   | cur == '\r'
+#  space_or_tab | —           | $t4      | int32_t   |   4   | is_space || is_tab
+#  is_blank     | —           | $t5      | int32_t   |   4   | space_or_tab || is_return; the loop's test
 #  (saved $ra)  | -4($fp)     | —        | code addr |   4   | return into the caller
 #  (saved $fp)  | -8($fp)     | —        | frame ptr |   4   | caller's frame pointer
 #
@@ -313,13 +313,13 @@ make_neg:
         jr   $ra                     # -'
 
 
-# Node* make_binop(int operator, Node* left, Node* right)
+# Node* make_binop(int32_t operator, Node* left, Node* right)
 #
 #  SYMBOL TABLE (routine: make_binop)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  operator    | -12($fp)    | $t1 (copy) | int       |   4   | '+' '-' '*' or '/' (arrives in $a0)
+#  operator    | -12($fp)    | $t1 (copy) | int32_t   |   4   | '+' '-' '*' or '/' (arrives in $a0)
 #  left        | -16($fp)    | $t1 (copy) | Node *    |   4   | left operand subtree (arrives in $a1)
 #  right       | -20($fp)    | $t1 (copy) | Node *    |   4   | right operand subtree (arrives in $a2)
 #  n           | -24($fp)    | $t0 (copy) | Node *    |   4   | the new BINOP node
@@ -363,16 +363,16 @@ make_binop:
 #  C variable        | memory addr | register   | C type    | bytes | role / notes
 #  ------------------+-------------+------------+-----------+-------+---------------------------
 #  node              | -12($fp)    | $v0 (copy) | Node *    |   4   | '(' expr ')': the subtree, held across skip_blanks/advance
-#  at_least_zero     | —           | $t1        | int       |   4   | cur >= '0'; used once, right after it is made
-#  at_most_nine      | —           | $t2        | int       |   4   | cur <= '9'
-#  is_digit          | —           | $t3        | int       |   4   | at_least_zero && at_most_nine
-#  is_point          | —           | $t4        | int       |   4   | cur == '.'
-#  starts_number     | —           | $t5        | int       |   4   | is_digit || is_point
+#  at_least_zero     | —           | $t1        | int32_t   |   4   | cur >= '0'; used once, right after it is made
+#  at_most_nine      | —           | $t2        | int32_t   |   4   | cur <= '9'
+#  is_digit          | —           | $t3        | int32_t   |   4   | at_least_zero && at_most_nine
+#  is_point          | —           | $t4        | int32_t   |   4   | cur == '.'
+#  starts_number     | —           | $t5        | int32_t   |   4   | is_digit || is_point
 #  mantissa          | —           | $f0        | double    |   8   | built digit by digit; advance() touches no FP register
-#  fractional_digits | —           | $t2        | int       |   4   | digits after the '.'; advance() touches only $v0
-#  seen_digit        | —           | $t3        | int       |   4   | 1 once a digit has been read
+#  fractional_digits | —           | $t2        | int32_t   |   4   | digits after the '.'; advance() touches only $v0
+#  seen_digit        | —           | $t3        | int32_t   |   4   | 1 once a digit has been read
 #  value             | —           | $f0        | double    |   8   | mantissa scaled down; handed to make_num in $f12
-#  i                 | —           | —          | int       |   4   | not kept: the scale loop counts $t2 down instead
+#  i                 | —           | —          | int32_t   |   4   | not kept: the scale loop counts $t2 down instead
 #  (saved $ra)       | -4($fp)     | —          | code addr |   4   | return into the caller
 #  (saved $fp)       | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #

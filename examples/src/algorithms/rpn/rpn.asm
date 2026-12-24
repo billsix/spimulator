@@ -83,23 +83,23 @@
 #  argc                | —           | $a0       | int       |   4   | unused ((void)argc)
 #  argv                | —           | $a1       | char **   |   4   | unused ((void)argv)
 #  stack[]             | —           | $sp       | double[]  | 8 each| the $sp stack itself; top at 0($sp)
-#  depth               | —           | $s2       | int       |   4   | evaluation-stack depth
-#  c                   | —           | $s3       | int       |   4   | lookahead from read_char (-1 at EOF)
+#  depth               | —           | $s2       | int32_t   |   4   | evaluation-stack depth
+#  c                   | —           | $s3       | int32_t   |   4   | lookahead from read_char (-1 at EOF)
 #  mantissa            | —           | $f0       | double    |   8   | the digits read so far
-#  fractional_digits   | —           | $t2       | int       |   4   | digits after the '.'
+#  fractional_digits   | —           | $t2       | int32_t   |   4   | digits after the '.'
 #  value               | —           | $f0       | double    |   8   | mantissa scaled in place
-#  i                   | —           | $t2       | int       |   4   | counts fractional_digits down
+#  i                   | —           | $t2       | int32_t   |   4   | counts fractional_digits down
 #  right               | —           | $f2       | double    |   8   | popped first (top of stack)
 #  left                | —           | $f0       | double    |   8   | popped second
 #  result              | —           | $f0       | double    |   8   | left op right, overwrites left
 #  (ten)               | —           | $f4       | double    |   8   | the constant 10.0
 #  (digit)             | —           | $f2       | double    |   8   | (double)(c - '0'), transient
-#  is_space..is_return | —           | $t1..$t4  | int       |   4   | one seq each (transient steps)
-#  space_or_newline    | —           | $t5       | int       |   4   | transient step
-#  tab_or_return       | —           | $t6       | int       |   4   | transient step
-#  is_whitespace       | —           | $t7       | int       |   4   | tested by bnez
+#  is_space..is_return | —           | $t1..$t4  | int32_t   |   4   | one seq each (transient steps)
+#  space_or_newline    | —           | $t5       | int32_t   |   4   | transient step
+#  tab_or_return       | —           | $t6       | int32_t   |   4   | transient step
+#  is_whitespace       | —           | $t7       | int32_t   |   4   | tested by bnez
 #  (saved $ra)         | —           | $s0       | code addr |   4   | return into the runtime
-#  (stack base)        | —           | $s1       | int *     |   4   | original $sp, restored at return
+#  (stack base)        | —           | $s1       | int32_t * |   4   | original $sp, restored at return
 
         .data
 underflowMsg:   .asciiz "stack underflow\n"
@@ -282,17 +282,17 @@ empty:
         syscall                      # -'
 
 
-# int is_operator(int character)
+# int32_t is_operator(int32_t character)
 #
 #  SYMBOL TABLE (routine: is_operator — leaf, register-based)
 #
-#  C variable         | memory addr | register  | C type | bytes | role / notes
-#  -------------------+-------------+-----------+--------+-------+---------------------------
-#  character          | —           | $a0       | int    |   4   | the character to classify
-#  is_plus..is_divide | —           | $t1..$t4  | int    |   4   | one seq each (transient steps)
-#  plus_or_minus      | —           | $t5       | int    |   4   | transient step
-#  times_or_divide    | —           | $t6       | int    |   4   | transient step
-#  result             | —           | $v0       | int    |   4   | 1 for + - * /, else 0; returned
+#  C variable         | memory addr | register  | C type  | bytes | role / notes
+#  -------------------+-------------+-----------+---------+-------+---------------------------
+#  character          | —           | $a0       | int32_t |   4   | the character to classify
+#  is_plus..is_divide | —           | $t1..$t4  | int32_t |   4   | one seq each (transient steps)
+#  plus_or_minus      | —           | $t5       | int32_t |   4   | transient step
+#  times_or_divide    | —           | $t6       | int32_t |   4   | transient step
+#  result             | —           | $v0       | int32_t |   4   | 1 for + - * /, else 0; returned
 #
 #  is_operator never touches $sp, which is main's operand stack: it makes
 #  no `jal` and has no frame, and returns on the untouched $ra.

@@ -72,11 +72,11 @@ const char usageMsg[] = "usage: sieve [N]   (N >= 2)\n";
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int limit = DEFAULT_LIMIT;
-  unsigned char* sieve;
-  int i;
-  int j;
-  int square;
+  int32_t limit = DEFAULT_LIMIT;
+  uint8_t* sieve;
+  int32_t i;
+  int32_t j;
+  int32_t square;
   if (argc == 2) {
     limit = parse_int(argv[1]);
     if (limit < 2) {
@@ -90,7 +90,7 @@ int my_main(int argc, char** argv) {
 
   /* Allocate LIMIT+1 bytes via brk.  The kernel zero-fills new
    * pages, so the flags start at "no number is yet composite". */
-  sieve = (unsigned char*)os_brk(0);
+  sieve = (uint8_t*)os_brk(0);
   os_brk(sieve + limit + 1);
 
   /* Mark the multiples of each i whose square is within the limit. */

@@ -53,11 +53,11 @@ char line_b[LINEMAX];
 /* Read one line from file_descriptor into buffer (up to capacity-1 chars +
  * NUL). Returns line length on success, -1 on EOF before any byte. Strips the
  * trailing '\n'. */
-int read_line(int file_descriptor, char* buffer, int capacity) {
-  int len = 0;
+int32_t read_line(int32_t file_descriptor, char* buffer, int32_t capacity) {
+  int32_t len = 0;
   char c;
-  long n;
-  int room;
+  int32_t n;
+  int32_t room;
   room = capacity - 1; /* the last byte is kept for the NUL */
   while (1) {
     n = os_read(file_descriptor, &c, 1);
@@ -78,24 +78,24 @@ int read_line(int file_descriptor, char* buffer, int capacity) {
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int fa;
-  int fb;
-  int la;
-  int lb;
-  int c;
+  int32_t fa;
+  int32_t fb;
+  int32_t la;
+  int32_t lb;
+  int32_t c;
 
   if (argc != 3) {
     print_string(usageMsg);
     return 1;
   }
-  fa = (int)os_open(argv[1], OS_O_RDONLY, 0);
+  fa = (int32_t)os_open(argv[1], OS_O_RDONLY, 0);
   if (fa < 0) {
     print_string(errMsg);
     print_string(argv[1]);
     print_char('\n');
     return 1;
   }
-  fb = (int)os_open(argv[2], OS_O_RDONLY, 0);
+  fb = (int32_t)os_open(argv[2], OS_O_RDONLY, 0);
   if (fb < 0) {
     print_string(errMsg);
     print_string(argv[2]);

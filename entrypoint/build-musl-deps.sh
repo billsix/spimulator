@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 #
-# build-musl-deps.sh -- build the vendored ncurses and libedit (deps/) as static
-# libraries against musl, for the static `spimulator` (tasks/reference/static-musl-binary.md).
+# build-musl-deps.sh -- build the vendored musl, and the vendored ncurses and libedit
+# against it, as static libraries, for `spimulator` (tasks/reference/static-musl-binary.md).
 #
 # Usage: build-musl-deps.sh <deps directory> <install prefix>
 #
-# Needs musl-gcc (Fedora: musl-gcc, musl-devel, musl-libc-static) and the build
-# host's terminfo entries (ncurses-base) for ncurses's built-in fallbacks. Each
-# source tree is copied to a scratch directory and built there, so the vendored
-# tree is never written to; no network. The prefix gets lib/libncurses.a,
-# lib/libedit.a, their headers and their pkg-config files.
+# Needs clang, gcc, and the build host's tic, infocmp and terminfo entries (ncurses,
+# ncurses-base) for ncurses's built-in fallbacks. Each source tree is copied to a
+# scratch directory and built there, so the vendored tree is never written to; no
+# network. The prefix gets lib/libc.a, lib/libncurses.a, lib/libedit.a, their headers,
+# and musl's musl-gcc and musl-clang compiler wrappers.
+#
+# All three are built with -g -O0, so that a debugger can step through them, and their
+# debug information names the sources by the path they have in the development
+# container, SOURCES_IN_CONTAINER, not by the scratch directory.
 set -euo pipefail
 shopt -s inherit_errexit
 
@@ -21,6 +25,9 @@ readonly FALLBACK_TERMINALS=linux,vt100,vt220,xterm,xterm-256color,screen,screen
 # Where ncurses looks for the terminfo database at run time: the usual places on
 # Linux distributions, since the build prefix does not exist on the target.
 readonly TERMINFO_DIRS=/etc/terminfo:/lib/terminfo:/usr/share/terminfo:/usr/lib/terminfo
+
+# Where `make shell` has deps/.
+readonly SOURCES_IN_CONTAINER=/spimulator/deps
 
 main() {
     if (($# != 2)); then
@@ -37,8 +44,21 @@ main() {
     # shellcheck disable=SC2064
     trap "rm -rf -- '$scratch'" EXIT
 
+    local -r debug_flags="-g -O0 -ffile-prefix-map=$scratch=$SOURCES_IN_CONTAINER"
+
+    cp -a "$deps_dir/musl" "$scratch/musl"
     cp -a "$deps_dir/ncurses" "$scratch/ncurses"
     cp -a "$deps_dir/libedit" "$scratch/libedit"
+
+    # musl: the static library only. spimulator itself is compiled by clang with
+    # --sysroot (meson.build); the two libraries below, by the musl-gcc wrapper.
+    (
+        cd "$scratch/musl"
+        ./configure CC=clang CFLAGS="$debug_flags" --prefix="$prefix" \
+            --disable-shared --enable-wrapper=all
+        make -j"$jobs"
+        make install
+    )
 
     # ncurses: the narrow-character static library only (libedit needs the
     # termcap functions, nothing wide), no programs, tests, C++, Ada or manual
@@ -47,7 +67,8 @@ main() {
     # looks for curses.h and termcap.h.
     local -a ncurses_configure=(
         ./configure
-        CC=musl-gcc
+        CC="$prefix/bin/musl-gcc"
+        CFLAGS="$debug_flags"
         --prefix="$prefix"
         --without-shared
         --with-normal
@@ -61,8 +82,6 @@ main() {
         --disable-widec
         --enable-overwrite
         --disable-db-install
-        --enable-pc-files
-        --with-pkg-config-libdir="$prefix/lib/pkgconfig"
         --with-default-terminfo-dir=/usr/share/terminfo
         --with-terminfo-dirs="$TERMINFO_DIRS"
         --with-fallbacks="$FALLBACK_TERMINALS"
@@ -85,7 +104,8 @@ main() {
     # for glibc, so it is included by hand.
     local -a libedit_configure=(
         ./configure
-        CC=musl-gcc
+        CC="$prefix/bin/musl-gcc"
+        CFLAGS="$debug_flags"
         CPPFLAGS="-include stdc-predef.h -I$prefix/include"
         LDFLAGS="-L$prefix/lib"
         --prefix="$prefix"

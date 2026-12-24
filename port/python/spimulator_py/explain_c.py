@@ -203,14 +203,14 @@ _FORMS: list[_Form] = [
     _Form("not", 2, _Shape.UNARY, "~"),
     _Form("abs", 2, _Shape.ABSOLUTE),
     _Form("lui", 2, _Shape.LOAD_UPPER),
-    _Form("lw", 2, _Shape.LOAD, type="int"),
-    _Form("lh", 2, _Shape.LOAD, type="short"),
-    _Form("lhu", 2, _Shape.LOAD, type="unsigned short"),
-    _Form("lb", 2, _Shape.LOAD, type="signed char"),
-    _Form("lbu", 2, _Shape.LOAD, type="unsigned char"),
-    _Form("sw", 2, _Shape.STORE, type="int"),
-    _Form("sh", 2, _Shape.STORE, type="short"),
-    _Form("sb", 2, _Shape.STORE, type="char"),
+    _Form("lw", 2, _Shape.LOAD, type="int32_t"),
+    _Form("lh", 2, _Shape.LOAD, type="int16_t"),
+    _Form("lhu", 2, _Shape.LOAD, type="uint16_t"),
+    _Form("lb", 2, _Shape.LOAD, type="int8_t"),
+    _Form("lbu", 2, _Shape.LOAD, type="uint8_t"),
+    _Form("sw", 2, _Shape.STORE, type="int32_t"),
+    _Form("sh", 2, _Shape.STORE, type="int16_t"),
+    _Form("sb", 2, _Shape.STORE, type="int8_t"),
     _Form("beq", 3, _Shape.BRANCH_TWO, "=="),
     _Form("bne", 3, _Shape.BRANCH_TWO, "!="),
     _Form("blt", 3, _Shape.BRANCH_TWO, "<"),
@@ -557,12 +557,12 @@ def render_memory(mnemonic: str, operand: Operand, file: int, line: int) -> str:
     Example:
         >>> explain_source.reset()
         >>> render_memory("lh", _classify_operand("-6($fp)"), 0, 0)
-        '*(short *)(fp - 6)'
+        '*(int16_t *)(fp - 6)'
         >>> render_memory("lw", _classify_operand("table+8"), 0, 0)
-        '*(int *)((char *)&table + 8)'
+        '*(int32_t *)((char *)&table + 8)'
     """
     variable: str | None = explain_source.variable(file, line, operand.text)
-    memory_type: str = _MEMORY_TYPE.get(mnemonic, "int")
+    memory_type: str = _MEMORY_TYPE.get(mnemonic, "int32_t")
     if variable is not None:
         return variable
     elif operand.kind != OperandKind.MEMORY:
@@ -603,7 +603,7 @@ def render_c(statement: Statement, file: int, line: int) -> str | None:
 
     Example:
         >>> render_c(parse_statement("bgeu $t0, $t1, done")[0], 0, 0)
-        'if ((unsigned)t0 >= (unsigned)t1) goto done;'
+        'if ((uint32_t)t0 >= (uint32_t)t1) goto done;'
         >>> render_c(parse_statement("div $t0, $t1")[0], 0, 0)
         'lo = t0 / t1; hi = t0 % t1;'
     """
@@ -613,7 +613,7 @@ def render_c(statement: Statement, file: int, line: int) -> str | None:
     first: str = _c_value(statement.operands[0]) if statement.count > 0 else ""
     second: str = _c_value(statement.operands[1]) if statement.count > 1 else ""
     third: str = _c_value(statement.operands[2]) if statement.count > 2 else ""
-    cast: str = "(unsigned)" if form.is_unsigned else ""
+    cast: str = "(uint32_t)" if form.is_unsigned else ""
     operator: str = form.operator_text
     out: str
     match form.shape:

@@ -37,7 +37,7 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; tested (== 2), then dead
 #  path        | -8($fp)     | $t0 (copy) | char *    |   4   | argv[1]; the file to create
-#  fd          | -12($fp)    | $t0 (copy) | int       |   4   | open() result; closed immediately
+#  fd          | -12($fp)    | $t0 (copy) | int32_t   |   4   | open() result; closed immediately
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # ------------------------------------------------------------------

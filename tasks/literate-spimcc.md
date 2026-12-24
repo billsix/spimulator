@@ -3,11 +3,9 @@
 **Status:** blocked
 
 **Blocked on:** the maintainer being content with `spimcc` in C, and its MIPS assembly
-port existing and being content with that too (`tasks/mini-c-compiler.md`).
+port, which exists since 2026-12-24 (`tasks/archive/2026/12/24/mini-c-compiler.md`).
 
-**Recheck:** `ls examples/src/lang/spimcc/*.asm` lists the assembly port, and
-`tasks/mini-c-compiler.md` is archived. Then ask the maintainer whether both are
-settled.
+**Recheck:** ask the maintainer whether both are settled.
 
 **Priority:** 9
 
@@ -29,10 +27,11 @@ in HTML and PDF that shows every line of both files, and a test that says so.
   be read left to right and top to bottom, which makes it hard to teach students to read
   it, and a compiler is a hard program. Knuth's literate programming books are pleasant
   to read, and students should have something like them.
-- Read first: `tasks/mini-c-compiler.md`, `tasks/reference/spimc-subset.md`,
-  `examples/src/lang/spimcc/spimcc.c` (about 2,400 lines, 76 functions, 2026-12-23), and
-  github.com/billsix/runClaudeInContainer `tasks/reference/sphinx-book-conventions.md`
-  ("Include code by a named region, never by line number").
+- Read first: `tasks/archive/2026/12/24/mini-c-compiler.md`,
+  `tasks/reference/spimc-subset.md`, `examples/src/lang/spimcc/spimcc.c` (about 2,400
+  lines, 76 functions, 2026-12-23), and github.com/billsix/runClaudeInContainer
+  `tasks/reference/sphinx-book-conventions.md` ("Include code by a named region, never
+  by line number").
 
 ## Which tool: Sphinx, over the ordinary source files
 

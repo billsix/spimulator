@@ -41,18 +41,11 @@ Most open tasks are independent. The ones that aren't:
 - `examples-c-debug-build-via-meson` decides the fate of `examples-build-matrix`,
   `container-cross-env` and `pgu-build-matrix` (its open questions 1-3).
 
-- `mini-c-compiler` (capstone) builds on the shared asm library work, done in
-  `tasks/archive/2026/12/22/multi-file-load.md`; its acceptance harness is the demo
-  goldens.
+- `spimcc-v2-closer-to-c` and `literate-spimcc` wait for the maintainer to call the
+  first `spimcc` settled. Its hand-made assembly version exists
+  (`tasks/archive/2026/12/24/mini-c-compiler.md`).
 
-- `spimcc-differs-from-its-definition` (a decision) comes before the hand-made assembly
-  version in `mini-c-compiler`, which comes before `spimcc-v2-closer-to-c`, which also
-  waits for the maintainer to call the first version settled.
-
-- `precise-integer-types` (to be talked over first) changes `spimcc.c` and both
-  compilers; whether the hand-made assembly version waits for it is its question 8.
-
-- `explain-gui-github-pages`: its open question first.
+- `explain-gui-github-pages`: parked by the maintainer.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,
 `timing-model` and `software-alu` each have a ports step. The port suites fail until

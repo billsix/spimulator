@@ -52,11 +52,11 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  limit       | -12($fp)    | $t1 (copy) | int       |   4   | upper bound (argv[1] or 100)
+#  limit       | -12($fp)    | $t1 (copy) | int32_t   |   4   | upper bound (argv[1] or 100)
 #  sieve       | -16($fp)    | $t3 (copy) | char *    |   4   | flag array base (from sbrk; heap)
-#  i           | -20($fp)    | $t0 (copy) | int       |   4   | outer counter (mark + print)
-#  j           | -24($fp)    | $t0 (copy) | int       |   4   | inner mark counter (i*i, i*i+i, ...)
-#  square      | —           | $t2        | int       |   4   | i * i, the outer loop's test
+#  i           | -20($fp)    | $t0 (copy) | int32_t   |   4   | outer counter (mark + print)
+#  j           | -24($fp)    | $t0 (copy) | int32_t   |   4   | inner mark counter (i*i, i*i+i, ...)
+#  square      | —           | $t2        | int32_t   |   4   | i * i, the outer loop's test
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -76,7 +76,7 @@ main:
         sw $fp, 16($sp)              # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li $t0, 100                  # -.  int limit = DEFAULT_LIMIT;
+        li $t0, 100                  # -.  int32_t limit = DEFAULT_LIMIT;
         sw $t0, -12($fp)             # -'  (100)
 
         li $t0, 1                    # -.  if (argc == 2) / else if (argc > 2)

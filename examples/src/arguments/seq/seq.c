@@ -61,9 +61,9 @@ const char usageMsg[] = "usage: seq N | seq M N\n";
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int m;
-  int n;
-  int i;
+  int32_t m;
+  int32_t n;
+  int32_t i;
   if (argc == 2) {
     m = 1;
     n = parse_int(argv[1]);

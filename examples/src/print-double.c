@@ -25,10 +25,10 @@ const char print_double_nan[] = "nan";
 const char print_double_inf[] = "inf";
 
 void print_double(double value) {
-  int integer_part;
+  int32_t integer_part;
   double fraction;
-  int i;
-  int digit;
+  int32_t i;
+  int32_t digit;
   double doubled;
 
   if (value != value) {
@@ -45,7 +45,7 @@ void print_double(double value) {
     print_string(print_double_inf); /* only 0 and infinity satisfy x + x == x */
     return;
   }
-  integer_part = (int)value; /* truncation toward zero; value >= 0 here */
+  integer_part = (int32_t)value; /* truncation toward zero; value >= 0 here */
   fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
@@ -54,7 +54,7 @@ void print_double(double value) {
   print_char('.');
   for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    digit = (int)fraction; /* truncate to the next digit, 0..9 */
+    digit = (int32_t)fraction; /* truncate to the next digit, 0..9 */
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }

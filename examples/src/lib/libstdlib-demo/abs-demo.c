@@ -38,7 +38,7 @@ const char fmt_abs[] = "absolute(";
 const char fmt_mid[] = ") = ";
 const char fmt_lab[] = "    labsolute(";
 
-const int cases[] = {
+const int32_t cases[] = {
     0,
     1,
     -1,
@@ -50,10 +50,10 @@ const int cases[] = {
                     complement) */
 };
 
-#define N_CASES ((int)(sizeof cases / sizeof cases[0]))
+#define N_CASES ((int32_t)(sizeof cases / sizeof cases[0]))
 
 __attribute__((noreturn)) void _start(void) {
-  int i;
+  int32_t i;
 
   for (i = 0; i < N_CASES; i++) {
     print_string(fmt_abs);
@@ -61,9 +61,9 @@ __attribute__((noreturn)) void _start(void) {
     print_string(fmt_mid);
     print_int(absolute(cases[i]));
     print_string(fmt_lab);
-    print_int((long)cases[i]);
+    print_int((int32_t)cases[i]);
     print_string(fmt_mid);
-    print_int((int)labsolute((long)cases[i]));
+    print_int((int32_t)labsolute((long)cases[i]));
     print_char('\n');
   }
   os_exit(0);

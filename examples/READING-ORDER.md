@@ -154,9 +154,9 @@ in confident about.
    its array starts at the break and grows by one int per number read (`os_brk` in C,
    syscall 9 `sbrk` in the asm), the growing counterpart of `sieve`'s one-shot `brk`.
    *Unit tests:* `bubble-sort-core-test` drives the already-pure
-   `bubble_sort(int*, int)` over a hardcoded array battery (unsorted, sorted, reversed,
-   duplicates, single, empty, negatives) with no stdin, printing `<input> => <sorted>`
-   (golden-pinned).
+   `bubble_sort(int32_t*, int32_t)` over a hardcoded array battery (unsorted, sorted,
+   reversed, duplicates, single, empty, negatives) with no stdin, printing
+   `<input> => <sorted>` (golden-pinned).
 8. **`pascals-triangle [N]`** — in-place right-to-left row update; N from argv (default
    10).
 9. **`sieve [N]`** — byte-granular `lb`/`sb`; **sbrk (syscall 9)** for the dynamic flag

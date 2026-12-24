@@ -23,7 +23,7 @@
  *          per line.
  *
  *          bubble-sort stops at 256 numbers: its array is a fixed
- *          `int data[256]`.  This version has no limit.  Its
+ *          `int32_t data[256]`.  This version has no limit.  Its
  *          array starts at the program's break (the end of its data
  *          segment) and grows by one int for each number read, so it
  *          is always exactly as long as the input and stays in one
@@ -66,15 +66,15 @@ const char usageMsg[] =
     "usage: bubble-sort-dynamic   (reads ints from stdin)\n";
 
 int my_main(int argc, char** argv) {
-  int* data;
-  int n;
-  int value;
-  int i;
-  int j;
-  int last;
-  int t;
-  int status;
-  int next;
+  int32_t* data;
+  int32_t n;
+  int32_t value;
+  int32_t i;
+  int32_t j;
+  int32_t last;
+  int32_t t;
+  int32_t status;
+  int32_t next;
 
   /* crt0.h fixes the my_main(argc, argv) signature; this demo checks argc but
    * takes no argv, so cast the unused argv to void to silence
@@ -86,7 +86,7 @@ int my_main(int argc, char** argv) {
   }
 
   /* The array starts at the current break; it holds no ints yet. */
-  data = (int*)os_brk(0);
+  data = (int32_t*)os_brk(0);
   n = 0;
   while (1) {
     status = read_int_from_stdin(&value);

@@ -12,21 +12,23 @@
  * C-locale only.
  */
 
+#include <stdint.h>
+
 #include "libctype.h"
 
 /* isdigit — 1 if character in '0'..'9' else 0.
  *
- * Trick: ((unsigned)character - '0') is < 10 only when character is in
+ * Trick: ((uint32_t)character - '0') is < 10 only when character is in
  * '0'..'9'. For any character < '0' the subtraction wraps to a huge unsigned
  * value (well above 10).  One subtraction + one unsigned compare. */
-int isdigit(int character) { return (unsigned)character - '0' < 10; }
+int isdigit(int character) { return (uint32_t)character - '0' < 10; }
 
 /* isalpha — 1 if character in 'A'..'Z' or 'a'..'z' else 0.
  *
- * Trick: ((unsigned)character | 32) folds uppercase to lowercase (bit 5
+ * Trick: ((uint32_t)character | 32) folds uppercase to lowercase (bit 5
  * is the only difference between 'A'=0x41 and 'a'=0x61).  Then
  * one unsigned range check covers both cases. */
-int isalpha(int character) { return ((unsigned)character | 32) - 'a' < 26; }
+int isalpha(int character) { return ((uint32_t)character | 32) - 'a' < 26; }
 
 /* isalnum — 1 if character is a letter or digit, else 0.
  *
@@ -36,10 +38,10 @@ int isalnum(int character) { return isalpha(character) || isdigit(character); }
 
 /* isupper — 1 if character in 'A'..'Z' else 0.  Single unsigned range
  * check, same shape as isdigit. */
-int isupper(int character) { return (unsigned)character - 'A' < 26; }
+int isupper(int character) { return (uint32_t)character - 'A' < 26; }
 
 /* islower — 1 if character in 'a'..'z' else 0.  Same shape as isupper. */
-int islower(int character) { return (unsigned)character - 'a' < 26; }
+int islower(int character) { return (uint32_t)character - 'a' < 26; }
 
 /* isspace — 1 if character is C-locale whitespace, else 0.
  *
@@ -48,7 +50,7 @@ int islower(int character) { return (unsigned)character - 'a' < 26; }
  * single unsigned range check handles them; ' ' (0x20) is the
  * odd one out and needs an explicit equality test. */
 int isspace(int character) {
-  return character == ' ' || (unsigned)character - '\t' < 5;
+  return character == ' ' || (uint32_t)character - '\t' < 5;
 }
 
 /* toupper — uppercase if character is lowercase, else character unchanged.

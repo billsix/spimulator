@@ -54,14 +54,14 @@
 
 const char nl[] = "\n";
 
-int mxPlusB(int m, int x, int b) {
-  int result = m * x + b;
+int32_t mxPlusB(int32_t m, int32_t x, int32_t b) {
+  int32_t result = m * x + b;
   return result;
 }
 
 __attribute__((noreturn)) void _start(void) {
-  int result1 = mxPlusB(1, 2, 3);
-  int result2;
+  int32_t result1 = mxPlusB(1, 2, 3);
+  int32_t result2;
   print_int(result1);
   print_string(nl);
   result2 = mxPlusB(4, 5, 6);

@@ -46,7 +46,7 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  c           | -12($fp)    | $a0 (copy) | int       |   4   | loop variable 32..126 (one row per byte)
+#  c           | -12($fp)    | $a0 (copy) | int32_t   |   4   | loop variable 32..126 (one row per byte)
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | across the per-row jal <ctype fn> / jal _p*
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 
