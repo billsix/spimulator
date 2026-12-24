@@ -329,9 +329,12 @@ spimcc_exe = executable('spimcc',
 python3 = find_program('python3')
 test('spimcc',
   python3,
-  args: [files('lang/spimcc/test_spimcc.py'), spimulator_exe.full_path(), spimcc_exe.full_path()],
+  args: [files('lang/spimcc/test_spimcc.py'), spimulator_exe.full_path(), spimcc_exe.full_path(),
+         '--by-hand'],
   depends: [spimulator_exe, spimcc_exe],
   suite: 'examples',
+  # A few seconds alone, more beside the port suites.
+  timeout: 300,
 )
 
 test('documented-commands',

@@ -12,7 +12,8 @@ explains instructions as they execute.
   the core is built `-Werror` (`-Dcore_werror`, default on; scoped to the `spimulator`
   target so `examples/` keep their own warning posture). Options: `-Dline_editing`
   (libedit REPL history; default auto), `-Dcore_werror`, `-Dsoftware_alu` (default off:
-  run the integer instructions on the bit-level ALU, below).
+  run the integer instructions on the bit-level ALU, below), `-Dmusl_prefix` (the
+  vendored C library, below).
 - **ALU:** `src/alu.c` is a bit-level integer ALU built from gates per Patterson &
   Hennessy (ripple-carry adder, barrel shifter, shift-and-add multiplier, restoring
   divider). `run.c` calls the `arithmetic_*` functions (declared in `include/alu.h`,
@@ -54,10 +55,13 @@ explains instructions as they execute.
   CI does not run it. The C one also runs in a browser as WebAssembly (`gui/web/`):
   `make gui-web-image`, `gui-webassembly`, `gui-serve` (this machine only) and
   `gui-web-check`. Design: `tasks/reference/explain-gui-design.md`.
-- **Static binary:** the image also builds `spimulator-static`, linked statically
-  against musl and against libedit and ncurses built from the vendored sources in
-  `deps/`, and fails unless the regression suite passes against it; `make static` copies
-  it to `output/spimulator-static`. `tasks/reference/static-musl-binary.md`.
+- **C library:** in the container `spimulator`, and only it, is linked statically with
+  the vendored musl, libedit and ncurses in `deps/` (`-Dmusl_prefix=/opt/musl-deps`),
+  built with `-g -O0`, so gdb and lldb step into them (suite `libc`,
+  `tests/check-libc-debugging.sh`). The examples, the ports, the GUI and the sanitizer
+  builds use the system's glibc, as does a build without the option. The image also
+  installs an optimized, stripped `spimulator-static`; `make static` copies it to
+  `output/spimulator-static`. `tasks/reference/static-musl-binary.md`.
 
 ## Layout
 
@@ -121,9 +125,10 @@ explains instructions as they execute.
   students read, `spimcc.asm` beside it is the same program translated to MIPS by hand
   (change both together; the tests compare their output). A difference from the Haskell
   one goes to the maintainer. `port/README.md`, "The other compiler here".
-- `deps/` — **third-party**: ncurses and libedit, vendored as released for the static
-  build (`make update-ncurses NCURSES_REF=…`, `make update-libedit LIBEDIT_REF=…`), and
-  the files of Dear ImGui that `gui/` compiles (`make update-imgui IMGUI_REF=…`). Never
+- `deps/` — **third-party**: musl, ncurses and libedit, vendored as released, which
+  `spimulator` is linked with (`make update-musl MUSL_REF=…`,
+  `make update-ncurses NCURSES_REF=…`, `make update-libedit LIBEDIT_REF=…`), and the
+  files of Dear ImGui that `gui/` compiles (`make update-imgui IMGUI_REF=…`). Never
   format, lint or sweep it; `entrypoint/format.sh` and `.mdformat-exclude` skip it.
 - `Documentation/spimulator.1` (the man page), `meson.build`, `meson_options.txt`,
   `.clang-format`, `.clang-tidy`.

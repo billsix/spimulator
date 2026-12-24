@@ -18,6 +18,7 @@ constant may be 0, in the C engine and in every port, with a regression test.
 
 - Found on 2026-12-24 while translating `spimcc.c`
   (`tasks/archive/2026/12/24/mini-c-compiler.md`).
+
 - To see it, run this program:
 
   ```
@@ -30,6 +31,7 @@ constant may be 0, in the C engine and in every port, with a regression test.
 
   spimulator prints `Instruction references undefined symbol at 0x...`, with
   `lui $at, 0x0 [ZERO]`. With `ZERO = 3` it runs.
+
 - **The likely cause, not checked in the source:** the symbol table keeps a symbol's
   address, and 0 in it means "not defined yet" (`src/symbol-table.c`).
 

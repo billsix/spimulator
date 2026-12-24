@@ -55,6 +55,9 @@ spimulator is built with [Meson](https://mesonbuild.com/) and
 #### Container (any host)
 
 - `podman build -t spimulator .` (or `docker build`).
+- In `make shell`, gdb and lldb step from spimulator into the C library, libedit and
+  ncurses, and show their source: `gdb --args builddir/spimulator -f helloworld.s`, then
+  `break fopen`, `run`, `step` (after `meson compile -C builddir`).
 - The included `Dockerfile` builds spim on Fedora 45, runs the regression, examples and
   port test suites, and fails the build on any test failure.
 - The `Makefile` wraps this: `make shell` for a dev container, and `make docs` / `html`

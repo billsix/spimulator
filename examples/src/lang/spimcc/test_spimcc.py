@@ -14,16 +14,16 @@ names a line.  A demo is in one list or the other, so a new demo is checked
 without a change here.  spimcc must also accept its own source, and the commands in
 its header (BUILD) must work as written.
 
-spimcc.asm, the compiler translated to MIPS by hand, runs under spimulator on every
-demo too, and must print what the native spimcc prints, errors included, and exit
-with the same status.
+With --by-hand, spimcc.asm, the compiler translated to MIPS by hand, runs under
+spimulator on every demo too, and must print what SPIMCC prints, errors included, and
+exit with the same status.  Only the native build of spimcc.c writes the same text.
 
 With --self-host, spimcc.c is compiled on spimulator as well: by spimcc.asm, and by
 the assembly spimcc writes for it.  Each must write the native spimcc's assembly.
 That takes a few minutes, so the meson test leaves it out.
 
 Usage:
-    test_spimcc.py SPIMULATOR SPIMCC [--self-host]
+    test_spimcc.py SPIMULATOR SPIMCC [--by-hand] [--self-host]
 
 Exit status: 0 if every case passes, 1 otherwise.
 """
@@ -418,6 +418,7 @@ def main() -> int:
     )
     parser.add_argument("spimulator", type=pathlib.Path)
     parser.add_argument("spimcc", type=pathlib.Path)
+    parser.add_argument("--by-hand", action="store_true")
     parser.add_argument("--self-host", action="store_true")
     args: argparse.Namespace = parser.parse_args()
     spimulator: pathlib.Path = args.spimulator.resolve()
@@ -438,9 +439,10 @@ def main() -> int:
                 strict=True,
             ):
                 results[demo.relative_to(SRC).as_posix()] = problem
+            by_hand: list[pathlib.Path] = demos if args.by_hand else []
             for demo, problem in zip(
-                demos,
-                pool.map(lambda d: check_by_hand(d, spimulator, spimcc), demos),
+                by_hand,
+                pool.map(lambda d: check_by_hand(d, spimulator, spimcc), by_hand),
                 strict=True,
             ):
                 results[f"spimcc.asm on {demo.relative_to(SRC).as_posix()}"] = problem

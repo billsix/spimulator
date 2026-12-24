@@ -77,15 +77,15 @@ RUN --mount=type=bind,source=entrypoint/install-mdformat.sh,target=/usr/local/bi
     --mount=type=bind,source=entrypoint/mdformat-requirements.txt,target=/usr/local/bin/mdformat-requirements.txt \
     /usr/local/bin/install-mdformat.sh
 
-# The static musl build's toolchain and libraries (tasks/reference/static-musl-binary.md):
-# musl (entrypoint/06-install-musl.sh), then the vendored ncurses and libedit under deps/
-# built as static libraries against it into MUSL_DEPS_PREFIX, offline, from the vendored
-# tree (bind-mounted, so only the built libraries stay in the image). Before the engine
-# sources are copied, so an engine edit does not rebuild them.
-RUN --mount=type=bind,source=entrypoint/06-install-musl.sh,target=/usr/local/bin/06-install-musl.sh \
+# The C library spimulator is linked with, and its line editor
+# (tasks/reference/static-musl-binary.md): the vendored musl, ncurses and libedit under
+# deps/, built with debug information as static libraries into MUSL_DEPS_PREFIX, offline,
+# from the vendored trees (bind-mounted, so only the built libraries stay in the image).
+# Before the engine sources are copied, so an engine edit does not rebuild them.
+RUN --mount=type=bind,source=entrypoint/06-install-terminfo.sh,target=/usr/local/bin/06-install-terminfo.sh \
     --mount=type=cache,target=/var/cache/libdnf5 \
     --mount=type=cache,target=/var/lib/dnf \
-    /usr/local/bin/06-install-musl.sh
+    /usr/local/bin/06-install-terminfo.sh
 ENV MUSL_DEPS_PREFIX=/opt/musl-deps
 RUN --mount=type=bind,source=entrypoint/build-musl-deps.sh,target=/usr/local/bin/build-musl-deps.sh \
     --mount=type=bind,source=deps,target=/tmp/musl-deps-src \
@@ -138,7 +138,7 @@ RUN cd ${SPIM_SRC_DIR} && \
         --buildtype=debug \
         --prefix=${SPIM_PREFIX} \
         -Dwarning_level=3 \
-        -Dline_editing=enabled && \
+        -Dmusl_prefix=${MUSL_DEPS_PREFIX} && \
     meson compile -C ${SPIM_BUILD_DIR} && \
     meson install -C ${SPIM_BUILD_DIR} && \
     ln -s ${SPIM_BUILD_DIR}/compile_commands.json ${SPIM_SRC_DIR}/compile_commands.json
@@ -174,7 +174,10 @@ RUN ${SPIM_SRC_DIR}/port/install.sh ${SPIM_PREFIX}
 #     the build.
 # First, port/check-binaries-fresh.sh fails the build if the port-build layer
 # above did not leave current port binaries, so no test triggers a compile.
-RUN ${SPIM_SRC_DIR}/port/check-binaries-fresh.sh && \
+# deps/ is mounted for the tests that step a debugger into the C library
+# (tests/check-libc-debugging.sh) and show its source.
+RUN --mount=type=bind,source=deps,target=${SPIM_SRC_DIR}/deps \
+    ${SPIM_SRC_DIR}/port/check-binaries-fresh.sh && \
     meson test -C ${SPIM_BUILD_DIR} --print-errorlogs
 
 # Software-ALU gate, always on: build spim a second time with every integer
@@ -185,23 +188,19 @@ RUN ${SPIM_SRC_DIR}/port/check-binaries-fresh.sh && \
 # cannot rot while the default one is green, and a wrong ALU result fails the
 # image.  Only the `spimulator` and `alu-check` targets.
 RUN CC=clang meson setup /tmp/software-alu ${SPIM_SRC_DIR} --buildtype=debug \
-        -Dwarning_level=3 -Dsoftware_alu=true && \
+        -Dwarning_level=3 -Dsoftware_alu=true -Dmusl_prefix=${MUSL_DEPS_PREFIX} && \
     meson compile -C /tmp/software-alu spimulator alu-check && \
     meson test -C /tmp/software-alu --no-rebuild --suite regression --suite alu --print-errorlogs && \
     rm -rf /tmp/software-alu
 
-# Static musl build, always on: build spimulator a second time with musl-gcc, linked
-# statically against musl and the libedit and ncurses built above, so the one file runs
-# on any x86-64 Linux with line editing (tasks/reference/static-musl-binary.md). The
-# regression suite runs against it, and the build fails unless the result is a static
-# executable (no INTERP program header, which names the dynamic loader). Installed stripped as spimulator-static; `make static` copies it out.
-# -Dcore_werror=false: the clang build above is the warning gate, and gcc warns where
-# clang does not (-Wshadow on a parameter named after its typedef, and -Wsign-conversion
-# inside musl's FD_SET macro). include/compat supplies <stdbit.h>, which musl lacks.
-RUN PKG_CONFIG_PATH=${MUSL_DEPS_PREFIX}/lib/pkgconfig CC=musl-gcc \
-        meson setup /tmp/static ${SPIM_SRC_DIR} --buildtype=release \
-        -Dwarning_level=3 -Dline_editing=enabled -Dcore_werror=false \
-        -Dprefer_static=true -Dc_link_args=-static && \
+# The one-file release, always on: spimulator again, optimized and stripped. It is
+# linked statically, like the build above, so it runs on any x86-64 Linux with line
+# editing (tasks/reference/static-musl-binary.md). The regression suite runs against it,
+# and the build fails unless the result is a static executable (no INTERP program
+# header, which names the dynamic loader). Installed as spimulator-static; `make static`
+# copies it out.
+RUN CC=clang meson setup /tmp/static ${SPIM_SRC_DIR} --buildtype=release \
+        -Dwarning_level=3 -Dmusl_prefix=${MUSL_DEPS_PREFIX} && \
     meson compile -C /tmp/static spimulator && \
     ! readelf --program-headers /tmp/static/spimulator | grep -q INTERP && \
     meson test -C /tmp/static --no-rebuild --suite regression --print-errorlogs && \
@@ -224,6 +223,7 @@ ARG RUN_SANITIZERS=0
 # suite under each with --no-rebuild.  A surviving UB traps (SIGILL); a memory
 # error aborts; either fails the image.  Scoped to src/; see the UBSan-sweep
 # task doc for why diagnostic UBSan under-reports and trap mode is the gate.
+# On the system's glibc, not on musl: the sanitizers' runtimes do not work with musl.
 # ASan leak detection is defaulted off in spim.c (__asan_default_options) — the
 # gate is for corruption, not spim's intentional exit-time leaks.
 RUN if [ "$RUN_SANITIZERS" = "1" ]; then \

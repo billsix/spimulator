@@ -2,7 +2,7 @@
 #
 # update-ncurses.sh -- re-vendor ncurses into deps/ncurses from its GNU release
 # tarball, the whole unpacked tree as released. ncurses is libedit's terminal
-# library in the static musl build of spimulator (entrypoint/build-musl-deps.sh;
+# library in spimulator (entrypoint/build-musl-deps.sh;
 # tasks/reference/static-musl-binary.md).
 #
 # Usage: tools/update-ncurses.sh <version>     e.g. 6.6

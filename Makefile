@@ -122,10 +122,15 @@ update-emacs-packages: ## USE_EMACS=1: rebuild image, wipe+reinstall elpa, strip
 	@echo "Done: reinstalled packages, stripped *.elc/*.eln, staged elpa -- review and commit."
 
 
-# The static musl build's line-editing libraries, vendored by source under deps/
-# (tasks/reference/static-musl-binary.md). Each target re-vendors one from its upstream
+# The C library and the line editor that spimulator is linked with, vendored by source
+# under deps/ (tasks/reference/static-musl-binary.md). Each target re-vendors one from its upstream
 # release tarball on the host; commit the result as '<dep> <version>', the pin. Pattern:
 # github.com/billsix/runClaudeInContainer tasks/reference/vendoring-third-party-source-deps.md.
+.PHONY: update-musl
+update-musl: ## Re-vendor musl into deps/musl: make update-musl MUSL_REF=1.2.6
+	@[ -n "$(MUSL_REF)" ] || { echo 'usage: make update-musl MUSL_REF=<version, e.g. 1.2.6>'; exit 2; }
+	bash tools/update-musl.sh "$(MUSL_REF)"
+
 .PHONY: update-ncurses
 update-ncurses: ## Re-vendor ncurses into deps/ncurses: make update-ncurses NCURSES_REF=6.6
 	@[ -n "$(NCURSES_REF)" ] || { echo 'usage: make update-ncurses NCURSES_REF=<version, e.g. 6.6>'; exit 2; }
@@ -141,9 +146,9 @@ update-imgui: ## Re-vendor Dear ImGui into deps/imgui: make update-imgui IMGUI_R
 	@[ -n "$(IMGUI_REF)" ] || { echo 'usage: make update-imgui IMGUI_REF=<tag, branch or commit, e.g. v1.92.5>'; exit 2; }
 	bash tools/update-imgui.sh "$(IMGUI_REF)"
 
-# The image builds spimulator a second time, statically against musl, and gates on the
-# regression suite passing against it (Dockerfile, "Static musl build"). This copies that
-# binary out to output/spimulator-static (gitignored). Like shell-exec, it runs on the
+# The image also builds spimulator optimized and stripped, as one static file, and gates
+# on the regression suite passing against it (Dockerfile, "The one-file release"). This
+# copies that binary out to output/spimulator-static (gitignored). Like shell-exec, it runs on the
 # existing image and does not build it.
 .PHONY: static
 static: ## Copy the image's static musl spimulator to output/spimulator-static (run make image first)

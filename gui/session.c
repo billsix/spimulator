@@ -71,6 +71,9 @@ static size_t output_characters = 0;
 static text_buffer messages;
 static text_buffer tree;
 static text_buffer listing;
+/* Is the listing whole?  An error that stops the assembler leaves part of one.
+ */
+static bool listing_complete;
 
 static session_step* history[SESSION_HISTORY_MAX];
 static int history_count = 0;
@@ -459,6 +462,7 @@ static void load(void) {
 
   assemble(observe_assembler);
   assembler_set_observer(nullptr);
+  listing_complete = true;
   if (label_count > 0)
     qsort(labels, label_count, sizeof(*labels), compare_labels);
   read_program_text();
@@ -744,15 +748,22 @@ void session_run(int steps) {
     stopped_at = SESSION_STOPPED_ITSELF;
 }
 
+/* Forget the listing and the labels it defined. */
+static void clear_listing(void) {
+  text_clear(&listing);
+  for (size_t i = 0; i < label_count; i++) free(labels[i].name);
+  label_count = 0;
+}
+
 void session_restart(void) {
   stopped_at = SESSION_STOPPED_ITSELF;
   clear_run();
   text_clear(&tree);
-  text_clear(&listing);
-  for (size_t i = 0; i < label_count; i++) free(labels[i].name);
-  label_count = 0;
+  clear_listing();
   if (loaded_file_count == 0) return;
+  listing_complete = false;
   guard(load);
+  if (!listing_complete) clear_listing();
   if (status == SESSION_READY) run_hidden();
 }
 

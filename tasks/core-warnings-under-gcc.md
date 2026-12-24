@@ -14,9 +14,9 @@
 
 The core builds `-Werror` clean under clang (the image's compiler) but not under gcc:
 the README's Linux build (`dnf install … gcc`, `meson setup builddir`) stops at 16
-`-Wshadow` errors, and the static musl build (`musl-gcc`) runs with
-`-Dcore_werror=false`. Done means the core compiles without warnings under gcc as well,
-with glibc and with musl, and the Dockerfile's static build drops `-Dcore_werror=false`.
+`-Wshadow` errors. Done means the core compiles without warnings under gcc as well.
+(Every build in the image is clang's since 2026-12-24, so nothing there needs this; a
+host build with gcc does.)
 
 ## Context
 
