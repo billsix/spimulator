@@ -1,47 +1,26 @@
 # Graphical teaching modes: a link to code shows the Program window's line too
 
-**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-24)
-
-**Priority:** 3
-
-**Difficulty:** 3
+**Status:** done, 2026-12-24
 
 **Created:** 2026-12-24 (William Emerison Six <billsix@gmail.com>)
 
-## BLUF
+A click on an address or a label used to bring only Memory to the front. In the C,
+Python and Rust windows, and in the browser, it now also brings Program forward with the
+line of source at that address in the middle, lit up together with the row in Memory.
+One rule covers every link that has a line: a label, `pc`, `$ra`, an address in the
+listing. Memory is raised last, and its Back button returns Memory only.
 
-A click on a code label (`main`, `beginningOfLoop`) brings Memory to the front with that
-address in the middle. The same click should also bring Program to the front, with the
-line of source at that address in the middle and lit up. Done means it does so in the C,
-Python and Rust windows, and the display checks test it.
+**Labels of data** (`nl: .asciiz "\n"`) show the line that defines them, which the
+maintainer chose on 2026-12-24. `locate` in the three sessions gave a line only for an
+instruction, so each now keeps the file and line of every label. The C session has them
+from the assembler's own report. The Python and Rust sessions read the listing, which
+has the line but not the file, so they look for the label on that line of each file in
+turn.
 
-## Context (read first)
+**Checks:** `port/harness/compare_sessions.py` has a case, `data-labels`, with labels at
+odd addresses, two on one line and one after the last instruction; the sessions give the
+same answers. `port/gui/check.sh` and `gui/web/check-page.mjs` click the value of `pc`
+and look for both lit-up lines.
 
-- `tasks/reference/explain-gui-design.md`, "Links between the windows".
-- The answer is already there: `locate ADDRESS` in every session gives the `file` and
-  `line` of the instruction at the address, or 0 and 0 when it holds none or its file is
-  not shown (the start-up code). No session has to change.
-- The functions to join: `show_address` and `show_line` in `gui/window.c`,
-  `port/python/spimulator_gui/app.py`, and `showAddress` and `showLine` in
-  `port/rust/tauri/frontend/main.js`.
-
-## Plan
-
-1. When `locate` gives a line that Program shows, `show_address` shows that line too.
-   This covers every link to an instruction: a label, `$ra`, `pc`, an address in the
-   listing. The maintainer asked for "a label for code or something"; one rule for all
-   of them is the simplest to learn.
-2. Two things are lit up at once, which the windows do not allow today: a new mark
-   clears the old one (`mark_afresh`, `mark`), and one name holds the window to raise
-   (`window_to_raise`). Both windows have to be raised, Memory last, since it is the one
-   that has the keyboard after the click today.
-3. Memory's Back button returns Memory only. Program stays where it is.
-4. Checks: `port/gui/check.sh` and `gui/web/check-page.mjs` click the value of `pc`
-   already; look for the lit-up line in Program as well.
-5. Change decision 3 in the design document's account: the source line is no longer one
-   more click away.
-
-## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-24)
-
-1. A click on a label of data (`nl: .asciiz "\n"`) shows its line in Program too. The
-   sessions have to find the line of each label for that.
+The behavior is described in `tasks/reference/explain-gui-design.md`, "Links between the
+windows".
