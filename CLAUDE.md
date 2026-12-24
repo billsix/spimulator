@@ -51,10 +51,11 @@ explains instructions as they execute.
   (meson test `gui-sessions`, `port/harness/compare_sessions.py`). The explanation pages
   in `port/gui/` are generated (`tools/gen_gui_pages.py`, which also writes
   `gui/pages.c`; part of `make generate`; edit `port/gui/instructions.txt`, never the
-  `.json` or `.html`). `make gui-check` lints them and opens each on a virtual display;
-  CI does not run it. The C one also runs in a browser as WebAssembly (`gui/web/`):
-  `make gui-web-image`, `gui-webassembly`, `gui-serve` (this machine only) and
-  `gui-web-check`. Design: `tasks/reference/explain-gui-design.md`.
+  `.json` or `.html`). `make gui-check` lints them, opens each on a virtual display, and
+  fails if two Dear ImGui widgets share an ID; CI does not run it. The C one also runs
+  in a browser as WebAssembly (`gui/web/`): `make gui-web-image`, `gui-webassembly`,
+  `gui-serve` (this machine only) and `gui-web-check`. Design:
+  `tasks/reference/explain-gui-design.md`.
 - **C library:** in the container `spimulator`, and only it, is linked statically with
   the vendored musl, libedit and ncurses in `deps/` (`-Dmusl_prefix=/opt/musl-deps`),
   built with `-g -O0`, so gdb and lldb step into them (suite `libc`,
