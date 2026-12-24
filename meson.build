@@ -266,7 +266,7 @@ if clang_for_ast.found()
   # initializer in the core is written `{.name = …}`.  tools/c_designated_init_check.py
   # reads the same AST and fails on a positional one not accepted with a
   # `designated-init-check: ok` comment.  Scoped to the core: the teaching C under
-  # examples/ stays in the subset tasks/mini-c-compiler.md compiles.
+  # examples/ stays in the subset that spimcc compiles.
   test('designated_init_check', find_program('python3'),
        args: [meson.current_source_dir() / 'tools' / 'c_designated_init_check.py',
               meson.current_build_dir(), 'src', 'include', 'gui'],

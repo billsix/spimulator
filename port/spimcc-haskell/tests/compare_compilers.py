@@ -24,6 +24,8 @@ import sys
 import tempfile
 
 EXAMPLES: pathlib.Path = pathlib.Path(__file__).resolve().parents[3] / "examples/src"
+# The C compiler translated to MIPS by hand.
+BY_HAND: pathlib.Path = EXAMPLES / "lang/spimcc/spimcc.asm"
 
 # An error's line number: "spimcc: line 12: ...".
 ERROR_LINE: re.Pattern[str] = re.compile(r"^spimcc: line (\d+): ")
@@ -344,6 +346,37 @@ def problem(name: str, compiler: str, spimulator: str) -> str | None:
     )
 
 
+def by_hand_problem(name: str, compiler: str, spimulator: str) -> str | None:
+    """Try one case with the hand translation, spimcc.asm.
+
+    Args:
+        name: The case, a key of ACCEPTED or of REFUSED.
+        compiler: The C compiler's native build.
+        spimulator: The simulator's path.
+
+    Returns:
+        None if it writes what the native build writes, else what it writes.
+    """
+    source: str = (REFUSED if name in REFUSED else ACCEPTED)[name][0]
+    want: tuple[int, str] = run([compiler], source)
+    got: tuple[int, str] = run([*on_spim(spimulator), "-f", str(BY_HAND)], source)
+    return None if got == want else f"writes {got!r}, not {want!r}"
+
+
+def on_spim(spimulator: str) -> list[str]:
+    """The command that runs a compiler on the simulator, but for its own file.
+
+    Args:
+        spimulator: The simulator's path.
+
+    Returns:
+        The command, with the library the compiler calls.
+    """
+    library: pathlib.Path = EXAMPLES / "lib/libstr/libstr.asm"
+    # spimcc's arrays need more than spimulator's default data segment
+    return [spimulator, "-quiet", "-ldata", "8000000", "-f", str(library)]
+
+
 def compiled_compiler(spimulator: str, compiler_c: str, compiler_haskell: str) -> bool:
     """Compile the C compiler with the Haskell one and run it on the simulator.
 
@@ -361,11 +394,8 @@ def compiled_compiler(spimulator: str, compiler_c: str, compiler_haskell: str) -
         program.write_text(
             run([compiler_haskell], (EXAMPLES / "lang/spimcc/spimcc.c").read_text())[1],
         )
-        library: pathlib.Path = EXAMPLES / "lib/libstr/libstr.asm"
-        # spimcc's arrays need more than spimulator's default data segment
-        flags: list[str] = ["-quiet", "-ldata", "8000000"]
         return run([compiler_c], demo) == run(
-            [spimulator, *flags, "-f", str(library), "-f", str(program)],
+            [*on_spim(spimulator), "-f", str(program)],
             demo,
         )
 
@@ -386,9 +416,14 @@ def main() -> int:
         by_haskell: list[str | None] = list(
             pool.map(lambda name: problem(name, compiler_haskell, spimulator), cases),
         )
-    for name, c, haskell in zip(cases, by_c, by_haskell, strict=True):
-        if haskell is not None:
-            verdict: str = f"FAIL: {name}: spimcc-haskell {haskell}"
+        by_hand: list[str | None] = list(
+            pool.map(lambda name: by_hand_problem(name, compiler_c, spimulator), cases),
+        )
+    for name, c, haskell, hand in zip(cases, by_c, by_haskell, by_hand, strict=True):
+        if hand is not None:
+            verdict: str = f"FAIL: {name}: spimcc.asm {hand}"
+        elif haskell is not None:
+            verdict = f"FAIL: {name}: spimcc-haskell {haskell}"
         elif c is not None and name not in KNOWN:
             verdict = f"FAIL: {name}: spimcc {c}"
         elif c is None and name in KNOWN:

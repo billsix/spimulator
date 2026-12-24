@@ -1,0 +1,1687 @@
+fn unary
+: saved_position where the ( is | saved_line its line | index a symbol, or sizeof's answer | cast_base a cast's base type | cast_depth a cast's pointer depth
+> if (is("-") || is("!") || is("~")), then which one
+bf is("-"), .not
+= next()
+= unary()
+= load()
+= emit("negu $t0, $t0")
+= return
+.not:
+?elseif is("!") else .complement
+= next()
+= unary()
+= load()
+= emit("seq $t0, $t0, $zero")
+= set type_base = BASE_INT32
+= set type_depth = 0
+= return
+.complement:
+?elseif is("~") else .dereference
+= next()
+= unary()
+= load()
+= emit("not $t0, $t0")
+= return
+.dereference:
+? is("*") else .address_of
+= next()
+= unary()
+= load()
+? type_depth == 0 else .pointer
+= fail("* and [] need a pointer or an array")
+.pointer:
+= set place = PLACE_ADDRESS
+= dec type_depth
+= return
+.address_of:
+? is("&") else .sizeof
+= next()
+= unary()
+?if place == PLACE_LOCAL else .address_global
+= op("addiu $t0, $fp, ")
+> op_number(symbol_value[place_symbol]);
+lw $t0, place_symbol
+sll $t0, $t0, 2
+lw $a0, symbol_value($t0)
+jal op_number
+= note("&")
+> note(&names[symbol_name[place_symbol]]);
+name_of place_symbol
+note($t0)
+= done()
+skip .address_done
+.address_global:
+?elseif place == PLACE_GLOBAL else .address_other
+= op("la $t0, ")
+> op_text(&names[symbol_name[place_symbol]]);
+name_of place_symbol
+op_text($t0)
+= done()
+skip .address_done
+.address_other:
+?elseif place != PLACE_ADDRESS else .address_done
+= fail("& needs a variable")
+.address_done:
+= set place = PLACE_VALUE
+? type_is_array != 0 else .address_type
+= set type_is_array = 0
+.address_type:
+= inc type_depth
+= return
+.sizeof:
+? is("sizeof") else .cast
+= next()
+= set saved_position = token_start
+? is("(") else .sizeof_what
+= next()
+.sizeof_what:
+?if is_type_word() else .sizeof_name
+= read_type()
+> index = element_size(type_base, type_depth + 1);
+lw $a0, type_base
+lw $a1, type_depth
+addiu $a1, $a1, 1
+jal element_size
+sw $v0, index
+skip .sizeof_close
+.sizeof_name:
+= index <- find_symbol(token_text)
+? index < 0 else .sizeof_found
+= fail("sizeof needs a declared name or a type")
+.sizeof_found:
+= next()
+?if is("[") else .sizeof_whole
+= next() ; one element: its index is not evaluated
+? token != TOKEN_NUMBER else .sizeof_number
+= fail("sizeof name[N] needs a number for N")
+.sizeof_number:
+= next()
+= expect("]")
+> index = element_size(symbol_base[index], symbol_depth[index] + 1);
+lw $t0, index
+sll $t0, $t0, 2
+lw $a0, symbol_base($t0)
+lw $a1, symbol_depth($t0)
+addiu $a1, $a1, 1
+jal element_size
+sw $v0, index
+skip .sizeof_close
+.sizeof_whole:
+= index <- symbol_bytes(index)
+.sizeof_close:
+> if (source[saved_position] == '(')
+lw $t0, saved_position
+lb $t0, source($t0)
+bne $t0, '(', .sizeof_value
+= expect(")")
+.sizeof_value:
+= op("li $t0, ")
+= op_number(index)
+= note("sizeof")
+= done()
+= set place = PLACE_VALUE
+= set type_base = BASE_UINT32
+= set type_depth = 0
+= set type_is_array = 0
+= return
+.cast:
+? is("(") else .postfix
+= set saved_position = token_start
+= set saved_line = token_line
+= next()
+? is_type_word() else .not_a_cast
+= read_type()
+= set cast_base = type_base
+= set cast_depth = type_depth
+= expect(")")
+= unary()
+> if (cast_base == BASE_VOID && cast_depth == 0)
+bf cast_base == BASE_VOID, .cast_value
+bf cast_depth == 0, .cast_value
+= set place = PLACE_VALUE ; (void)name: nothing to evaluate
+= set type_base = BASE_VOID
+= return
+.cast_value:
+= load()
+= narrow(cast_base, cast_depth)
+= set type_base = cast_base
+= set type_depth = cast_depth
+= return
+.not_a_cast:
+= rewind_to(saved_position, saved_line)
+.postfix:
+= postfix()
+end
+
+fn is_unsigned_type
+> return type_depth > 0 || type_base == BASE_UINT32;
+lw $t0, type_depth
+sgt $t0, $t0, $zero
+lw $t1, type_base
+seq $t1, $t1, BASE_UINT32
+or $v0, $t0, $t1
+end
+
+fn binary_op
+: symbol the C operator | both_unsigned use the unsigned instructions | mnemonic the instruction's name
+= set mnemonic = ""
+? strcmp(symbol, "+") == 0 else .minus
+= set mnemonic = "addu"
+.minus:
+? strcmp(symbol, "-") == 0 else .star
+= set mnemonic = "subu"
+.star:
+? strcmp(symbol, "*") == 0 else .slash
+= set mnemonic = "mul"
+.slash:
+? strcmp(symbol, "/") == 0 else .percent
+= set mnemonic = "div"
+.percent:
+? strcmp(symbol, "%") == 0 else .and
+= set mnemonic = "rem"
+.and:
+? strcmp(symbol, "&") == 0 else .or
+= set mnemonic = "and"
+.or:
+? strcmp(symbol, "|") == 0 else .xor
+= set mnemonic = "or"
+.xor:
+? strcmp(symbol, "^") == 0 else .shift_left
+= set mnemonic = "xor"
+.shift_left:
+? strcmp(symbol, "<<") == 0 else .shift_right
+= set mnemonic = "sllv"
+.shift_right:
+? strcmp(symbol, ">>") == 0 else .equal
+= set mnemonic = "srav"
+.equal:
+? strcmp(symbol, "==") == 0 else .not_equal
+= set mnemonic = "seq"
+.not_equal:
+? strcmp(symbol, "!=") == 0 else .less
+= set mnemonic = "sne"
+.less:
+? strcmp(symbol, "<") == 0 else .less_equal
+= set mnemonic = "slt"
+.less_equal:
+? strcmp(symbol, "<=") == 0 else .greater
+= set mnemonic = "sle"
+.greater:
+? strcmp(symbol, ">") == 0 else .greater_equal
+= set mnemonic = "sgt"
+.greater_equal:
+? strcmp(symbol, ">=") == 0 else .unsigned
+= set mnemonic = "sge"
+.unsigned:
+? both_unsigned != 0 else .write
+? strcmp(symbol, "/") == 0 else .u_percent
+= set mnemonic = "divu"
+.u_percent:
+? strcmp(symbol, "%") == 0 else .u_shift_right
+= set mnemonic = "remu"
+.u_shift_right:
+? strcmp(symbol, ">>") == 0 else .u_less
+= set mnemonic = "srlv"
+.u_less:
+? strcmp(symbol, "<") == 0 else .u_less_equal
+= set mnemonic = "sltu"
+.u_less_equal:
+? strcmp(symbol, "<=") == 0 else .u_greater
+= set mnemonic = "sleu"
+.u_greater:
+? strcmp(symbol, ">") == 0 else .u_greater_equal
+= set mnemonic = "sgtu"
+.u_greater_equal:
+? strcmp(symbol, ">=") == 0 else .write
+= set mnemonic = "sgeu"
+.write:
+= op(mnemonic)
+= op_text(" $t0, $t1, $t0") ; sllv rd, rt, rs: rt shifted by rs
+= note("left ")
+= note(symbol)
+= note(" right")
+= done()
+end
+
+fn operator_level
+? token != TOKEN_PUNCT else .level_1
+= return 0
+.level_1:
+> if (is("*") || is("/") || is("%"))
+bt is("*"), .is_1
+bt is("/"), .is_1
+bf is("%"), .level_2
+.is_1:
+= return 1
+.level_2:
+> if (is("+") || is("-"))
+bt is("+"), .is_2
+bf is("-"), .level_3
+.is_2:
+= return 2
+.level_3:
+> if (is("<<") || is(">>"))
+bt is("<<"), .is_3
+bf is(">>"), .level_4
+.is_3:
+= return 3
+.level_4:
+> if (is("<") || is("<=") || is(">") || is(">="))
+bt is("<"), .is_4
+bt is("<="), .is_4
+bt is(">"), .is_4
+bf is(">="), .level_5
+.is_4:
+= return 4
+.level_5:
+> if (is("==") || is("!="))
+bt is("=="), .is_5
+bf is("!="), .level_6
+.is_5:
+= return 5
+.level_6:
+? is("&") else .level_7
+= return 6
+.level_7:
+? is("^") else .level_8
+= return 7
+.level_8:
+? is("|") else .none
+= return 8
+.none:
+= return 0
+end
+
+fn binary
+: level the loosest operators to read here | symbol the operator | left_base the left operand's base type | left_depth its pointer depth | left_unsigned it is unsigned | use_unsigned the operation is unsigned | is_sum the operator is + or -
+? level == 0 else .left
+= unary()
+= return
+.left:
+> binary(level - 1);
+lw $t0, level
+addiu $a0, $t0, -1
+jal binary
+.operator:
+> while (operator_level() == level)
+operator_level()
+lw $t0, level
+bne $v0, $t0, .end
+= strcpy(symbol, token_text)
+= next()
+= load()
+= set left_base = type_base
+= set left_depth = type_depth
+= left_unsigned <- is_unsigned_type()
+= push_t0()
+> binary(level - 1);
+lw $t0, level
+addiu $a0, $t0, -1
+jal binary
+= load()
+> is_sum = strcmp(symbol, "+") == 0 || strcmp(symbol, "-") == 0;
+bt strcmp(symbol, "+") == 0, .sum
+bt strcmp(symbol, "-") == 0, .sum
+sw $zero, is_sum
+j .signedness
+.sum:
+> (one of them is true)
+li $t0, 1
+sw $t0, is_sum
+.signedness:
+> use_unsigned = left_unsigned || is_unsigned_type();
+is_unsigned_type()
+lw $t0, left_unsigned
+or $t0, $t0, $v0
+sw $t0, use_unsigned
+? level == 3 else .scale_right
+= set use_unsigned = left_unsigned ; a shift: only the left
+.scale_right:
+> if (is_sum && left_depth > 0 && type_depth == 0)
+bf is_sum != 0, .pop
+bf left_depth > 0, .pop
+bf type_depth == 0, .pop
+= scale_index("$t0", left_base, left_depth)
+.pop:
+= pop_t1()
+> if (is_sum && left_depth == 0 && type_depth > 0)
+bf is_sum != 0, .operate
+bf left_depth == 0, .operate
+bf type_depth > 0, .operate
+= scale_index("$t1", type_base, type_depth)
+.operate:
+= binary_op(symbol, use_unsigned)
+> if (is_sum && left_depth > 0 && type_depth > 0)
+bf is_sum != 0, .plain
+bf left_depth > 0, .right_pointer
+bf type_depth > 0, .left_pointer
+? element_shift(left_base, left_depth) > 0 else .difference
+= op("sra $t0, $t0, ")
+> op_number(element_shift(left_base, left_depth));
+element_shift(left_base, left_depth)
+op_number($v0)
+= note("bytes to elements")
+= done()
+.difference:
+= set type_base = BASE_INT32 ; pointer - pointer
+= set type_depth = 0
+skip .value
+.left_pointer:
+> else if (is_sum && left_depth > 0), pointer + integer: type_base = left_base;
+lw $t0, left_base
+sw $t0, type_base
+= set type_depth = left_depth
+skip .value
+.right_pointer:
+?elseif type_depth > 0 else .plain
+> type_is_array = 0;
+sw $zero, type_is_array ; integer + pointer: the right one's type
+skip .value
+.plain:
+= set type_base = BASE_INT32
+> if (level < 4 || level > 5)
+bt level < 4, .may_be_unsigned
+bf level > 5, .no_pointer
+.may_be_unsigned:
+? use_unsigned != 0 else .no_pointer
+= set type_base = BASE_UINT32
+.no_pointer:
+= set type_depth = 0
+.value:
+= set place = PLACE_VALUE
+back .operator
+.end:
+end
+
+fn logical
+: is_or 1 to read ||, 0 to read && | false_label where the left operand decides | end_label the end of the operator | number the labels' number
+?if is_or != 0 else .and_left
+= logical(0)
+skip .operator
+.and_left:
+= binary(8)
+.operator:
+> while ((is_or && is("||")) || (!is_or && is("&&")))
+bf is_or != 0, .is_and
+bf is("||"), .end
+j .found
+.is_and:
+> (!is_or, so is("&&"))
+bf is("&&"), .end
+.found:
+= next()
+= load()
+= inc label_number
+= set number = label_number
+?if is_or != 0 else .and_labels
+= make_label("or", number, "_true", false_label)
+= make_label("or", number, "_end", end_label)
+= op("bnez $t0, ")
+skip .branch
+.and_labels:
+= make_label("and", number, "_false", false_label)
+= make_label("and", number, "_end", end_label)
+= op("beqz $t0, ")
+.branch:
+= op_text(false_label)
+= done()
+?if is_or != 0 else .and_right
+= logical(0)
+skip .right_read
+.and_right:
+= binary(8)
+.right_read:
+= load()
+= emit("sne $t0, $t0, $zero")
+= op("j ")
+= op_text(end_label)
+= done()
+= emit_label(false_label)
+?if is_or != 0 else .and_value
+= emit("li $t0, 1")
+skip .finish
+.and_value:
+= emit("li $t0, 0")
+.finish:
+= emit_label(end_label)
+= set type_base = BASE_INT32
+= set type_depth = 0
+= set place = PLACE_VALUE
+back .operator
+.end:
+end
+
+fn expression
+= logical(1)
+end
+
+fn expression_statement
+: terminator ";", or ")" for a for's step | target_place where the variable is | target_symbol its symbol | target_base its base type | target_depth its pointer depth | symbol ++, --, or the operator of += and the like | start where the statement starts | end where its text ends | step what ++ or -- adds | use_unsigned the operation is unsigned
+= set start = token_start
+> if (is("++") || is("--"))
+bt is("++"), .prefix
+bf is("--"), .variable
+.prefix:
+= strcpy(symbol, token_text)
+= next()
+= unary()
+skip .classify
+.variable:
+= unary()
+> symbol[0] = 0;
+sb $zero, symbol
+> if (is("++") || is("--"))
+bt is("++"), .suffix
+bf is("--"), .classify
+.suffix:
+= strcpy(symbol, token_text)
+= next()
+.classify:
+> if (symbol[0] == 0 && !is("=") &&
+lb $t0, symbol
+bnez $t0, .assignment
+bt is("="), .assignment
+> !(token == TOKEN_PUNCT && token_text[1] == '=' &&
+bf token == TOKEN_PUNCT, .no_operator
+la $t1, token_text
+lb $t0, 1($t1)
+bne $t0, '=', .shift
+> token_text[0] is none of = ! < >) &&
+lb $t0, token_text
+beq $t0, '=', .shift
+beq $t0, '!', .shift
+beq $t0, '<', .shift
+bne $t0, '>', .assignment
+.shift:
+> !is("<<=") && !is(">>="))
+bt is("<<="), .assignment
+bt is(">>="), .assignment
+.no_operator:
+> if (place != PLACE_VALUE && type_base != BASE_VOID)
+bf place != PLACE_VALUE, .dropped
+bf type_base != BASE_VOID, .dropped
+= fail("a statement must assign or call")
+.dropped:
+> end = token_start + (int32_t)strlen(terminator);
+strlen(terminator)
+lw $t0, token_start
+addu $t0, $t0, $v0
+sw $t0, end
+? is(")") else .dropped_end
+= set end = token_start
+.dropped_end:
+= expect(terminator)
+= flush_range(start, end)
+= return
+.assignment:
+? place == PLACE_VALUE else .target
+= fail("assignment needs a variable")
+.target:
+= set target_place = place
+= set target_symbol = place_symbol
+= set target_base = type_base
+= set target_depth = type_depth
+? place == PLACE_ADDRESS else .which
+= push_t0() ; the element's address
+.which:
+> if (symbol[0] != 0)
+lb $t0, symbol
+beqz $t0, .assign
+= load()
+= op("addiu $t0, $t0, ")
+= set step = 1
+? target_depth > 0 else .step_sign
+= step <- element_size(target_base, target_depth)
+.step_sign:
+> if (symbol[0] == '-')
+lb $t0, symbol
+bne $t0, '-', .step_write
+> step = -step;
+lw $t0, step
+subu $t0, $zero, $t0
+sw $t0, step
+.step_write:
+= op_number(step)
+= done()
+skip .store
+.assign:
+?elseif is("=") else .compound
+= next()
+= expression()
+= load()
+skip .store
+.compound:
+= strcpy(symbol, token_text)
+> symbol[strlen(symbol) - 1] = 0;
+strlen(symbol)
+addiu $t0, $fp, &symbol
+addu $t0, $t0, $v0
+sb $zero, -1($t0) ; "+=" -> "+"
+= next()
+= load()
+= push_t0()
+= expression()
+= load()
+? target_depth > 0 else .compound_pop
+= scale_index("$t0", target_base, target_depth)
+.compound_pop:
+= pop_t1()
+> use_unsigned = target_base == BASE_UINT32;
+lw $t0, target_base
+seq $t0, $t0, BASE_UINT32
+sw $t0, use_unsigned
+> if (symbol[0] != '<' && symbol[0] != '>' && is_unsigned_type())
+lb $t0, symbol
+beq $t0, '<', .compound_op
+beq $t0, '>', .compound_op
+bf is_unsigned_type(), .compound_op
+= set use_unsigned = 1 ; a shift looks only at the variable
+.compound_op:
+= binary_op(symbol, use_unsigned)
+.store:
+? target_place == PLACE_ADDRESS else .store_value
+= pop_t1()
+.store_value:
+= store(target_place, target_symbol, target_base, target_depth)
+> end = token_start + (int32_t)strlen(terminator);
+strlen(terminator)
+lw $t0, token_start
+addu $t0, $t0, $v0
+sw $t0, end
+? is(")") else .finish
+= set end = token_start
+.finish:
+= expect(terminator)
+= flush_range(start, end)
+end
+
+fn branch_if_false
+: label where to go when the test is false
+= op("beqz $t0, ")
+= op_text(label)
+= done()
+end
+
+fn jump
+: label where to go | comment what the jump's comment says
+= op("j ")
+= op_text(label)
+= done()
+= flush(comment)
+end
+
+fn if_statement
+: else_label the else part, or the end | end_label the end of the statement | start where the if is | number the labels' number
+= inc label_number
+= set number = label_number
+= make_label("if", number, "_else", else_label)
+= make_label("if", number, "_end", end_label)
+= set start = token_start
+= next()
+= expect("(")
+= expression()
+= load()
+? !is(")") else .closed
+= fail("expected )")
+.closed:
+= branch_if_false(else_label)
+= next()
+= flush_source(start)
+= statement_or_block()
+?if is("else") else .no_else
+= jump(end_label, "(skip the else)")
+= emit_label(else_label)
+= flush("")
+= next()
+= statement_or_block()
+skip .end
+.no_else:
+= emit_label(else_label)
+= flush("")
+= return
+.end:
+= emit_label(end_label)
+= flush("")
+end
+
+fn push_loop
+: break_label where break goes | continue_label where continue goes
+? loop_depth >= LOOPS_MAX else .room
+= fail("loops nested too deeply")
+.room:
+> strcpy(&break_labels[loop_depth * LABEL_MAX], break_label);
+lw $t0, loop_depth
+mul $t0, $t0, LABEL_MAX
+la $t1, break_labels
+addu $a0, $t1, $t0
+lw $a1, break_label
+jal strcpy
+> strcpy(&continue_labels[loop_depth * LABEL_MAX], continue_label);
+lw $t0, loop_depth
+mul $t0, $t0, LABEL_MAX
+la $t1, continue_labels
+addu $a0, $t1, $t0
+lw $a1, continue_label
+jal strcpy
+= inc loop_depth
+end
+
+fn while_statement
+: top_label the test | end_label the end of the loop | start where the while is | number the labels' number
+= inc label_number
+= set number = label_number
+= make_label("while", number, "_top", top_label)
+= make_label("while", number, "_end", end_label)
+= set start = token_start
+= emit_label(top_label)
+= next()
+= expect("(")
+= expression()
+= load()
+? !is(")") else .closed
+= fail("expected )")
+.closed:
+= branch_if_false(end_label)
+= next()
+= flush_source(start)
+= push_loop(end_label, top_label)
+= statement_or_block()
+= dec loop_depth
+= jump(top_label, "(back to the test)")
+= emit_label(end_label)
+= flush("")
+end
+
+fn do_statement
+: top_label the body | test_label the test | end_label the end of the loop | start where the final while is | number the labels' number
+= inc label_number
+= set number = label_number
+= make_label("do", number, "_top", top_label)
+= make_label("do", number, "_test", test_label)
+= make_label("do", number, "_end", end_label)
+= emit_label(top_label)
+= flush("")
+= next()
+= push_loop(end_label, test_label)
+= statement_or_block()
+= dec loop_depth
+= set start = token_start
+= emit_label(test_label)
+= expect("while")
+= expect("(")
+= expression()
+= load()
+? !is(")") else .closed
+= fail("expected )")
+.closed:
+= op("bnez $t0, ")
+= op_text(top_label)
+= done()
+= next()
+= expect(";")
+= emit_label(end_label)
+= flush_source(start)
+end
+
+fn for_statement
+: test_label the test | step_label the step | end_label the end of the loop | start where the test is | number the labels' number | step_position where the step is | step_line its line | depth parentheses open in the step | after_position where the body ends | after_line its line
+= inc label_number
+= set number = label_number
+= make_label("for", number, "_test", test_label)
+= make_label("for", number, "_step", step_label)
+= make_label("for", number, "_end", end_label)
+= next()
+= expect("(")
+?if !is(";") else .no_init
+= expression_statement(";") ; reads the ; and writes the init
+skip .test
+.no_init:
+= next()
+.test:
+= set start = token_start
+= emit_label(test_label)
+? !is(";") else .no_test
+= expression()
+= load()
+= branch_if_false(end_label)
+.no_test:
+= expect(";")
+= flush_source(start)
+// Skip the step: find the ) that closes the for.
+= set step_position = token_start
+= set step_line = token_line
+= set depth = 0
+.skip:
+> while (!(depth == 0 && is(")")))
+bf depth == 0, .inside
+bt is(")"), .body
+.inside:
+? token == TOKEN_END else .open
+= fail("unfinished for")
+.open:
+? is("(") else .close
+= inc depth
+.close:
+? is(")") else .skip_next
+= dec depth
+.skip_next:
+= next()
+back .skip
+.body:
+= next()
+= push_loop(end_label, step_label)
+= statement_or_block()
+= dec loop_depth
+= set after_position = token_start
+= set after_line = token_line
+= emit_label(step_label)
+= flush("")
+= rewind_to(step_position, step_line)
+? !is(")") else .no_step
+= expression_statement(")")
+.no_step:
+= jump(test_label, "(back to the test)")
+= emit_label(end_label)
+= flush("")
+= rewind_to(after_position, after_line)
+end
+
+fn return_statement
+: start where the return is | label the routine's last label
+= set start = token_start
+= next()
+? !is(";") else .jump
+= expression()
+= load()
+> if (type_base != function_base || type_depth != function_depth)
+bt type_base != function_base, .convert
+bf type_depth != function_depth, .converted
+.convert:
+= narrow(function_base, function_depth)
+.converted:
+= emit("move $v0, $t0")
+.jump:
+= strcpy(label, function_name)
+= cat(label, "_return")
+= op("j ")
+= op_text(label)
+= done()
+= expect(";")
+= flush_source(start)
+end
+
+fn statement_or_block
+: start where the statement starts
+? is("{") else .declaration
+= next()
+.block:
+?while !is("}") else .block_end
+? token == TOKEN_END else .inner
+= fail("missing }")
+.inner:
+= statement_or_block()
+back .block
+.block_end:
+= next()
+= return
+.declaration:
+> if (is_type_word() || is("static"))
+bt is_type_word(), .late
+bf is("static"), .if
+.late:
+= fail("declarations go at the top of the function, before any statement")
+.if:
+?if is("if") else .while
+= if_statement()
+= return
+.while:
+?elseif is("while") else .do
+= while_statement()
+= return
+.do:
+?elseif is("do") else .for
+= do_statement()
+= return
+.for:
+?elseif is("for") else .return_word
+= for_statement()
+= return
+.return_word:
+?elseif is("return") else .leave_loop
+= return_statement()
+= return
+.leave_loop:
+> else if (is("break") || is("continue"))
+bt is("break"), .leave
+bf is("continue"), .empty
+.leave:
+? loop_depth == 0 else .in_loop
+= fail("break or continue outside a loop")
+.in_loop:
+= set start = token_start
+= op("j ")
+?if is("break") else .continue
+> op_text(&break_labels[(loop_depth - 1) * LABEL_MAX]);
+lw $t0, loop_depth
+addiu $t0, $t0, -1
+mul $t0, $t0, LABEL_MAX
+la $t1, break_labels
+addu $a0, $t1, $t0
+jal op_text
+skip .leave_end
+.continue:
+> op_text(&continue_labels[(loop_depth - 1) * LABEL_MAX]);
+lw $t0, loop_depth
+addiu $t0, $t0, -1
+mul $t0, $t0, LABEL_MAX
+la $t1, continue_labels
+addu $a0, $t1, $t0
+jal op_text
+.leave_end:
+= done()
+= next()
+= expect(";")
+= flush_source(start)
+= return
+.empty:
+?elseif is(";") else .refused
+= next()
+= return
+.refused:
+> else if (is("switch") || is("goto") || is("struct") ||
+bt is("switch"), .refuse
+bt is("goto"), .refuse
+bt is("struct"), .refuse
+> is("enum") || is("typedef") || is("union") || is("float") ||
+bt is("enum"), .refuse
+bt is("typedef"), .refuse
+bt is("union"), .refuse
+bt is("float"), .refuse
+> is("double"))
+bf is("double"), .expression
+.refuse:
+= fail("not in SpimC (tasks/reference/spimc-subset.md)")
+.expression:
+= expression_statement(";")
+end
+
+fn declarator
+: kind SYMBOL_* | name its name | count the array's length | constant the #define that gives it
+? token != TOKEN_WORD else .name
+= fail("expected a name")
+.name:
+= strcpy(name, token_text)
+= next()
+= add_symbol(name, kind, type_base, type_depth)
+? is("[") else .end
+= next()
+= set count = token_value
+> if (is("]") && kind == SYMBOL_GLOBAL)
+bf is("]"), .named
+bf kind == SYMBOL_GLOBAL, .named
+= set count = UNSIZED
+skip .length
+.named:
+?elseif token == TOKEN_WORD else .number
+= constant <- find_symbol(token_text)
+> if (constant < 0 || symbol_kind[constant] != SYMBOL_CONSTANT)
+bt constant < 0, .not_a_number
+lw $t0, constant
+sll $t0, $t0, 2
+lw $t0, symbol_kind($t0)
+beq $t0, SYMBOL_CONSTANT, .is_a_number
+.not_a_number:
+= fail("an array length must be a number or a #define")
+.is_a_number:
+> count = symbol_value[constant];
+lw $t0, constant
+sll $t0, $t0, 2
+lw $t0, symbol_value($t0)
+sw $t0, count
+skip .length
+.number:
+?elseif token != TOKEN_NUMBER else .length
+= fail("an array length must be a number or a #define")
+.length:
+? count != UNSIZED else .close
+= next()
+.close:
+= expect("]")
+? is("[") else .record
+= fail("arrays have one dimension in SpimC")
+.record:
+> symbol_count_of[symbol_count - 1] = count;
+lw $t0, symbol_count
+addiu $t0, $t0, -1
+sll $t0, $t0, 2
+lw $t1, count
+sw $t1, symbol_count_of($t0)
+.end:
+end
+
+fn word_round
+: bytes the size to round
+> return (bytes + 3) / 4 * 4;
+lw $t0, bytes
+addiu $t0, $t0, 3
+div $t0, $t0, 4
+sll $v0, $t0, 2 ; * 4
+end
+
+fn describe
+: row the row | symbol the symbol it describes | role the last cell | text the type | number the size in digits
+> type_name(symbol_base[symbol], symbol_depth[symbol], symbol_count_of[symbol], text);
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $a0, symbol_base($t0)
+lw $a1, symbol_depth($t0)
+lw $a2, symbol_count_of($t0)
+addiu $a3, $fp, &text
+jal type_name
+= set_cell(row, 3, text)
+> decimal(symbol_bytes(symbol), number);
+symbol_bytes(symbol)
+decimal($v0, number)
+= set_cell(row, 4, number)
+= set_cell(row, 5, role)
+end
+
+fn place_local
+: symbol the local | used where the frame's size so far is | role "local" or "parameter" | where its slot, "-N($fp)"
+> *used = *used + word_round(symbol_bytes(symbol));
+symbol_bytes(symbol)
+word_round($v0)
+lw $t0, used
+lw $t1, 0($t0)
+addu $t1, $t1, $v0
+sw $t1, 0($t0)
+> symbol_value[symbol] = -*used;
+lw $t0, used
+lw $t1, 0($t0)
+subu $t1, $zero, $t1
+lw $t0, symbol
+sll $t0, $t0, 2
+sw $t1, symbol_value($t0)
+> decimal(-*used, where);
+lw $t0, used
+lw $t1, 0($t0)
+subu $t1, $zero, $t1
+decimal($t1, where)
+= cat(where, "($fp)")
+> set_cell(ROUTINE_ROW_FIRST + routine_rows, 0, &names[symbol_name[symbol]]);
+name_of symbol
+move $a2, $t0
+lw $t0, routine_rows
+addiu $a0, $t0, ROUTINE_ROW_FIRST
+li $a1, 0
+jal set_cell
+> set_cell(ROUTINE_ROW_FIRST + routine_rows, 1, where);
+lw $t0, routine_rows
+addiu $t0, $t0, ROUTINE_ROW_FIRST
+set_cell($t0, 1, where)
+> set_cell(ROUTINE_ROW_FIRST + routine_rows, 2, "—");
+lw $t0, routine_rows
+addiu $t0, $t0, ROUTINE_ROW_FIRST
+set_cell($t0, 2, "—")
+> describe(ROUTINE_ROW_FIRST + routine_rows, symbol, role);
+lw $t0, routine_rows
+addiu $t0, $t0, ROUTINE_ROW_FIRST
+describe($t0, symbol, role)
+= inc routine_rows
+end
+
+fn bookkeeping_row
+: name the first cell | where the memory addr cell | type the C type cell | role the last cell
+> add_row(ROUTINE_ROW_FIRST + routine_rows, name, where, type);
+lw $t0, routine_rows
+addiu $t0, $t0, ROUTINE_ROW_FIRST
+add_row($t0, name, where, type)
+> set_cell(ROUTINE_ROW_FIRST + routine_rows, 4, "4");
+lw $t0, routine_rows
+addiu $t0, $t0, ROUTINE_ROW_FIRST
+set_cell($t0, 4, "4")
+> set_cell(ROUTINE_ROW_FIRST + routine_rows, 5, role);
+lw $t0, routine_rows
+addiu $t0, $t0, ROUTINE_ROW_FIRST
+set_cell($t0, 5, role)
+= inc routine_rows
+end
+
+fn function_definition
+: name the function's name | return_base what it returns | return_depth its pointer depth | parameters how many | used bytes of frame so far | index a parameter or an initializer | first_local the first parameter's symbol | initializer_count locals with an initializer | initializer_starts where each declaration starts | initializer_lines its line | initializer_symbols its symbol | start where a declaration starts | saved_position where the body is | saved_line its line | title the table's title, then the last label
+= add_symbol(name, SYMBOL_FUNCTION, return_base, return_depth)
+= set global_symbol_count = symbol_count
+= strcpy(function_name, name)
+= set function_base = return_base
+= set function_depth = return_depth
+> if (strcmp(name, "_start") == 0 || strcmp(name, "my_main") == 0)
+bt strcmp(name, "_start") == 0, .is_main
+bf strcmp(name, "my_main") == 0, .begin
+.is_main:
+= strcpy(function_name, "main")
+.begin:
+= set routine_rows = 0
+= set loop_depth = 0
+= bookkeeping_row("(saved $ra)", "-4($fp)", "code addr", "return address")
+= bookkeeping_row("(saved $fp)", "-8($fp)", "frame ptr", "caller's frame pointer")
+= set used = 8
+= set parameters = 0
+= set first_local = symbol_count
+= next() ; the (
+? is("void") else .parameter
+= next()
+.parameter:
+?while !is(")") else .parameters_read
+= read_type()
+= declarator(SYMBOL_LOCAL)
+> if (symbol_count_of[symbol_count - 1] > 0)
+lw $t0, symbol_count
+addiu $t0, $t0, -1
+sll $t0, $t0, 2
+lw $t0, symbol_count_of($t0)
+blez $t0, .not_array
+= fail("a parameter cannot be an array: write a pointer")
+.not_array:
+> place_local(symbol_count - 1, &used, "parameter");
+lw $t0, symbol_count
+addiu $t0, $t0, -1
+place_local($t0, &used, "parameter")
+= inc parameters
+? is(",") else .parameter
+= next()
+back .parameter
+.parameters_read:
+= next()
+? parameters > 4 else .prototype
+= fail("more than four parameters")
+.prototype:
+> if (is(";"))
+bf is(";"), .body ; a declaration: the name is known from here on
+= set symbol_count = global_symbol_count
+= next()
+= return
+.body:
+= expect("{")
+// The declarations at the top of the body lay out the frame.
+= set initializer_count = 0
+.declaration:
+> while (is_type_word() || is("static"))
+bt is_type_word(), .declared
+bf is("static"), .frame
+.declared:
+? is("static") else .local
+= fail("SpimC has no static local: declare it at file scope")
+.local:
+= set start = token_start
+= read_type()
+= declarator(SYMBOL_LOCAL)
+> place_local(symbol_count - 1, &used, "local");
+lw $t0, symbol_count
+addiu $t0, $t0, -1
+place_local($t0, &used, "local")
+? is(",") else .initializer
+= fail("one name per declaration in SpimC")
+.initializer:
+? is("=") else .declaration_end
+> initializer_starts[initializer_count] = start;
+lw $t0, initializer_count
+sll $t0, $t0, 2
+addiu $t1, $fp, &initializer_starts
+addu $t1, $t1, $t0
+lw $t2, start
+sw $t2, 0($t1)
+> initializer_lines[initializer_count] = token_line;
+lw $t0, initializer_count
+sll $t0, $t0, 2
+addiu $t1, $fp, &initializer_lines
+addu $t1, $t1, $t0
+lw $t2, token_line
+sw $t2, 0($t1)
+> initializer_symbols[initializer_count] = symbol_count - 1;
+lw $t0, initializer_count
+sll $t0, $t0, 2
+addiu $t1, $fp, &initializer_symbols
+addu $t1, $t1, $t0
+lw $t2, symbol_count
+addiu $t2, $t2, -1
+sw $t2, 0($t1)
+= inc initializer_count
+.skip_initializer:
+?while !is(";") else .declaration_end
+= next()
+back .skip_initializer
+.declaration_end:
+= expect(";")
+back .declaration
+.frame:
+= frame_size <- word_round(used)
+> if (frame_size % 8 != 0)
+lw $t0, frame_size
+rem $t0, $t0, 8
+beqz $t0, .header
+> frame_size = frame_size + 4;
+lw $t0, frame_size
+addiu $t0, $t0, 4
+sw $t0, frame_size
+.header:
+// The routine's header: its SYMBOL TABLE, then the prologue.
+> if (!text_started)
+bt text_started != 0, .globl
+= append(code, &code_length, CODE_MAX, "\n        .text\n")
+= set text_started = 1
+.globl:
+? strcmp(function_name, "main") == 0 else .table
+= append(code, &code_length, CODE_MAX, "        .globl main\n")
+.table:
+= append(code, &code_length, CODE_MAX, "\n")
+= strcpy(title, "SYMBOL TABLE (routine: ")
+= cat(title, function_name)
+= cat(title, ")")
+= write_table(title, ROUTINE_ROW_FIRST, routine_rows)
+= append(code, &code_length, CODE_MAX, function_name)
+= append(code, &code_length, CODE_MAX, ":\n")
+= op("addiu $sp, $sp, -")
+= op_number(frame_size)
+= done()
+= op("sw $ra, ")
+> op_number(frame_size - 4);
+lw $t0, frame_size
+addiu $a0, $t0, -4
+jal op_number
+= op_text("($sp)")
+= note("save $ra -> -4($fp)")
+= done()
+= op("sw $fp, ")
+> op_number(frame_size - 8);
+lw $t0, frame_size
+addiu $a0, $t0, -8
+jal op_number
+= op_text("($sp)")
+= note("save the caller's $fp -> -8($fp)")
+= done()
+= op("addiu $fp, $sp, ")
+= op_number(frame_size)
+= note("$fp = top of our frame")
+= done()
+= set index = 0
+.save:
+?while index < parameters else .prologue_end
+= op("sw $a")
+= op_number(index)
+= op_text(", ")
+> op_number(symbol_value[first_local + index]);
+lw $t0, first_local
+lw $t1, index
+addu $t0, $t0, $t1
+sll $t0, $t0, 2
+lw $a0, symbol_value($t0)
+jal op_number
+= op_text("($fp)")
+> note(&names[symbol_name[first_local + index]]);
+lw $t0, first_local
+lw $t1, index
+addu $t0, $t0, $t1
+sll $t0, $t0, 2
+lw $t0, symbol_name($t0)
+la $t1, names
+addu $a0, $t1, $t0
+jal note
+= done()
+= inc index
+back .save
+.prologue_end:
+= flush("prologue: build the frame")
+// The initializers run first, in order, as assignments.
+= set index = 0
+.initialize:
+?while index < initializer_count else .statement
+= set saved_position = token_start
+= set saved_line = token_line
+> rewind_to(initializer_starts[index], initializer_lines[index]);
+lw $t0, index
+sll $t0, $t0, 2
+addiu $t1, $fp, &initializer_starts
+addu $t1, $t1, $t0
+lw $a0, 0($t1)
+addiu $t1, $fp, &initializer_lines
+addu $t1, $t1, $t0
+lw $a1, 0($t1)
+jal rewind_to
+= read_type()
+= next() ; the name
+= expect("=")
+= expression()
+= load()
+> place_symbol = initializer_symbols[index];
+lw $t0, index
+sll $t0, $t0, 2
+addiu $t1, $fp, &initializer_symbols
+addu $t1, $t1, $t0
+lw $t2, 0($t1)
+sw $t2, place_symbol
+> store(PLACE_LOCAL, place_symbol, symbol_base[place_symbol], symbol_depth[place_symbol]);
+li $a0, PLACE_LOCAL
+lw $a1, place_symbol
+sll $t0, $a1, 2
+lw $a2, symbol_base($t0)
+lw $a3, symbol_depth($t0)
+jal store
+> start = initializer_starts[index];
+lw $t0, index
+sll $t0, $t0, 2
+addiu $t1, $fp, &initializer_starts
+addu $t1, $t1, $t0
+lw $t2, 0($t1)
+sw $t2, start
+> flush_range(start, token_start + 1);
+lw $a0, start
+lw $a1, token_start
+addiu $a1, $a1, 1
+jal flush_range
+= rewind_to(saved_position, saved_line)
+= inc index
+back .initialize
+.statement:
+?while !is("}") else .close
+? token == TOKEN_END else .inside
+= fail("missing }")
+.inside:
+= statement_or_block()
+back .statement
+.close:
+= set symbol_count = global_symbol_count ; before next() reads a #define
+= next()
+= strcpy(title, function_name)
+= cat(title, "_return")
+= emit_label(title)
+= emit("lw $ra, -4($fp)")
+= emit("move $sp, $fp")
+= emit("lw $fp, -8($sp)")
+= emit("jr $ra")
+= flush("epilogue: pop the frame and return")
+end
+
+fn global_variable
+: symbol the variable | number a number in digits | count values written | element an element's size, then a value's symbol | negative a minus sign was read | label a string's label
+// Every file-scope variable starts on a word boundary, so an int32_t after
+// a string or a char array is aligned for lw and sw.
+= append(data, &data_length, DATA_MAX, "        .align 2\n")
+?if is("=") else .no_initializer
+= next()
+> if (token == TOKEN_STRING && symbol_count_of[symbol] > 0)
+bf token == TOKEN_STRING, .values
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t0, symbol_count_of($t0)
+blez $t0, .string_pointer
+> string_data(&names[symbol_name[symbol]]);
+name_of symbol
+string_data($t0) ; char name[] = "..."
+> set_cell(global_rows - 1, 0, &names[symbol_name[symbol]]);
+name_of symbol
+move $a2, $t0
+lw $t0, global_rows
+addiu $a0, $t0, -1
+li $a1, 0
+jal set_cell
+> if (symbol_count_of[symbol] == UNSIZED)
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t0, symbol_count_of($t0)
+bne $t0, UNSIZED, .string_row
+> symbol_count_of[symbol] = string_length + 1;
+lw $t1, string_length
+addiu $t1, $t1, 1
+lw $t0, symbol
+sll $t0, $t0, 2
+sw $t1, symbol_count_of($t0)
+.string_row:
+> describe(global_rows - 1, symbol, "string literal");
+lw $t0, global_rows
+addiu $t0, $t0, -1
+describe($t0, symbol, "string literal")
+> if (symbol_count_of[symbol] > string_length + 1)
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t0, symbol_count_of($t0)
+lw $t1, string_length
+addiu $t1, $t1, 1
+ble $t0, $t1, .string_done
+= append(data, &data_length, DATA_MAX, "        .space ")
+> decimal(symbol_count_of[symbol] - string_length - 1, number);
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t0, symbol_count_of($t0)
+lw $t1, string_length
+subu $t0, $t0, $t1
+addiu $t0, $t0, -1
+decimal($t0, number)
+= append(data, &data_length, DATA_MAX, number)
+= append(data, &data_length, DATA_MAX, "\n")
+.string_done:
+= next()
+= return
+.string_pointer:
+> if (token == TOKEN_STRING), a const char *name = "..."
+bf token == TOKEN_STRING, .values
+= make_label("string", string_count, "", label)
+= inc string_count
+= string_data(label)
+> append(data, &data_length, DATA_MAX, &names[symbol_name[symbol]]);
+name_of symbol
+move $t3, $t0
+append(data, &data_length, DATA_MAX, $t3)
+= append(data, &data_length, DATA_MAX, ": .word ")
+= append(data, &data_length, DATA_MAX, label)
+= append(data, &data_length, DATA_MAX, "\n")
+= next()
+= global_row(symbol)
+= return
+.values:
+> append(data, &data_length, DATA_MAX, &names[symbol_name[symbol]]);
+name_of symbol
+move $t3, $t0
+append(data, &data_length, DATA_MAX, $t3)
+= append(data, &data_length, DATA_MAX, ":")
+> element = element_size(symbol_base[symbol], symbol_depth[symbol] + 1);
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $a0, symbol_base($t0)
+lw $a1, symbol_depth($t0)
+addiu $a1, $a1, 1
+jal element_size
+sw $v0, element
+?if element == 1 else .halves
+= append(data, &data_length, DATA_MAX, " .byte ")
+skip .list
+.halves:
+?elseif element == 2 else .words
+= append(data, &data_length, DATA_MAX, " .half ")
+skip .list
+.words:
+= append(data, &data_length, DATA_MAX, " .word ")
+.list:
+= set count = 0
+? is("{") else .value
+= next()
+.value:
+> while (!is(";") && !is("}"))
+bt is(";"), .list_end
+bt is("}"), .list_end
+? is("(") else .sign
+= next() ; a cast: the table's own type decides
+.cast:
+> while (is_type_word() || is("*"))
+bt is_type_word(), .cast_word
+bf is("*"), .cast_end
+.cast_word:
+= next()
+back .cast
+.cast_end:
+= expect(")")
+.sign:
+= negative <- is("-")
+? negative != 0 else .kind
+= next()
+.kind:
+?if token == TOKEN_WORD else .literal
+= element <- find_symbol(token_text)
+> if (element < 0 || symbol_kind[element] == SYMBOL_MACRO ||
+bt element < 0, .not_constant
+lw $t0, element
+sll $t0, $t0, 2
+lw $t1, symbol_kind($t0)
+beq $t1, SYMBOL_MACRO, .not_constant
+> (symbol_kind[element] == SYMBOL_GLOBAL && symbol_count_of[element] == 0))
+bne $t1, SYMBOL_GLOBAL, .name_value ; $t1 is still its kind
+lw $t1, symbol_count_of($t0)
+bnez $t1, .name_value
+.not_constant:
+= fail("an initializer must be a constant or an array's name")
+.name_value:
+> token_value = symbol_value[element];
+lw $t0, element
+sll $t0, $t0, 2
+lw $t0, symbol_value($t0)
+sw $t0, token_value
+skip .negate
+.literal:
+> else if (token != TOKEN_NUMBER && token != TOKEN_CHARACTER)
+bf token != TOKEN_NUMBER, .negate
+bf token != TOKEN_CHARACTER, .negate
+= fail("an initializer must be a constant or an array's name")
+.negate:
+? negative != 0 else .comma
+> token_value = -token_value;
+lw $t0, token_value
+subu $t0, $zero, $t0
+sw $t0, token_value
+.comma:
+? count > 0 else .write
+= append(data, &data_length, DATA_MAX, ", ")
+.write:
+> if (token == TOKEN_WORD && symbol_kind[element] != SYMBOL_CONSTANT)
+bf token == TOKEN_WORD, .write_number
+lw $t0, element
+sll $t0, $t0, 2
+lw $t0, symbol_kind($t0)
+beq $t0, SYMBOL_CONSTANT, .write_number
+= append(data, &data_length, DATA_MAX, token_text) ; its address
+skip .written
+.write_number:
+= decimal(token_value, number)
+= append(data, &data_length, DATA_MAX, number)
+.written:
+= inc count
+= next()
+? is(",") else .value
+= next()
+back .value
+.list_end:
+? is("}") else .newline
+= next()
+.newline:
+= append(data, &data_length, DATA_MAX, "\n")
+> if (symbol_count_of[symbol] == UNSIZED)
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t1, symbol_count_of($t0)
+bne $t1, UNSIZED, .rest
+> symbol_count_of[symbol] = count;
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t1, count
+sw $t1, symbol_count_of($t0)
+.rest:
+> if (symbol_count_of[symbol] > count)
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t0, symbol_count_of($t0)
+lw $t1, count
+ble $t0, $t1, .row
+= append(data, &data_length, DATA_MAX, "        .space ")
+> decimal((symbol_count_of[symbol] - count) * element_size(symbol_base[symbol], symbol_depth[symbol] + 1), number);
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $a0, symbol_base($t0)
+lw $a1, symbol_depth($t0)
+addiu $a1, $a1, 1
+jal element_size
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t0, symbol_count_of($t0)
+lw $t1, count
+subu $t0, $t0, $t1
+mul $t0, $t0, $v0
+decimal($t0, number)
+= append(data, &data_length, DATA_MAX, number)
+= append(data, &data_length, DATA_MAX, "\n")
+skip .row
+.no_initializer:
+> if (symbol_count_of[symbol] == UNSIZED)
+lw $t0, symbol
+sll $t0, $t0, 2
+lw $t0, symbol_count_of($t0)
+bne $t0, UNSIZED, .space
+= fail("an array written [] needs an initializer")
+.space:
+> append(data, &data_length, DATA_MAX, &names[symbol_name[symbol]]);
+name_of symbol
+move $t3, $t0
+append(data, &data_length, DATA_MAX, $t3)
+= append(data, &data_length, DATA_MAX, ": .space ")
+> decimal(word_round(symbol_bytes(symbol)), number);
+symbol_bytes(symbol)
+word_round($v0)
+decimal($v0, number)
+= append(data, &data_length, DATA_MAX, number)
+= append(data, &data_length, DATA_MAX, "\n")
+.row:
+= global_row(symbol)
+end
+
+fn global_row
+: symbol the variable | where the memory addr cell
+> strcpy(where, &names[symbol_name[symbol]]);
+name_of symbol
+strcpy(where, $t0)
+= cat(where, " (.data)")
+> set_cell(global_rows, 0, &names[symbol_name[symbol]]);
+name_of symbol
+move $a2, $t0
+lw $a0, global_rows
+li $a1, 0
+jal set_cell
+= set_cell(global_rows, 1, where)
+= set_cell(global_rows, 2, "—")
+= describe(global_rows, symbol, "file scope")
+= inc global_rows
+end
+
+fn header_constant
+: name the constant's name | value its value
+= add_symbol(name, SYMBOL_CONSTANT, BASE_INT32, 0)
+> symbol_value[symbol_count - 1] = value;
+lw $t0, symbol_count
+addiu $t0, $t0, -1
+sll $t0, $t0, 2
+lw $t1, value
+sw $t1, symbol_value($t0)
+end
+
+fn header_constants
+= header_constant("true", 1)
+= header_constant("false", 0)
+= header_constant("NULL", 0)
+= header_constant("STDIN", 0)
+= header_constant("STDOUT", 1)
+= header_constant("STDERR", 2)
+// spim hands the open flags to Linux, so they are Linux's.
+= header_constant("OS_O_RDONLY", 0)
+= header_constant("OS_O_WRONLY", 1)
+= header_constant("OS_O_CREAT", 64)
+= header_constant("OS_O_TRUNC", 512)
+end
+
+fn translation_unit
+: name the name declared | base its base type | depth its pointer depth | start where the name is | start_line its line
+= next()
+.declaration:
+?while token != TOKEN_END else .end
+? is("__attribute__") else .static
+= next()
+= expect("(")
+= expect("(")
+= next()
+= expect(")")
+= expect(")")
+.static:
+? is("static") else .type
+= next()
+.type:
+? !is_type_word() else .read
+= fail("expected a declaration")
+.read:
+= read_type()
+= set base = type_base
+= set depth = type_depth
+? token != TOKEN_WORD else .name
+= fail("expected a name")
+.name:
+= strcpy(name, token_text)
+= set start = token_start
+= set start_line = token_line
+= next()
+? is("(") else .variable
+= function_definition(name, base, depth)
+back .declaration
+.variable:
+= rewind_to(start, start_line)
+= set type_base = base
+= set type_depth = depth
+= declarator(SYMBOL_GLOBAL)
+> global_variable(symbol_count - 1);
+lw $t0, symbol_count
+addiu $a0, $t0, -1
+jal global_variable
+? is(",") else .semicolon
+= fail("one name per declaration in SpimC")
+.semicolon:
+= expect(";")
+= set global_symbol_count = symbol_count
+back .declaration
+.end:
+end
+
+fn main
+: c the byte just read | text_end code's length without the global table
+> c = read_char();
+li $v0, 12
+syscall ; -1 at EOF
+sw $v0, c
+.read:
+?while c != -1 else .compile
+? source_length >= SOURCE_LAST else .keep
+= fail("source too large")
+.keep:
+> source[source_length] = (char)c;
+lw $t0, c
+lw $t1, source_length
+sb $t0, source($t1)
+= inc source_length
+> c = read_char();
+li $v0, 12
+syscall
+sw $v0, c
+back .read
+.compile:
+= set line = 1
+= header_constants()
+= translation_unit()
+= set text_end = code_length
+? global_rows == 0 else .write
+= add_row(0, "(none)", "—", "—")
+= set_cell(0, 4, "—")
+= set_cell(0, 5, "no file-scope data")
+= set global_rows = 1
+.write:
+= write_table("SYMBOL TABLE (global)", 0, global_rows)
+= puts("# Compiled by spimcc (examples/src/lang/spimcc) from SpimC.\n#\n")
+> print_string(&code[text_end]);
+lw $t0, text_end
+la $t1, code
+addu $a0, $t1, $t0
+li $v0, 4
+syscall
+= puts("\n        .data\n")
+= puts(data)
+> code[text_end] = 0;
+lw $t0, text_end
+sb $zero, code($t0)
+= puts(code)
+> os_exit(0);
+li $a0, 0
+li $v0, 17
+syscall
+noreturn

@@ -9,7 +9,8 @@
 **Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
 
 **Depends on:** `tasks/archive/2026/12/23/spimcc-haskell-definition.md`, and
-`tasks/mini-c-compiler.md` (the hand-made assembly version of `spimcc.c`)
+`tasks/archive/2026/12/24/mini-c-compiler.md` (the hand-made assembly version of
+`spimcc.c`)
 
 ## BLUF
 
@@ -27,10 +28,10 @@ passes the demos.
   translation, or using an abstract syntax tree, I will decide that later. But, for each
   subsequent version, the equivalent haskell program will define that language."
 - **What "settled" means:** the maintainer says so, after `spimcc.asm`, the hand
-  translation, exists (`tasks/mini-c-compiler.md`, "Stopped here, and the next step").
+  translation. It has existed since 2026-12-24.
 - **Read first:** `tasks/reference/spimc-subset.md`, "What SpimC leaves out", and the
-  construct inventory in `tasks/mini-c-compiler.md`. Together they list what the
-  examples use that SpimC lacks.
+  construct inventory in `tasks/archive/2026/12/24/mini-c-compiler.md`. Together they
+  list what the examples use that SpimC lacks.
 
 ## Decisions
 
@@ -69,7 +70,7 @@ choosing.
 
 1. The second compiler's source is written in the first language (SpimC), and the first
    `spimcc` compiles it. That happens only after the agent has hand-translated the C
-   `spimcc` to MIPS (`tasks/mini-c-compiler.md`, "Stopped here, and the next step").
+   `spimcc` to MIPS (done 2026-12-24, `tasks/archive/2026/12/24/mini-c-compiler.md`).
 
 Still the maintainer's to decide before this starts: syntax-directed translation or an
 abstract syntax tree, and which constructs the second language adds.

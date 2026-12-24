@@ -1,70 +1,27 @@
-# Mini C compiler for the example programs (capstone)
+# A mini C compiler for the examples, in C and in MIPS assembly
 
-**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-22,
-overnight batch); stopped after the 2026-12-22 night, see "Stopped here, and the next
-step"
-
-**Priority:** 6
-
-**Difficulty:** 9
+**Status:** done 2026-12-24 (go-ahead: William Emerison Six <billsix@gmail.com>,
+2026-12-22 and 2026-12-23)
 
 **Created:** 2026-07-07
 
-## BLUF
-
-A small C compiler for the example programs, as the students' capstone: first written in
-SPIM assembly, then in C, compiled by the asm version (self-hosting on spim). Done means
-the C compiler, running on spim, compiles the example programs and their outputs match
-the demo goldens.
-
-## Context
-
-- The request, design principles and questions for the maintainer are below.
-- It builds on the shared asm library work in
-  `tasks/archive/2026/12/22/multi-file-load.md`.
+`spimcc` compiles the example programs, as the end of the students' course: one pass, no
+syntax tree, about 2,400 lines. It exists twice in `examples/src/lang/spimcc/`:
+`spimcc.c`, written in SpimC, the part of C that it compiles
+(`tasks/reference/spimc-subset.md`), and `spimcc.asm`, the same program translated to
+MIPS by hand. `port/spimcc-haskell/` defines the language.
 
 ## Request (William Emerison Six <billsix@gmail.com>, 2026-07-07)
 
-A small, simple C compiler for our example source code, as the **culmination of the
-student's work**. Two stages:
+A small C compiler for our own example C, as "the culmination of the student's work", in
+SPIM assembly and in C, such that the assembly one can compile the C one. Not full C, no
+standard library, no `free`. The first priority was that an undergraduate can understand
+it, before generality, speed or faithfulness to C: syntax-directed translation,
+declarations at the top of each function, and an example C rewritten to fit the subset.
 
-1. **Stage 1 — compiler in SPIM assembly.** A `.asm` program (running under spimulator)
-   that "compiles" C source to SPIM assembly.
-2. **Stage 2 — self-host.** Convert the compiler to C (keeping the original asm source),
-   such that the asm compiler can compile the C compiler — ending with a C compiler,
-   written in C, running on spim.
-
-Explicit non-goals, per the maintainer:
-
-- **Not full C** — it only has to handle our C example programs.
-- **No library requirement** — the stdlib doesn't have to work through it.
-- **No real malloc/free** — the compiler may allocate via the break/sbrk syscall (spim
-  syscall 9) and simply **leak**; reclamation is optional forever.
-
-## Design principles (William Emerison Six <billsix@gmail.com>, 2026-07-07 — these override everything below)
-
-**The #1 priority is understandability for an undergraduate.** Simplicity beats
-generality, performance, and even C fidelity. Concretely authorized:
-
-- **Syntax-directed translation** — emit MIPS as you parse, no AST, no IR, no passes.
-  (Pedagogically resonant here: spimulator's own assembler parser was SDT for years, and
-  the archived Phase-5 docs describe that style. The compiler becomes the same shape the
-  student has already seen.)
-- **Declarations up front, old-style** — every variable declared at the top of its
-  function (C89/K&R discipline, no mid-block declarations). This makes the stack-frame
-  layout computable the moment the body starts — the frame diagram in the demo headers
-  *is* the symbol table the compiler builds.
-- **Define the subset, then make the examples conform.** We control both sides: specify
-  a simple C subset ("SpimC") that is sufficient for the example programs, accept
-  **only** that subset in the compiler (anything else is a clean, line-numbered error),
-  and **rewrite the example C to the subset style** where it currently strays (mid-block
-  declarations, `for`-loop initializers with declarations, etc.). The paired-golden test
-  harness proves each rewrite preserves behavior before the compiler ever sees it.
-- Any other simplification that buys clarity is on the table: restricting expression
-  forms, requiring braces, one function per `.text` block — "we can do anything."
-
-This principle also settles the Route A/B question's spirit: whichever route, the
-artifact students read must be small enough to read whole.
+**The order was turned round** (decision 0): the compiler was written in SpimC first and
+checked natively, then translated by hand, as every demo before it was. Writing a lexer,
+parser and code generator in assembly first would have had nothing to be compared with.
 
 ## Construct inventory (2026-12-22)
 
@@ -94,130 +51,6 @@ None of the demos declares a local after a statement, in a nested block or in a 
 `unsigned char`, `void` and pointers), `sizeof`, `&`, `*`, `a[i]`, `&&`/`||`, the
 bitwise operators, compound assignment, `break`/`continue`, file-scope initializers and
 `long` locals are all common and all in SpimC.
-
-## Research findings (2026-07-07)
-
-### Prior art worth stealing from
-
-- **Crenshaw, "Let's Build a Compiler"** — THE undergrad-facing reference: SDT recursive
-  descent emitting assembly directly, one tiny chapter per construct, no AST, no theory
-  prerequisite. Our structure should mirror it (targeting MIPS instead of 68000). This
-  is the strongest match to the maintainer's design principles.
-- **c4 (rswier)** — self-hosting C subset in ~500 lines; proof of how small self-hosting
-  can be, but it compiles to a VM and its style is deliberately cryptic — the *opposite*
-  of our readability goal. Steal the subset choice, not the style.
-- **chibicc / SmallerC** — staged-commits pedagogy (chibicc) and a real self-hosting
-  subset compiler with an asm stage (SmallerC); both far bigger than we need but good
-  subset sanity checks.
-
-### Route A vs Route B, with numbers
-
-The SpimC compiler (lexer + recursive-descent SDT + naive stack codegen, readable style)
-is realistically **1,500–2,500 lines of SpimC**. That's 5–10× larger than the biggest
-current demo.
-
-- **Route A (write it in MIPS asm first):** hand-writing a lexer, parser, and code
-  generator directly in asm is a **multi-month** artifact and extremely hard to keep
-  correct without the C reference existing first. High risk of stalling.
-- **Route B (write SpimC-in-SpimC first, verify with clang natively, then produce the
-  asm):** the C version is 2–4 weeks of steady work with the golden harness as the gate.
-  The asm version then comes either by **hand-translating function-by-function** — which
-  IS the capstone narrative: "we translated our largest C program the same way every
-  demo before was translated," and can proceed incrementally with the C version as the
-  oracle — or, once the C version compiles itself, by **self-compilation** (generated
-  asm kept alongside; hand-annotated).
-- Recommendation: **Route B with hand translation**, Crenshaw-shaped. Same deliverables
-  as Route A (asm compiler exists, original kept), a fraction of the risk.
-
-### Questions for the maintainer (answers shape the SpimC spec)
-
-1. `++`/`--` in statement position only — OK? (Full expression semantics costs real SDT
-   complexity for 83 mostly-statement uses.)
-2. Compound assignment: support (`+=` family, cheap) but rewrite ternaries to if/else —
-   OK?
-3. `unsigned int` in SpimC (needed for cksum's CRC), or drop cksum from the compilable
-   set?
-4. v1 target set: stdin-only demos first (no argv, ~20 demos), argv demos in v2? Or
-   all-at-once?
-5. Where does it live: `examples/src/lang/spimcc/` next to the calculator demos (rpn →
-   calc-sdt/calc-tree → spimcc arc)?
-6. Confirm codegen style: everything on the stack, no register allocation, one construct
-   = one fixed template (the output should look like the hand-written demos' longhand
-   style, diffable against them).
-
-## Investigation step 2: how big is this, really?
-
-A recursive-descent compiler for the subset above (ints/chars/pointers/ arrays, full
-statement set, precedence climbing for expressions, no optimizer, everything on the
-stack, spill-everywhere codegen) is roughly a **few-thousand-line C program** —
-c4/chibicc-subset territory. Writing that *directly in MIPS assembly* is the multi-month
-version. So evaluate two routes in the plan phase:
-
-- **Route A (as requested, literal):** write the compiler in SPIM asm first, then port
-  to C.
-- **Route B (same endpoint, curriculum-consistent):** write the compiler in the C subset
-  first (it must be written in the subset it compiles — that's the self-hosting
-  constraint either way), verify it with clang natively, then produce the asm version —
-  either by hand-translating it (the curriculum's own C→asm methodology, applied to the
-  biggest program in the tree) or, cutely, by compiling it with itself once a native
-  build exists. The "original asm source" the maintainer wants still exists and is kept;
-  it's just written second, from a known-good reference.
-
-Route B is dramatically lower-risk for the same deliverables; the plan phase should put
-effort estimates on both and let the maintainer pick.
-
-## Compiler design constraints (v1)
-
-- Single pass, syntax-directed translation to asm text (per the design principles above
-  — no AST/IR), writable in the subset itself (self-hosting rules out anything fancy
-  anyway).
-- Memory: bump allocator over sbrk (syscall 9); no free, leaks by design.
-- Codegen: naive and readable — every local on the stack frame, load/operate/ store per
-  expression node; correctness and legibility over quality. The output should look like
-  the hand-written demos, not like `-O2`.
-- Diagnostics: line-numbered error + exit nonzero is enough.
-- I/O: read source via spim syscalls (13/14), write the `.s` to stdout or a file — the
-  compiler is itself just another demo program, the biggest one.
-
-## Acceptance / testing
-
-The existing harness is the perfect gate: for each in-scope demo, compile `<demo>.c`
-with the mini compiler → run the produced asm under spimulator → **diff against the same
-goldens** `examples/tests/run-demo.sh` already pins. Start with helloworld →
-print1through10 → the loop demos → recursion demos, growing the construct coverage demo
-by demo in curriculum order.
-
-Self-hosting acceptance (stage 2): asm-compiler compiles the C compiler; the resulting
-compiler compiles the demo set with identical output to stage 1.
-
-## Order of work
-
-1. Investigate: precise construct inventory of `examples/src/**/*.c` (incl. naming the
-   one `switch` and one `float` file), pick Route A or B, and **write the SpimC subset
-   definition** (grammar + the declarations-first rule + what's excluded), sized against
-   the inventory. Write it up here for a go-ahead.
-2. **Subset-conformance pass over the example C**: rewrite the demos into SpimC style
-   (declarations hoisted to function tops, excluded constructs replaced), one demo per
-   commit, goldens proving behavior unchanged. This lands value even before the compiler
-   exists — the C reads more uniformly against its asm — and every rewritten demo is a
-   ready-made compiler test case.
-3. Build the compiler to pass helloworld end-to-end through the golden harness; then
-   widen construct-by-construct in curriculum order.
-4. Stage-2 self-host per the chosen route (the compiler source itself must be SpimC from
-   day one).
-
-## Relation to other tasks
-
-- `tasks/archive/2026/12/22/multi-file-load.md` / `tasks/archive/2026/09/02/libstr.md` —
-  provides the runtime-library linking model the compiler's output relies on.
-- [`timing-model.md`](timing-model.md) — a compiled-vs-hand-written demo comparison
-  becomes a nice performance lesson once both exist.
-- `port/spimcc-haskell/` — a short Haskell `spimcc` that defines SpimC for the
-  maintainer; this compiler stays the one students read.
-- `tasks/spimcc-v2-closer-to-c.md` — the second language, built with this compiler once
-  it and its hand-made assembly version are settled.
-- `pgu/` — the book builds up exactly the C→asm mental model the student needs before
-  attempting this; this task is the capstone after it.
 
 ## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-22)
 
@@ -278,25 +111,48 @@ The construct inventory above is from 2026-07-07 and is stale (for example,
   each demo above and `spimcc.c` itself to the same assembly as the native build: a
   fixed point (`test_spimcc.py ... --self-host`, about two minutes). This is the
   "compile it with itself" route of stage 2, reached early because the compiler was
-  written in SpimC from the start; the hand translation that decision 0 chose for the
-  asm original is still to do.
+  written in SpimC from the start; the hand translation that decision 0 chose came last,
+  below.
 - **Found on the way:** spimulator assembles `.asciiz "\\n"` as a backslash and a
   newline (`tasks/asciiz-backslash-escape.md`, proposed); `spimcc` writes a string
   holding a backslash as a `.byte` list, which works either way.
 
-## Stopped here, and the next step
+## Every demo inside SpimC (2026-12-23)
 
-On 2026-12-23 the compiler was widened to every demo inside SpimC, the argv demos of v2
-included, and the conformance pass was finished
-(`tasks/archive/2026/12/23/spimcc-against-every-example.md`). `test_spimcc.py` replaced
-`test-spimcc.sh`. What is left:
+The compiler was widened to every demo inside SpimC, the `argv` ones included, and the
+conformance pass finished (`tasks/archive/2026/12/23/spimcc-against-every-example.md`).
+It was then corrected in eight places where it differed from the Haskell definition
+(`tasks/archive/2026/12/24/spimcc-differs-from-its-definition.md`) and given the sized
+integer types (`tasks/archive/2026/12/24/precise-integer-types.md`), so that it would be
+translated once.
 
-1. **Stage 2, the hand translation** (go-ahead: William Emerison Six
-   <billsix@gmail.com>, 2026-12-23; the agent writes it) of `spimcc.c` to a
-   teaching-style `spimcc.asm`, function by function (decision 0), with the
-   self-compiled output as a reference. Making the output less verbose (no push/pop
-   around a constant operand) is optional and would change every compiled demo's text,
-   not its behaviour. Done 2026-12-23: the build command in `spimcc.c`'s header left out
-   `print-char.c` and did not link; `test_spimcc.py` now runs that header's commands.
-   The change of integer types it waited for is done
-   (`tasks/archive/2026/12/24/precise-integer-types.md`).
+## The hand translation (2026-12-24)
+
+- **`spimcc.asm`** has one procedure for each of the 82 C functions, in the C's order,
+  in the teaching style of `tasks/reference/mips-asm-teaching-style.md`: every parameter
+  and local in a frame slot, a SYMBOL TABLE for each procedure, a bracket for each C
+  statement.
+- **How it was made:** for each function the agent chose the instructions, registers and
+  branches, in a shorthand (`f(a, b)` for loading the arguments and `jal`,
+  `? a == b else .label` for a compare and branch). A script then did the clerical work:
+  the frame offsets, the tables, the prologues and epilogues, the brackets, and the
+  labels of the string literals. The script and the shorthand were removed when this was
+  archived; **`spimcc.asm` is the source now, edited by hand**, and a change to
+  `spimcc.c` is made there too.
+- **What it is checked against:** the native `spimcc`, byte for byte, exit status
+  included. `test_spimcc.py` does so for all 78 demos, those that must be refused
+  included, and `compare_compilers.py` for its 67 cases at the edges of the language;
+  both are in `make image`. With `--self-host` it also compiles `spimcc.c` itself, which
+  takes about a minute on the simulator, against three for the assembly that `spimcc`
+  writes for itself.
+- **So the second stage holds:** the assembly compiler compiles the C compiler, and the
+  result is the assembly that the native build writes, which in turn compiles every demo
+  to the same text.
+- **Found on the way:** spimulator takes a named constant equal to 0 for an undefined
+  one (`tasks/named-constant-equal-to-zero.md`), so `spimcc.asm` writes three of the C's
+  `#define`s as 0. `tools/check_asm_canonical.py` now accepts simulator flags (`flags:`)
+  and expected lines that start with blanks.
+
+Left undone, and optional: making the output of `spimcc` shorter, with no push and pop
+around a constant operand. It would change the text of every compiled demo and not what
+it does.

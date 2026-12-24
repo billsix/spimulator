@@ -54,8 +54,8 @@ version of the language gets a Haskell program of its own.
 - The meson tests `spimcc-haskell` (every demo) and `spimcc-haskell-compare`
   (`tests/compare_compilers.py`: small programs at the edges of the language, through
   both compilers) check it. Where the C compiler is wrong, the case is listed in that
-  script's `KNOWN`, and what to do about it is the maintainer's decision
-  (`tasks/spimcc-differs-from-its-definition.md`).
+  script's `KNOWN`, and what to do about it is the maintainer's decision (the last ones:
+  `tasks/archive/2026/12/24/spimcc-differs-from-its-definition.md`).
 
 ## Testing a port
 

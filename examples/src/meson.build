@@ -317,7 +317,7 @@ endforeach
 # This runs each documented command verbatim from the demo's directory
 # (in a scratch copy) and checks the native and spimulator runs agree.
 # tools/check_example_commands.py; takes about a second.
-# spimcc, the mini C compiler (tasks/mini-c-compiler.md): a native build
+# spimcc, the mini C compiler (tasks/archive/2026/12/24/mini-c-compiler.md): a native build
 # (not installed), checked against the hand-written asm of every demo.
 spimcc_exe = executable('spimcc',
   'lang/spimcc/spimcc.c',

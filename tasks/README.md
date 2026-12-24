@@ -41,13 +41,9 @@ Most open tasks are independent. The ones that aren't:
 - `examples-c-debug-build-via-meson` decides the fate of `examples-build-matrix`,
   `container-cross-env` and `pgu-build-matrix` (its open questions 1-3).
 
-- `mini-c-compiler` (capstone) builds on the shared asm library work, done in
-  `tasks/archive/2026/12/22/multi-file-load.md`; its acceptance harness is the demo
-  goldens.
-
-- The hand-made assembly version in `mini-c-compiler` comes before
-  `spimcc-v2-closer-to-c`, which also waits for the maintainer to call the first version
-  settled.
+- `spimcc-v2-closer-to-c` and `literate-spimcc` wait for the maintainer to call the
+  first `spimcc` settled. Its hand-made assembly version exists
+  (`tasks/archive/2026/12/24/mini-c-compiler.md`).
 
 - `explain-gui-github-pages`: parked by the maintainer.
 

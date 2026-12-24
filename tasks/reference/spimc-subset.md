@@ -2,13 +2,13 @@
 
 **Reference document.** Read before writing or changing an example program's C under
 `examples/src/`, or the mini C compiler in `examples/src/lang/spimcc/`
-(`tasks/mini-c-compiler.md`). It explains SpimC, the subset of C that the compiler
-accepts. **The definition is the Haskell program `port/spimcc-haskell/`**:
+(`tasks/archive/2026/12/24/mini-c-compiler.md`). It explains SpimC, the subset of C that
+the compiler accepts. **The definition is the Haskell program `port/spimcc-haskell/`**:
 `src/Syntax.hs` and `src/Parser.hs` for the syntax, `src/Generate.hs` for the meaning.
 This document records each way the example C is written so the compiler stays small.
 Defined 2026-12-22 under that task's decisions (William Emerison Six
 <billsix@gmail.com>, 2026-12-22), from a clang-AST inventory of the 77 teaching demos
-(the table in `tasks/mini-c-compiler.md`, "Construct inventory").
+(the table in `tasks/archive/2026/12/24/mini-c-compiler.md`, "Construct inventory").
 
 ## Compared with what you know
 
@@ -133,7 +133,8 @@ SpimC").
 - `static` locals (a function's persistent buffer is a file-scope variable).
 - Arrays of more than one dimension; initialized local arrays.
 - `++` / `--` and `=` used as a value inside a larger expression (decision 1 of
-  `tasks/mini-c-compiler.md`); a statement is the only place they appear.
+  `tasks/archive/2026/12/24/mini-c-compiler.md`); a statement is the only place they
+  appear.
 - More than one declarator per declaration; a declaration after a statement, in a nested
   block or in a `for`.
 - More than four parameters, or arguments in a call; variadic functions; inline asm; any
@@ -143,9 +144,9 @@ SpimC").
 ## How the example C is written for the compiler (the conformance rules)
 
 Where a demo strayed from SpimC, the subset-conformance pass of
-`tasks/mini-c-compiler.md` rewrote it, one demo per commit, with its asm updated so it
-still mirrors the C and the goldens proving its behaviour unchanged. The rules, each
-chosen to save the compiler a mechanism:
+`tasks/archive/2026/12/24/mini-c-compiler.md` rewrote it, one demo per commit, with its
+asm updated so it still mirrors the C and the goldens proving its behaviour unchanged.
+The rules, each chosen to save the compiler a mechanism:
 
 1. **`?:` becomes `if` / `else`** assigning a local. Saves the compiler a third kind of
    branch join inside an expression.

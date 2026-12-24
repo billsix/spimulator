@@ -1,0 +1,1210 @@
+fn op
+: text how the instruction starts
+= strcpy(line_text, text)
+> line_text_length = (int32_t)strlen(text);
+strlen(text)
+sw $v0, line_text_length
+> note_text[0] = 0;
+sb $zero, note_text
+= set note_text_length = 0
+end
+
+fn op_text
+: text what to add to the instruction
+> strcpy(&line_text[line_text_length], text);
+la $t0, line_text
+lw $t1, line_text_length
+addu $a0, $t0, $t1
+lw $a1, text
+jal strcpy
+> line_text_length = line_text_length + (int32_t)strlen(text);
+strlen(text)
+lw $t0, line_text_length
+addu $t0, $t0, $v0
+sw $t0, line_text_length
+end
+
+fn op_number
+: value the number to add | number its digits
+= decimal(value, number)
+= op_text(number)
+end
+
+fn note
+: text what to add to the note
+> strcpy(&note_text[note_text_length], text);
+la $t0, note_text
+lw $t1, note_text_length
+addu $a0, $t0, $t1
+lw $a1, text
+jal strcpy
+> note_text_length = note_text_length + (int32_t)strlen(text);
+strlen(text)
+lw $t0, note_text_length
+addu $t0, $t0, $v0
+sw $t0, note_text_length
+end
+
+fn note_number
+: value the number to add | number its digits
+= decimal(value, number)
+= note(number)
+end
+
+fn done
+= append(statement, &statement_length, STATEMENT_MAX, "I")
+= append(statement, &statement_length, STATEMENT_MAX, line_text)
+= append(statement, &statement_length, STATEMENT_MAX, "\t")
+= append(statement, &statement_length, STATEMENT_MAX, note_text)
+= append(statement, &statement_length, STATEMENT_MAX, "\n")
+end
+
+fn emit
+: text the whole instruction
+= op(text)
+= done()
+end
+
+fn emit_label
+: label the label's name
+= append(statement, &statement_length, STATEMENT_MAX, "L")
+= append(statement, &statement_length, STATEMENT_MAX, label)
+= append(statement, &statement_length, STATEMENT_MAX, "\n")
+end
+
+fn source_text
+: start the next byte of source | end where to stop | text where the copy goes | capacity its size | length bytes copied | blank a blank was just passed
+= set length = 0
+= set blank = 0
+.next:
+> while (start < end && length < capacity - 1)
+bf start < end, .end
+lw $t0, length
+lw $t1, capacity
+addiu $t1, $t1, -1
+bge $t0, $t1, .end
+> if (source[start] == ' ' || source[start] == '\n' ||
+lw $t0, start
+lb $t0, source($t0)
+beq $t0, ' ', .blank
+beq $t0, '\n', .blank
+> source[start] == '\t')
+bne $t0, '\t', .other ; $t0 is still source[start]
+.blank:
+= set blank = 1
+skip .step
+.other:
+> if (blank && length > 0)
+bf blank != 0, .copy
+bf length > 0, .copy
+> text[length] = ' ';
+lw $t0, text
+lw $t1, length
+addu $t0, $t0, $t1
+li $t2, ' '
+sb $t2, 0($t0)
+= inc length
+.copy:
+= set blank = 0
+> text[length] = source[start];
+lw $t0, start
+lb $t2, source($t0)
+lw $t0, text
+lw $t1, length
+addu $t0, $t0, $t1
+sb $t2, 0($t0)
+= inc length
+.step:
+= inc start
+back .next
+.end:
+> text[length] = 0;
+lw $t0, text
+lw $t1, length
+addu $t0, $t0, $t1
+sb $zero, 0($t0)
+end
+
+fn flush
+: c_text the statement's C text | index the line to write | end where that line ends | run_end where the run of instructions ends | in_run a bracket is open | first_run no run is written yet | count instructions in the run | width where the line's note starts
+= set index = 0
+= set first_run = 1
+= set in_run = 0
+.next:
+?while index < statement_length else .end
+= set end = index
+.line_end:
+> while (statement[end] != '\n')
+lw $t0, end
+lb $t0, statement($t0)
+beq $t0, '\n', .line_found
+= inc end
+back .line_end
+.line_found:
+> if (statement[index] == 'L')
+lw $t0, index
+lb $t0, statement($t0)
+bne $t0, 'L', .instructions
+> statement[end] = 0;
+lw $t0, end
+sb $zero, statement($t0)
+> append(code, &code_length, CODE_MAX, &statement[index + 1]);
+lw $t0, index
+la $t1, statement
+addu $t3, $t1, $t0
+addiu $t3, $t3, 1
+append(code, &code_length, CODE_MAX, $t3)
+= append(code, &code_length, CODE_MAX, ":\n")
+= set in_run = 0
+> index = end + 1;
+lw $t0, end
+addiu $t0, $t0, 1
+sw $t0, index
+back .next
+.instructions:
+// Count this run's instructions, to know which line is last.
+= set count = 0
+= set run_end = index
+.count:
+> while (run_end < statement_length && statement[run_end] == 'I')
+bf run_end < statement_length, .counted
+lw $t0, run_end
+lb $t0, statement($t0)
+bne $t0, 'I', .counted
+.count_line:
+> while (statement[run_end] != '\n')
+lw $t0, run_end
+lb $t0, statement($t0)
+beq $t0, '\n', .count_one
+= inc run_end
+back .count_line
+.count_one:
+= inc run_end
+= inc count
+back .count
+.counted:
+?while index < run_end else .run_done
+= set end = index
+.instruction_end:
+> while (statement[end] != '\n')
+lw $t0, end
+lb $t0, statement($t0)
+beq $t0, '\n', .instruction_found
+= inc end
+back .instruction_end
+.instruction_found:
+> statement[end] = 0;
+lw $t0, end
+sb $zero, statement($t0)
+> width = index + 1;
+lw $t0, index
+addiu $t0, $t0, 1
+sw $t0, width
+.find_note:
+> while (statement[width] != '\t')
+lw $t0, width
+lb $t0, statement($t0)
+beq $t0, '\t', .note_found
+= inc width
+back .find_note
+.note_found:
+> statement[width] = 0;
+lw $t0, width
+sb $zero, statement($t0)
+= append(code, &code_length, CODE_MAX, "        ")
+> append(code, &code_length, CODE_MAX, &statement[index + 1]);
+lw $t0, index
+la $t1, statement
+addu $t3, $t1, $t0
+addiu $t3, $t3, 1
+append(code, &code_length, CODE_MAX, $t3)
+> pad(code, &code_length, CODE_MAX, COMMENT_COLUMN - 8 - display_width(&statement[index + 1]));
+lw $t0, index
+la $t1, statement
+addu $a0, $t1, $t0
+addiu $a0, $a0, 1
+jal display_width
+li $t0, 29 ; COMMENT_COLUMN - 8
+subu $t3, $t0, $v0
+pad(code, &code_length, CODE_MAX, $t3)
+> if (COMMENT_COLUMN - 8 - display_width(&statement[index + 1]) < 1)
+lw $t0, index
+la $t1, statement
+addu $a0, $t1, $t0
+addiu $a0, $a0, 1
+jal display_width
+li $t0, 29 ; COMMENT_COLUMN - 8
+subu $t0, $t0, $v0
+bge $t0, 1, .mark
+= append(code, &code_length, CODE_MAX, " ")
+.mark:
+?if count == 1 else .opening
+= append(code, &code_length, CODE_MAX, "# ")
+?if first_run != 0 else .lone_note
+= append(code, &code_length, CODE_MAX, c_text)
+skip .trim
+.lone_note:
+> append(code, &code_length, CODE_MAX, &statement[width + 1]);
+lw $t0, width
+la $t1, statement
+addu $t3, $t1, $t0
+addiu $t3, $t3, 1
+append(code, &code_length, CODE_MAX, $t3)
+skip .trim
+.opening:
+> else if (!in_run)
+bt in_run != 0, .closing
+= append(code, &code_length, CODE_MAX, "# -.  ")
+?if first_run != 0 else .opening_note
+= append(code, &code_length, CODE_MAX, c_text)
+skip .opened
+.opening_note:
+> append(code, &code_length, CODE_MAX, &statement[width + 1]);
+lw $t0, width
+la $t1, statement
+addu $t3, $t1, $t0
+addiu $t3, $t3, 1
+append(code, &code_length, CODE_MAX, $t3)
+.opened:
+= set in_run = 1
+skip .trim
+.closing:
+> else if (end + 1 >= run_end)
+lw $t0, end
+addiu $t0, $t0, 1
+lw $t1, run_end
+blt $t0, $t1, .middle
+= append(code, &code_length, CODE_MAX, "# -'")
+> if (statement[width + 1] != 0)
+lw $t0, width
+addiu $t0, $t0, 1
+lb $t0, statement($t0)
+beqz $t0, .closing_note
+= append(code, &code_length, CODE_MAX, "  ")
+.closing_note:
+> append(code, &code_length, CODE_MAX, &statement[width + 1]);
+lw $t0, width
+la $t1, statement
+addu $t3, $t1, $t0
+addiu $t3, $t3, 1
+append(code, &code_length, CODE_MAX, $t3)
+= set in_run = 0
+skip .trim
+.middle:
+= append(code, &code_length, CODE_MAX, "#  |")
+> if (statement[width + 1] != 0)
+lw $t0, width
+addiu $t0, $t0, 1
+lb $t0, statement($t0)
+beqz $t0, .middle_note
+= append(code, &code_length, CODE_MAX, "  ")
+.middle_note:
+> append(code, &code_length, CODE_MAX, &statement[width + 1]);
+lw $t0, width
+la $t1, statement
+addu $t3, $t1, $t0
+addiu $t3, $t3, 1
+append(code, &code_length, CODE_MAX, $t3)
+.trim:
+// Trim trailing blanks from the line just written.
+> while (code[code_length - 1] == ' ')
+lw $t0, code_length
+addiu $t0, $t0, -1
+lb $t0, code($t0)
+bne $t0, ' ', .trimmed
+= dec code_length
+back .trim
+.trimmed:
+= append(code, &code_length, CODE_MAX, "\n")
+> index = end + 1;
+lw $t0, end
+addiu $t0, $t0, 1
+sw $t0, index
+back .counted
+.run_done:
+= set in_run = 0
+= set first_run = 0
+back .next
+.end:
+= set statement_length = 0
+> statement[0] = 0;
+sb $zero, statement
+end
+
+fn flush_range
+: start where the C text starts in source | end where it ends | text the C text
+= source_text(start, end, text, 200)
+= flush(text)
+end
+
+fn flush_source
+: start where the C text starts in source
+= flush_range(start, token_start)
+end
+
+fn make_label
+: kind the label's first word | number its number | suffix its end | text where it goes | digits the number's digits
+= strcpy(text, kind)
+= cat(text, "_")
+= decimal(number, digits)
+= cat(text, digits)
+= cat(text, suffix)
+end
+
+fn push_t0
+= emit("addiu $sp, $sp, -4")
+= op("sw $t0, 0($sp)")
+= note("push")
+= done()
+end
+
+fn pop_t1
+= emit("lw $t1, 0($sp)")
+= op("addiu $sp, $sp, 4")
+= note("pop")
+= done()
+end
+
+fn load
+: load_op the load instruction for the type
+= set load_op = "lw "
+? type_depth == 0 else .place
+> if (type_base == BASE_CHAR || type_base == BASE_INT8)
+bt type_base == BASE_CHAR, .signed_byte
+bf type_base == BASE_INT8, .unsigned_byte
+.signed_byte:
+= set load_op = "lb "
+.unsigned_byte:
+? type_base == BASE_UINT8 else .signed_half
+= set load_op = "lbu "
+.signed_half:
+? type_base == BASE_INT16 else .unsigned_half
+= set load_op = "lh "
+.unsigned_half:
+? type_base == BASE_UINT16 else .place
+= set load_op = "lhu "
+.place:
+?if place == PLACE_LOCAL else .global
+?if type_is_array != 0 else .local_value
+= op("addiu $t0, $fp, ")
+> op_number(symbol_value[place_symbol]);
+lw $t0, place_symbol
+sll $t0, $t0, 2
+lw $a0, symbol_value($t0)
+jal op_number
+= note("&")
+> note(&names[symbol_name[place_symbol]]);
+name_of place_symbol
+note($t0)
+skip .local_done
+.local_value:
+= op(load_op)
+= op_text("$t0, ")
+> op_number(symbol_value[place_symbol]);
+lw $t0, place_symbol
+sll $t0, $t0, 2
+lw $a0, symbol_value($t0)
+jal op_number
+= op_text("($fp)")
+> note(&names[symbol_name[place_symbol]]);
+name_of place_symbol
+note($t0)
+.local_done:
+= done()
+skip .decay
+.global:
+?elseif place == PLACE_GLOBAL else .address
+?if type_is_array != 0 else .global_value
+= op("la $t0, ")
+skip .global_name
+.global_value:
+= op(load_op)
+= op_text("$t0, ")
+.global_name:
+> op_text(&names[symbol_name[place_symbol]]);
+name_of place_symbol
+op_text($t0)
+= done()
+skip .decay
+.address:
+?elseif place == PLACE_ADDRESS else .decay
+> if (!type_is_array)
+bt type_is_array != 0, .decay
+= op(load_op)
+= op_text("$t0, 0($t0)")
+= done()
+.decay:
+? type_is_array != 0 else .value
+= inc type_depth
+= set type_is_array = 0
+.value:
+= set place = PLACE_VALUE
+end
+
+fn store
+: target_place PLACE_* | target_symbol for PLACE_LOCAL and PLACE_GLOBAL | base BASE_* | depth pointer depth | store_op the store instruction for the type
+= set store_op = "sw "
+> if (depth == 0 && base_size(base) == 1)
+bf depth == 0, .start
+bf base_size(base) == 1, .half
+= set store_op = "sb "
+.half:
+> if (depth == 0 && base_size(base) == 2)
+bf base_size(base) == 2, .start ; depth is 0 here
+= set store_op = "sh "
+.start:
+= op(store_op)
+?if target_place == PLACE_LOCAL else .global
+= op_text("$t0, ")
+> op_number(symbol_value[target_symbol]);
+lw $t0, target_symbol
+sll $t0, $t0, 2
+lw $a0, symbol_value($t0)
+jal op_number
+= op_text("($fp)")
+> note(&names[symbol_name[target_symbol]]);
+name_of target_symbol
+note($t0)
+skip .end
+.global:
+?elseif target_place == PLACE_GLOBAL else .address
+= op_text("$t0, ")
+> op_text(&names[symbol_name[target_symbol]]);
+name_of target_symbol
+op_text($t0)
+skip .end
+.address:
+= op_text("$t0, 0($t1)")
+.end:
+= done()
+end
+
+fn string_data
+: label the .data label | where the table's memory addr cell | number a byte, or a count, as text | shown the table's first cell | type the table's type cell | index the byte looked at | printable .asciiz can hold it | shown_length characters in shown
+= set printable = 1
+= set index = 0
+.check:
+?while index < string_length else .checked
+> if ((string_bytes[index] < ' ' && string_bytes[index] != '\n' &&
+lw $t0, index
+lb $t0, string_bytes($t0)
+bge $t0, ' ', .check_high
+beq $t0, '\n', .check_next
+> string_bytes[index] != '\t') || string_bytes[index] == 127 ||
+bne $t0, '\t', .unprintable ; $t0 is still the byte
+back .check_next
+.check_high:
+> string_bytes[index] == '\\')
+beq $t0, 127, .unprintable
+bne $t0, '\\', .check_next
+.unprintable:
+= set printable = 0 ; spimulator reads "\\n" in .asciiz as \ then \n
+.check_next:
+= inc index
+back .check
+.checked:
+= append(data, &data_length, DATA_MAX, label)
+= append(data, &data_length, DATA_MAX, ":")
+> shown[0] = '"';
+li $t0, '"'
+sb $t0, shown
+= set shown_length = 1
+?if printable != 0 else .bytes
+= append(data, &data_length, DATA_MAX, " .asciiz \"")
+skip .start
+.bytes:
+= append(data, &data_length, DATA_MAX, " .byte ")
+.start:
+= set index = 0
+.byte:
+?while index < string_length else .close
+> number[0] = string_bytes[index];
+lw $t0, index
+lb $t0, string_bytes($t0)
+sb $t0, number
+> number[1] = 0;
+addiu $t0, $fp, &number
+sb $zero, 1($t0)
+> if (!printable)
+bt printable != 0, .newline
+> decimal(string_bytes[index], number);
+lw $t0, index
+lb $t0, string_bytes($t0)
+decimal($t0, number)
+= append(data, &data_length, DATA_MAX, number)
+= append(data, &data_length, DATA_MAX, ", ")
+skip .show
+.newline:
+> else if (string_bytes[index] == '\n')
+lw $t0, index
+lb $t0, string_bytes($t0)
+bne $t0, '\n', .tab
+= append(data, &data_length, DATA_MAX, "\\n")
+skip .show
+.tab:
+> else if (string_bytes[index] == '\t')
+lw $t0, index
+lb $t0, string_bytes($t0)
+bne $t0, '\t', .quote
+= append(data, &data_length, DATA_MAX, "\\t")
+skip .show
+.quote:
+> else if (string_bytes[index] == '"' || string_bytes[index] == '\\')
+lw $t0, index
+lb $t0, string_bytes($t0)
+beq $t0, '"', .escaped
+bne $t0, '\\', .itself
+.escaped:
+= append(data, &data_length, DATA_MAX, "\\")
+= append(data, &data_length, DATA_MAX, number)
+skip .show
+.itself:
+= append(data, &data_length, DATA_MAX, number)
+.show:
+? shown_length < SHOWN_MAX else .byte_next
+> if (string_bytes[index] == '\n')
+lw $t0, index
+lb $t0, string_bytes($t0)
+bne $t0, '\n', .show_dot
+> shown[shown_length] = '\\';
+lw $t0, shown_length
+addiu $t1, $fp, &shown
+addu $t1, $t1, $t0
+li $t2, '\\'
+sb $t2, 0($t1)
+= inc shown_length
+> shown[shown_length] = 'n';
+lw $t0, shown_length
+addiu $t1, $fp, &shown
+addu $t1, $t1, $t0
+li $t2, 'n'
+sb $t2, 0($t1)
+skip .shown
+.show_dot:
+> else if (string_bytes[index] < ' ' || string_bytes[index] == '|')
+lw $t0, index
+lb $t0, string_bytes($t0)
+blt $t0, ' ', .dot
+bne $t0, '|', .show_itself
+.dot:
+> shown[shown_length] = '.';
+lw $t0, shown_length
+addiu $t1, $fp, &shown
+addu $t1, $t1, $t0
+li $t2, '.'
+sb $t2, 0($t1)
+skip .shown
+.show_itself:
+> shown[shown_length] = string_bytes[index];
+lw $t0, index
+lb $t2, string_bytes($t0)
+lw $t0, shown_length
+addiu $t1, $fp, &shown
+addu $t1, $t1, $t0
+sb $t2, 0($t1)
+.shown:
+= inc shown_length
+.byte_next:
+= inc index
+back .byte
+.close:
+?if printable != 0 else .close_bytes
+= append(data, &data_length, DATA_MAX, "\"\n")
+skip .row
+.close_bytes:
+= append(data, &data_length, DATA_MAX, "0\n")
+.row:
+> shown[shown_length] = '"';
+lw $t0, shown_length
+addiu $t1, $fp, &shown
+addu $t1, $t1, $t0
+li $t2, '"'
+sb $t2, 0($t1)
+> shown[shown_length + 1] = 0;
+lw $t0, shown_length
+addiu $t1, $fp, &shown
+addu $t1, $t1, $t0
+sb $zero, 1($t1)
+= strcpy(type, "char[")
+> decimal(string_length + 1, number);
+lw $t0, string_length
+addiu $t0, $t0, 1
+decimal($t0, number)
+= strcpy({&type[5]}type+5, number)
+= cat(type, "]")
+= strcpy(where, label)
+= cat(where, " (.data)")
+= add_row(global_rows, shown, where, type)
+> decimal(string_length + 1, number);
+lw $t0, string_length
+addiu $t0, $t0, 1
+decimal($t0, number)
+= set_cell(global_rows, 4, number)
+= set_cell(global_rows, 5, "string literal")
+= inc global_rows
+end
+
+fn string_literal
+: label the string's .data label
+= make_label("string", string_count, "", label)
+= inc string_count
+= string_data(label)
+= op("la $t0, ")
+= op_text(label)
+= done()
+= set place = PLACE_VALUE
+= set type_base = BASE_CHAR
+= set type_depth = 1
+= set type_is_array = 0
+end
+
+fn sized_type
+? is("int8_t") else .uint8
+= return BASE_INT8
+.uint8:
+? is("uint8_t") else .int16
+= return BASE_UINT8
+.int16:
+? is("int16_t") else .uint16
+= return BASE_INT16
+.uint16:
+? is("uint16_t") else .int32
+= return BASE_UINT16
+.int32:
+? is("int32_t") else .uint32
+= return BASE_INT32
+.uint32:
+> if (is("uint32_t") || is("size_t"))
+bt is("uint32_t"), .word
+bf is("size_t"), .none
+.word:
+= return BASE_UINT32
+.none:
+= return -1
+end
+
+fn is_type_word
+> return sized_type() >= 0 || is("int") || is("char") ||
+bt sized_type() >= 0, .yes
+bt is("int"), .yes
+bt is("char"), .yes
+> is("unsigned") || is("long") || is("void") || is("const") ||
+bt is("unsigned"), .yes
+bt is("long"), .yes
+bt is("void"), .yes
+bt is("const"), .yes
+> is("signed");
+bt is("signed"), .yes
+li $v0, 0
+ret
+.yes:
+> (one of them is true)
+li $v0, 1
+end
+
+fn read_type
+: unsigned_seen the word unsigned was read
+= set unsigned_seen = 0
+= set type_base = BASE_INT32
+.word:
+?while is_type_word() else .combine
+? sized_type() >= 0 else .unsigned
+= type_base <- sized_type()
+.unsigned:
+? is("unsigned") else .char
+= set unsigned_seen = 1
+.char:
+? is("char") else .void
+= set type_base = BASE_CHAR
+.void:
+? is("void") else .word_next
+= set type_base = BASE_VOID
+.word_next:
+= next()
+back .word
+.combine:
+> if (unsigned_seen && type_base == BASE_CHAR)
+bf unsigned_seen != 0, .stars
+bf type_base == BASE_CHAR, .unsigned_int
+= set type_base = BASE_UINT8
+.unsigned_int:
+> if (unsigned_seen && type_base == BASE_INT32)
+bf type_base == BASE_INT32, .stars ; unsigned_seen is 1 here
+= set type_base = BASE_UINT32
+.stars:
+= set type_depth = 0
+.star:
+> while (is("*") || is("const"))
+bt is("*"), .star_seen
+bf is("const"), .end
+.star_seen:
+? is("*") else .star_next
+= inc type_depth
+.star_next:
+= next()
+back .star
+.end:
+= set type_is_array = 0
+end
+
+fn os_brk_call
+: label where to go when the address is 0
+= inc label_number
+= make_label("brk", label_number, "_end", label)
+= op("move $t1, $a0")
+= note("the end asked for")
+= done()
+= emit("li $a0, 0")
+= op("li $v0, 9")
+= note("syscall 9 = sbrk; adding 0 gives the present end")
+= done()
+= emit("syscall")
+= emit("move $t0, $v0")
+= op("beqz $t1, ")
+= op_text(label)
+= done()
+= op("subu $a0, $t1, $t0")
+= note("the bytes to add")
+= done()
+= emit("li $v0, 9")
+= emit("syscall")
+= emit("move $t0, $t1")
+= emit_label(label)
+= set type_base = BASE_VOID
+= set type_depth = 1
+end
+
+fn call
+: name the function's name | count arguments so far | index the argument to pop | function its symbol, or -1 | callee a copy of name
+= strcpy(callee, name)
+= set count = 0
+= next() ; the (
+.argument:
+?while !is(")") else .arguments_read
+= expression()
+= load()
+= inc count
+? is(",") else .argument
+= push_t0() ; the last argument stays in $t0
+= next()
+back .argument
+.arguments_read:
+= next()
+? count > 4 else .last
+= fail("more than four arguments")
+.last:
+? count > 0 else .pop
+= op("move $a")
+> op_number(count - 1);
+lw $t0, count
+addiu $a0, $t0, -1
+jal op_number
+= op_text(", $t0")
+= note("argument ")
+= note_number(count)
+= done()
+.pop:
+> index = count - 2;
+lw $t0, count
+addiu $t0, $t0, -2
+sw $t0, index
+.pop_next:
+?while index >= 0 else .result
+= op("lw $a")
+= op_number(index)
+= op_text(", 0($sp)")
+= note("argument ")
+> note_number(index + 1);
+lw $t0, index
+addiu $a0, $t0, 1
+jal note_number
+= done()
+= op("addiu $sp, $sp, 4")
+= note("pop")
+= done()
+= dec index
+back .pop_next
+.result:
+= set type_base = BASE_INT32
+= set type_depth = 0
+= set type_is_array = 0
+= set place = PLACE_VALUE
+?if strcmp(callee, "print_string") == 0 else .print_int
+= op("li $v0, 4")
+= note("syscall 4 = print_string")
+= done()
+= emit("syscall")
+= set type_base = BASE_VOID
+= return
+.print_int:
+?elseif strcmp(callee, "print_int") == 0 else .print_char
+= op("li $v0, 1")
+= note("syscall 1 = print_int")
+= done()
+= emit("syscall")
+= set type_base = BASE_VOID
+= return
+.print_char:
+?elseif strcmp(callee, "print_char") == 0 else .read_char
+= op("li $v0, 11")
+= note("syscall 11 = print_char")
+= done()
+= emit("syscall")
+= set type_base = BASE_VOID
+= return
+.read_char:
+?elseif strcmp(callee, "read_char") == 0 else .os_exit
+= op("li $v0, 12")
+= note("syscall 12 = read_char (-1 at EOF)")
+= done()
+skip .syscall
+.os_exit:
+?elseif strcmp(callee, "os_exit") == 0 else .os_read
+= op("li $v0, 17")
+= note("syscall 17 = exit2 (status in $a0)")
+= done()
+= emit("syscall")
+= set type_base = BASE_VOID
+= return
+.os_read:
+?elseif strcmp(callee, "os_read") == 0 else .os_write
+= emit("li $v0, 14")
+skip .syscall
+.os_write:
+?elseif strcmp(callee, "os_write") == 0 else .os_open
+= emit("li $v0, 15")
+skip .syscall
+.os_open:
+?elseif strcmp(callee, "os_open") == 0 else .os_close
+= emit("li $v0, 13")
+skip .syscall
+.os_close:
+?elseif strcmp(callee, "os_close") == 0 else .os_brk
+= emit("li $v0, 16")
+skip .syscall
+.os_brk:
+?elseif strcmp(callee, "os_brk") == 0 else .read_int
+= os_brk_call()
+= return
+.read_int:
+?elseif strcmp(callee, "read_int_from_stdin") == 0 else .routine
+= op("li $v0, 5")
+= note("syscall 5 = read_int")
+= done()
+= emit("syscall")
+= op("sw $v0, 0($a0)")
+= note("the number, through the pointer")
+= done()
+= op("move $t0, $a3")
+= note("0, or not 0 at EOF")
+= done()
+= return
+.routine:
+= op("jal ")
+= op_text(callee)
+= done()
+= emit("move $t0, $v0")
+= function <- find_symbol(callee)
+? function >= 0 else .routine_end
+> type_base = symbol_base[function];
+lw $t0, function
+sll $t0, $t0, 2
+lw $t1, symbol_base($t0)
+sw $t1, type_base
+> type_depth = symbol_depth[function];
+lw $t0, function
+sll $t0, $t0, 2
+lw $t1, symbol_depth($t0)
+sw $t1, type_depth
+.routine_end:
+= return
+.syscall:
+= emit("syscall")
+= emit("move $t0, $v0")
+end
+
+fn macro_use
+: macro the #define's symbol | saved_position where the use is | saved_line its line | saved_length the source's length
+= set saved_position = token_start
+= set saved_line = token_line
+= set saved_length = source_length
+> position = symbol_value[macro];
+lw $t0, macro
+sll $t0, $t0, 2
+lw $t0, symbol_value($t0)
+sw $t0, position
+= set source_length = position ; the expression ends with its line
+.line_end:
+> while (source_length < saved_length && source[source_length] != '\n')
+bf source_length < saved_length, .line_found
+lw $t0, source_length
+lb $t0, source($t0)
+beq $t0, '\n', .line_found
+= inc source_length
+back .line_end
+.line_found:
+= next()
+= expression()
+= load()
+? token != TOKEN_END else .whole
+= fail("a #define must be one expression")
+.whole:
+= set source_length = saved_length
+= rewind_to(saved_position, saved_line)
+end
+
+fn name_reference
+: limit a <limits.h> constant's value, as text | name the name | message "undeclared name ", then the name | index its symbol, or -1
+= strcpy(name, token_text)
+= next()
+? is("(") else .limits
+= call(name)
+= return
+.limits:
+= set limit = ""
+? strcmp(name, "CHAR_MIN") == 0 else .char_max
+= set limit = "-128"
+.char_max:
+? strcmp(name, "CHAR_MAX") == 0 else .int_min
+= set limit = "127"
+.int_min:
+> if (strcmp(name, "INT_MIN") == 0 || strcmp(name, "INT32_MIN") == 0)
+bt strcmp(name, "INT_MIN") == 0, .int_min_seen
+bf strcmp(name, "INT32_MIN") == 0, .int_max
+.int_min_seen:
+= set limit = "-2147483648"
+.int_max:
+> if (strcmp(name, "INT_MAX") == 0 || strcmp(name, "INT32_MAX") == 0)
+bt strcmp(name, "INT_MAX") == 0, .int_max_seen
+bf strcmp(name, "INT32_MAX") == 0, .limit
+.int_max_seen:
+= set limit = "2147483647"
+.limit:
+> if (limit[0] != 0)
+lw $t0, limit
+lb $t0, 0($t0)
+beqz $t0, .find
+= op("li $t0, ")
+= op_text(limit)
+= note(name)
+= done()
+= set place = PLACE_VALUE
+= set type_base = BASE_INT32
+= set type_depth = 0
+= set type_is_array = 0
+= return
+.find:
+= index <- find_symbol(name)
+? index < 0 else .macro
+= strcpy(message, "undeclared name ")
+= cat(message, name)
+= fail(message)
+.macro:
+> if (symbol_kind[index] == SYMBOL_MACRO)
+lw $t0, index
+sll $t0, $t0, 2
+lw $t0, symbol_kind($t0)
+bne $t0, SYMBOL_MACRO, .function
+= macro_use(index)
+= return
+.function:
+> if (symbol_kind[index] == SYMBOL_FUNCTION)
+lw $t0, index
+sll $t0, $t0, 2
+lw $t0, symbol_kind($t0)
+bne $t0, SYMBOL_FUNCTION, .constant
+= op("la $t0, ")
+= op_text(name)
+= note("the function's address")
+= done()
+= set place = PLACE_VALUE
+= set type_base = BASE_VOID
+= set type_depth = 1
+= set type_is_array = 0
+= return
+.constant:
+> if (symbol_kind[index] == SYMBOL_CONSTANT)
+lw $t0, index
+sll $t0, $t0, 2
+lw $t0, symbol_kind($t0)
+bne $t0, SYMBOL_CONSTANT, .variable
+= op("li $t0, ")
+> op_number(symbol_value[index]);
+lw $t0, index
+sll $t0, $t0, 2
+lw $a0, symbol_value($t0)
+jal op_number
+= note(name)
+= done()
+= set place = PLACE_VALUE
+= set type_base = BASE_INT32
+= set type_depth = 0
+= set type_is_array = 0
+= return
+.variable:
+= set place = PLACE_GLOBAL
+> if (symbol_kind[index] == SYMBOL_LOCAL)
+lw $t0, index
+sll $t0, $t0, 2
+lw $t0, symbol_kind($t0)
+bne $t0, SYMBOL_LOCAL, .type
+= set place = PLACE_LOCAL
+.type:
+= set place_symbol = index
+> type_base = symbol_base[index];
+lw $t0, index
+sll $t0, $t0, 2
+lw $t1, symbol_base($t0)
+sw $t1, type_base
+> type_depth = symbol_depth[index];
+lw $t0, index
+sll $t0, $t0, 2
+lw $t1, symbol_depth($t0)
+sw $t1, type_depth
+> type_is_array = symbol_count_of[index] > 0;
+lw $t0, index
+sll $t0, $t0, 2
+lw $t1, symbol_count_of($t0)
+sgt $t1, $t1, $zero
+sw $t1, type_is_array
+end
+
+fn primary
+> if (token == TOKEN_NUMBER || token == TOKEN_CHARACTER)
+bt token == TOKEN_NUMBER, .number
+bf token == TOKEN_CHARACTER, .string
+.number:
+= op("li $t0, ")
+= op_number(token_value)
+= done()
+= next()
+= set place = PLACE_VALUE
+= set type_base = BASE_INT32
+= set type_depth = 0
+= set type_is_array = 0
+skip .end
+.string:
+?elseif token == TOKEN_STRING else .word
+= string_literal()
+= next()
+skip .end
+.word:
+?elseif token == TOKEN_WORD else .parenthesis
+= name_reference()
+skip .end
+.parenthesis:
+?elseif is("(") else .none
+= next()
+= expression()
+= expect(")")
+skip .end
+.none:
+= fail("expected an expression")
+.end:
+end
+
+fn element_shift
+: base the pointer's base type | depth the pointer's depth
+> return element_size(base, depth) / 2;
+element_size(base, depth)
+sra $v0, $v0, 1 ; 1, 2 or 4, so a shift halves it
+end
+
+fn scale_index
+: index_register "$t0" or "$t1" | base the pointer's base type | depth the pointer's depth
+? element_shift(base, depth) == 0 else .scale
+= return
+.scale:
+= op("sll ")
+= op_text(index_register)
+= op_text(", ")
+= op_text(index_register)
+= op_text(", ")
+> op_number(element_shift(base, depth));
+element_shift(base, depth)
+op_number($v0)
+= note("index * ")
+> note_number(element_size(base, depth));
+element_size(base, depth)
+note_number($v0)
+= done()
+end
+
+fn postfix
+: base the element's base type | depth the pointer's depth
+= primary()
+.index:
+?while is("[") else .end
+= next()
+= load() ; the array's address, or the pointer's value
+= set base = type_base
+= set depth = type_depth
+= push_t0()
+= expression()
+= load()
+?if depth > 0 else .swapped
+= scale_index("$t0", base, depth)
+= pop_t1()
+skip .add
+.swapped:
+> base = type_base;
+lw $t0, type_base
+sw $t0, base ; 2[a] is a[2]
+= set depth = type_depth
+? depth == 0 else .pointer
+= fail("* and [] need a pointer or an array")
+.pointer:
+= pop_t1()
+= scale_index("$t1", base, depth)
+.add:
+= op("addu $t0, $t1, $t0")
+= note("address of the element")
+= done()
+= expect("]")
+= set place = PLACE_ADDRESS
+= set type_base = base
+> type_depth = depth - 1;
+lw $t0, depth
+addiu $t0, $t0, -1
+sw $t0, type_depth
+= set type_is_array = 0
+back .index
+.end:
+end
+
+fn narrow
+: base the type to fit | depth its pointer depth | bits bits to shift away | type the type's name
+> if (depth > 0 || base == BASE_VOID || base_size(base) == 4)
+bt depth > 0, .fits
+bt base == BASE_VOID, .fits
+bf base_size(base) == 4, .narrow
+.fits:
+= return
+.narrow:
+= type_name(base, 0, 0, type)
+> bits = 32 - 8 * base_size(base);
+base_size(base)
+sll $t0, $v0, 3
+li $t1, 32
+subu $t0, $t1, $t0
+sw $t0, bits
+?if base == BASE_UINT8 else .half
+= op("andi $t0, $t0, 255")
+= note("keep the low byte: ")
+skip .end
+.half:
+?elseif base == BASE_UINT16 else .signed
+= op("andi $t0, $t0, 65535")
+= note("keep the low two bytes: ")
+skip .end
+.signed:
+= op("sll $t0, $t0, ")
+= op_number(bits)
+= done()
+= op("sra $t0, $t0, ")
+= op_number(bits)
+= note("keep the low bytes, with their sign: ")
+.end:
+= note(type)
+= done()
+end

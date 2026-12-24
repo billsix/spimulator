@@ -82,11 +82,11 @@ show:
   own `_start`); keep the C simple enough that `-O0` output stays a faithful
   line-by-line image of the source.
 - **Keep it inside the subset the course's own compiler parses.** The example C is the
-  input of `tasks/mini-c-compiler.md`, a small C compiler the students write that
-  targets spim, which only has to accept the constructs the examples use. Every
-  construct a demo adds is one more the compiler must parse, so a new demo uses only
-  what the others already use (today: no `struct`, `typedef`, `enum` or `goto`;
-  declarations first). (William Emerison Six <billsix@gmail.com>, 2026-11-14.)
+  input of `tasks/archive/2026/12/24/mini-c-compiler.md`, a small C compiler the
+  students write that targets spim, which only has to accept the constructs the examples
+  use. Every construct a demo adds is one more the compiler must parse, so a new demo
+  uses only what the others already use (today: no `struct`, `typedef`, `enum` or
+  `goto`; declarations first). (William Emerison Six <billsix@gmail.com>, 2026-11-14.)
 
 ## Only what the assembly has
 

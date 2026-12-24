@@ -1,0 +1,85 @@
+# Copyright (c) 2026 William Emerison Six
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+
+
+# C source: spimcc.c, beside this file.  This is that program translated to MIPS by
+# hand, function by function.
+
+
+# Invocations, from this file's directory (the C text comes in on stdin):
+#   spimulator -ldata 8000000 -f ../../lib/libstr/libstr.asm -f spimcc.asm \
+#       < ../../intro/helloworld/helloworld.c > hello.asm
+#   spimulator -f hello.asm
+#
+#   -ldata gives it room: its arrays need about 2 MB of data, and spimulator's
+#   default is 1 MB.
+
+
+#PURPOSE:  spimcc, the mini C compiler: reads one SpimC program on stdin and writes
+#          MIPS assembly on stdout (or an error naming a line, with exit status 1).
+#          How it works is the comment at the top of spimcc.c: one pass, no syntax
+#          tree, every expression's value left in the compiled program's $t0.
+#
+#          TWO PROGRAMS' REGISTERS.  Text such as "sw $t0, 0($sp)" in a string is an
+#          instruction of the program being compiled.  The compiler's own
+#          instructions use $t0 to $t3 for something else: working copies.
+#
+#          ONE PROCEDURE PER C FUNCTION, in the C's order and under its name; the
+#          C's _start is main.  strcmp, strcpy, strlen, strncmp and strncpy come from
+#          lib/libstr/libstr.asm.
+#
+#          STACK-VISIBLE STYLE.  Every parameter and local lives in the slot its
+#          SYMBOL TABLE names, from the prologue to the epilogue, so the tables'
+#          register column is a dash.  A statement copies what it needs into $t0 to
+#          $t3 and stores the result back, and no register keeps a value from one
+#          statement to the next.  A call takes its arguments in $a0 to $a3 and
+#          returns in $v0.  `return` jumps to NAME_return, the epilogue.
+#
+#          RECURSION.  A nested expression or statement makes the parser call itself
+#          (expression -> logical -> binary -> unary -> postfix -> primary ->
+#          expression for a parenthesis).  Each call has a frame of its own, so its
+#          locals are not disturbed by the inner one's.
+#
+#          A bracket in the comment column (-. | -') joins the instructions of one C
+#          statement, its C on the first line, or on the comment line above when it
+#          is long ("as above").  Labels are NAME_what, NAME the procedure's.
+#          Style reference: tasks/reference/mips-asm-teaching-style.md
+#
+@GLOBAL_TABLE@
+#
+#  SNAPSHOT (input: intro/helloworld/helloworld.c; string_data has called
+#  decimal(13, number) for the size of "hello world\n", 12 characters and a NUL; at
+#  decimal_copy after one pass)
+#
+#          decimal's stack frame                      what comes next
+#     +--------------------------------+
+#     | -8($fp)   value     =  13      |
+#     | -12($fp)  text      =  number  |  ------>  text[0] = '1', in string_data's frame
+#     | -28($fp)  digits[]  =  "31"    |  digits, last first
+#     | -32($fp)  count     =   1      |  one digit left: '3'
+#     | -36($fp)  index     =   1      |  where it goes
+#     | -40($fp)  magnitude =   0      |  the division loop is over
+#     +--------------------------------+
+#
+#  The next pass makes count 0, copies digits[0] ('3') to text[1], and the loop ends:
+#  text is "13", the bytes column of the string's row in the output below.
+#
+@CANONICAL@

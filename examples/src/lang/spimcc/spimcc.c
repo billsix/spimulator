@@ -28,9 +28,9 @@
  *          tasks/reference/spimc-subset.md; anything else stops the
  *          compiler with a line-numbered error and exit status 1.
  *
- *          The compiler is written in SpimC itself, so that it can later
- *          be translated to MIPS by hand and compile itself
- *          (tasks/mini-c-compiler.md).
+ *          The compiler is written in SpimC itself, so it can compile
+ *          itself.  spimcc.asm, beside this file, is this program translated
+ *          to MIPS by hand; a change here is made there too.
  *
  *          SHAPE: syntax-directed translation in one pass, Crenshaw's
  *          "Let's Build a Compiler" style: a recursive-descent parser

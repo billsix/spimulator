@@ -118,8 +118,9 @@ explains instructions as they execute.
   `haskell-examples`).
 - `port/spimcc-haskell/` — a short SpimC compiler in Haskell with Parsec, which
   **defines the SpimC language**; `examples/src/lang/spimcc/spimcc.c` is the one
-  students read, and a difference between them goes to the maintainer. `port/README.md`,
-  "The other compiler here".
+  students read, `spimcc.asm` beside it is the same program translated to MIPS by hand
+  (change both together; the tests compare their output). A difference from the Haskell
+  one goes to the maintainer. `port/README.md`, "The other compiler here".
 - `deps/` — **third-party**: ncurses and libedit, vendored as released for the static
   build (`make update-ncurses NCURSES_REF=…`, `make update-libedit LIBEDIT_REF=…`), and
   the files of Dear ImGui that `gui/` compiles (`make update-imgui IMGUI_REF=…`). Never
