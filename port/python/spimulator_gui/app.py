@@ -86,6 +86,28 @@ class Explanation:
         self.at += 1
 
 
+def window_scale(window: Any) -> float:
+    """How many of the window's units one of the program's is.
+
+    Under Wayland it is 1: a unit there is already as large as the desktop's settings
+    ask for. Under X11 a unit is a pixel, and the settings are only reported.
+
+    Args:
+        window: the GLFW window.
+
+    Returns:
+        float: the scale, from 1 to 4.
+    """
+    if glfw.get_platform() != glfw.PLATFORM_X11:
+        return 1.0
+    return min(max(glfw.get_window_content_scale(window)[0], 1.0), 4.0)
+
+
+def scaled(length: float) -> float:
+    """A length, made larger if the desktop's settings ask for it."""
+    return length * imgui.get_style().font_scale_dpi
+
+
 class App:
     """The windows, and what is chosen in them."""
 
@@ -259,7 +281,7 @@ class App:
         if self.show_assembler:
             self.show_assembler = self.window(
                 "What the assembler did",
-                (area.x * 0.15, top + 60),
+                (area.x * 0.15, top + scaled(60)),
                 (area.x * 0.6, area.y * 0.7),
                 self.assembler,
                 closable=True,
@@ -267,8 +289,8 @@ class App:
         if self.show_open:
             self.show_open = self.window(
                 "Open a program",
-                (area.x * 0.25, top + 120),
-                (area.x * 0.5, 190),
+                (area.x * 0.25, top + scaled(120)),
+                (area.x * 0.5, scaled(190)),
                 self.open_window,
                 closable=True,
             )
@@ -678,7 +700,7 @@ class App:
     @staticmethod
     def choice(label: str, chosen: str, choices: tuple[str, ...]) -> str:
         """A list to choose from; the one chosen."""
-        imgui.set_next_item_width(130)
+        imgui.set_next_item_width(scaled(130))
         if imgui.begin_combo(label, chosen):
             for one in choices:
                 if imgui.selectable(one, one == chosen)[0]:
@@ -717,7 +739,7 @@ class App:
                 REGISTER_PAGES.get(name, f"reg:{name}"),
                 name,
             )
-            imgui.same_line(60)
+            imgui.same_line(scaled(60))
             # An address is no use in decimal.
             form: str = (
                 "hex"
@@ -744,7 +766,7 @@ class App:
         self.memory_format = self.choice("##form", self.memory_format, FORMATS)
         region: str = self.region
         if region == "an address":
-            imgui.set_next_item_width(130)
+            imgui.set_next_item_width(scaled(130))
             _, self.address = imgui.input_text(
                 "hex",
                 self.address,
@@ -814,7 +836,10 @@ class App:
     def explanation(self, number: int, shown: Explanation, area: imgui.ImVec2) -> None:
         """One explanation window; closing it forgets its trail."""
         imgui.set_next_window_pos(
-            imgui.ImVec2(area.x * 0.30 + 30 * number, 90 + 30 * number),
+            imgui.ImVec2(
+                area.x * 0.30 + scaled(30 * number),
+                scaled(90 + 30 * number),
+            ),
             imgui.Cond_.first_use_ever,
         )
         imgui.set_next_window_size(
@@ -920,10 +945,15 @@ def main() -> int:
     if not window:
         glfw.terminate()
         sys.exit("spimulator-python-gui: could not open an OpenGL 3.3 window")
+    scale: float = window_scale(window)
+    if scale > 1.0:
+        glfw.set_window_size(window, *(round(length * scale) for length in SIZE))
     glfw.make_context_current(window)
     glfw.swap_interval(1)
     GL.glBindVertexArray(GL.glGenVertexArrays(1))
     imgui.create_context()
+    imgui.get_style().scale_all_sizes(scale)
+    imgui.get_style().font_scale_dpi = scale
     imgui.get_io().set_ini_filename(
         ""
     )  # keep the window layout out of the user's files

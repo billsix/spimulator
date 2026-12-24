@@ -3,7 +3,8 @@
 # The Fedora packages of the graphical front ends' image: Python and OpenGL for the
 # Dear ImGui one, C, C++ and SDL2 for the C one (Dear ImGui too), Rust and WebKitGTK for
 # the Tauri one, the X11 and Wayland libraries
-# they open their windows with, and a virtual display for `make gui-check`.
+# they open their windows with, and virtual X11 and Wayland displays (Xvfb, sway) for
+# `make gui-check`.
 #
 # Runs in `podman build` (port/gui/Dockerfile) and on a Fedora host alike.
 set -uo pipefail
@@ -42,6 +43,8 @@ dnf install -y ImageMagick \
                python3-pip \
                rust \
                rustfmt \
+               sway \
                webkit2gtk4.1-devel \
                xdotool \
-               xorg-x11-server-Xvfb
+               xorg-x11-server-Xvfb \
+               xrdb

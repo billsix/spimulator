@@ -4,6 +4,7 @@
 
 #include "imgui-wrapper.h"
 
+#include <algorithm>
 #include <cstdio>
 
 #include <SDL.h>
@@ -32,6 +33,16 @@ Program program;
 
 ImVec4 opaque(gui_color color) {
   return ImVec4(color.red, color.green, color.blue, 1.0F);
+}
+
+/* How many of the window's units one of the program's is.  Under Wayland and
+   in a browser it is 1: a unit there is already as large as the desktop's
+   settings ask for, and holds more than one pixel on a fine display.  Under
+   X11 a unit is a pixel, and the settings are only reported. */
+float window_scale() {
+  return std::clamp(ImGui_ImplSDL2_GetContentScaleForWindow(program.window),
+                    1.0F,
+                    4.0F);
 }
 
 /* Draw one picture. */
@@ -79,6 +90,10 @@ int gui_run(const char* title,
             const char* font_file,
             float font_size,
             void (*frame)(void)) {
+  /* sdl2-compat, which is SDL2 on Fedora, otherwise makes a Wayland window's
+     unit one pixel, and SDL_WINDOW_ALLOW_HIGHDPI has no effect: everything is
+     tiny on a fine display.  Older SDL2 headers have no name for this. */
+  SDL_SetHint("SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY", "0");
   if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) {
     std::fprintf(stderr, "could not open a display: %s\n", SDL_GetError());
     return 1;
@@ -113,7 +128,19 @@ int gui_run(const char* title,
   }
   SDL_GL_SetSwapInterval(1);
 
+  const float scale = window_scale();
+  if (scale > 1.0F) {
+    SDL_SetWindowSize(program.window,
+                      static_cast<int>(SDL_lroundf(size.x * scale)),
+                      static_cast<int>(SDL_lroundf(size.y * scale)));
+    SDL_SetWindowPosition(program.window,
+                          SDL_WINDOWPOS_CENTERED,
+                          SDL_WINDOWPOS_CENTERED);
+  }
+
   ImGui::CreateContext();
+  ImGui::GetStyle().ScaleAllSizes(scale);
+  ImGui::GetStyle().FontScaleDpi = scale;
   ImGuiIO& io = ImGui::GetIO();
   io.IniFilename = nullptr; /* keep the layout out of the user's files */
   if (SDL_RWops* const file = SDL_RWFromFile(font_file, "rb");
@@ -148,6 +175,10 @@ void gui_quit(void) { program.done = true; }
 gui_size gui_display_size(void) {
   const ImVec2 size = ImGui::GetMainViewport()->Size;
   return {size.x, size.y};
+}
+
+float gui_length(float length) {
+  return length * ImGui::GetStyle().FontScaleDpi;
 }
 
 double gui_time(void) {

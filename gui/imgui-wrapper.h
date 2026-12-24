@@ -45,6 +45,9 @@ int gui_run(const char* title,
 void gui_quit(void);
 /* The room for windows, and the seconds since the program started. */
 gui_size gui_display_size(void);
+/* LENGTH, made larger if the desktop's settings ask for it.  Every length that
+   is a number goes through this; one worked out from another does not. */
+float gui_length(float length);
 double gui_time(void);
 
 /* ------------ windows and what holds things ------------ */

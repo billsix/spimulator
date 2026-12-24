@@ -384,7 +384,7 @@ static int choose(const char* id,
                   int chosen,
                   const char* const* choices,
                   int count) {
-  gui_set_next_item_width(130.0F);
+  gui_set_next_item_width(gui_length(130.0F));
   if (gui_begin_combo(id, choices[chosen])) {
     for (int i = 0; i < count; i++) {
       if (gui_combo_item(choices[i], i == chosen)) chosen = i;
@@ -1249,7 +1249,7 @@ static void draw_registers(void) {
                         number < GENERAL_PURPOSE_REGISTER_COUNT ? "$" : "",
                         register_name(number)),
               register_page(number));
-      gui_same_line_at(60.0F);
+      gui_same_line_at(gui_length(60.0F));
       char value[VALUE_TEXT_SIZE];
       const value_form form =
           register_form == FORM_DECIMAL && holds_address(number)
@@ -1316,7 +1316,7 @@ static void draw_memory(void) {
       (value_form)choose("##form", (int)memory_form, form_names, FORM_COUNT);
   const char* name = region_names[region];
   if (region == REGION_ADDRESS) {
-    gui_set_next_item_width(130.0F);
+    gui_set_next_item_width(gui_length(130.0F));
     gui_input_hexadecimal("hex", address_typed, sizeof address_typed);
     name = address_typed[0] != '\0' ? address_typed : "0";
   }
@@ -1417,9 +1417,9 @@ static void draw_explanations(gui_size area) {
   for (int i = 0; i < EXPLANATION_MAX; i++) {
     explanation* const shown = &explanations[i];
     if (shown->id == 0) continue;
-    const float shift = 30.0F * (float)i;
+    const float shift = gui_length(30.0F * (float)i);
     gui_place_next_window(
-        (gui_size){.x = area.x * 0.30F + shift, .y = 90.0F + shift},
+        (gui_size){.x = area.x * 0.30F + shift, .y = gui_length(90.0F) + shift},
         (gui_size){.x = area.x * 0.42F, .y = area.y * 0.5F});
     if (explanation_to_focus == shown) {
       gui_focus_next_window();
@@ -1505,14 +1505,14 @@ static void frame(void) {
               nullptr);
   if (show_assembler)
     draw_window("What the assembler did",
-                (gui_size){.x = area.x * 0.15F, .y = top + 60.0F},
+                (gui_size){.x = area.x * 0.15F, .y = top + gui_length(60.0F)},
                 (gui_size){.x = area.x * 0.6F, .y = area.y * 0.7F},
                 draw_assembler,
                 &show_assembler);
   if (show_open)
     draw_window("Open a program",
-                (gui_size){.x = area.x * 0.25F, .y = top + 120.0F},
-                (gui_size){.x = area.x * 0.5F, .y = 190.0F},
+                (gui_size){.x = area.x * 0.25F, .y = top + gui_length(120.0F)},
+                (gui_size){.x = area.x * 0.5F, .y = gui_length(190.0F)},
                 draw_open,
                 &show_open);
   if (show_source)
