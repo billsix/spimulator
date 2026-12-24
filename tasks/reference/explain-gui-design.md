@@ -145,6 +145,13 @@ Dear ImGui and Emscripten are in github.com/billsix/runClaudeInContainer
 - **Only the Wayland socket is mounted**, not the whole of `XDG_RUNTIME_DIR`, which also
   holds the ssh and gpg agents' sockets. The Makefile follows WSL's link for it, and
   leaves Wayland out when there is no socket, so the windows open through X11.
+- **The windows follow the desktop's scale.** Under Wayland a window's size is in units
+  that the compositor scales, so the program does nothing, except to ask for that:
+  Fedora's SDL2 is `sdl2-compat`, which by default makes a unit one pixel
+  (`SDL_VIDEO_WAYLAND_SCALE_TO_DISPLAY`, set to `0` in `gui_run`). Under X11 a unit is a
+  pixel, and the font, the style, the window and every fixed length are scaled by the
+  desktop's DPI over 96 (`gui_length`; `scaled` in Python). A new fixed length must go
+  through that function. Tauri's web engine scales by itself.
 - **The Tauri crate has its own workspace**, outside the Rust port's build, which uses
   the standard library only and is built offline.
 - **The Rust engine runs on one thread of its own.** Its state cannot move between
@@ -160,6 +167,8 @@ Dear ImGui and Emscripten are in github.com/billsix/runClaudeInContainer
 - `make image` runs the comparison, the linters and the doctests.
 - `make gui-check` runs the Tauri crate's and the web page's linters, then opens each
   window on a virtual display, steps a demo in each, and fails if the picture does not
-  change. It does not run in CI: its image takes long to build.
+  change. It also opens the two Dear ImGui windows on virtual X11 and Wayland desktops
+  set to 160 DPI and compares their sizes. It does not run in CI: its image takes long
+  to build.
 - `make gui-web-check` does the same for the browser version, and compares its session
   and compiles every demo in SpimC there.

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Check the three graphical teaching modes: their linters, and that each one opens,
-# loads a demo and steps it.  `make gui-check` runs this in the spimulator-gui image.
+# loads a demo and steps it, and that the Dear ImGui ones follow the desktop's scale.
+# `make gui-check` runs this in the spimulator-gui image.
 # The parts with no window are checked with the engine ports (port/meson.build).
 #
 # Every step runs, and the script fails if any of them failed.
@@ -74,5 +75,67 @@ opens rust "$CARGO_TARGET_DIR/release/spimulator-rust-gui"
 
 kill $display
 wait $display 2>/dev/null
+
+# Follow the desktop's scale: on a desktop set to 160 DPI the window asks for 1440x900 of
+# a Wayland desktop's units, and for 5/3 of that in an X11 desktop's pixels.
+# sized NAME DESKTOP EXPECTED FOUND
+sized() {
+    if [ "$4" = "$3" ]; then
+        echo "$1: the right size on a fine $2 display"
+    else
+        echo "$1: $4 on a fine $2 display, not $3"
+        status=1
+    fi
+}
+
+# -noreset: otherwise the setting is lost when xrdb disconnects.
+Xvfb :96 -screen 0 2560x1600x24 -noreset >/dev/null 2>&1 &
+display=$!
+sleep 1
+echo "Xft.dpi: 160" | DISPLAY=:96 xrdb -nocpp -merge -
+# A container refuses the file capability on Fedora's sway; a copy has none.
+cp /usr/bin/sway "$runtime/sway"
+printf 'output HEADLESS-1 mode 2560x1600 scale 1.6666\nfor_window [title=".*"] floating enable\n' \
+    >"$runtime/sway.conf"
+env -u DISPLAY WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+    SWAYSOCK="$runtime/sway.sock" "$runtime/sway" -c "$runtime/sway.conf" >"$runtime/sway.log" 2>&1 &
+desktop=$!
+sleep 3
+wayland="$(basename "$(find "$runtime" -name 'wayland-?' | head -1)")"
+
+# fits NAME COMMAND...: the window has the right size on both desktops.
+fits() {
+    local name=$1 process found
+    shift
+    DISPLAY=:96 "$@" 2>"$runtime/$name-x11.log" &
+    process=$!
+    sleep 5
+    # xdotool prints "  Geometry: 2400x1500".
+    found="$(DISPLAY=:96 xdotool search --name '^spimulator' getwindowgeometry | sed -n 's/.*Geometry: //p' | tail -1)"
+    sized "$name" X11 2400x1500 "$found"
+    kill $process 2>/dev/null
+    wait $process 2>/dev/null
+    env -u DISPLAY WAYLAND_DISPLAY="$wayland" PYOPENGL_PLATFORM=egl "$@" 2>"$runtime/$name-wayland.log" &
+    process=$!
+    sleep 5
+    found="$(SWAYSOCK="$runtime/sway.sock" swaymsg -t get_tree | /venv/bin/python -c '
+import json, sys
+def windows(node):
+    if (node.get("name") or "").startswith("spimulator") and node.get("pid"):
+        yield node["geometry"]
+    for child in node["nodes"] + node["floating_nodes"]:
+        yield from windows(child)
+for size in windows(json.load(sys.stdin)):
+    print(size["width"], size["height"], sep="x")')"
+    sized "$name" Wayland 1440x900 "$found"
+    kill $process 2>/dev/null
+    wait $process 2>/dev/null
+}
+
+fits c builddir/gui/spimulator-c-gui
+fits python port/python/spimulator-python-gui
+
+kill $display $desktop
+wait $display $desktop 2>/dev/null
 rm -r "$runtime"
 exit $status
