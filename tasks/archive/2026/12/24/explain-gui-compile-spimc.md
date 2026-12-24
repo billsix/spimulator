@@ -13,7 +13,7 @@ How it works: `tasks/reference/explain-gui-design.md`, "Compiling C in the windo
 The request: "for the imgui c++, I want to be able to actually compile our C code into
 our assembly code, interactively, using the spimcc language. As a first task, get it
 done natively for the native gui." The browser's half is
-`tasks/explain-gui-web-file-system.md`.
+`tasks/archive/2026/12/24/explain-gui-web-file-system.md`.
 
 ## What was decided and done
 
