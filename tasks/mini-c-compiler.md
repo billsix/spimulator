@@ -300,8 +300,7 @@ included, and the conformance pass was finished
    `print-char.c` and did not link; `test_spimcc.py` now runs that header's commands.
    The C compiler also differs from the definition of the language in eight ways: decide
    those first (`tasks/spimcc-differs-from-its-definition.md`), or the hand translation
-   copies them.
-   Held on 2026-12-24 for the maintainer's answers to that task's question and to
-   question 8 of `tasks/precise-integer-types.md`, which asks whether to wait for the
-   sized types: both change `spimcc.c`, and each change after the translation would be
-   made twice.
+   copies them. Held on 2026-12-24 for the maintainer's answers to that task's question
+   and to question 8 of `tasks/precise-integer-types.md`, which asks whether to wait for
+   the sized types: both change `spimcc.c`, and each change after the translation would
+   be made twice.
