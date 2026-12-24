@@ -1,6 +1,7 @@
 // @ts-check
 // Open the teaching mode's page in a headless browser and use it: it must load with no
-// error and no request to another machine, pressing Step must change the picture, and a
+// error and no request to another machine, pressing Step must change the picture, a link
+// must lead to its address in the middle of the memory, and a
 // program written there must compile and still be there after a reload.
 // gui/web/check.sh runs this with Node, which has all that it needs.
 //
@@ -141,6 +142,26 @@ await command("Page.navigate", { url: address });
 const holds = async (expression) =>
   (await command("Runtime.evaluate", { expression })).result?.value === true;
 
+/** Whether a picture has the color that lights up what a link led to, in the middle of
+ * the Memory window.
+ * @type {(data: string) => Promise<boolean>} */
+const isMarked = async (data) =>
+  (await command("Runtime.evaluate", {
+    awaitPromise: true,
+    expression: `(async () => {
+      const image = new Image();
+      image.src = "data:image/png;base64,${data}";
+      await image.decode();
+      const context = new OffscreenCanvas(1440, 900).getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(1060, 645, 330, 50);
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] === 107 && data[i + 1] === 41 && data[i + 2] === 117) return true;
+      }
+      return false;
+    })()`,
+  })).result?.value === true;
+
 /** Wait for the page to take its "Loading..." away and draw.
  * @type {() => Promise<void>} */
 const load = async () => {
@@ -160,6 +181,11 @@ for (let i = 0; i < 3; i += 1) await click(30, 68);
 /** @type {string} */
 const after = await picture("web-2");
 if (before === after) problems.push("stepping changed nothing on the screen");
+// The value of pc, which leads to its instruction.
+await click(960, 737);
+if (!(await isMarked(await picture("web-link")))) {
+  problems.push("the link to memory did not put its address in the middle");
+}
 
 // Write a program, compile it, and load it: File > New C program, then the Source
 // window's "Compile and load".
@@ -187,6 +213,6 @@ await new Promise((resolve) => {
 rmSync(profile, { recursive: true, force: true });
 for (const problem of problems) console.error(`page: ${problem}`);
 if (problems.length === 0) {
-  console.log("page: opened, stepped, compiled a program and kept it");
+  console.log("page: opened, stepped, followed a link, compiled a program and kept it");
 }
 process.exit(problems.length === 0 ? 0 : 1);

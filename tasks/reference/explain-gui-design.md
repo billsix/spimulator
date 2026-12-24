@@ -65,8 +65,35 @@ what explains it is behind a link.** The learner is the text mode's
 - **Source** (the C program only): write SpimC or assembly, load it, and see the line of
   C that the next instruction came from.
 
-**Back** re-reads an earlier step from a list of the last 1,000. It does not undo the
-program, so the memory window says that it shows memory as it is now.
+## Links between the windows
+
+A register leads to **Registers**, an address to **Memory**, an instruction in memory to
+its line in **Program**. The window comes to the front, opened if it was collapsed, and
+what was asked for is in the middle and lights up for a moment. Resting the pointer on a
+link shows the value without going there. Memory has a Back button. A register's name in
+Registers still leads to its explanation page, and so do the names inside the pages.
+
+- **The sessions decide what is a link**, so the comparison tests it. A state's
+  `segments` say which values lie in the program's memory: any such value is a link,
+  wherever it is shown. `links KIND TEXT` cuts a text into registers, addresses and the
+  rest, and `locate ADDRESS` answers with the region that shows an address, what is
+  there, and its line in the source.
+- **What a word means depends on the text it is in**, so `links` is told the kind. In
+  what a step did (`step`), `t0`, a C variable, a label, a number and the words "an
+  address" can each be one; a variable goes before a register, as one may be named `lo`.
+  In the assembler's output (`program`) there are labels and `$t0`, and an instruction's
+  encoding is left alone, since `beq` begins with the digits of a data address. In a
+  message (`message`) only `$t0` and a hex address are, since a label may be an English
+  word.
+- **Two numbers in memory are not links**: the largest `int32_t` is the stack's last
+  byte and the least is where the kernel's text begins, but a program that has them
+  nearly always means the numbers.
+- **The first and the last word can be in the middle too**: after a link, half a window
+  is left free over and under the words. A region chosen by hand has no such space.
+- **"An address" shows the words around the one named**, 32 before it and 31 after.
+
+**Back**, in Program, re-reads an earlier step from a list of the last 1,000. It does
+not undo the program, so the memory window says that it shows memory as it is now.
 
 ## Compiling C in the window
 
@@ -117,8 +144,8 @@ Dear ImGui and Emscripten are in github.com/billsix/runClaudeInContainer
   `compare_sessions.py` compares it with the others. For that build
   `gui/web/session-node.js` shows the program the real files and environment.
 - **The page is checked in a headless browser** (`gui/web/check-page.mjs`), which fails
-  on an error in the console, on a request to another machine, and when stepping changes
-  nothing.
+  on an error in the console, on a request to another machine, when stepping changes
+  nothing, and when a link does not put its address in the middle of the memory.
 
 ## Decisions
 
@@ -167,7 +194,8 @@ Dear ImGui and Emscripten are in github.com/billsix/runClaudeInContainer
 - `make image` runs the comparison, the linters and the doctests.
 - `make gui-check` runs the Tauri crate's and the web page's linters, then opens each
   window on a virtual display, steps a demo in each, and fails if the picture does not
-  change. It also opens the two Dear ImGui windows on virtual X11 and Wayland desktops
+  change, or if the value of `pc` does not lead to its instruction in the middle of the
+  memory. It also opens the two Dear ImGui windows on virtual X11 and Wayland desktops
   set to 160 DPI and compares their sizes. It does not run in CI: its image takes long
   to build.
 - `make gui-web-check` does the same for the browser version, and compares its session

@@ -2,6 +2,7 @@
 
 The window shows little text at a time.  What a word or a number means is behind its
 link: a click explains it in the explanation window, and Ctrl-click opens another one.
+A register or an address leads to where it is in the Registers or the Memory window.
 
 The work is done by :class:`spimulator_gui.session.Session`; this module draws it with
 Dear ImGui.  The Tauri program in ``port/rust/tauri`` is the same thing on the Rust port.
@@ -13,6 +14,7 @@ import argparse
 import dataclasses
 import os
 import pathlib
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -54,6 +56,7 @@ REGISTER_PAGES: dict[str, str] = {
 STACK_POINTER: int = 29
 FRAME_POINTER: int = 30
 
+PLAIN: imgui.ImVec4 = imgui.ImVec4(1.0, 1.0, 1.0, 1.0)
 LINK: imgui.ImVec4 = imgui.ImVec4(0.45, 0.70, 1.0, 1.0)
 STRONG: imgui.ImVec4 = imgui.ImVec4(1.0, 0.85, 0.55, 1.0)
 CHANGED: imgui.ImVec4 = imgui.ImVec4(1.0, 0.75, 0.30, 1.0)
@@ -61,6 +64,15 @@ QUIET: imgui.ImVec4 = imgui.ImVec4(0.62, 0.62, 0.66, 1.0)
 PROBLEM: imgui.ImVec4 = imgui.ImVec4(1.0, 0.50, 0.45, 1.0)
 NEXT_ROW: imgui.ImVec4 = imgui.ImVec4(0.20, 0.36, 0.22, 1.0)
 SHOWN_ROW: imgui.ImVec4 = imgui.ImVec4(0.36, 0.30, 0.14, 1.0)
+MARKED: imgui.ImVec4 = imgui.ImVec4(0.42, 0.16, 0.46, 1.0)
+
+# How long what a link led to is lit up.
+MARKED_SECONDS: float = 1.2
+
+REGIONS: tuple[str, ...] = ("stack", "data", "program", "an address")
+
+# A word and the blanks after it, or the blanks before the first word.
+WORDS: re.Pattern[str] = re.compile(r"[^ ]+ *| +")
 
 SETTING_LABELS: dict[str, str] = {
     "delayed_branches": "Delayed branches",
@@ -84,6 +96,34 @@ class Explanation:
         """Show page, forgetting any that Back had left behind."""
         self.trail = [*self.trail[: self.at + 1], page]
         self.at += 1
+
+
+@dataclasses.dataclass
+class MemoryView:
+    """What the Memory window shows.
+
+    Attributes:
+        region: one of REGIONS.
+        address: the one typed, in hex.
+        margins: whether half a window is free over and under the words, so that
+            the first and the last can be in the middle.
+        scrolled: how far it is scrolled.
+    """
+
+    region: str = "stack"
+    address: str = "10010000"
+    margins: bool = False
+    scrolled: float = 0.0
+
+
+def register_written(number: int) -> str:
+    """The name of a register, by its place in a state's, as assembly has it.
+
+    Example:
+        >>> register_written(8), register_written(32)
+        ('$t0', 'pc')
+    """
+    return f"{'$' if number < 32 else ''}{REGISTERS[number]}"
 
 
 def window_scale(window: Any) -> float:
@@ -129,8 +169,21 @@ class App:
         self.typed: str = ""
         self.register_format: str = "decimal"
         self.memory_format: str = "decimal"
-        self.region: str = "stack"
-        self.address: str = "10010000"
+        self.memory_view: MemoryView = MemoryView()
+        # What it was before each link to it, for its Back button.
+        self.views_behind: list[MemoryView] = []
+        self.scroll_memory_back: bool = False
+        # Where a link led: the window it brings to the front, and what lights up
+        # there for a moment.
+        self.window_to_raise: str = ""
+        self.marked_until: float = 0.0
+        self.marked_register: int = -1
+        self.scroll_to_register: bool = False
+        self.marked_address: int = 0
+        self.scroll_to_address: bool = False
+        self.marked_line: tuple[int, int] = (0, 0)
+        # The pieces of the texts drawn lately, which are drawn many times.
+        self.pieces: dict[tuple[str, str], list[Json]] = {}
         self.scroll_to: tuple[int, int] = (0, 0)
         self.scroll_stack: bool = True
         self.practice: bool = False
@@ -151,6 +204,7 @@ class App:
         self.files = self.session.program()["files"]
         self.running = False
         self.revealed = 0
+        self.views_behind = []
         self.take(state)
 
     def load_demo(self, demo: Demo) -> None:
@@ -165,6 +219,7 @@ class App:
         place: Json = step if step is not None and reviewing else state["next"]
         self.scroll_to = (place["file"], place["line"])
         self.scroll_stack = True
+        self.pieces = {}
         match state["stopped_at"]:
             case "breakpoint":
                 self.notice = "Stopped at a breakpoint."
@@ -191,6 +246,175 @@ class App:
             state: Json = self.session.run(RUN_STEPS)
             self.running = state["status"] == "ready" and state["stopped_at"] == ""
             self.take(state)
+
+    # --- links to the other windows -----------------------------------------
+
+    def mark(
+        self,
+        register: int = -1,
+        address: int = 0,
+        line: tuple[int, int] = (0, 0),
+    ) -> None:
+        """Light up one thing for a moment, and nothing else."""
+        self.marked_register = register
+        self.marked_address = address
+        self.marked_line = line
+        self.marked_until = time.monotonic() + MARKED_SECONDS
+
+    def is_marked(self) -> bool:
+        """Whether what the last link led to is still lit up."""
+        return time.monotonic() < self.marked_until
+
+    def show_register(self, number: int) -> None:
+        """Bring the Registers window to the front, with one of them in sight."""
+        self.mark(register=number)
+        self.scroll_to_register = True
+        self.window_to_raise = "Registers"
+
+    def show_address(self, address: int) -> None:
+        """Bring the Memory window to the front, with address in the middle."""
+        found: Json = self.session.locate(f"{address:x}")
+        self.views_behind.append(self.memory_view)
+        self.memory_view = dataclasses.replace(
+            self.memory_view,
+            region=found["region"],
+        )
+        if found["region"] == "an address":
+            self.memory_view.address = f"{found['address']:08x}"
+        self.center_address(found["address"])
+        self.window_to_raise = "Memory"
+
+    def center_address(self, address: int) -> None:
+        """Mark address in the Memory window and put it in the middle."""
+        self.mark(address=address & ~3)
+        self.scroll_to_address = True
+        self.scroll_stack = False
+        self.memory_view.margins = True
+
+    def show_memory_behind(self) -> None:
+        """Show what the Memory window did before the last link to it."""
+        self.memory_view = self.views_behind.pop()
+        self.scroll_memory_back = True
+        self.scroll_to_address = False
+        self.scroll_stack = False
+
+    def show_line(self, place: tuple[int, int]) -> None:
+        """Bring the Program window to the front, with a line in the middle."""
+        self.mark(line=place)
+        self.scroll_to = place
+        self.window_to_raise = "Program"
+
+    def register_link(self, text: str, number: int) -> None:
+        """Text that leads to a register; pointing at it shows the value."""
+        if self.text_link(LINK, text):
+            self.show_register(number)
+        if imgui.is_item_hovered():
+            value: int = self.shown_registers()[number]
+            imgui.set_tooltip(
+                f"{register_written(number)} = {pages.written(value, 'decimal')} "
+                f"({pages.written(value, 'hex')})",
+            )
+
+    def address_link(self, color: imgui.ImVec4, text: str, address: int) -> None:
+        """Text that leads to an address; pointing at it shows what is there."""
+        if self.text_link(color, text):
+            self.show_address(address)
+        if imgui.is_item_hovered():
+            found: Json = self.session.locate(f"{address:x}")
+            name: str = f"{found['name']}: " if found["name"] else ""
+            value: int = found["value"]
+            imgui.set_tooltip(
+                f"{name}{found['text'].strip()}"
+                if found["text"]
+                else f"{found['address']:08x}  {name}"
+                f"{pages.written(value, 'decimal')} ({pages.written(value, 'hex')})",
+            )
+
+    @staticmethod
+    def text_link(color: imgui.ImVec4, text: str) -> bool:
+        """A link in a color; true when it is clicked."""
+        imgui.push_style_color(imgui.Col_.text_link, color)
+        clicked: bool = imgui.text_link(text)
+        imgui.pop_style_color()
+        return clicked
+
+    def value(self, value: int, form: str, color: imgui.ImVec4 | None = None) -> None:
+        """A value, a link if it is an address in the program's memory."""
+        text: str = pages.written(value, form)
+        if self.session.is_address(value):
+            self.address_link(color or LINK, text, value)
+        elif color is None:
+            imgui.text_unformatted(text)
+        else:
+            imgui.text_colored(color, text)
+
+    def linked_line(
+        self,
+        text: str,
+        kind: str,
+        color: imgui.ImVec4,
+        *,
+        wraps: bool = False,
+    ) -> None:
+        """One line, its registers and addresses linked.
+
+        Args:
+            text: the line.
+            kind: what it is, as :meth:`Session.links` has it.
+            color: the color of what is no link.
+            wraps: whether it goes on under itself at the window's edge.
+        """
+        right: float = (
+            imgui.get_cursor_screen_pos().x + imgui.get_content_region_avail().x
+        )
+        if (kind, text) not in self.pieces:
+            self.pieces[kind, text] = self.session.links(kind, text)["pieces"]
+        number: int = 0
+        if text == "":
+            imgui.text_unformatted("")
+        for piece in self.pieces[kind, text]:
+            is_link: bool = piece["register"] >= 0 or piece["address"] != 0
+            # A part stays together: a link, or a word and the blanks after it.
+            parts: list[str] = (
+                WORDS.findall(piece["text"])
+                if wraps and not is_link
+                else [piece["text"]]
+            )
+            for part in parts:
+                end: float = imgui.get_item_rect_max().x
+                width: float = imgui.calc_text_size(part.rstrip(" ")).x
+                if number > 0 and (not wraps or end + width <= right):
+                    imgui.same_line(0.0, 0.0)
+                imgui.push_id(number)
+                if piece["register"] >= 0:
+                    self.register_link(part, piece["register"])
+                elif piece["address"] != 0:
+                    self.address_link(LINK, part, piece["address"])
+                else:
+                    imgui.text_colored(color, part)
+                imgui.pop_id()
+                number += 1
+
+    def linked_text(
+        self,
+        text: str,
+        kind: str,
+        color: imgui.ImVec4,
+        *,
+        wraps: bool = False,
+    ) -> None:
+        """The same for every line of a text.
+
+        One out of sight is not looked at: the listing has thousands.
+        """
+        size: imgui.ImVec2 = imgui.ImVec2(1.0, imgui.get_text_line_height())
+        for number, line in enumerate(text.removesuffix("\n").split("\n")):
+            imgui.push_id(number)
+            if wraps or imgui.is_rect_visible(size):
+                self.linked_line(line, kind, color, wraps=wraps)
+            else:
+                imgui.text_unformatted(line)
+            imgui.pop_id()
 
     # --- drawing text -------------------------------------------------------
 
@@ -297,8 +521,8 @@ class App:
         for number, explanation in enumerate(list(self.explanations)):
             self.explanation(number, explanation, area)
 
-    @staticmethod
     def window(
+        self,
         title: str,
         position: tuple[float, float],
         size: tuple[float, float],
@@ -320,6 +544,10 @@ class App:
         """
         imgui.set_next_window_pos(imgui.ImVec2(*position), imgui.Cond_.first_use_ever)
         imgui.set_next_window_size(imgui.ImVec2(*size), imgui.Cond_.first_use_ever)
+        if self.window_to_raise == title:
+            imgui.set_next_window_focus()
+            imgui.set_next_window_collapsed(False)
+            self.window_to_raise = ""
         shown: bool
         still_open: bool | None
         shown, still_open = imgui.begin(title, True if closable else None)
@@ -531,8 +759,13 @@ class App:
             )
         else:
             pass  # an ordinary line
+        if self.marked_line == place and self.is_marked():
+            imgui.table_set_bg_color(
+                imgui.TableBgTarget_.row_bg0,
+                imgui.get_color_u32(MARKED),
+            )
         if self.scroll_to == place:
-            imgui.set_scroll_here_y(0.4)
+            imgui.set_scroll_here_y(0.5)
             self.scroll_to = (0, 0)
         imgui.table_next_column()
         imgui.push_id(file * 1_000_000 + number)
@@ -552,10 +785,8 @@ class App:
             imgui.text_colored(QUIET, f" {number:4d} ")
         if self.show_addresses:
             imgui.table_next_column()
-            imgui.text_colored(
-                QUIET,
-                f"{line['address']:08x} " if line["address"] else "",
-            )
+            if line["address"]:
+                self.address_link(QUIET, f"{line['address']:08x}", line["address"])
         imgui.table_next_column()
         text: str = line["text"].expandtabs(8)
         if text.lstrip().startswith("#"):
@@ -582,9 +813,15 @@ class App:
             imgui.text_wrapped(step["statement"])
         self.instruction_line(step)
         if step["c"]:
-            imgui.text_colored(STRONG, step["c"])
+            imgui.push_id("c")
+            self.linked_line(step["c"], "step", STRONG, wraps=True)
+            imgui.pop_id()
         if step["changed"]:
-            imgui.text_colored(CHANGED, f"=> {step['changed']}")
+            imgui.push_id("changed")
+            imgui.text_colored(CHANGED, "=> ")
+            imgui.same_line(0.0, 0.0)
+            self.linked_text(step["changed"], "step", CHANGED)
+            imgui.pop_id()
         call: str = f"syscall:{step['syscall']}"
         page: Page | None = self.pages.get(
             call,
@@ -599,7 +836,9 @@ class App:
         if step["delay_slot"]:
             self.link("It ran in a delay slot.", "term:delay-slot", "slot")
         if imgui.collapsing_header("In detail"):
+            imgui.push_id("detail")
             self.detail(step)
+            imgui.pop_id()
 
     def instruction_line(self, step: Json) -> None:
         """The instruction as written, its name and operands linked."""
@@ -607,44 +846,80 @@ class App:
         name: str = step["mnemonic"]
         self.link(name, f"instr:{name}", "mnemonic")
         for index, operand in enumerate(step["operands"]):
-            imgui.same_line()
-            self.link(operand["text"], operand["page"], f"operand{index}")
-            if operand["name"]:
+            imgui.push_id(index)
+            for text in (operand["text"], f"({operand['name']})"):
+                if text == "()":
+                    continue
                 imgui.same_line()
-                imgui.text_colored(QUIET, f"({operand['name']})")
+                if operand["page"].startswith("reg:"):
+                    self.register_link(text, operand["register"])
+                elif operand["address"] != 0:
+                    self.address_link(LINK, text, operand["address"])
+                elif text == operand["text"]:
+                    self.link(text, operand["page"], "operand")
+                else:
+                    imgui.text_colored(QUIET, text)
+            imgui.pop_id()
         if step["parts"] > 1:
             imgui.same_line()
             imgui.text_colored(QUIET, f"  part {step['part']} of {step['parts']}:")
             imgui.same_line()
-            imgui.text_unformatted(step["real"])
+            self.linked_line(step["real"], "program", PLAIN)
             imgui.same_line()
             self.link("why?", "term:pseudo-instruction", "pseudo")
+        if any(file["file"] == step["file"] for file in self.files):
+            imgui.same_line()
+            if self.text_link(QUIET, f"line {step['line']}"):
+                self.show_line((step["file"], step["line"]))
+            imgui.set_item_tooltip("Show it in the program")
 
     def detail(self, step: Json) -> None:
         """The machine's side of the step."""
-        imgui.text_unformatted(f"{step['address']:08x}  {step['real']}")
-        for read in step["reads"]:
-            imgui.text_unformatted(
-                f"read   ${REGISTERS[read['register']]} = "
-                f"{pages.written(read['value'], self.register_format)}",
-            )
-        for write in step["writes"]:
-            imgui.text_unformatted(
-                f"wrote  ${REGISTERS[write['register']]}: "
-                f"{pages.written(write['before'], self.register_format)} -> "
-                f"{pages.written(write['after'], self.register_format)}",
-            )
+        self.address_link(LINK, f"{step['address']:08x}", step["address"])
+        imgui.same_line()
+        self.linked_line(step["real"], "program", PLAIN)
+        for index, read in enumerate(step["reads"]):
+            imgui.push_id(f"read{index}")
+            self.detail_register("read   ", read["register"], " = ")
+            self.value(read["value"], self.register_format)
+            imgui.pop_id()
+        for index, write in enumerate(step["writes"]):
+            imgui.push_id(f"write{index}")
+            self.detail_register("wrote  ", write["register"], ": ")
+            imgui.push_id("before")
+            self.value(write["before"], self.register_format)
+            imgui.pop_id()
+            imgui.same_line(0.0, 0.0)
+            imgui.text_unformatted(" -> ")
+            imgui.same_line(0.0, 0.0)
+            self.value(write["after"], self.register_format)
+            imgui.pop_id()
         access: Json | None = step["memory"]
         if access is not None:
             what: str = "wrote" if access["wrote"] else "read "
-            imgui.text_unformatted(
-                f"{what}  {access['width']} bytes at {access['address']:08x}"
+            imgui.text_unformatted(f"{what}  {access['width']} bytes at ")
+            imgui.same_line(0.0, 0.0)
+            imgui.push_id("memory")
+            self.address_link(
+                LINK,
+                f"{access['address']:08x}"
                 + (f" ({access['name']})" if access["name"] else ""),
+                access["address"],
             )
+            imgui.pop_id()
         self.bits(step["bits"])
         imgui.push_text_wrap_pos(0.0)
         imgui.text_unformatted(step["detail"].strip())
         imgui.pop_text_wrap_pos()
+
+    def detail_register(self, before: str, number: int, after: str) -> None:
+        """A register's name with text around it; its value goes beside that."""
+        imgui.text_unformatted(before)
+        imgui.same_line(0.0, 0.0)
+        self.register_link(register_written(number), number)
+        imgui.same_line(0.0, 0.0)
+        imgui.text_unformatted(after)
+        imgui.same_line(0.0, 0.0)
 
     def bits(self, bits: Json) -> None:
         """The instruction's 32 bits, a column for each field."""
@@ -674,9 +949,14 @@ class App:
         if imgui.begin_child("printed", imgui.ImVec2(0, -room)):
             imgui.push_text_wrap_pos(0.0)
             imgui.text_unformatted(self.state["output"])
-            if self.state["messages"]:
-                imgui.text_colored(PROBLEM, self.state["messages"].strip())
             imgui.pop_text_wrap_pos()
+            if self.state["messages"]:
+                self.linked_text(
+                    self.state["messages"].strip(),
+                    "message",
+                    PROBLEM,
+                    wraps=True,
+                )
             if imgui.get_scroll_y() >= imgui.get_scroll_max_y():
                 imgui.set_scroll_here_y(1.0)
         imgui.end_child()
@@ -734,11 +1014,19 @@ class App:
             if number >= len(REGISTERS):
                 continue
             name: str = REGISTERS[number]
+            if number == self.marked_register and self.is_marked():
+                imgui.table_set_bg_color(
+                    imgui.TableBgTarget_.cell_bg,
+                    imgui.get_color_u32(MARKED),
+                )
             self.link(
-                f"{'$' if number < 32 else ''}{name}",
+                register_written(number),
                 REGISTER_PAGES.get(name, f"reg:{name}"),
                 name,
             )
+            if number == self.marked_register and self.scroll_to_register:
+                imgui.set_scroll_here_y(0.5)
+                self.scroll_to_register = False
             imgui.same_line(scaled(60))
             # An address is no use in decimal.
             form: str = (
@@ -747,40 +1035,58 @@ class App:
                 and name in ("gp", "sp", "fp", "ra", "pc")
                 else self.register_format
             )
-            value: str = pages.written(values[number], form)
-            if number in written:
-                imgui.text_colored(CHANGED, value)
-            else:
-                imgui.text_unformatted(value)
+            imgui.push_id(number)
+            self.value(values[number], form, CHANGED if number in written else None)
+            imgui.pop_id()
         imgui.end_table()
         imgui.end_child()
 
     def memory(self) -> None:
         """One region of memory; the stack with its highest address on top."""
-        self.region = self.choice(
-            "##region",
-            self.region,
-            ("stack", "data", "program", "an address"),
-        )
+        imgui.begin_disabled(not self.views_behind)
+        if imgui.button("Back"):
+            self.show_memory_behind()
+        imgui.end_disabled()
+        imgui.set_item_tooltip("What was here before the last link")
+        imgui.same_line()
+        view: MemoryView = self.memory_view
+        region: str = self.choice("##region", view.region, REGIONS)
+        is_other: bool = region != view.region
+        if is_other:
+            view.region = region
+            view.margins = False
+            self.scroll_stack = True
         imgui.same_line()
         self.memory_format = self.choice("##form", self.memory_format, FORMATS)
-        region: str = self.region
         if region == "an address":
             imgui.set_next_item_width(scaled(130))
-            _, self.address = imgui.input_text(
+            is_typed: bool
+            is_typed, view.address = imgui.input_text(
                 "hex",
-                self.address,
+                view.address,
                 imgui.InputTextFlags_.chars_hexadecimal,
             )
-            region = self.address[-8:] or "0"
+            region = view.address[-8:] or "0"
+            if is_typed or is_other:
+                self.center_address(int(region, 16))
         rows: list[Json] = self.session.memory(region)["rows"]
-        if self.region == "stack":
+        if view.region == "stack":
             self.link("It grows downward", "term:stack", "stack")
             rows = rows[::-1]
         if self.state["viewing"] < self.state["steps"]:
             imgui.text_colored(QUIET, "Memory as it is now, not at the step shown.")
         if imgui.begin_child("words"):
+            margin: imgui.ImVec2 = imgui.ImVec2(0.0, imgui.get_window_height() / 2)
+            if self.scroll_memory_back:
+                imgui.set_scroll_y(view.scrolled)
+            else:
+                view.scrolled = imgui.get_scroll_y()
+            self.scroll_memory_back = False
+            if view.margins:
+                imgui.dummy(margin)
             self.words(rows)
+            if view.margins:
+                imgui.dummy(margin)
         imgui.end_child()
 
     def words(self, rows: list[Json]) -> None:
@@ -794,29 +1100,50 @@ class App:
             imgui.text_colored(QUIET, "Nothing there.")
         elif imgui.begin_table("words", 3, flags):
             for row in rows:
+                imgui.push_id(str(row["address"]))
                 imgui.table_next_column()
                 imgui.text_colored(QUIET, f"{row['address']:08x}")
+                if row["address"] == self.marked_address:
+                    self.marked_word()
                 imgui.table_next_column()
-                value: str = row["text"] or pages.written(
-                    row["value"], self.memory_format
-                )
-                if row["address"] == touched:
-                    imgui.text_colored(CHANGED, value)
+                if row["text"]:
+                    if self.text_link(LINK, row["text"].strip()):
+                        found: Json = self.session.locate(f"{row['address']:x}")
+                        self.show_line((found["file"], found["line"]))
+                    imgui.set_item_tooltip("Show its line in the program")
                 else:
-                    imgui.text_unformatted(value)
+                    self.value(
+                        row["value"],
+                        self.memory_format,
+                        CHANGED if row["address"] == touched else None,
+                    )
                 imgui.table_next_column()
-                pointers: list[str] = [
-                    f"<- ${REGISTERS[number]}"
-                    for number in (STACK_POINTER, FRAME_POINTER)
-                    if registers[number] == row["address"] and self.region == "stack"
-                ]
                 if self.scroll_stack and registers[STACK_POINTER] == row["address"]:
                     imgui.set_scroll_here_y(0.7)
                     self.scroll_stack = False
-                imgui.text_unformatted(" ".join([row["name"], *pointers]).strip())
+                imgui.text_unformatted(row["name"])
+                for number in (STACK_POINTER, FRAME_POINTER):
+                    if (
+                        registers[number] == row["address"]
+                        and self.memory_view.region == "stack"
+                    ):
+                        imgui.same_line()
+                        self.register_link(f"<- ${REGISTERS[number]}", number)
+                imgui.pop_id()
             imgui.end_table()
         else:
             pass  # scrolled out of sight
+
+    def marked_word(self) -> None:
+        """Light up the row being drawn, which a link led to, and center it."""
+        if self.is_marked():
+            imgui.table_set_bg_color(
+                imgui.TableBgTarget_.row_bg0,
+                imgui.get_color_u32(MARKED),
+            )
+        if self.scroll_to_address:
+            imgui.set_scroll_here_y(0.5)
+            self.scroll_to_address = False
 
     def assembler(self) -> None:
         """The syntax tree the assembler built, and what it put where."""
@@ -828,7 +1155,7 @@ class App:
             ):
                 if imgui.begin_tab_item_simple(title):
                     if imgui.begin_child(title):
-                        imgui.text_unformatted(text)
+                        self.linked_text(text, "program", PLAIN)
                     imgui.end_child()
                     imgui.end_tab_item()
             imgui.end_tab_bar()

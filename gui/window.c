@@ -3,7 +3,8 @@
 
    The window shows little text at a time.  What a word or a number means is
    behind its link: a click explains it in the explanation window, and
-   Ctrl-click opens another one.
+   Ctrl-click opens another one.  A register or an address leads to where it
+   is in the Registers or the Memory window.
 
    The work is done by the session (session.h); this file draws it, with
    Dear ImGui through imgui-wrapper.h.  The programs in
@@ -57,6 +58,7 @@ constexpr gui_color QUIET = {.red = 0.62F, .green = 0.62F, .blue = 0.66F};
 constexpr gui_color PROBLEM = {.red = 1.0F, .green = 0.50F, .blue = 0.45F};
 constexpr gui_color NEXT_ROW = {.red = 0.20F, .green = 0.36F, .blue = 0.22F};
 constexpr gui_color SHOWN_ROW = {.red = 0.36F, .green = 0.30F, .blue = 0.14F};
+constexpr gui_color MARKED = {.red = 0.42F, .green = 0.16F, .blue = 0.46F};
 
 constexpr int PATH_SIZE = 4096;
 constexpr int LINE_SIZE = 1024;
@@ -100,6 +102,34 @@ constexpr int REGION_STACK = 0;
 constexpr int REGION_ADDRESS = 3;
 static int region = REGION_STACK;
 static char address_typed[9] = "10010000";
+
+/* Where a link led: the window it brings to the front, and what lights up
+   there for a moment. */
+constexpr double MARKED_SECONDS = 1.2;
+static double marked_until = 0.0;
+static const char* window_to_raise = nullptr;
+static int marked_register = -1;
+static bool scroll_to_register = false;
+static memory_address marked_address = 0;
+static bool scroll_to_address = false;
+static source_place marked_line = {};
+
+/* How the Memory window is scrolled.  With margins, half a window is free over
+   and under the words, so that the first and last can be in the middle. */
+static float memory_scrolled = 0.0F;
+static bool memory_has_margins = false;
+static bool scroll_memory_back = false; /* to memory_scrolled */
+
+/* What it showed before each link to it, for its Back button. */
+constexpr int VIEWS_BEHIND_MAX = 50;
+typedef struct {
+  int region;
+  char address[sizeof address_typed];
+  bool has_margins;
+  float scrolled;
+} memory_view;
+static memory_view views_behind[VIEWS_BEHIND_MAX];
+static int views_behind_count = 0;
 
 /* The program in the source window, as it is being written. */
 constexpr int SOURCE_SIZE = 256 * 1024;
@@ -198,6 +228,7 @@ static void take_state(void) {
 static void take_program(void) {
   running = false;
   revealed = 0;
+  views_behind_count = 0;
   take_state();
 }
 
@@ -392,6 +423,244 @@ static int choose(const char* id,
     gui_end_combo();
   }
   return chosen;
+}
+
+/* ------------ links to the other windows ------------ */
+
+/* Light up one thing for a moment, which the caller then names, and nothing
+   that an earlier link led to. */
+static void mark_afresh(void) {
+  marked_register = -1;
+  marked_address = 0;
+  marked_line = (source_place){};
+  marked_until = gui_time() + MARKED_SECONDS;
+}
+
+/* Bring the Registers window to the front, with register NUMBER in sight. */
+static void show_register(int number) {
+  mark_afresh();
+  marked_register = number;
+  scroll_to_register = true;
+  window_to_raise = "Registers";
+}
+
+/* Mark ADDRESS in the Memory window and put it in the middle, whether or not
+   it is near the end of its region. */
+static void mark_address(memory_address address) {
+  mark_afresh();
+  marked_address = address & ~3U;
+  scroll_to_address = true;
+  memory_has_margins = true;
+  scroll_stack = false;
+}
+
+/* Bring the Memory window to the front, with ADDRESS in the middle. */
+static void show_address(memory_address address) {
+  const session_location location = session_locate(address);
+  free(location.word.text);
+  if (views_behind_count == VIEWS_BEHIND_MAX) {
+    /* Forget the oldest. */
+    memmove(views_behind,
+            views_behind + 1,
+            (VIEWS_BEHIND_MAX - 1) * sizeof(views_behind[0]));
+    views_behind_count--;
+  }
+  memory_view* const behind = &views_behind[views_behind_count++];
+  *behind = (memory_view){.region = region,
+                          .has_margins = memory_has_margins,
+                          .scrolled = memory_scrolled};
+  memcpy(behind->address, address_typed, sizeof address_typed);
+  region = 0;
+  while (region < REGION_COUNT - 1 &&
+         strcmp(region_names[region], location.region) != 0)
+    region++;
+  if (region == REGION_ADDRESS)
+    snprintf(address_typed,
+             sizeof address_typed,
+             "%08x",
+             location.word.address);
+  mark_address(address);
+  window_to_raise = "Memory";
+}
+
+/* Show what the Memory window showed before the last link to it. */
+static void show_memory_behind(void) {
+  const memory_view* const behind = &views_behind[--views_behind_count];
+  region = behind->region;
+  memcpy(address_typed, behind->address, sizeof address_typed);
+  memory_has_margins = behind->has_margins;
+  memory_scrolled = behind->scrolled;
+  scroll_memory_back = true;
+  scroll_to_address = false;
+  scroll_stack = false;
+}
+
+/* Bring the Program window to the front, with the line PLACE in the middle. */
+static void show_line(source_place place) {
+  mark_afresh();
+  scroll_to = place;
+  marked_line = place;
+  window_to_raise = "Program";
+}
+
+/* True when the Program window has PLACE. */
+static bool has_line(source_place place) {
+  int count = 0;
+  const session_file* const files = session_program(&count);
+  for (int i = 0; i < count; i++) {
+    if (files[i].file == place.file)
+      return place.line != 0 && session_shows_file(&files[i]);
+  }
+  return false;
+}
+
+static bool is_marked(void) { return gui_time() < marked_until; }
+
+/* The name of register NUMBER as a state has it: $0 to $31, PC, HI, LO. */
+static const char* register_name(int number) {
+  switch (number) {
+    case GENERAL_PURPOSE_REGISTER_COUNT:
+      return "pc";
+    case GENERAL_PURPOSE_REGISTER_COUNT + 1:
+      return "hi";
+    case GENERAL_PURPOSE_REGISTER_COUNT + 2:
+      return "lo";
+    default:
+      return explain_register_name(number);
+  }
+}
+
+/* The same as assembly writes it. */
+static const char* register_written_name(int number) {
+  return formatted("%s%s",
+                   number < GENERAL_PURPOSE_REGISTER_COUNT ? "$" : "",
+                   register_name(number));
+}
+
+/* The registers after the shown step. */
+static const uint32_t* shown_registers(void) {
+  const session_state* const state = session_get_state();
+  return state->step != nullptr && state->viewing < state->step_count
+             ? state->step->registers
+             : state->registers;
+}
+
+/* TEXT as a link to register NUMBER, whose value is seen by pointing at it. */
+static void link_register(const char* text, int number) {
+  if (gui_link(LINK, text)) show_register(number);
+  if (!gui_is_item_hovered()) return;
+  const uint32_t value = shown_registers()[number];
+  gui_set_tooltip(formatted("%s = %d (0x%08x)",
+                            register_written_name(number),
+                            (int32_t)value,
+                            value));
+}
+
+/* The length of an instruction's TEXT without its line's end. */
+static int length_of_line(const char* text) { return (int)strcspn(text, "\n"); }
+
+/* TEXT as a link to ADDRESS, whose word is seen by pointing at it. */
+static void link_address(gui_color color,
+                         const char* text,
+                         memory_address address) {
+  if (gui_link(color, text)) show_address(address);
+  if (!gui_is_item_hovered()) return;
+  const session_location location = session_locate(address);
+  const session_word* const word = &location.word;
+  const char* const name =
+      word->name[0] != '\0' ? formatted("%s: ", word->name) : "";
+  if (word->text != nullptr)
+    gui_set_tooltip(
+        formatted("%s%.*s", name, length_of_line(word->text), word->text));
+  else
+    gui_set_tooltip(formatted("%08x  %s%d (0x%08x)",
+                              word->address,
+                              name,
+                              (int32_t)word->value,
+                              word->value));
+  free(word->text);
+}
+
+/* VALUE in FORM, a link if it is an address in the program's memory. */
+static void draw_value(gui_color color, uint32_t value, value_form form) {
+  char text[VALUE_TEXT_SIZE];
+  write_value(value, form, text);
+  if (session_is_address(value))
+    link_address(
+        color.red == PLAIN.red && color.blue == PLAIN.blue ? LINK : color,
+        text,
+        value);
+  else
+    gui_text_colored(color, text);
+}
+
+/* One line, its registers and addresses linked.  When it WRAPS, it goes on
+   under itself at the window's edge. */
+static void draw_linked_line(gui_color color,
+                             const char* line,
+                             session_text_kind kind,
+                             bool wraps) {
+  const float right = gui_cursor_screen_x() + gui_available_width();
+  const char* rest = line;
+  session_piece piece;
+  int number = 0;
+  if (line[0] == '\0') gui_text("");
+  while (session_next_piece(line, &rest, kind, &piece)) {
+    const bool is_link = piece.register_number >= 0 || piece.address != 0;
+    size_t at = 0;
+    while (at < piece.length) {
+      /* A part that stays together: a link, or a word and the blanks after
+         it. */
+      const char* const start = piece.text + at;
+      size_t length = piece.length - at;
+      size_t word_length = length;
+      if (!is_link && wraps) {
+        word_length = strcspn(start, " ");
+        if (word_length > length) word_length = length;
+        const size_t whole = word_length + strspn(start + word_length, " ");
+        if (whole < length) length = whole;
+      }
+      char* const part = strndup(start, length);
+      if (part == nullptr) fatal_error("Insufficient memory\n");
+      part[word_length] = '\0';
+      const bool fits = gui_item_right() + gui_text_width(part) <= right;
+      if (word_length < length) part[word_length] = start[word_length];
+      if (number > 0 && (!wraps || fits)) gui_same_line(0.0F);
+      gui_push_id_number(number++);
+      if (piece.register_number >= 0)
+        link_register(part, piece.register_number);
+      else if (piece.address != 0)
+        link_address(LINK, part, piece.address);
+      else
+        gui_text_colored(color, part);
+      gui_pop_id();
+      free(part);
+      at += length;
+    }
+  }
+}
+
+/* The same for every line of TEXT.  One out of sight is not looked at: the
+   listing has thousands. */
+static void draw_linked_text(gui_color color,
+                             const char* text,
+                             session_text_kind kind,
+                             bool wraps) {
+  int number = 0;
+  for (const char* line = text; line != nullptr; number++) {
+    const size_t length = strcspn(line, "\n");
+    char* const copy = strndup(line, length);
+    if (copy == nullptr) fatal_error("Insufficient memory\n");
+    gui_push_id_number(number);
+    if (wraps || gui_is_next_line_visible())
+      draw_linked_line(color, copy, kind, wraps);
+    else
+      gui_text(copy);
+    gui_pop_id();
+    free(copy);
+    line = line[length] == '\n' && line[length + 1] != '\0' ? line + length + 1
+                                                            : nullptr;
+  }
 }
 
 /* ------------ the menu bar ------------ */
@@ -932,8 +1201,10 @@ static void draw_source_line(const session_file* file, int number) {
   } else {
     /* An ordinary line. */
   }
+  if (is_marked() && is_at(marked_line, place.file, place.line))
+    gui_table_color_row(MARKED);
   if (is_at(scroll_to, place.file, place.line)) {
-    gui_scroll_here(0.4F);
+    gui_scroll_here(0.5F);
     scroll_to = (source_place){};
   }
   gui_table_next_column();
@@ -953,9 +1224,8 @@ static void draw_source_line(const session_file* file, int number) {
   }
   if (show_addresses) {
     gui_table_next_column();
-    gui_text_colored(
-        QUIET,
-        line->address != 0 ? formatted("%08x ", line->address) : "");
+    if (line->address != 0)
+      link_address(QUIET, formatted("%08x", line->address), line->address);
   }
   gui_table_next_column();
   const char* const text = without_tabs(line->text);
@@ -991,20 +1261,6 @@ static void draw_program(void) {
 
 /* ------------ this step ------------ */
 
-/* The name of register NUMBER as a state has it: $0 to $31, PC, HI, LO. */
-static const char* register_name(int number) {
-  switch (number) {
-    case GENERAL_PURPOSE_REGISTER_COUNT:
-      return "pc";
-    case GENERAL_PURPOSE_REGISTER_COUNT + 1:
-      return "hi";
-    case GENERAL_PURPOSE_REGISTER_COUNT + 2:
-      return "lo";
-    default:
-      return explain_register_name(number);
-  }
-}
-
 /* The instruction as written, its name and operands linked. */
 static void draw_instruction(const session_step* step) {
   /* The operation as the source has it, which may be a
@@ -1014,15 +1270,26 @@ static void draw_instruction(const session_step* step) {
   link_to(mnemonic, formatted("instr:%s", mnemonic));
   for (int i = 0; i < step->operands->count; i++) {
     const operand* const operand = &step->operands->operands[i];
+    const char* const texts[] = {operand->text,
+                                 step->operand_names[i][0] != '\0'
+                                     ? formatted("(%s)", step->operand_names[i])
+                                     : ""};
     char page[SESSION_PAGE_SIZE];
-    gui_same_line(-1.0F);
+    const char* const page_id = session_operand_page(operand, page);
+    const memory_address address = session_operand_address(step, i);
     gui_push_id_number(i);
-    link_to(operand->text, session_operand_page(operand, page));
-    gui_pop_id();
-    if (step->operand_names[i][0] != '\0') {
+    for (size_t j = 0; j < 2 && texts[j][0] != '\0'; j++) {
       gui_same_line(-1.0F);
-      gui_text_colored(QUIET, formatted("(%s)", step->operand_names[i]));
+      if (page_id == page) /* it is a register's */
+        link_register(texts[j], operand->register_number);
+      else if (address != 0)
+        link_address(LINK, texts[j], address);
+      else if (j == 0)
+        link_to(texts[j], page_id);
+      else
+        gui_text_colored(QUIET, texts[j]);
     }
+    gui_pop_id();
   }
   if (step->facts.part_count > 1) {
     gui_same_line(-1.0F);
@@ -1031,9 +1298,16 @@ static void draw_instruction(const session_step* step) {
                                step->facts.part,
                                step->facts.part_count));
     gui_same_line(-1.0F);
-    gui_text(step->facts.real_text);
+    draw_linked_line(PLAIN, step->facts.real_text, SESSION_TEXT_PROGRAM, false);
     gui_same_line(-1.0F);
     link_to("why?", "term:pseudo-instruction");
+  }
+  const source_place place = {.file = step->facts.file,
+                              .line = step->facts.line};
+  if (has_line(place)) {
+    gui_same_line(-1.0F);
+    if (gui_link(QUIET, formatted("line %d", place.line))) show_line(place);
+    gui_set_tooltip("Show it in the program");
   }
   gui_pop_id();
 }
@@ -1080,32 +1354,56 @@ static void draw_bits(const session_step* step) {
 /* The machine's side of the step. */
 static void draw_detail(const session_step* step) {
   const step_facts* const facts = &step->facts;
-  char value[VALUE_TEXT_SIZE];
-  gui_text(formatted("%08x  %s", facts->program_counter, facts->real_text));
+  link_address(LINK,
+               formatted("%08x", facts->program_counter),
+               facts->program_counter);
+  gui_same_line(-1.0F);
+  draw_linked_line(PLAIN, facts->real_text, SESSION_TEXT_PROGRAM, false);
   for (int i = 0; i < facts->read_count; i++) {
     const register_fact* const read = &facts->reads[i];
-    gui_text(
-        formatted("read   $%s = %s",
-                  register_name(read->number),
-                  write_value((uint32_t)read->before, register_form, value)));
+    gui_push_id_number(i);
+    gui_text("read   ");
+    gui_same_line(0.0F);
+    link_register(register_written_name(read->number), read->number);
+    gui_same_line(0.0F);
+    gui_text(" = ");
+    gui_same_line(0.0F);
+    draw_value(PLAIN, (uint32_t)read->before, register_form);
+    gui_pop_id();
   }
   for (int i = 0; i < facts->write_count; i++) {
     const register_fact* const written = &facts->writes[i];
-    char after[VALUE_TEXT_SIZE];
-    gui_text(
-        formatted("wrote  $%s: %s -> %s",
-                  register_name(written->number),
-                  write_value((uint32_t)written->before, register_form, value),
-                  write_value((uint32_t)written->after, register_form, after)));
+    gui_push_id_number(facts->read_count + i);
+    gui_text("wrote  ");
+    gui_same_line(0.0F);
+    link_register(register_written_name(written->number), written->number);
+    gui_same_line(0.0F);
+    gui_text(": ");
+    gui_same_line(0.0F);
+    gui_push_id("before");
+    draw_value(PLAIN, (uint32_t)written->before, register_form);
+    gui_pop_id();
+    gui_same_line(0.0F);
+    gui_text(" -> ");
+    gui_same_line(0.0F);
+    draw_value(PLAIN, (uint32_t)written->after, register_form);
+    gui_pop_id();
   }
-  if (facts->reads_memory || facts->writes_memory)
-    gui_text(formatted("%s  %d bytes at %08x%s",
+  if (facts->reads_memory || facts->writes_memory) {
+    gui_text(formatted("%s  %d bytes at ",
                        facts->writes_memory ? "wrote" : "read ",
-                       facts->memory_width,
-                       facts->memory_address,
-                       step->memory_name[0] != '\0'
-                           ? formatted(" (%s)", step->memory_name)
-                           : ""));
+                       facts->memory_width));
+    gui_same_line(0.0F);
+    gui_push_id("memory");
+    link_address(LINK,
+                 formatted("%08x%s",
+                           facts->memory_address,
+                           step->memory_name[0] != '\0'
+                               ? formatted(" (%s)", step->memory_name)
+                               : ""),
+                 facts->memory_address);
+    gui_pop_id();
+  }
   draw_bits(step);
   gui_text_wrapped(step->detail + strspn(step->detail, " \n"));
 }
@@ -1130,10 +1428,21 @@ static void draw_step(void) {
     gui_text_wrapped(step->statement);
   }
   draw_instruction(step);
-  if (session_step_c(step)[0] != '\0')
-    gui_text_colored(STRONG, session_step_c(step));
-  if (session_step_changed(step)[0] != '\0')
-    gui_text_colored(CHANGED, formatted("=> %s", session_step_changed(step)));
+  if (session_step_c(step)[0] != '\0') {
+    gui_push_id("c");
+    draw_linked_line(STRONG, session_step_c(step), SESSION_TEXT_STEP, true);
+    gui_pop_id();
+  }
+  if (session_step_changed(step)[0] != '\0') {
+    gui_push_id("changed");
+    gui_text_colored(CHANGED, "=> ");
+    gui_same_line(0.0F);
+    draw_linked_text(CHANGED,
+                     session_step_changed(step),
+                     SESSION_TEXT_STEP,
+                     false);
+    gui_pop_id();
+  }
   const int call = step->facts.is_syscall ? step->facts.syscall_number : -1;
   const char* const call_id = formatted("syscall:%d", call);
   const explanation_page* const call_page = find_page(call_id);
@@ -1148,7 +1457,11 @@ static void draw_step(void) {
     gui_text_colored(PROBLEM, "It raised an exception; see Output.");
   if (step->facts.in_delay_slot)
     link_to("It ran in a delay slot.", "term:delay-slot");
-  if (gui_collapsing_header("In detail")) draw_detail(step);
+  if (gui_collapsing_header("In detail")) {
+    gui_push_id("detail");
+    draw_detail(step);
+    gui_pop_id();
+  }
 }
 
 /* ------------ output ------------ */
@@ -1159,8 +1472,9 @@ static void draw_output(void) {
   if (gui_begin_child("printed", -gui_line_height())) {
     gui_push_text_wrap();
     gui_text(state->output);
-    if (state->messages[0] != '\0') gui_text_colored(PROBLEM, state->messages);
     gui_pop_text_wrap();
+    if (state->messages[0] != '\0')
+      draw_linked_text(PROBLEM, state->messages, SESSION_TEXT_MESSAGE, true);
     if (gui_is_scrolled_to_end()) gui_scroll_here(1.0F);
   }
   gui_end_child();
@@ -1230,12 +1544,8 @@ static bool holds_address(int number) {
 static void draw_registers(void) {
   register_form =
       (value_form)choose("##form", (int)register_form, form_names, FORM_COUNT);
-  const session_state* const state = session_get_state();
-  const session_step* const step = state->step;
-  const bool looking_back =
-      step != nullptr && state->viewing < state->step_count;
-  const uint32_t* const values =
-      looking_back ? step->registers : state->registers;
+  const session_step* const step = session_get_state()->step;
+  const uint32_t* const values = shown_registers();
   /* In binary a value needs the whole width. */
   const int across = register_form == FORM_BINARY ? 1 : 2;
   if (gui_begin_child("all", 0.0F) &&
@@ -1245,18 +1555,23 @@ static void draw_registers(void) {
       gui_table_next_column();
       const int number = i / across + i % across * rows;
       if (number >= SESSION_REGISTER_COUNT) continue;
-      link_to(formatted("%s%s",
-                        number < GENERAL_PURPOSE_REGISTER_COUNT ? "$" : "",
-                        register_name(number)),
-              register_page(number));
+      gui_push_id_number(number);
+      if (number == marked_register && is_marked())
+        gui_table_color_cell(MARKED);
+      link_to(register_written_name(number), register_page(number));
+      if (number == marked_register && scroll_to_register) {
+        gui_scroll_here(0.5F);
+        scroll_to_register = false;
+      }
       gui_same_line_at(gui_length(60.0F));
-      char value[VALUE_TEXT_SIZE];
       const value_form form =
           register_form == FORM_DECIMAL && holds_address(number)
               ? FORM_HEX
               : register_form;
-      gui_text_colored(step_wrote(step, number) ? CHANGED : PLAIN,
-                       write_value(values[number], form, value));
+      draw_value(step_wrote(step, number) ? CHANGED : PLAIN,
+                 values[number],
+                 form);
+      gui_pop_id();
     }
     gui_end_table();
   }
@@ -1282,15 +1597,31 @@ static void draw_words(const session_words* words) {
     /* The stack has its highest address on top. */
     const session_word* const word =
         &words->words[region == REGION_STACK ? words->count - 1 - i : i];
-    char value[VALUE_TEXT_SIZE];
+    gui_push_id_number((int)i);
     gui_table_next_column();
     gui_text_colored(QUIET, formatted("%08x", word->address));
+    if (word->address == marked_address && is_marked())
+      gui_table_color_row(MARKED);
+    if (word->address == marked_address && scroll_to_address) {
+      gui_scroll_here(0.5F);
+      scroll_to_address = false;
+    }
     gui_table_next_column();
-    gui_text_colored(
-        touches && word->address == (facts->memory_address & ~3U) ? CHANGED
-                                                                  : PLAIN,
-        word->text != nullptr ? word->text
-                              : write_value(word->value, memory_form, value));
+    if (word->text != nullptr) {
+      if (gui_link(LINK,
+                   formatted("%.*s", length_of_line(word->text), word->text))) {
+        const session_location location = session_locate(word->address);
+        free(location.word.text);
+        show_line(location.place);
+      }
+      gui_set_tooltip("Show its line in the program");
+    } else {
+      draw_value(touches && word->address == (facts->memory_address & ~3U)
+                     ? CHANGED
+                     : PLAIN,
+                 word->value,
+                 memory_form);
+    }
     gui_table_next_column();
     const bool is_stack_top =
         state->registers[STACK_POINTER_REGISTER] == word->address;
@@ -1300,24 +1631,42 @@ static void draw_words(const session_words* words) {
       gui_scroll_here(0.7F);
       scroll_stack = false;
     }
-    gui_text(formatted("%s%s%s",
-                       word->name,
-                       region == REGION_STACK && is_stack_top ? " <- $sp" : "",
-                       region == REGION_STACK && is_frame ? " <- $fp" : ""));
+    gui_text(word->name);
+    if (region == REGION_STACK && is_stack_top) {
+      gui_same_line(-1.0F);
+      link_register("<- $sp", STACK_POINTER_REGISTER);
+    }
+    if (region == REGION_STACK && is_frame) {
+      gui_same_line(-1.0F);
+      link_register("<- $fp", FRAME_POINTER_REGISTER);
+    }
+    gui_pop_id();
   }
   gui_end_table();
 }
 
 /* One region of memory. */
 static void draw_memory(void) {
+  gui_begin_disabled(views_behind_count == 0);
+  if (gui_button("Back")) show_memory_behind();
+  gui_end_disabled();
+  gui_set_tooltip("What was here before the last link");
+  gui_same_line(-1.0F);
+  const int before = region;
   region = choose("##region", region, region_names, REGION_COUNT);
+  if (region != before) {
+    memory_has_margins = false;
+    scroll_stack = true;
+  }
   gui_same_line(-1.0F);
   memory_form =
       (value_form)choose("##form", (int)memory_form, form_names, FORM_COUNT);
   const char* name = region_names[region];
   if (region == REGION_ADDRESS) {
     gui_set_next_item_width(gui_length(130.0F));
-    gui_input_hexadecimal("hex", address_typed, sizeof address_typed);
+    if (gui_input_hexadecimal("hex", address_typed, sizeof address_typed) ||
+        region != before)
+      mark_address((memory_address)strtoul(address_typed, nullptr, 16));
     name = address_typed[0] != '\0' ? address_typed : "0";
   }
   if (region == REGION_STACK) link_to("It grows downward", "term:stack");
@@ -1325,11 +1674,19 @@ static void draw_memory(void) {
   if (state->viewing < state->step_count)
     gui_text_colored(QUIET, "Memory as it is now, not at the step shown.");
   if (gui_begin_child("words", 0.0F)) {
+    const float margin = memory_has_margins ? gui_view_height() / 2.0F : 0.0F;
     session_words words;
+    if (scroll_memory_back)
+      gui_scroll_to(memory_scrolled);
+    else
+      memory_scrolled = gui_scrolled();
+    scroll_memory_back = false;
+    if (margin > 0.0F) gui_leave_space(margin);
     if (session_memory(name, &words))
       draw_words(&words);
     else
       gui_text_colored(PROBLEM, "Not an address.");
+    if (margin > 0.0F) gui_leave_space(margin);
     session_free_words(&words);
   }
   gui_end_child();
@@ -1347,7 +1704,8 @@ static void draw_assembler(void) {
                {.title = "Listing", .text = session_listing()}};
   for (size_t i = 0; i < sizeof views / sizeof views[0]; i++) {
     if (gui_begin_tab_item(views[i].title)) {
-      if (gui_begin_child(views[i].title, 0.0F)) gui_text(views[i].text);
+      if (gui_begin_child(views[i].title, 0.0F))
+        draw_linked_text(PLAIN, views[i].text, SESSION_TEXT_PROGRAM, false);
       gui_end_child();
       gui_end_tab_item();
     }
@@ -1445,6 +1803,10 @@ static void draw_window(const char* title,
                         void (*draw)(void),
                         bool* open) {
   gui_place_next_window(position, size);
+  if (window_to_raise != nullptr && strcmp(title, window_to_raise) == 0) {
+    gui_raise_next_window();
+    window_to_raise = nullptr;
+  }
   if (gui_begin(title, open)) draw();
   gui_end();
 }

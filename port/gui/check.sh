@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # Check the three graphical teaching modes: their linters, and that each one opens,
-# loads a demo and steps it, and that the Dear ImGui ones follow the desktop's scale.
+# loads a demo, steps it and follows a link to memory, and that the Dear ImGui ones follow
+# the desktop's scale.
 # `make gui-check` runs this in the spimulator-gui image.
 # The parts with no window are checked with the engine ports (port/meson.build).
 #
@@ -34,11 +35,17 @@ Xvfb :97 -screen 0 1440x900x24 >/dev/null 2>&1 &
 display=$!
 pictures="${GUI_CHECK_PICTURES:-$runtime}"
 
-# opens NAME COMMAND...: the window appears, pressing its Step button changes what it
-# shows, and it is still running after that.
+# slow_click X Y: ImGui sees a click only if the button is down for a whole frame.
+slow_click() {
+    xdotool mousemove "$1" "$2" sleep 0.3 mousedown 1 sleep 0.2 mouseup 1 sleep 0.3
+}
+
+# opens NAME X Y COMMAND...: the window appears, pressing its Step button changes what it
+# shows, the value of pc, which is at X Y, leads to its instruction in the middle of the
+# memory, and it is still running after that.
 opens() {
-    local name=$1 changed process waited=0
-    shift
+    local name=$1 pc_x=$2 pc_y=$3 changed process waited=0
+    shift 3
     "$@" 2>"$runtime/$name.log" &
     process=$!
     until xdotool search --name '^spimulator' >/dev/null 2>&1 || [ $waited -ge 60 ]; do
@@ -47,13 +54,12 @@ opens() {
     done
     sleep 4
     import -window root "$pictures/$name-1.png"
-    # The Step button is in the same place in all three.  Slowly: ImGui sees a click only if
-    # the button is down for a whole frame.
-    for _ in 1 2 3; do
-        xdotool mousemove 30 68 sleep 0.3 mousedown 1 sleep 0.2 mouseup 1 sleep 0.3
-    done
+    # The Step button is in the same place in all three.
+    for _ in 1 2 3; do slow_click 30 68; done
     sleep 2
     import -window root "$pictures/$name-2.png"
+    slow_click "$pc_x" "$pc_y"
+    import -window root "$pictures/$name-3.png"
     changed="$(compare -metric AE "$pictures/$name-1.png" "$pictures/$name-2.png" null: 2>&1)"
     if ! kill -0 $process 2>/dev/null; then
         echo "$name: it stopped:"
@@ -62,16 +68,21 @@ opens() {
     elif [ "${changed%% *}" = 0 ]; then
         echo "$name: stepping changed nothing on the screen"
         status=1
+    # The color that lights up the row a link led to, in the middle of the memory.
+    elif ! magick "$pictures/$name-3.png" -crop 330x50+1060+645 -format %c histogram:info: |
+        grep -qi '#6b2975'; then
+        echo "$name: the link to memory did not put its address in the middle"
+        status=1
     else
-        echo "$name: opened and stepped"
+        echo "$name: opened, stepped and followed a link"
     fi
     kill $process 2>/dev/null
     wait $process 2>/dev/null
 }
 
-opens c builddir/gui/spimulator-c-gui
-opens python port/python/spimulator-python-gui
-opens rust "$CARGO_TARGET_DIR/release/spimulator-rust-gui"
+opens c 960 737 builddir/gui/spimulator-c-gui
+opens python 960 737 port/python/spimulator-python-gui
+opens rust 978 745 "$CARGO_TARGET_DIR/release/spimulator-rust-gui"
 
 kill $display
 wait $display 2>/dev/null

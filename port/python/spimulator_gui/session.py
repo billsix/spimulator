@@ -87,6 +87,7 @@ _STACK_ROWS_MAX: int = 96
 _DATA_ROWS_MAX: int = 256
 _ROWS_AT_AN_ADDRESS: int = 64
 _WORD: int = 4
+_DIGITS: str = "0123456789"
 
 _READ_INT: int = 5
 _READ_FLOAT: int = 6
@@ -105,6 +106,13 @@ _SETTINGS: dict[str, str] = {
     "mapped_io": "mapped_io",
     "quiet": "quiet",
 }
+
+# A word of a text that may be a register, a name or a number; in what a step did,
+# also the words "an address", which stand for one.
+_WORDS: re.Pattern[str] = re.compile(r"[A-Za-z0-9_.$]+")
+_STEP_WORDS: re.Pattern[str] = re.compile(
+    r"an address(?![A-Za-z0-9_.$])|[A-Za-z0-9_.$]+",
+)
 
 # One label definition in the assembler's listing.
 _LABEL_LINE: re.Pattern[str] = re.compile(
@@ -125,6 +133,40 @@ def _engine_text(text: str) -> str:
 def _number(value: int) -> int:
     """A 32-bit value as the unsigned number a front end formats."""
     return value & M32
+
+
+def _piece(text: str) -> Json:
+    """A piece of a text that is no link."""
+    return {"text": text, "register": -1, "address": 0}
+
+
+def _register_named(name: str) -> int:
+    """The place in a state's registers of the one with this name, or -1.
+
+    Example:
+        >>> _register_named("t0"), _register_named("pc"), _register_named("f2")
+        (8, 32, -1)
+    """
+    known: list[str] = [*regs.INTEGER_REGISTER_NAMES, "pc", "hi", "lo"]
+    return known.index(name) if name in known and name != "r0" else -1
+
+
+def _register_written(name: str) -> int:
+    """The register that name means after a ``$``, or -1.
+
+    Example:
+        >>> [_register_written(name) for name in ("zero", "29", "s8", "pc", "f2")]
+        [0, 29, 30, -1, -1]
+    """
+    others: dict[str, int] = {"zero": 0, "r0": 0, "s8": regs.FRAME_POINTER_REGISTER}
+    number: int
+    if name in others:
+        return others[name]
+    elif 1 <= len(name) <= 2 and name.strip(_DIGITS) == "":
+        number = int(name)
+    else:
+        number = _register_named(name)
+    return number if number < len(regs.INTEGER_REGISTER_NAMES) else -1
 
 
 def _apart(descriptor: int) -> int:
@@ -251,6 +293,7 @@ class Session:
         self._names: list[str] = []
         self._breakpoints: set[tuple[int, int]] = set()
         self._labels: dict[int, str] = {}
+        self._label_addresses: dict[str, int] = {}
         self._listing: str = ""
         self._tree: str = ""
         self._clear()
@@ -355,10 +398,17 @@ class Session:
         self._assemble(events)
         self._listing = _text("".join(events))
         self._labels = {}
+        self._label_addresses = {}
         for line in self._listing.split("\n"):
             found: re.Match[str] | None = _LABEL_LINE.match(line)
             if found is not None:
-                self._labels.setdefault(int(found[2], 16), found[1])
+                address: int = int(found[2], 16)
+                self._labels.setdefault(address, found[1])
+                # The lowest, when files define their own.
+                self._label_addresses[found[1]] = min(
+                    address,
+                    self._label_addresses.get(found[1], address),
+                )
         spim_utils.initialize_run_stack(
             [_engine_text(text) for text in (self._files[0], *self._arguments)],
         )
@@ -742,13 +792,20 @@ class Session:
                 if operand.kind in (OperandKind.REGISTER, OperandKind.MEMORY)
                 else -1,
                 "offset": operand.number if operand.kind == OperandKind.MEMORY else 0,
-                "address": facts.memory_address
-                if operand.kind == OperandKind.MEMORY
-                and (facts.reads_memory or facts.writes_memory)
-                else 0,
+                "address": self._operand_address(facts, operand),
             }
             for operand in operands
         ]
+
+    def _operand_address(self, facts: StepFacts, operand: Operand) -> int:
+        """What operand read or wrote, or its label's address; 0 for none."""
+        match operand.kind:
+            case OperandKind.MEMORY if facts.reads_memory or facts.writes_memory:
+                return facts.memory_address
+            case OperandKind.LABEL:
+                return self._label_addresses.get(_text(operand.text), 0)
+            case _:
+                return 0
 
     @staticmethod
     def _operand_page(operand: Operand) -> str:
@@ -835,6 +892,7 @@ class Session:
             "registers": self._registers(),
             "breakpoints": [list(place) for place in sorted(self._breakpoints)],
             "stopped_at": "",
+            "segments": self._segments(),
         }
 
     def program(self) -> Json:
@@ -888,7 +946,7 @@ class Session:
 
         Args:
             region: ``stack``, ``data``, ``program``, or an address in hex,
-                for the 64 words from there.
+                for the 64 words around it.
 
         Returns:
             Json: ``rows``, lowest address first.  Each has its ``address``,
@@ -925,8 +983,197 @@ class Session:
                     for address in [layout.TEXT_BOTTOM + index * _WORD]
                 ]
             case _:
-                rows = self._rows(int(region, 16) & M32 & ~3, _ROWS_AT_AN_ADDRESS)
+                middle: int = int(region, 16) & M32 & ~3
+                rows = self._rows(
+                    max(middle - _ROWS_AT_AN_ADDRESS // 2 * _WORD, 0),
+                    _ROWS_AT_AN_ADDRESS,
+                )
         return {"region": region, "rows": rows}
+
+    def _segments(self) -> list[list[int]]:
+        """The memory the program has: each part's bottom, and the end of it."""
+        if self._status == "empty":
+            return []
+        return [
+            [layout.TEXT_BOTTOM, memory.text_top],
+            [layout.DATA_BOTTOM, memory.data_top],
+            # Its last byte, the largest int32_t, is nearly always a number.
+            [memory.stack_bottom, layout.STACK_TOP - _WORD],
+            # The exception handler starts here.  Nothing is under it, and its
+            # bottom, the least int32_t, is nearly always a number too.
+            [layout.KERNEL_TEXT_BOTTOM + 0x180, memory.kernel_text_top],
+            [layout.KERNEL_DATA_BOTTOM, memory.kernel_data_top],
+        ]
+
+    def is_address(self, value: int) -> bool:
+        """Whether value lies in the program's memory, so that it is a link."""
+        return any(low <= value < high for low, high in self._segments())
+
+    def locate(self, typed: str) -> Json:
+        """Where a front end shows an address.
+
+        Args:
+            typed: the address, in hex.
+
+        Returns:
+            Json: the ``address`` of the word it is in, the ``region`` that shows
+            it (``an address`` when no other does), the word's ``value``, ``name``
+            and ``text``, and the ``file`` and ``line`` of its instruction (0 for
+            none that is shown).
+
+        Raises:
+            ValueError: typed is no address.
+        """
+        address: int = int(typed, 16) & M32 & ~3
+        file: int = 0
+        line: int = 0
+        found: Instruction | None = memory.peek_instruction(address)[1]
+        if (
+            self._status != "empty"
+            and found is not None
+            and found.source_file != 0
+            and (self.show_startup or not explain_source.is_startup(found.source_file))
+        ):
+            file, line = found.source_file, found.source_line_number
+        whole: str = f"{address:08x}"
+        for region in ("stack", "data", "program", whole):
+            for row in self.memory(region)["rows"]:
+                if row["address"] == address:
+                    return {
+                        "address": address,
+                        "region": "an address" if region == whole else region,
+                        "value": row["value"],
+                        "name": row["name"],
+                        "text": row["text"],
+                        "file": file,
+                        "line": line,
+                    }
+        return {
+            "address": address,
+            "region": "an address",
+            "value": 0,
+            "name": "",
+            "text": "",
+            "file": file,
+            "line": line,
+        }
+
+    def links(self, kind: str, text: str) -> Json:
+        """The registers and addresses in a text, for a front end to make links of.
+
+        Args:
+            kind: ``step`` for the shown step's C and what it changed, ``program``
+                for instructions, the syntax tree and the listing, ``message`` for
+                what the simulator said.
+            text: the text.
+
+        Returns:
+            Json: ``pieces``, which make up text.  Each has its ``text``, a
+            ``register`` (its place among a state's, or -1) and an ``address`` (or
+            0).
+
+        Raises:
+            ValueError: there is no such kind.
+        """
+        if kind not in ("step", "program", "message"):
+            raise ValueError(f"no kind {kind!r}")
+        pieces: list[Json] = []
+        plain: int = 0
+        pattern: re.Pattern[str] = _STEP_WORDS if kind == "step" else _WORDS
+        for found in pattern.finditer(text):
+            # A full stop ends a sentence, not a name.
+            word: str = found[0].rstrip(".")
+            number: int
+            address: int
+            number, address = self._classify(kind, text, found.start(), word)
+            if number < 0 and address == 0:
+                continue
+            if plain < found.start():
+                pieces.append(_piece(text[plain : found.start()]))
+            pieces.append({"text": word, "register": number, "address": address})
+            plain = found.start() + len(word)
+        if plain < len(text):
+            pieces.append(_piece(text[plain:]))
+        return {"pieces": pieces}
+
+    def _classify(self, kind: str, text: str, start: int, word: str) -> tuple[int, int]:
+        """The register and the address that word, at start in text, is."""
+        if word == "":
+            return -1, 0
+        elif word == "an address":
+            return -1, self._unwritten_address(text[start + len(word) :])
+        elif word[0] == "$":
+            return _register_written(word[1:]), 0
+        elif len(word) > 2 and word.startswith("0x"):
+            # In the listing an instruction's encoding is after a tab, or alone on a
+            # line; it may look like an address.
+            before: str = text[max(start - 3, 0) : start]
+            is_encoding: bool = kind == "program" and (
+                before.endswith("\t") or before in ("  ", "\n  ")
+            )
+            return -1, 0 if is_encoding else self._address_written(word[2:], 16)
+        elif word[0] in _DIGITS:
+            if kind == "step" and text[max(start - 1, 0) : start] != "-":
+                return -1, self._address_written(word, 10)
+            elif kind == "message" and len(word) == 8:
+                return -1, self._address_written(word, 16)
+            else:
+                return -1, 0
+        elif kind == "message":
+            return -1, 0  # a name there may be an English word
+        elif kind == "step":
+            number: int
+            address: int
+            number, address = self._variable_named(word)
+            if number >= 0 or address != 0:
+                return number, address
+            # "at" is an English word more often than it is $at.
+            number = -1 if word == "at" else _register_named(word)
+            if number >= 0:
+                return number, 0
+        else:
+            pass  # only a label can be named in a program's text
+        return -1, self._label_addresses.get(word, 0)
+
+    def _address_written(self, digits: str, base: int) -> int:
+        """The address digits write in base; 0 when it is not the program's."""
+        allowed: str = _DIGITS if base == 10 else _DIGITS + "abcdefABCDEF"
+        if len(digits) > (10 if base == 10 else 8) or digits.strip(allowed) != "":
+            return 0
+        value: int = int(digits, base)
+        return value if self.is_address(value) else 0
+
+    def _unwritten_address(self, after: str) -> int:
+        """What "an address" stands for in what the shown step changed."""
+        if self._viewed < 0:
+            return 0
+        step: Json = self._history[self._viewed]
+        when: str = "before" if after.startswith(" -> ") else "after"
+        writes: list[Json] = step["writes"]
+        value: int = 0
+        if step["memory"] is not None and step["memory"]["wrote"]:
+            value = step["memory"][when]
+        elif len(writes) == 1:
+            value = writes[0][when]
+        else:
+            return 0
+        return value if self.is_address(value) else 0
+
+    def _variable_named(self, name: str) -> tuple[int, int]:
+        """The register or address of the shown step's operand of that C name."""
+        operands: list[Json] = (
+            self._history[self._viewed]["operands"] if self._viewed >= 0 else []
+        )
+        for operand in operands:
+            if operand["name"] != name:
+                continue
+            elif operand["page"].startswith("reg:"):
+                return operand["register"], 0
+            elif operand["address"] != 0:
+                return -1, operand["address"]
+            else:
+                pass  # a later operand may have an address
+        return -1, 0
 
     def _rows(self, start: int, count: int) -> list[Json]:
         """Count words from start, each named by the label defined there."""
@@ -1017,6 +1264,10 @@ def command(session: Session, line: str) -> Json:
             return session.input("\t".join(text) + "\n")
         case ["memory", region]:
             return session.memory(region)
+        case ["locate", address]:
+            return session.locate(address)
+        case ["links", kind, *text] if text:
+            return session.links(kind, "\t".join(text))
         case [
             "restart"
             | "step"

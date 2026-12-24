@@ -34,7 +34,7 @@ use crate::json::Json;
 use crate::machine::{
     error, error_bytes, set_fatal_errors_unwind, FatalErrorUnwind, Machine, Options, RunErrorUnwind,
 };
-use crate::memory::{DATA_BOTTOM, KERNEL_TEXT_BOTTOM, STACK_TOP, TEXT_BOTTOM};
+use crate::memory::{DATA_BOTTOM, KERNEL_DATA_BOTTOM, KERNEL_TEXT_BOTTOM, STACK_TOP, TEXT_BOTTOM};
 use crate::opcodes::TOKEN_SYSCALL_OPCODE;
 use crate::registers::{
     ARGUMENT_REGISTER_0, ARGUMENT_REGISTER_1, FRAME_POINTER_REGISTER, REGISTER_NAMES,
@@ -218,6 +218,58 @@ fn label_definition(line: &str) -> Option<(&str, u32)> {
     Some((name, u32::from_str_radix(hex, 16).ok()?))
 }
 
+/// What a word links to: the register, by its place in a state's, or -1; and
+/// the address, or 0.
+type Link = (i32, u32);
+
+/// A word that is no link.
+const NO_LINK: Link = (-1, 0);
+
+/// What the engine writes for an address in what a step did.
+const UNWRITTEN: &str = "an address";
+
+/// A piece of a text, as a front end gets it.
+fn piece(text: &str, (number, address): Link) -> Json {
+    Json::Object(vec![
+        ("text", Json::from(text)),
+        ("register", Json::from(number)),
+        ("address", Json::from(address)),
+    ])
+}
+
+/// The length of the word that `text` starts with; 0 when it starts with none.
+fn word_length(text: &str) -> usize {
+    text.find(|c: char| !(c.is_ascii_alphanumeric() || "_.$".contains(c)))
+        .unwrap_or(text.len())
+}
+
+/// The place in a state's registers of the one with this name, or -1.
+fn register_named(name: &str) -> i32 {
+    REGISTER_NAMES
+        .iter()
+        .chain(&["pc", "hi", "lo"])
+        .position(|known: &&str| *known == name && name != "r0")
+        .and_then(|number: usize| i32::try_from(number).ok())
+        .unwrap_or(-1)
+}
+
+/// The register that `name` means after a `$`, or -1.
+fn register_written(name: &str) -> i32 {
+    let is_number: bool =
+        (1..=2).contains(&name.len()) && name.chars().all(|c: char| c.is_ascii_digit());
+    let number: i32 = match name {
+        "zero" | "r0" => 0,
+        "s8" => 30, // the other name of $fp
+        _ if is_number => name.parse().unwrap_or(-1),
+        _ => register_named(name),
+    };
+    if number < 32 {
+        number
+    } else {
+        -1
+    }
+}
+
 /// The page that explains `operand`.
 fn operand_page(operand: &Operand) -> String {
     match operand.kind {
@@ -326,6 +378,8 @@ pub struct Session {
     breakpoints: BTreeSet<Place>,
     /// The label defined at each address.
     labels: HashMap<u32, String>,
+    /// Each label's address: the lowest, when files define their own.
+    label_addresses: HashMap<String, u32>,
     /// What `-listing` would write.
     listing: String,
     /// What `-print-ast` would write.
@@ -367,6 +421,7 @@ impl Session {
             names: Vec::new(),
             breakpoints: BTreeSet::new(),
             labels: HashMap::new(),
+            label_addresses: HashMap::new(),
             listing: String::new(),
             tree: String::new(),
             status: Status::Empty,
@@ -472,11 +527,16 @@ impl Session {
             String::from_utf8_lossy(&listing.0.borrow()).into_owned()
         };
         self.labels.clear();
+        self.label_addresses.clear();
         for line in self.listing.split('\n') {
             if let Some((name, address)) = label_definition(line) {
                 self.labels
                     .entry(address)
                     .or_insert_with(|| name.to_string());
+                self.label_addresses
+                    .entry(name.to_string())
+                    .and_modify(|known: &mut u32| *known = address.min(*known))
+                    .or_insert(address);
             }
         }
     }
@@ -983,13 +1043,15 @@ impl Session {
             ),
             (
                 "address",
-                Json::from(
-                    if is_memory && (facts.reads_memory || facts.writes_memory) {
+                Json::from(match operand.kind {
+                    OperandKind::Memory if facts.reads_memory || facts.writes_memory => {
                         facts.memory_address
-                    } else {
-                        0
-                    },
-                ),
+                    }
+                    OperandKind::Label => {
+                        self.address_of_label(&String::from_utf8_lossy(&operand.text))
+                    }
+                    _ => 0,
+                }),
             ),
         ])
     }
@@ -1055,6 +1117,17 @@ impl Session {
                 ),
             ),
             ("stopped_at", Json::from(stopped_at)),
+            (
+                "segments",
+                Json::List(
+                    self.segments()
+                        .iter()
+                        .map(|(low, high): &(u32, u32)| {
+                            Json::List(vec![Json::from(*low), Json::from(*high)])
+                        })
+                        .collect(),
+                ),
+            ),
         ])
     }
 
@@ -1148,7 +1221,11 @@ impl Session {
             _ => {
                 let start: u32 = u32::from_str_radix(region.trim_start_matches("0x"), 16)
                     .map_err(|_: std::num::ParseIntError| format!("no region {region}"))?;
-                self.rows(start & !3, ROWS_AT_AN_ADDRESS, &[])
+                self.rows(
+                    (start & !3).saturating_sub(ROWS_AT_AN_ADDRESS / 2 * WORD),
+                    ROWS_AT_AN_ADDRESS,
+                    &[],
+                )
             }
         };
         Ok(Json::Object(vec![
@@ -1185,6 +1262,235 @@ impl Session {
     /// The label defined at `address`, or empty.
     fn label_at(&self, address: u32) -> &str {
         self.labels.get(&address).map_or("", String::as_str)
+    }
+
+    /// The address of the label `name`, or 0.
+    fn address_of_label(&self, name: &str) -> u32 {
+        self.label_addresses.get(name).copied().unwrap_or(0)
+    }
+
+    /// The memory the program has: each part's bottom, and the end of it.
+    fn segments(&self) -> Vec<(u32, u32)> {
+        if self.status == Status::Empty {
+            return Vec::new();
+        }
+        let memory: &crate::memory::Memory = &self.machine.mem;
+        vec![
+            (TEXT_BOTTOM, memory.text_top),
+            (DATA_BOTTOM, memory.data_top),
+            // Its last byte, the largest int32_t, is nearly always a number.
+            (memory.stack_bottom, STACK_TOP - WORD),
+            // The exception handler starts here.  Nothing is under it, and its
+            // bottom, the least int32_t, is nearly always a number too.
+            (KERNEL_TEXT_BOTTOM + 0x180, memory.kernel_text_top),
+            (KERNEL_DATA_BOTTOM, memory.kernel_data_top),
+        ]
+    }
+
+    /// `value` if it lies in the program's memory, so that it is a link; or 0.
+    fn as_address(&self, value: i64) -> u32 {
+        u32::try_from(value)
+            .ok()
+            .filter(|value: &u32| {
+                self.segments()
+                    .iter()
+                    .any(|(low, high): &(u32, u32)| (*low..*high).contains(value))
+            })
+            .unwrap_or(0)
+    }
+
+    /// Where a front end shows the address `typed`, which is in hex: the
+    /// region, the word it is in, and its instruction's line, if one is shown.
+    fn locate(&mut self, typed: &str) -> Result<Json, String> {
+        let address: u32 = u32::from_str_radix(typed.trim_start_matches("0x"), 16)
+            .map_err(|_: std::num::ParseIntError| format!("no address {typed}"))?
+            & !3;
+        let (file, line): Place = match self.instruction_at(address) {
+            Some(found) if self.status != Status::Empty => {
+                let found: std::cell::Ref<'_, Instruction> = found.borrow();
+                if found.source_file != 0 && (self.show_startup || !self.is_startup(&found)) {
+                    (i32::from(found.source_file), found.source_line_number)
+                } else {
+                    (0, 0)
+                }
+            }
+            _ => (0, 0),
+        };
+        let whole: String = format!("{address:08x}");
+        let mut shown: (&str, Json) = ("an address", Json::Null);
+        for region in ["stack", "data", "program", &whole] {
+            let rows: Json = self.memory(region)?;
+            let found: Option<&Json> = rows
+                .member("rows")
+                .items()
+                .iter()
+                .find(|row: &&Json| row.member("address").number() == i64::from(address));
+            if let Some(row) = found {
+                let is_named: bool = region != whole;
+                shown = (if is_named { region } else { "an address" }, row.clone());
+                break;
+            }
+        }
+        let (region, row): (&str, Json) = shown;
+        Ok(Json::Object(vec![
+            ("address", Json::from(address)),
+            ("region", Json::from(region)),
+            ("value", Json::Number(row.member("value").number())),
+            ("name", Json::from(row.member("name").text())),
+            ("text", Json::from(row.member("text").text())),
+            ("file", Json::from(file)),
+            ("line", Json::from(line)),
+        ]))
+    }
+
+    /// The registers and addresses in `text`, for a front end to make links of.
+    /// `kind` says what the text is: `step` for the shown step's C and what it
+    /// changed, `program` for instructions, the syntax tree and the listing,
+    /// `message` for what the simulator said.
+    fn links(&self, kind: &str, text: &str) -> Result<Json, String> {
+        if !matches!(kind, "step" | "program" | "message") {
+            return Err(format!("no kind {kind}"));
+        }
+        let mut pieces: Vec<Json> = Vec::new();
+        let mut plain: usize = 0;
+        let mut at: usize = 0;
+        while at < text.len() {
+            let rest: &str = &text[at..];
+            let run: usize = word_length(rest);
+            let is_unwritten: bool = kind == "step"
+                && rest
+                    .strip_prefix(UNWRITTEN)
+                    .is_some_and(|after: &str| word_length(after) == 0);
+            // A full stop ends a sentence, not a name.
+            let word: &str = if is_unwritten {
+                UNWRITTEN
+            } else {
+                rest[..run].trim_end_matches('.')
+            };
+            let (number, address): Link = if is_unwritten {
+                (-1, self.unwritten_address(&rest[UNWRITTEN.len()..]))
+            } else {
+                self.classify(kind, &text[..at], word)
+            };
+            if number >= 0 || address != 0 {
+                if plain < at {
+                    pieces.push(piece(&text[plain..at], NO_LINK));
+                }
+                pieces.push(piece(word, (number, address)));
+                plain = at + word.len();
+            }
+            at += if word.is_empty() {
+                rest.chars().next().map_or(1, char::len_utf8)
+            } else {
+                word.len()
+            };
+        }
+        if plain < text.len() {
+            pieces.push(piece(&text[plain..], NO_LINK));
+        }
+        Ok(Json::Object(vec![("pieces", Json::List(pieces))]))
+    }
+
+    /// The register and the address that `word`, which follows `before`, is.
+    fn classify(&self, kind: &str, before: &str, word: &str) -> Link {
+        let is_step: bool = kind == "step";
+        if word.is_empty() {
+            return NO_LINK;
+        } else if let Some(name) = word.strip_prefix('$') {
+            return (register_written(name), 0);
+        } else if let Some(digits) = word.strip_prefix("0x").filter(|rest| !rest.is_empty()) {
+            // In the listing an instruction's encoding is after a tab, or alone
+            // on a line; it may look like an address.
+            let is_encoding: bool = kind == "program"
+                && (before.ends_with('\t') || before == "  " || before.ends_with("\n  "));
+            return if is_encoding {
+                NO_LINK
+            } else {
+                (-1, self.address_written(digits, 16))
+            };
+        } else if word.starts_with(|c: char| c.is_ascii_digit()) {
+            return if is_step && !before.ends_with('-') {
+                (-1, self.address_written(word, 10))
+            } else if kind == "message" && word.len() == 8 {
+                (-1, self.address_written(word, 16))
+            } else {
+                NO_LINK
+            };
+        } else if kind == "message" {
+            return NO_LINK; // a name there may be an English word
+        } else if is_step {
+            let variable: Link = self.variable_named(word);
+            if variable != NO_LINK {
+                return variable;
+            }
+            // "at" is an English word more often than it is $at.
+            let number: i32 = if word == "at" {
+                -1
+            } else {
+                register_named(word)
+            };
+            if number >= 0 {
+                return (number, 0);
+            }
+        } else {
+            // Only a label can be named in a program's text.
+        }
+        (-1, self.address_of_label(word))
+    }
+
+    /// The address `digits` write in `base`; 0 when it is not the program's.
+    fn address_written(&self, digits: &str, base: u32) -> u32 {
+        let longest: usize = if base == 10 { 10 } else { 8 };
+        if digits.len() > longest || !digits.chars().all(|c: char| c.is_digit(base)) {
+            return 0;
+        }
+        i64::from_str_radix(digits, base).map_or(0, |value: i64| self.as_address(value))
+    }
+
+    /// The step being shown, or [`Json::Null`].
+    fn shown_step(&self) -> &Json {
+        self.viewed
+            .checked_sub(1)
+            .map_or(&Json::Null, |index: usize| &self.history[index])
+    }
+
+    /// What "an address", followed by `after`, stands for in what the shown step
+    /// changed.
+    fn unwritten_address(&self, after: &str) -> u32 {
+        let step: &Json = self.shown_step();
+        let when: &str = if after.starts_with(" -> ") {
+            "before"
+        } else {
+            "after"
+        };
+        let memory: &Json = step.member("memory");
+        match step.member("writes").items() {
+            _ if *memory.member("wrote") == Json::Bool(true) => {
+                self.as_address(memory.member(when).number())
+            }
+            [write] => self.as_address(write.member(when).number()),
+            _ => 0,
+        }
+    }
+
+    /// The register or address of the shown step's operand of that C name.
+    fn variable_named(&self, name: &str) -> Link {
+        self.shown_step()
+            .member("operands")
+            .items()
+            .iter()
+            .filter(|operand: &&Json| operand.member("name").text() == name)
+            .map(|operand: &Json| {
+                if operand.member("page").text().starts_with("reg:") {
+                    let number: i64 = operand.member("register").number();
+                    (i32::try_from(number).unwrap_or(-1), 0)
+                } else {
+                    let address: i64 = operand.member("address").number();
+                    (-1, u32::try_from(address).unwrap_or(0))
+                }
+            })
+            .find(|link: &Link| *link != NO_LINK)
+            .unwrap_or(NO_LINK)
     }
 
     /// `count` words from `start`, each named by the label defined there, or
@@ -1253,6 +1559,7 @@ impl Session {
     /// `open` takes the files, then `--`, then the program's arguments;
     /// `input` adds the newline.  The others are `set NAME VALUE`,
     /// `run STEPS`, `run_to FILE LINE`, `break FILE LINE`, `memory REGION`,
+    /// `locate ADDRESS`, `links KIND TEXT`,
     /// and `restart`, `step`, `statement`, `back`, `forward`, `latest`,
     /// `end_input`, `program`, `assembly`, `state` and `settings`.
     ///
@@ -1293,6 +1600,10 @@ impl Session {
             }
             ["input", text @ ..] => self.give_input(format!("{}\n", text.join("\t")).as_bytes()),
             ["memory", region] => return self.memory(region),
+            ["locate", address] => return self.locate(address),
+            ["links", kind, text @ ..] if !text.is_empty() => {
+                return self.links(kind, &text.join("\t"))
+            }
             ["restart"] => self.restart(),
             ["step"] => self.step(),
             ["statement"] => self.statement(),
