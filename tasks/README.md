@@ -49,10 +49,10 @@ Most open tasks are independent. The ones that aren't:
   version in `mini-c-compiler`, which comes before `spimcc-v2-closer-to-c`, which also
   waits for the maintainer to call the first version settled.
 
-- `precise-integer-types` (to be talked over first) changes `spimcc.c` and both
-  compilers; whether the hand-made assembly version waits for it is its question 8.
+- `precise-integer-types` comes after `spimcc-differs-from-its-definition` and before
+  the hand-made assembly version, because both change `spimcc.c`.
 
-- `explain-gui-github-pages`: its open question first.
+- `explain-gui-github-pages`: parked by the maintainer.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,
 `timing-model` and `software-alu` each have a ports step. The port suites fail until

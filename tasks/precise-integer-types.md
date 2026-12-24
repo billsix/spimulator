@@ -1,6 +1,6 @@
 # Name integer types by their size, in the examples and in the explanations
 
-**Status:** proposed — do not start: to be talked over with the maintainer first
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
 **Priority:** 5
 
@@ -55,35 +55,16 @@ Nothing starts until the open questions below are answered.
    compiler's own source changes too, since it is written in the language it compiles.
 6. **The prose:** `spimc-subset.md`, the teaching-style guides, `README.md`.
 
-## Open questions
+## Decided (William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
-Each is a place where there is a reason not to, or where two sized types would both do.
-
-1. **Text.** Should characters and strings stay `char`? A string literal is an array of
-   `char`, and `int8_t *` is a different type from `char *`, so every
-   `print_string("...")` would need a cast. Recommended: `char` for text, `uint8_t` for
-   bytes that are not text (`cksum`, `od`, `base64`).
-2. **Counters and indexes.** Should they be `int32_t` or `size_t`? `size_t` is what
-   `sizeof` gives, but it is unsigned: `while (i >= 0)` counting down never ends, the
-   loop tests in the assembly become unsigned (`sltu`), and it is 8 bytes in the native
-   build and 4 on MIPS. Recommended: `int32_t` for counters and indexes, `size_t` only
-   for a length handed to `os_read`, `os_write` or `os_brk`.
-3. **Names C fixes.** Should `int main`-style signatures stay as C has them? `argc` is
-   an `int` by definition, and so are the parameters and results of the standard
-   functions in `lib/` (`atoi`, `isalpha`, `strcmp`). Recommended: they stay, with
-   `my_main(int argc, char **argv)` left alone.
-4. **What an expression's type is called.** In C, adding two `int8_t` gives an `int`,
-   and the literal `5` is an `int`. Should the explanations call that `int32_t`, since
-   the two are the same type here? Recommended: yes, with one sentence saying so where
-   the teaching mode first shows it.
-5. **The other plain names.** Should SpimC still accept `int`, `unsigned int` and
-   `long`, for C that a student brings? Recommended: yes, the examples just stop using
-   them.
-6. **16-bit types.** Should SpimC gain `int16_t` and `uint16_t` though no demo needs
-   them? Recommended: yes; it is three instructions in each compiler, and leaving out
-   the middle size would need an explanation.
-7. **Scope.** Does this include the C in `pgu/`, which is the port of a published book?
-   Recommended: no.
-8. **The hand translation of `spimcc.c`.** Should it wait until this change is made in
-   `spimcc.c`? Otherwise the assembly is written once with `int` in its tables and
-   comments, and then gone through again. Recommended: wait.
+1. **Text stays `char`**; `uint8_t` is for bytes that are not text (`cksum`, `od`,
+   `base64`).
+2. **Counters and indexes are `int32_t`**; `size_t` only for a length handed to
+   `os_read`, `os_write` or `os_brk`.
+3. **Signatures that C fixes stay**: `int argc`, and the standard functions in `lib/`.
+4. **The explanations call an expression's `int` type `int32_t`**, with one sentence
+   saying that they are the same type, where the teaching mode first shows it.
+5. **SpimC still accepts `int`, `unsigned int` and `long`.**
+6. **SpimC gains `int16_t` and `uint16_t`.**
+7. **The C in `pgu/` is left out.**
+8. **The hand translation of `spimcc.c` waits for this change.**

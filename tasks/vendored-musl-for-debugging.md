@@ -1,6 +1,6 @@
 # Vendor musl, and link spimulator against it, so a debugger can enter libc
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
 **Priority:** 4
 
@@ -65,12 +65,10 @@ function and shows its C source, and the tests pass on that build.
    `deps/musl`.
 6. Update `tasks/reference/static-musl-binary.md`, `CLAUDE.md` and `README.md`.
 
-## Open questions
+## Decided (William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
-1. Which builds should use the vendored musl? (a) every `spimulator` in the image, the
-   everyday one on the `PATH` included, with glibc left only for the sanitizer gate; or
-   (b) a new debug build beside the present ones, `spimulator-static` moving to the
-   vendored musl too, and the everyday one staying on glibc. Recommended: (a), since it
-   is what apue does and what the request says.
-2. Should the version be 1.2.6, the one Fedora 45 packages and the static build uses
-   now? Recommended: yes.
+1. "every build of spimulator itself should use the vendored one, all other programs
+   should use system glibc or whatever, many of them don't. use your discretion. All I
+   want is for spimualtor itself to be debuggable through libc, musl." The sanitizer
+   builds stay on glibc, whose runtimes do not work with musl.
+2. The version is 1.2.6.

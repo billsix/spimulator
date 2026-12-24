@@ -1,6 +1,6 @@
 # Eight places where the C spimcc is not the language its definition describes
 
-**Status:** proposed — needs go-ahead
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
 **Priority:** 2
 
@@ -48,7 +48,6 @@ contents, not permissions, and `od`'s input has no such letters.
 2. For 8, refuse `*` on a value that is not a pointer.
 3. Take each from `KNOWN`, and update `tasks/reference/spimc-subset.md`.
 
-## Open questions
+## Decided (William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
-1. Should all eight be corrected in `spimcc.c`, before the hand translation to assembly?
-   Recommended: yes.
+All eight are corrected in `spimcc.c`, before the hand translation to assembly.
