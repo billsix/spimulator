@@ -381,9 +381,9 @@ pub struct Session {
     /// The label defined at each address.
     labels: HashMap<u32, String>,
     /// Each label's address: the lowest, when files define their own.
+    label_addresses: HashMap<String, u32>,
     /// The line that defines the label at an address.
     label_places: HashMap<u32, Place>,
-    label_addresses: HashMap<String, u32>,
     /// What `-listing` would write.
     listing: String,
     /// What `-print-ast` would write.
