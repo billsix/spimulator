@@ -45,9 +45,9 @@ Most open tasks are independent. The ones that aren't:
   `tasks/archive/2026/12/22/multi-file-load.md`; its acceptance harness is the demo
   goldens.
 
-- `spimcc-differs-from-its-definition` (a decision) comes before the hand-made assembly
-  version in `mini-c-compiler`, which comes before `spimcc-v2-closer-to-c`, which also
-  waits for the maintainer to call the first version settled.
+- The hand-made assembly version in `mini-c-compiler` comes before
+  `spimcc-v2-closer-to-c`, which also waits for the maintainer to call the first version
+  settled.
 
 - `precise-integer-types` comes after `spimcc-differs-from-its-definition` and before
   the hand-made assembly version, because both change `spimcc.c`.

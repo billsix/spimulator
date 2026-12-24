@@ -277,6 +277,10 @@ int escape(void) {
   if (c == 'n') return '\n';
   if (c == 't') return '\t';
   if (c == 'r') return '\r';
+  if (c == 'a') return '\a';
+  if (c == 'b') return '\b';
+  if (c == 'f') return '\f';
+  if (c == 'v') return '\v';
   if (c >= '0' && c <= '7') {
     value = c - '0';
     while (peek(0) >= '0' && peek(0) <= '7') {
@@ -286,6 +290,36 @@ int escape(void) {
     return value;
   }
   return c; /* \\ \' \" */
+}
+
+/* The value of the character c as a digit, or 99 if it is none. */
+int digit_value(int c) {
+  if (is_digit(c)) return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  return 99;
+}
+
+/* Read a decimal, hexadecimal (0x) or octal (0) number and its suffix. */
+int read_number(void) {
+  unsigned int value;
+  int radix;
+  radix = 10;
+  if (peek(0) == '0' && (peek(1) == 'x' || peek(1) == 'X')) {
+    radix = 16;
+    advance();
+    advance();
+  } else if (peek(0) == '0') {
+    radix = 8;
+  }
+  value = 0;
+  while (digit_value(peek(0)) < radix) {
+    value = value * (unsigned int)radix + (unsigned int)digit_value(peek(0));
+    advance();
+  }
+  while (peek(0) == 'u' || peek(0) == 'U' || peek(0) == 'l' || peek(0) == 'L')
+    advance();
+  return (int)value;
 }
 
 /* Record `#define NAME INTEGER` as a constant, and `#define NAME EXPRESSION`
@@ -312,12 +346,12 @@ void read_define(void) {
   if (peek(0) == '\\') fail("a #define must fit on one line");
   start = position;
   value = 0;
-  while (is_digit(peek(0))) {
-    value = value * 10 + (peek(0) - '0');
-    advance();
-  }
+  if (is_digit(peek(0))) value = read_number();
   while (peek(0) == ' ') advance();
-  if (position > start && (peek(0) == '\n' || peek(0) == '/')) {
+  /* Only a comment may follow the number, or it starts an expression. */
+  if (position > start &&
+      (peek(0) == '\n' || peek(0) == 0 ||
+       (peek(0) == '/' && (peek(1) == '*' || peek(1) == '/')))) {
     add_symbol(name, SYMBOL_CONSTANT, BASE_INT, 0);
     symbol_value[symbol_count - 1] = value;
   } else {
@@ -409,36 +443,14 @@ void next(void) {
   }
   if (is_digit(peek(0))) {
     token = TOKEN_NUMBER;
-    token_value = 0;
-    if (peek(0) == '0' && (peek(1) == 'x' || peek(1) == 'X')) {
-      advance();
-      advance();
-      while (is_digit(peek(0)) || (peek(0) >= 'a' && peek(0) <= 'f') ||
-             (peek(0) >= 'A' && peek(0) <= 'F')) {
-        if (is_digit(peek(0))) {
-          token_value = token_value * 16 + (peek(0) - '0');
-        } else if (peek(0) >= 'a') {
-          token_value = token_value * 16 + (peek(0) - 'a' + 10);
-        } else {
-          token_value = token_value * 16 + (peek(0) - 'A' + 10);
-        }
-        advance();
-      }
-    } else {
-      while (is_digit(peek(0))) {
-        token_value = token_value * 10 + (peek(0) - '0');
-        advance();
-      }
-    }
-    while (peek(0) == 'u' || peek(0) == 'U' || peek(0) == 'l' || peek(0) == 'L')
-      advance();
+    token_value = read_number();
     return;
   }
   if (peek(0) == '\'') {
     advance();
     token_value = peek(0);
     advance();
-    if (token_value == '\\') token_value = escape();
+    if (token_value == '\\') token_value = (char)escape(); /* -128..127 */
     if (peek(0) != '\'') fail("bad character literal");
     advance();
     token = TOKEN_CHARACTER;
@@ -537,8 +549,10 @@ int find_symbol(const char* name) {
   return -1;
 }
 
+/* Bytes a base type takes; void's 1 makes void * arithmetic count bytes, as
+   GNU C does. */
 int base_size(int base) {
-  if (base == BASE_CHAR || base == BASE_UCHAR) return 1;
+  if (base == BASE_CHAR || base == BASE_UCHAR || base == BASE_VOID) return 1;
   return 4;
 }
 
@@ -1347,6 +1361,16 @@ void primary(void) {
   }
 }
 
+/* Multiply the index in a register by the size of the element a pointer of
+   this type points at. */
+void scale_index(const char* instruction, int base, int depth) {
+  if (element_size(base, depth) == 4) {
+    op(instruction);
+    note("scale by the element size");
+    done();
+  }
+}
+
 /* postfix: primary, then any number of [index]. */
 void postfix(void) {
   int base;
@@ -1360,12 +1384,20 @@ void postfix(void) {
     push_t0();
     expression();
     load();
-    if (element_size(base, depth) == 4) {
-      op("sll $t0, $t0, 2");
-      note("index * 4");
-      done();
+    if (depth > 0) {
+      if (element_size(base, depth) == 4) {
+        op("sll $t0, $t0, 2");
+        note("index * 4");
+        done();
+      }
+      pop_t1();
+    } else { /* 2[a] is a[2] */
+      base = type_base;
+      depth = type_depth;
+      if (depth == 0) fail("* and [] need a pointer or an array");
+      pop_t1();
+      scale_index("sll $t1, $t1, 2", base, depth);
     }
-    pop_t1();
     op("addu $t0, $t1, $t0");
     note("address of the element");
     done();
@@ -1409,6 +1441,7 @@ void unary(void) {
     next();
     unary();
     load();
+    if (type_depth == 0) fail("* and [] need a pointer or an array");
     place = PLACE_ADDRESS;
     type_depth--;
     return;
@@ -1560,16 +1593,6 @@ int operator_level(void) {
   if (is("^")) return 7;
   if (is("|")) return 8;
   return 0;
-}
-
-/* Multiply the index in a register by the size of the element a pointer of
-   this type points at. */
-void scale_index(const char* instruction, int base, int depth) {
-  if (element_size(base, depth) == 4) {
-    op(instruction);
-    note("scale by the element size");
-    done();
-  }
 }
 
 /* Operators at level and tighter: left operand pushed, right in $t0. */
@@ -2111,6 +2134,8 @@ void function_definition(const char* name, int return_base, int return_depth) {
   while (!is(")")) {
     read_type();
     declarator(SYMBOL_LOCAL);
+    if (symbol_count_of[symbol_count - 1] > 0)
+      fail("a parameter cannot be an array: write a pointer");
     place_local(symbol_count - 1, &used, "parameter");
     parameters++;
     if (is(",")) next();
@@ -2243,6 +2268,13 @@ void global_variable(int symbol) {
       set_cell(global_rows - 1, 0, &names[symbol_name[symbol]]);
       if (symbol_count_of[symbol] == UNSIZED)
         symbol_count_of[symbol] = string_length + 1;
+      describe(global_rows - 1, symbol, "string literal");
+      if (symbol_count_of[symbol] > string_length + 1) {
+        append(data, &data_length, DATA_MAX, "        .space ");
+        decimal(symbol_count_of[symbol] - string_length - 1, number);
+        append(data, &data_length, DATA_MAX, number);
+        append(data, &data_length, DATA_MAX, "\n");
+      }
       next();
       return;
     }

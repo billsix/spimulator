@@ -1,30 +1,17 @@
-# Eight places where the C spimcc is not the language its definition describes
+# The C spimcc now compiles the language its definition describes
 
-**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-24)
-
-**Priority:** 2
-
-**Difficulty:** 2
+**Status:** done 2026-12-24 (go-ahead: William Emerison Six <billsix@gmail.com>,
+2026-12-24)
 
 **Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
 
-**Next:** the hand translation in `tasks/mini-c-compiler.md`, which would copy these
+`port/spimcc-haskell/` defines SpimC, and `examples/src/lang/spimcc/spimcc.c` differed
+from it in eight ways, found while the Haskell compiler was written. The maintainer
+decided that all eight be corrected in `spimcc.c`, before its hand translation to
+assembly. They are, and `KNOWN` in `port/spimcc-haskell/tests/compare_compilers.py` is
+empty.
 
-## BLUF
-
-`port/spimcc-haskell/` defines SpimC, and `examples/src/lang/spimcc/spimcc.c` compiles
-the programs below differently. In each, clang agrees with the Haskell compiler. Done
-means each is decided, and `KNOWN` in `port/spimcc-haskell/tests/compare_compilers.py`
-is empty or holds only what is meant to stay.
-
-## Context
-
-The rule is that a difference between the two compilers goes to the maintainer, and
-neither is changed to match without that
-(`tasks/archive/2026/12/23/spimcc-haskell-definition.md`). These were found while
-writing the Haskell one. All but the last have a case in `compare_compilers.py`.
-
-## The differences
+## What the C compiler did before
 
 | # | Program | The C compiler | Where it matters |
 | -- | -- | -- | -- |
@@ -40,14 +27,11 @@ writing the Haskell one. All but the last have a case in `compare_compilers.py`.
 The demos' tests did not catch the first two, because they compare output and file
 contents, not permissions, and `od`'s input has no such letters.
 
-## Plan
+## Also corrected on the way
 
-1. Correct 1 to 7 in `spimcc.c`: octal in `next()` and `read_define()`; the four escapes
-   in `escape()`; a sign extension for characters; `.space` after a short string; hex in
-   `read_define()`; size 1 for `void`; an error for an array parameter.
-2. For 8, refuse `*` on a value that is not a pointer.
-3. Take each from `KNOWN`, and update `tasks/reference/spimc-subset.md`.
+- `#define N 8 / 2` was read as the number 8, because a `/` after the number was taken
+  for a comment.
+- `2[a]`, which C and the Haskell compiler accept as `a[2]`, gave wrong code.
 
-## Decided (William Emerison Six <billsix@gmail.com>, 2026-12-24)
-
-All eight are corrected in `spimcc.c`, before the hand translation to assembly.
+Both have a case in `compare_compilers.py`, as have the refusal of `*` and `[]` on a
+value that is no pointer.

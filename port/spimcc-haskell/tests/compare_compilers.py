@@ -75,7 +75,10 @@ ACCEPTED: dict[str, tuple[str, str]] = {
         ),
         "4231",
     ),
-    "2[a] is a[2]": (main_with("int a[3]; a[2] = 8; print_int(*(2 + a));"), "8"),
+    "2[a] is a[2]": (
+        main_with("int a[3]; a[2] = 8; print_int(*(2 + a)); print_int(2[a]);"),
+        "88",
+    ),
     "an element's address is computed once": (
         main_with(
             "int a[2]; a[1] = 3; a[f()] += 4; print_int(a[1]);",
@@ -163,6 +166,10 @@ ACCEPTED: dict[str, tuple[str, str]] = {
         main_with("print_int(sizeof a);", "\n#define N 0x10\nchar a[N]; "),
         "16",
     ),
+    "a #define that starts with a number": (
+        main_with("print_int(N);", "\n#define N 8 / 2\n"),
+        "4",
+    ),
     "void * counts bytes": (
         main_with(
             "char *p; void *q; p = s; q = p; q = q + 1; p = (char *)q; print_char(*p);",
@@ -200,20 +207,13 @@ REFUSED: dict[str, tuple[str, int | None]] = {
     "a #define over two lines": ("#define A 1 + \\\n  2\nint a;\n", None),
     "a brace left open": (main_with("while (1) {"), 5),
     "a local array with an initializer": (main_with('char s[4] = "abc";'), 2),
+    "* on a value that is no pointer": (main_with("int a;\n  a = *f(1);"), 3),
+    "[] on two integers": (main_with("int a;\n  a = 1[2];"), 3),
     "an array as a parameter": ("int f(int a[4]) { return a[0]; }\n", 1),
 }
 
-# Cases where the C compiler does something else, and what
-# (tasks/spimcc-differs-from-its-definition.md).
-KNOWN: dict[str, str] = {
-    "octal numbers": "reads 0644 as decimal 644",
-    "every escape sequence": "reads the b of \\b, and f, v and a, as themselves",
-    "a character is a signed char": "gives a character over 127 its unsigned value",
-    "a string shorter than its array": "leaves no room for the rest of the array",
-    "a hexadecimal #define as a length": "takes only a decimal one",
-    "void * counts bytes": "counts words",
-    "an array as a parameter": "accepts it, and stores the pointer as the array",
-}
+# Cases where the C compiler does something else, and what it does.
+KNOWN: dict[str, str] = {}
 
 
 def run(command: list[str], text: str) -> tuple[int, str]:

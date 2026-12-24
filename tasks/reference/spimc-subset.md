@@ -97,11 +97,9 @@ of:
 
 Integer literals are decimal, hexadecimal or octal, and always `int`, whatever their
 suffix. Character and string literals take C's one-letter escapes and octal ones (`\0`).
-The C compiler does not yet do all of this:
-`tasks/spimcc-differs-from-its-definition.md`. Pointer arithmetic scales by the
-pointed-to size, as in C, and the difference of two pointers is a count of elements. A
-function's name on its own is its address. `sizeof` is folded to a constant by the
-compiler.
+Pointer arithmetic scales by the pointed-to size, as in C, and the difference of two
+pointers is a count of elements. A function's name on its own is its address. `sizeof`
+is folded to a constant by the compiler.
 
 **Builtins.** The `io.h` and `os.h` functions (`print_string`, `print_int`,
 `print_char`, `read_char`, `read_int_from_stdin`, `os_brk`, `os_read`, `os_write`,
