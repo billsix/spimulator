@@ -1,62 +1,35 @@
 # C and assembly files inside the browser version, with room for the user's own
 
-**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-23)
-
-**Priority:** 8
-
-**Difficulty:** 5
+**Status:** done 2026-12-24 (go-ahead: William Emerison Six <billsix@gmail.com>,
+2026-12-23)
 
 **Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
 
-**Depends on:** `tasks/archive/2026/12/24/explain-gui-webassembly.md` and
-`tasks/explain-gui-compile-spimc.md`; do not start before both are done
+The browser version of the graphical teaching mode comes with the examples' C and
+assembly, and a student with only a browser can open a demo, change it, compile it with
+`spimcc`, step it, and find it again after a reload. How it works:
+`tasks/reference/explain-gui-design.md`, "In a browser".
 
-## BLUF
+The request: "Whenever we're able to make the web version, and the C compiler is ready,
+I want a fake file system for the web assembly, with C source code and assembly language
+preloaded, with the ability for the user to type in new programs into that fake file
+system."
 
-Give the browser version of the teaching mode a pretend file system that comes with the
-examples' C and assembly source, where the user can also type in new programs, compile
-them and run them. Done means a student with only a browser can open a demo, change it,
-save it under a new name, compile it with `spimcc`, and step it.
+## What was decided and done
 
-## Context
+- `spimcc.c` is compiled for the page as a second program, with a replacement for its
+  system calls. The other way, running its own compiled assembly on the simulator inside
+  the page, was slower, and the engine holds one program at a time.
+- The user's programs are kept in the browser's storage across reloads (William Emerison
+  Six <billsix@gmail.com>, 2026-12-23), and can be downloaded and uploaded.
+- The Source window and its menus are the native ones; only saving, downloading,
+  uploading and starting the compiler differ.
 
-- **The request (William Emerison Six <billsix@gmail.com>, 2026-12-23):** "Whenever
-  we're able to make the web version, and the C compiler is ready, I want a fake file
-  system for the web assembly, with C source code and assembly language preloaded, with
-  the ability for the user to type in new programs into that fake file system."
+## Checks
 
-- **Emscripten supplies the file system.** Its default one is in memory, C code uses it
-  through the ordinary `open` and `read`, and files can be put in it at build time. It
-  is empty again after a reload, unless its IndexedDB variant is used to keep files in
-  the browser's own storage.
-
-- **`spimcc` cannot be started as a program in a browser**, and its system calls are
-  inline assembly for real processors (`examples/src/os.h`), which WebAssembly does not
-  have. Two ways to run it:
-
-  | Way | For | Against |
-  | -- | -- | -- |
-  | (a) Compile `spimcc.c` to WebAssembly as a module of its own, with a small replacement for the `os_*` calls | fast; each compile starts a fresh module | a second module, and a branch in `os.h` or a replacement header |
-  | (b) Run `spimcc`'s own compiled assembly on the simulator inside the page | nothing new to compile; the compiler is itself a program the student can step | slower; the engine holds one program at a time, so compiling replaces the loaded one |
-
-  For (b), measured natively in the project's image on 2026-12-23: 1.4 s to compile
-  `helloworld.c` and 2.4 s for `hanoi.c`, whose output was identical to native
-  `spimcc`'s. WebAssembly will be slower than that. Recommended: (a).
-
-## Plan
-
-1. Preload the demos' `.c` and `.asm` files, and the shared `.asm` files that compiled
-   programs load, in the same directories as in `examples/src/`.
-2. Point the window's Open and Save at that file system, with a separate directory for
-   the user's files, so that a preloaded demo is never overwritten.
-3. Add the browser's body for the compile function of
-   `tasks/explain-gui-compile-spimc.md`, by way (a) or (b).
-4. Let the user download a file and upload one, since the pretend file system is
-   otherwise a dead end for their work.
-5. Test under Node: every demo in SpimC compiles to the same assembly as with the native
-   `spimcc`.
-
-## Answers (William Emerison Six <billsix@gmail.com>, 2026-12-23)
-
-1. The programs a user types in are still there after the page is reloaded, kept in that
-   browser's storage.
+- Under Node, `gui/test_compile.py` passes with the page's compiler, and for the 62
+  demos in SpimC that the menus list its assembly was the same, byte for byte, as native
+  `spimcc`'s.
+- In headless Chromium, a new program was compiled and loaded, and was still there after
+  a reload (`make gui-web-check`).
+- Not checked: downloading and uploading, and a browser on a real display.

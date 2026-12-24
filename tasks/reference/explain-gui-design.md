@@ -99,6 +99,18 @@ Dear ImGui and Emscripten are in github.com/billsix/runClaudeInContainer
   path and the Quit item.
 - **The page brings its files**: the examples' source and the font are packed into it
   and appear under `/examples/src` and `/fonts`.
+- **The user's programs are in `/programs`**, which Emscripten's IDBFS keeps in the
+  browser's own storage: `gui/web/page.js` reads it in before the program starts, and
+  `save_program` writes it back. A browser may still clear its storage, so a program can
+  be downloaded and uploaded.
+- **`spimcc` is a second program in the page.** A page cannot start programs, so
+  `run_spimcc` makes a fresh copy of the compiler each time (`createSpimcc`) and calls
+  it. It is compiled to JavaScript, because browsers limit starting a WebAssembly
+  program at once rather than later. `gui/web/spimcc-os.h` takes the place of
+  `examples/src/os.h`, whose system calls are assembly for real processors; `spimcc.c`
+  itself is unchanged.
+- **A script linked before the program adds to `Module.preRun`** and does not replace
+  it: Emscripten's list already holds what unpacks the page's files.
 - **`run_error` leaves the engine with `longjmp`**, so every C file is compiled and
   linked with `-sSUPPORT_LONGJMP=emscripten`.
 - **The session is also built for Node** (`builddir/web/session.js`), and
@@ -149,4 +161,5 @@ Dear ImGui and Emscripten are in github.com/billsix/runClaudeInContainer
 - `make gui-check` runs the Tauri crate's and the web page's linters, then opens each
   window on a virtual display, steps a demo in each, and fails if the picture does not
   change. It does not run in CI: its image takes long to build.
-- `make gui-web-check` does the same for the browser version, and compares its session.
+- `make gui-web-check` does the same for the browser version, and compares its session
+  and compiles every demo in SpimC there.

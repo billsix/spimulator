@@ -8,7 +8,7 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 
-readonly sources=(gui/web/page.html gui/web/session-node.js)
+readonly sources=(gui/web/*.html gui/web/*.js gui/programs.c)
 # "https://", "http://", "wss://" or "ws://"; src= or href= followed by "//host"; and
 # CSS's url(//host).
 readonly remote='(https?|wss?)://|(src|href)=["'\'']?//|url\(["'\'']?//'

@@ -121,7 +121,8 @@ after `--`:
 **File > C demos**, opens it in the Source window. **Compile and load** compiles it with
 `spimcc` (the part of C it accepts: `tasks/reference/spimc-subset.md`), and the line of
 C that each instruction came from is marked as you step. **New assembly program** does
-the same for assembly. Your programs are kept in `output/programs/`.
+the same for assembly. Your programs are kept in `output/programs/`, or, in a browser,
+in that browser's own storage, from which **Download** saves a copy.
 
 **In a browser**, with nothing installed there (the C one, as WebAssembly):
 

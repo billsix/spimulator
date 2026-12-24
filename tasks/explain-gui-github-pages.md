@@ -27,6 +27,9 @@ steps a demo, and one command prepares a new version of it.
 - **It is static files only**, single-threaded, so it needs no special HTTP headers.
   Every path in the page must be relative, because Pages serves a project under
   `/<repository>/`.
+- **Publishing ships other people's work**: Dear ImGui (`deps/imgui/LICENSE.txt`), SDL2,
+  Emscripten's C library and the DejaVu font (its licence is in the page's files, under
+  `/fonts`). The published page needs their notices where a reader can find them.
 - **Pushing is the maintainer's.** No container gets a push credential, so publishing is
   two steps: the container prepares the files, and the maintainer pushes.
 

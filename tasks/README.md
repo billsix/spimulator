@@ -52,8 +52,7 @@ Most open tasks are independent. The ones that aren't:
 - `precise-integer-types` (to be talked over first) changes `spimcc.c` and both
   compilers; whether the hand-made assembly version waits for it is its question 8.
 
-- `explain-gui-web-file-system`, then
-  `explain-gui-github-pages`.
+- `explain-gui-github-pages`: its open question first.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,
 `timing-model` and `software-alu` each have a ports step. The port suites fail until
