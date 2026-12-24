@@ -187,7 +187,8 @@ alu_check_exe = executable('alu-check',
   build_by_default: true,
   install: false
 )
-test('alu_check', alu_check_exe, suite: 'alu')
+# Seven seconds alone, and past meson's 30 when every other suite runs beside it.
+test('alu_check', alu_check_exe, suite: 'alu', timeout: 300)
 
 # Install the man page. Meson uses the filename's trailing digit as the
 # section number, so Documentation/spimulator.1 installs to share/man/man1/spimulator.1.
