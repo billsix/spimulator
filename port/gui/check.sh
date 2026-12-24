@@ -40,9 +40,14 @@ slow_click() {
     xdotool mousemove "$1" "$2" sleep 0.3 mousedown 1 sleep 0.2 mouseup 1 sleep 0.3
 }
 
+# is_marked PICTURE AREA: the color that lights up what a link led to is in that area.
+is_marked() {
+    magick "$1" -crop "$2" -format %c histogram:info: | grep -qi '#6b2975'
+}
+
 # opens NAME X Y COMMAND...: the window appears, pressing its Step button changes what it
 # shows, the value of pc, which is at X Y, leads to its instruction in the middle of the
-# memory, and it is still running after that.
+# memory and its line in the middle of the program, and it is still running after that.
 opens() {
     local name=$1 pc_x=$2 pc_y=$3 changed process waited=0
     shift 3
@@ -68,10 +73,11 @@ opens() {
     elif [ "${changed%% *}" = 0 ]; then
         echo "$name: stepping changed nothing on the screen"
         status=1
-    # The color that lights up the row a link led to, in the middle of the memory.
-    elif ! magick "$pictures/$name-3.png" -crop 330x50+1060+645 -format %c histogram:info: |
-        grep -qi '#6b2975'; then
+    elif ! is_marked "$pictures/$name-3.png" 330x50+1060+645; then
         echo "$name: the link to memory did not put its address in the middle"
+        status=1
+    elif ! is_marked "$pictures/$name-3.png" 600x70+20+350; then
+        echo "$name: the link to memory did not put its line in the middle of the program"
         status=1
     else
         echo "$name: opened, stepped and followed a link"
@@ -86,6 +92,55 @@ opens rust 978 745 "$CARGO_TARGET_DIR/release/spimulator-rust-gui"
 
 kill $display
 wait $display 2>/dev/null
+
+# distinct DISPLAY NAME PROGRAM COMMAND...: no two widgets of a frame have the same ID, in
+# any of the first steps of the demo PROGRAM, with every part open and the assembler's
+# listing shown.  Fails otherwise.  Each has a display, so that they can run side by side.
+distinct() {
+    local name=$2 program=$3 log="$runtime/ids$1.log" screen process result=0
+    export DISPLAY="$1"
+    shift 3
+    Xvfb "$DISPLAY" -screen 0 1440x900x24 >/dev/null 2>&1 &
+    screen=$!
+    sleep 1
+    # What converts the argument is loaded first; a program without one ignores both.
+    env SPIMULATOR_GUI_CHECK_IDS=1 "$@" examples/src/string-to-int.asm \
+        "examples/src/$program.asm" -- 5 2>"$log" &
+    process=$!
+    sleep 6
+    # View, What the assembler did, Listing.
+    slow_click 168 12
+    slow_click 240 80
+    slow_click 354 118
+    xdotool key --repeat 80 --delay 60 F10
+    if ! kill -0 $process 2>/dev/null; then
+        echo "$name: it stopped in $program:"
+        tail -5 "$log"
+        result=1
+    elif grep '^Two widgets' "$log"; then
+        echo "$name: widgets share an ID in $program"
+        result=1
+    else
+        echo "$name: every widget has its own ID in $program"
+    fi
+    kill $process $screen 2>/dev/null
+    wait $process $screen 2>/dev/null
+    return $result
+}
+
+watched=()
+number=90
+for program in intro/print1through10/print1through10 recursion/fibonacci/fibonacci; do
+    distinct ":$number" c "$program" builddir/gui/spimulator-c-gui &
+    watched+=($!)
+    PYTHONPATH=port/python distinct ":$((number + 1))" python "$program" \
+        /venv/bin/python port/gui/check_ids.py &
+    watched+=($!)
+    number=$((number + 2))
+done
+for process in "${watched[@]}"; do
+    wait "$process" || status=1
+done
 
 # Follow the desktop's scale: on a desktop set to 160 DPI the window asks for 1440x900 of
 # a Wayland desktop's units, and for 5/3 of that in an X11 desktop's pixels.

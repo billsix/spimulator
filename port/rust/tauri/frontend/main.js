@@ -174,17 +174,19 @@ function registerName(number) {
 }
 
 /**
- * Light up one thing for a moment, and nothing that an earlier link led to.
- * @param {Element} thing
+ * Light up what a link led to for a moment, and nothing from an earlier link.
+ * @param {...Element} things
  * @returns {void}
  */
-function mark(thing) {
+function mark(...things) {
   for (const marked of document.querySelectorAll(".marked")) {
     marked.classList.remove("marked");
   }
-  // Asking for its size makes the browser start the same animation again.
-  thing.getBoundingClientRect();
-  thing.classList.add("marked");
+  for (const thing of things) {
+    // Asking for its size makes the browser start the same animation again.
+    thing.getBoundingClientRect();
+    thing.classList.add("marked");
+  }
 }
 
 /**
@@ -331,6 +333,13 @@ async function showAddress(address) {
   memoryMargins = true;
   if (state !== null) {
     await drawMemory(state, { address: found.address });
+  }
+  // The line of the source at the address, too.
+  /** @type {HTMLElement | undefined} */
+  const line = lineRows.get(`${found.file}:${found.line}`);
+  if (line !== undefined) {
+    line.scrollIntoView({ block: "center" });
+    mark(line, ...document.querySelectorAll("#words .marked"));
   }
 }
 

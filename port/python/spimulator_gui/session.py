@@ -116,7 +116,7 @@ _STEP_WORDS: re.Pattern[str] = re.compile(
 
 # One label definition in the assembler's listing.
 _LABEL_LINE: re.Pattern[str] = re.compile(
-    r"^line +\d+  label  (\S+) +defined at 0x([0-9a-f]{8})",
+    r"^line +(\d+)  label  (\S+) +defined at 0x([0-9a-f]{8})",
 )
 
 
@@ -293,6 +293,7 @@ class Session:
         self._names: list[str] = []
         self._breakpoints: set[tuple[int, int]] = set()
         self._labels: dict[int, str] = {}
+        self._label_places: dict[int, tuple[int, int]] = {}
         self._label_addresses: dict[str, int] = {}
         self._listing: str = ""
         self._tree: str = ""
@@ -398,16 +399,29 @@ class Session:
         self._assemble(events)
         self._listing = _text("".join(events))
         self._labels = {}
+        self._label_places = {}
         self._label_addresses = {}
+        file: int = 1  # the one the labels are in, which come file by file
         for line in self._listing.split("\n"):
             found: re.Match[str] | None = _LABEL_LINE.match(line)
             if found is not None:
-                address: int = int(found[2], 16)
-                self._labels.setdefault(address, found[1])
+                number: int = int(found[1])
+                name: str = found[2]
+                address: int = int(found[3], 16)
+                file = next(
+                    (
+                        one
+                        for one in range(file, explain_source.current() + 1)
+                        if f"{name}:" in (explain_source.line_text(one, number) or "")
+                    ),
+                    file,
+                )
+                self._labels.setdefault(address, name)
+                self._label_places.setdefault(address, (file, number))
                 # The lowest, when files define their own.
-                self._label_addresses[found[1]] = min(
+                self._label_addresses[name] = min(
                     address,
-                    self._label_addresses.get(found[1], address),
+                    self._label_addresses.get(name, address),
                 )
         spim_utils.initialize_run_stack(
             [_engine_text(text) for text in (self._files[0], *self._arguments)],
@@ -1018,13 +1032,14 @@ class Session:
         Returns:
             Json: the ``address`` of the word it is in, the ``region`` that shows
             it (``an address`` when no other does), the word's ``value``, ``name``
-            and ``text``, and the ``file`` and ``line`` of its instruction (0 for
-            none that is shown).
+            and ``text``, and the ``file`` and ``line`` of its instruction or of the
+            label defined there (0 for none that is shown).
 
         Raises:
             ValueError: typed is no address.
         """
-        address: int = int(typed, 16) & M32 & ~3
+        exact: int = int(typed, 16) & M32
+        address: int = exact & ~3
         file: int = 0
         line: int = 0
         found: Instruction | None = memory.peek_instruction(address)[1]
@@ -1035,6 +1050,11 @@ class Session:
             and (self.show_startup or not explain_source.is_startup(found.source_file))
         ):
             file, line = found.source_file, found.source_line_number
+        if self._status != "empty" and file == 0:
+            # No instruction: the line that defines a label of data.
+            file, line = self._label_places.get(exact, (0, 0))
+            if explain_source.is_startup(file) and not self.show_startup:
+                file, line = 0, 0
         whole: str = f"{address:08x}"
         for region in ("stack", "data", "program", whole):
             for row in self.memory(region)["rows"]:
