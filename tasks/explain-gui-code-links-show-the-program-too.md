@@ -1,6 +1,6 @@
 # Graphical teaching modes: a link to code shows the Program window's line too
 
-**Status:** proposed; one open question
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
 **Priority:** 3
 
@@ -41,9 +41,7 @@ Python and Rust windows, and the display checks test it.
 5. Change decision 3 in the design document's account: the source line is no longer one
    more click away.
 
-## Open questions
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
-1. A label of **data** (`nl: .asciiz "\n"`) has a line in the source too, but `locate`
-   gives none, because only instructions keep their line. Should a click on it show its
-   line in Program as well? Recommended: yes. It needs the line of each label from
-   `src/explain-source.c` and its two ports, so it is the larger half of the work.
+1. A click on a label of data (`nl: .asciiz "\n"`) shows its line in Program too. The
+   sessions have to find the line of each label for that.

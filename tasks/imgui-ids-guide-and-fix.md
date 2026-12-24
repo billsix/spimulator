@@ -1,6 +1,6 @@
 # Dear ImGui's IDs: study them, write down how to choose them, fix the clashes here
 
-**Status:** proposed; one open question
+**Status:** in progress (go-ahead: William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
 **Priority:** 2
 
@@ -68,9 +68,10 @@ share an ID, and a check fails if that comes back.
    finds the clash above.
 5. Point to the guide's section from `tasks/reference/explain-gui-design.md`.
 
-## Open questions
+## Decisions (William Emerison Six <billsix@gmail.com>, 2026-12-24)
 
-1. Other projects of the maintainer draw with Dear ImGui too: towersofhanoi (C++ and
-   Python), geometricalgebra and Programming3DComputerGraphics. Should this task look for
-   clashes there, and propose a task in each repository that has one? Recommended: yes,
-   looking only.
+1. The maintainer's other projects that draw with Dear ImGui (towersofhanoi,
+   geometricalgebra, Programming3DComputerGraphics) are looked at for clashes, and each
+   gets a task of its own.
+2. The guide's part is a task in github.com/billsix/runClaudeInContainer and one in
+   github.com/billsix/runCrushInContainer, both `tasks/imgui-ids-in-the-guide.md`.
