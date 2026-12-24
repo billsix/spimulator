@@ -49,9 +49,6 @@ Most open tasks are independent. The ones that aren't:
   `spimcc-v2-closer-to-c`, which also waits for the maintainer to call the first version
   settled.
 
-- `precise-integer-types` comes after `spimcc-differs-from-its-definition` and before
-  the hand-made assembly version, because both change `spimcc.c`.
-
 - `explain-gui-github-pages`: parked by the maintainer.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,

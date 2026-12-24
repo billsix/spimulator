@@ -298,5 +298,5 @@ included, and the conformance pass was finished
    around a constant operand) is optional and would change every compiled demo's text,
    not its behaviour. Done 2026-12-23: the build command in `spimcc.c`'s header left out
    `print-char.c` and did not link; `test_spimcc.py` now runs that header's commands.
-   The translation starts after `tasks/precise-integer-types.md` is done, since that
-   changes `spimcc.c` (William Emerison Six <billsix@gmail.com>, 2026-12-24).
+   The change of integer types it waited for is done
+   (`tasks/archive/2026/12/24/precise-integer-types.md`).
