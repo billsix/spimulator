@@ -136,6 +136,11 @@ update-libedit: ## Re-vendor libedit into deps/libedit: make update-libedit LIBE
 	@[ -n "$(LIBEDIT_REF)" ] || { echo 'usage: make update-libedit LIBEDIT_REF=<version, e.g. 20260512-3.1>'; exit 2; }
 	bash tools/update-libedit.sh "$(LIBEDIT_REF)"
 
+.PHONY: update-imgui
+update-imgui: ## Re-vendor Dear ImGui into deps/imgui: make update-imgui IMGUI_REF=v1.92.5
+	@[ -n "$(IMGUI_REF)" ] || { echo 'usage: make update-imgui IMGUI_REF=<tag, branch or commit, e.g. v1.92.5>'; exit 2; }
+	bash tools/update-imgui.sh "$(IMGUI_REF)"
+
 # The image builds spimulator a second time, statically against musl, and gates on the
 # regression suite passing against it (Dockerfile, "Static musl build"). This copies that
 # binary out to output/spimulator-static (gitignored). Like shell-exec, it runs on the
@@ -302,6 +307,12 @@ REQUIRE_GUI_IMAGE = @$(CONTAINER_CMD) image exists $(GUI_CONTAINER_NAME) || \
 gui-image: ## Build the image of the graphical teaching modes
 	$(CONTAINER_CMD) build -t $(GUI_CONTAINER_NAME) -f port/gui/Dockerfile .
 
+.PHONY: gui-c
+gui-c: ## Open the graphical teaching mode in C (Dear ImGui): make gui-c [PROGRAM='FILE.asm -- ARGUMENTS']
+	$(REQUIRE_GUI_IMAGE)
+	$(CONTAINER_CMD) run -it $(GUI_RUN) $(GUI_DISPLAY_FLAGS) $(GUI_CONTAINER_NAME) \
+		-c 'cd /spimulator && gui/build-window.sh && exec builddir/gui/spimulator-c-gui $(PROGRAM)'
+
 .PHONY: gui-python
 gui-python: ## Open the graphical teaching mode in Python (Dear ImGui): make gui-python [PROGRAM='FILE.asm -- ARGUMENTS']
 	$(REQUIRE_GUI_IMAGE)
@@ -315,7 +326,7 @@ gui-rust: ## Open the graphical teaching mode in Rust (Tauri): make gui-rust [PR
 		-c 'cd /spimulator && exec cargo run --quiet --release --locked --manifest-path port/rust/tauri/Cargo.toml -- $(PROGRAM)'
 
 .PHONY: gui-check
-gui-check: ## Lint the graphical teaching modes and start both on a virtual display
+gui-check: ## Lint the graphical teaching modes and start each on a virtual display
 	$(REQUIRE_GUI_IMAGE)
 	$(CONTAINER_CMD) run $(GUI_RUN) $(GUI_CONTAINER_NAME) \
 		-c 'cd /spimulator && exec bash port/gui/check.sh'

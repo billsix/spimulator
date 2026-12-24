@@ -1,10 +1,12 @@
 # The graphical teaching modes: how they work and why
 
-**Reference document.** Two programs show the teaching mode in windows: one on the
-Python port with Dear ImGui (`port/python/spimulator_gui/`), one on the Rust port with
-Tauri (`port/rust/tauri/`). They look and behave alike. How to run them is in
-`README.md`, "The graphical teaching mode". Built 2026-12-23; the record is
-`tasks/archive/2026/12/23/explain-gui-python-imgui-and-rust-tauri.md`.
+**Reference document.** Three programs show the teaching mode in windows: one on the C
+engine with Dear ImGui (`gui/`), one on the Python port with Dear ImGui
+(`port/python/spimulator_gui/`), one on the Rust port with Tauri (`port/rust/tauri/`).
+They look and behave alike. How to run them is in `README.md`, "The graphical teaching
+mode". The records are
+`tasks/archive/2026/12/23/explain-gui-python-imgui-and-rust-tauri.md` and
+`tasks/archive/2026/12/24/explain-gui-c-imgui.md`.
 
 The text mode is read from top to bottom, so it says everything in place. A window can
 keep still and show one step at a time: **what the instruction did stays on screen, and
@@ -13,25 +15,26 @@ what explains it is behind a link.** The learner is the text mode's
 
 ## The parts
 
-| Part | Python | Rust |
-| -- | -- | -- |
-| the engine, with a recorder in its teaching mode | `spimulator_py/explain_views.py`, `record_steps` | `src/explain_views.rs`, `record_steps` |
-| the session: load, step, run, look; answers as data | `spimulator_gui/session.py` | `src/session.rs` |
-| the window | `spimulator_gui/app.py` | `tauri/src/main.rs` and `tauri/frontend/` |
-| the explanation pages and the list of demos | `port/gui/pages.json`, `port/gui/demos.json` | the same files |
+| Part | C | Python | Rust |
+| -- | -- | -- | -- |
+| the engine, with a recorder in its teaching mode | `src/explain-views.c`, `explain_record_steps` | `spimulator_py/explain_views.py`, `record_steps` | `src/explain_views.rs`, `record_steps` |
+| the session: load, step, run, look; answers as data | `gui/session.c` | `spimulator_gui/session.py` | `src/session.rs` |
+| the window | `gui/window.c`, over `gui/imgui-wrapper.h` | `spimulator_gui/app.py` | `tauri/src/main.rs` and `tauri/frontend/` |
+| the explanation pages and the list of demos | `gui/pages.c` | `port/gui/pages.json`, `port/gui/demos.json` | the same files |
 
 - **The engine is not changed by being watched.** The teaching mode already gathers the
   facts of each step in one structure and then prints them. With a recorder set, it
   hands them over and prints nothing.
-- **The session is the contract between the two.** It takes the same commands in both
-  ports and answers with the same JSON. `port/harness/compare_sessions.py` (the meson
-  test `gui-sessions`) runs every example program through both and fails on any
+- **The session is the contract between them.** It takes the same commands in all three
+  and answers with the same JSON. `port/harness/compare_sessions.py` (the meson test
+  `gui-sessions`) runs every example program through all of them and fails on any
   difference, and on any link to a page that does not exist. So the windows can hold no
   knowledge of the machine, and most of the work is tested without a display.
 - **The pages are generated.** `tools/gen_gui_pages.py` (`make generate`) writes them
   from `include/opcodes.tsv`, the Python port's glossary and
   `port/gui/instructions.txt`, which has one sentence for each instruction. It also
-  writes `port/gui/pages.html`, the same pages for a browser, and `demos.json`, from the
+  writes `port/gui/pages.html`, the same pages for a browser, `gui/pages.c`, the same
+  pages as C data (so the C program needs no JSON reader), and `demos.json`, from the
   commands in the demos' header comments. The meson test `generated_gui_pages` fails
   when a committed file is out of date.
 
@@ -62,6 +65,19 @@ program, so the memory window says that it shows memory as it is now.
   fail if that port's text differs from the C engine's, so the pages and the text mode
   cannot differ either. A data file would have changed all four engines for the same
   result.
+- **In C, the session gives the engine its own input and output functions** instead of
+  redirecting the process's descriptors, as the two ports do. `include/spim.h` lists
+  what the engine asks of the program over it; `src/spim.c` answers for the command line
+  and `gui/session.c` for the window. A browser has no descriptors to redirect.
+- **Our own C wrapper over Dear ImGui**, not `cimgui`, which wraps everything: a
+  function is added to `gui/imgui-wrapper.h` when the window first needs it. It takes no
+  Dear ImGui types, so the rest of the program is C and does not see the library.
+- **SDL2 and OpenGL 3 open the C window**, because github.com/billsix/towersofhanoi
+  `cpp/` runs that pair natively and in a browser from one source.
+- **The C window never waits.** `frame()` in `gui/window.c` draws one picture and
+  returns, so the same code can run in a browser.
+- **A file that the program opens is descriptor 3 in every session**, as on the command
+  line. The ports keep their own descriptors at 100 and above.
 - **An image of its own** (`port/gui/Dockerfile`, `make gui-image`). The simulator's
   image is the test gate and needs neither a web engine nor OpenGL.
 - **Only the Wayland socket is mounted**, not the whole of `XDG_RUNTIME_DIR`, which also
@@ -80,6 +96,6 @@ program, so the memory window says that it shows memory as it is now.
 ## Checking a change
 
 - `make image` runs the comparison, the linters and the doctests.
-- `make gui-check` runs the Tauri crate's and the web page's linters, then opens both
-  windows on a virtual display, steps a demo in each, and fails if the picture does not
+- `make gui-check` runs the Tauri crate's and the web page's linters, then opens each
+  window on a virtual display, steps a demo in each, and fails if the picture does not
   change. It does not run in CI: its image takes long to build.

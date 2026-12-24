@@ -103,6 +103,9 @@ typedef void (*assembler_event_observer)(const assembler_event* e);
 assembler_event_observer assembler_set_observer(
     assembler_event_observer observer);
 
+/* Write the line of an assembler listing (-listing) that tells of EVENT. */
+void assembler_write_event(FILE* output, const assembler_event* event);
+
 /* Fire helpers — called by the action functions in instruction.c, data.c,
    sym-tbl.c.  Each is a thin wrapper that builds the event struct
    from the current line_no / input_file_name_get() and the per-kind

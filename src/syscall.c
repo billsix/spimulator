@@ -150,7 +150,7 @@ bool do_syscall(void) {
       (void)memory_reference(
           (memory_address)(general_purpose_registers[ARGUMENT_REGISTER_1] +
                            general_purpose_registers[ARGUMENT_REGISTER_2] - 1));
-      general_purpose_registers[RESULT_REGISTER] = (register_word)read(
+      general_purpose_registers[RESULT_REGISTER] = (register_word)program_read(
           general_purpose_registers[ARGUMENT_REGISTER_0],
           memory_reference(
               (memory_address)general_purpose_registers[ARGUMENT_REGISTER_1]),
@@ -164,7 +164,7 @@ bool do_syscall(void) {
       (void)memory_reference(
           (memory_address)(general_purpose_registers[ARGUMENT_REGISTER_1] +
                            general_purpose_registers[ARGUMENT_REGISTER_2] - 1));
-      general_purpose_registers[RESULT_REGISTER] = (register_word)write(
+      general_purpose_registers[RESULT_REGISTER] = (register_word)program_write(
           general_purpose_registers[ARGUMENT_REGISTER_0],
           memory_reference(
               (memory_address)general_purpose_registers[ARGUMENT_REGISTER_1]),
@@ -174,7 +174,7 @@ bool do_syscall(void) {
 
     case CLOSE_SYSCALL: {
       general_purpose_registers[RESULT_REGISTER] =
-          close(general_purpose_registers[ARGUMENT_REGISTER_0]);
+          program_close(general_purpose_registers[ARGUMENT_REGISTER_0]);
       break;
     }
 

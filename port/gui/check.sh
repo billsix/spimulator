@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Check the two graphical teaching modes: their linters, and that each one opens,
+# Check the three graphical teaching modes: their linters, and that each one opens,
 # loads a demo and steps it.  `make gui-check` runs this in the spimulator-gui image.
 # The parts with no window are checked with the engine ports (port/meson.build).
 #
@@ -8,6 +8,8 @@
 cd "$(dirname "$(readlink -f "$0")")/../.." || exit 1
 status=0
 gui=port/rust/tauri
+
+gui/build-window.sh || status=1
 
 cargo fmt --check --manifest-path $gui/Cargo.toml || status=1
 cargo clippy --quiet --release --locked --all-targets --manifest-path $gui/Cargo.toml -- \
@@ -44,7 +46,7 @@ opens() {
     done
     sleep 4
     import -window root "$pictures/$name-1.png"
-    # The Step button is in the same place in both.  Slowly: ImGui sees a click only if
+    # The Step button is in the same place in all three.  Slowly: ImGui sees a click only if
     # the button is down for a whole frame.
     for _ in 1 2 3; do
         xdotool mousemove 30 68 sleep 0.3 mousedown 1 sleep 0.2 mouseup 1 sleep 0.3
@@ -66,6 +68,7 @@ opens() {
     wait $process 2>/dev/null
 }
 
+opens c builddir/gui/spimulator-c-gui
 opens python port/python/spimulator-python-gui
 opens rust "$CARGO_TARGET_DIR/release/spimulator-rust-gui"
 

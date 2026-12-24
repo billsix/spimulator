@@ -140,12 +140,15 @@ test('harness-doctests', python3,
      args: ['-m', 'doctest', meson.current_source_dir() / 'harness' / 'compare_engines.py'],
      suite: 'regression')
 
-# The graphical teaching mode has a layer in each port that steps a program and
-# describes each step.  Both must describe every demo alike, and link only to
-# explanation pages that exist.  (The windows over them: `make gui-check`.)
+# The graphical teaching mode has a layer in the C engine (gui/session.c), the Python
+# port and the Rust port that steps a program and describes each step.  All three must
+# describe every demo alike, and link only to explanation pages that exist.  (The
+# windows over them: `make gui-check`.)
 test('gui-sessions', python3,
      args: [meson.current_source_dir() / 'harness' / 'compare_sessions.py',
-            meson.current_source_dir() / 'rust' / 'target' / 'release' / 'spimulator-session'],
+            'c=' + gui_session_exe.full_path(),
+            'rust=' + meson.current_source_dir() / 'rust' / 'target' / 'release' / 'spimulator-session'],
+     depends: gui_session_exe,
      suite: 'port-rust', timeout: 1800)
 
 # Each port's tier-(a) lint gate (its coding standard's tools), one script per port:

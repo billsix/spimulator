@@ -127,23 +127,32 @@ def _number(value: int) -> int:
     return value & M32
 
 
+def _apart(descriptor: int) -> int:
+    """A copy of descriptor numbered 100 or more.
+
+    The session's own descriptors go there, so that the first file the program
+    opens is 3, as it is under the command-line simulator.
+    """
+    return fcntl.fcntl(descriptor, fcntl.F_DUPFD_CLOEXEC, 100)
+
+
 class _Capture:
     """What the program and the engine print, kept instead of shown."""
 
     def __init__(self) -> None:
         """Open the temporary files that stand in for stdout and stderr."""
         # They live as long as the session, and close() closes them.
-        self._files: list[Any] = [
-            tempfile.TemporaryFile()  # noqa: SIM115
-            for _ in range(2)
-        ]
+        self._files: list[Any] = []
+        for _ in range(2):
+            with tempfile.TemporaryFile() as file:
+                self._files.append(os.fdopen(_apart(file.fileno()), "w+b"))
         self._saved: list[int] = []
 
     def __enter__(self) -> None:
         """Point descriptors 1 and 2 at the files."""
         sys.stdout.flush()
         sys.stderr.flush()
-        self._saved = [os.dup(1), os.dup(2)]
+        self._saved = [_apart(1), _apart(2)]
         for descriptor, file in enumerate(self._files, start=1):
             os.dup2(file.fileno(), descriptor)
 
@@ -174,7 +183,7 @@ class _Input:
 
     def __init__(self) -> None:
         """Remember the real descriptor 0; :meth:`reset` makes the pipe."""
-        self._saved: int = os.dup(0)
+        self._saved: int = _apart(0)
         self._writer: int = -1
         self._written: bytes = b""
 
@@ -182,9 +191,12 @@ class _Input:
         """Start again with an empty pipe."""
         self.end()
         reader: int
-        reader, self._writer = os.pipe()
+        writer: int
+        reader, writer = os.pipe()
         os.dup2(reader, 0)
+        self._writer = _apart(writer)
         os.close(reader)
+        os.close(writer)
         self._written = b""
 
     @property

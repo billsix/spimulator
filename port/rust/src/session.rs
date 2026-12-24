@@ -20,7 +20,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom, Write};
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::fd::{AsRawFd, OwnedFd};
 use std::panic::{self, AssertUnwindSafe};
 use std::rc::Rc;
 
@@ -111,7 +111,7 @@ fn temporary_file(name: &str) -> io::Result<File> {
         .create_new(true)
         .open(&path)?;
     std::fs::remove_file(&path)?;
-    Ok(file)
+    Ok(File::from(duplicate(file.as_raw_fd())))
 }
 
 impl Capture {
@@ -163,9 +163,8 @@ impl Input {
         let [reader, writer]: [i32; 2] = open_pipe();
         duplicate_onto(reader, 0);
         crate::console::close_fd(reader);
-        // SAFETY: open_pipe has just made this descriptor, and nothing else
-        // owns it.
-        self.writer = Some(unsafe { File::from_raw_fd(writer) });
+        self.writer = Some(File::from(duplicate(writer)));
+        crate::console::close_fd(writer);
         self.written.clear();
     }
 

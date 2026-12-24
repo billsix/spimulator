@@ -1,4 +1,4 @@
-# The image of the two graphical teaching modes (README.md, "The graphical teaching
+# The image of the three graphical teaching modes (README.md, "The graphical teaching
 # mode").  It holds their tools and libraries only; the code is mounted by the Makefile.
 # It is apart from the simulator's own image, which needs none of this to build or test.
 FROM registry.fedoraproject.org/fedora:45

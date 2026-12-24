@@ -48,17 +48,6 @@ bool explain_active(void) {
 }
 
 constexpr int WRAP_WIDTH = 80;
-constexpr int NARRATION_TEXT_SIZE = 160;
-
-/* ------------ a step's facts ------------ */
-
-typedef struct {
-  int number;
-  register_word before;
-  register_word after;
-} register_fact;
-
-constexpr int READ_MAX = 3;
 
 /* How far `more` has shown a step: the three narration levels, then the
    two encoding views. */
@@ -69,67 +58,6 @@ typedef enum {
   DEPTH_BOX = 4,
   DEPTH_DECODE = 5
 } view_depth;
-
-typedef struct {
-  const mips_instruction* instruction;
-  memory_address program_counter;
-  memory_address next_program_counter;
-  int execution_count; /* how many times this instruction has now run */
-
-  /* Where the instruction came from. */
-  int file;
-  int line;                              /* 0 when it has no source line */
-  bool has_source;                       /* the source line parsed */
-  char source_text[NARRATION_TEXT_SIZE]; /* the instruction as the student wrote
-                                            it */
-  statement source;
-  bool ends_line;   /* the last real instruction its source line became */
-  int part;         /* its 1-based place among them */
-  int part_count;   /* how many real instructions the line became */
-  bool from_pseudo; /* the source line is a pseudo-instruction */
-
-  /* The real instruction. */
-  char real_text[NARRATION_TEXT_SIZE];
-  statement real;
-  bool has_real; /* its operands could be rebuilt */
-
-  /* What it read. */
-  int read_count;
-  register_fact reads[READ_MAX];
-  bool reads_memory;
-  /* What it wrote: every register that changed, plus its destination
-     when that kept its value. */
-  int write_count;
-  register_fact writes[GENERAL_PURPOSE_REGISTER_COUNT];
-  bool writes_memory;
-  /* The memory it read or wrote. */
-  memory_address memory_address;
-  int memory_width;
-  int memory_base; /* the base register */
-  int memory_offset;
-  register_word memory_before;
-  register_word memory_after;
-  bool high_changed;
-  bool low_changed;
-  register_word high_before;
-  register_word low_before;
-
-  /* The registers when its source line began, for the line's outcome. */
-  register_word line_registers[GENERAL_PURPOSE_REGISTER_COUNT];
-
-  bool transfers;     /* control did not fall through to the next instruction */
-  bool in_delay_slot; /* it ran between a branch and the branch's effect */
-  bool is_syscall;
-  int syscall_number;
-  bool raised_exception;
-  int exception_code;
-
-  /* The C renderings and outcomes; "" when there is none. */
-  char real_c[NARRATION_TEXT_SIZE];
-  char source_c[NARRATION_TEXT_SIZE];
-  char real_outcome[NARRATION_TEXT_SIZE];
-  char line_outcome[NARRATION_TEXT_SIZE];
-} step_facts;
 
 /* ------------ session state ------------ */
 
@@ -164,6 +92,10 @@ static int shown_statement_line = -1;
 static const char* shown_routine = nullptr;
 static bool pass_announced = false;
 
+/* Who gets each step's facts in place of the narration; null for nobody. */
+static explain_step_recorder recorder = nullptr;
+static void* recorder_context = nullptr;
+
 static bool preamble_shown[4];
 
 /* `watch`: the register (WATCH_NONE for none) or the C variable whose
@@ -177,6 +109,15 @@ static char watch_variable[OPERAND_TEXT_SIZE] = "";
 constexpr int ONLY_MAX = 16;
 static char* only_routines[ONLY_MAX];
 static int only_count = 0;
+
+void explain_record_steps(explain_step_recorder new_recorder, void* context) {
+  recorder = new_recorder;
+  recorder_context = context;
+  free(run_counts);
+  run_counts = nullptr;
+  run_count_capacity = 0;
+  run_count_used = 0;
+}
 
 void explain_only(const char* labels) {
   char* const copy = strdup(labels);
@@ -237,10 +178,8 @@ static void say_wrapped(const char* first, const char* rest, const char* text) {
   }
 }
 
-/* The text FUNCTION writes to message_out for INSTRUCTION, captured.
-   The caller frees it. */
-static char* capture(void (*function)(const mips_instruction*),
-                     const mips_instruction* instruction) {
+char* explain_capture(void (*function)(const mips_instruction*),
+                      const mips_instruction* instruction) {
   char* buffer = nullptr;
   size_t size = 0;
   FILE* const stream = open_memstream(&buffer, &size);
@@ -1865,7 +1804,8 @@ static void say_machine_prose(const step_facts* facts) {
       say_section("machine", text);
     }
   }
-  char* const prose = capture(explain_write_machine_prose, facts->instruction);
+  char* const prose =
+      explain_capture(explain_write_machine_prose, facts->instruction);
   /* Drop the "What it did:" heading, and spell the registers one way. */
   char text[2048];
   size_t length = 0;
@@ -2234,9 +2174,11 @@ static void narrate(step_facts* facts, bool at_exit) {
       explain_practice != EXPLAIN_PRACTICE_OFF ? DEPTH_INSTRUCTION : depth);
   last_step = *facts;
   have_last_step = true;
-
-  /* The unmarked practice view shows every step, as a debugger does. */
-  if (!unmarked_practice && !is_narrated(facts)) {
+  if (recorder != nullptr) {
+    recorder(facts, recorder_context);
+    return;
+  } else if (!unmarked_practice && !is_narrated(facts)) {
+    /* The unmarked practice view shows every step, as a debugger does. */
     if (ends_skipped_run(facts)) {
       if (!marked_practice) say_preamble(depth);
       flush_skipped(false);
@@ -2244,6 +2186,8 @@ static void narrate(step_facts* facts, bool at_exit) {
     note_skipped(facts);
     if (at_exit) flush_skipped(true);
     return;
+  } else {
+    /* The step is narrated in full. */
   }
   if (!marked_practice && !unmarked_practice) say_preamble(depth);
   flush_skipped(false);
@@ -2268,6 +2212,7 @@ void explain_program_exit(const mips_instruction* instruction) {
   step_facts facts;
   gather(instruction, &facts);
   narrate(&facts, true);
+  if (recorder != nullptr) return;
   flush_skipped(true);
   const int status = program_exit_status();
   if (status != spim_return_value)

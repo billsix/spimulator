@@ -43,6 +43,16 @@ static const unsigned char embedded_exceptions_bytes[] = {
 #embed "exceptions.s"
 };
 
+/* The engine's settings and ports, which the program over it (spim.c) sets. */
+bool bare_machine = false;              /* => simulate bare machine */
+bool delayed_branches = false;          /* => simulate delayed branches */
+bool delayed_loads = false;             /* => simulate delayed loads */
+bool accept_pseudo_instructions = true; /* => parse pseudo instructions  */
+bool quiet = false;                     /* => no warning messages */
+port message_out, console_out, console_input;
+bool mapped_io = false;    /* => activate memory-mapped IO */
+int spim_return_value = 0; /* Value returned when spim exits */
+
 bool exception_occurred;
 
 /* Records the ExcCode of the first non-syscall, non-breakpoint, non-interrupt

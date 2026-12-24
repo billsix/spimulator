@@ -94,6 +94,7 @@ RUN --mount=type=bind,source=entrypoint/build-musl-deps.sh,target=/usr/local/bin
 COPY helloworld.s meson.build meson_options.txt ${SPIM_SRC_DIR}/
 COPY src/             ${SPIM_SRC_DIR}/src
 COPY include/         ${SPIM_SRC_DIR}/include
+COPY gui/             ${SPIM_SRC_DIR}/gui
 COPY tests/           ${SPIM_SRC_DIR}/tests
 COPY Documentation/   ${SPIM_SRC_DIR}/Documentation
 # Examples curriculum — paired C + MIPS-asm teaching demos.

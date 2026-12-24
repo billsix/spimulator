@@ -1,15 +1,17 @@
-"""Compare what the Python and Rust ports give their graphical front ends.
+"""Compare what the engines give their graphical front ends.
 
-Each port's session layer (``port/python/spimulator_gui/session.py`` and
-``port/rust/src/session.rs``) takes the same commands and answers in JSON.  This runs
-the same commands through both, for every example program and for cases that the
-examples do not reach, and reports any answer that differs, and any step that names
-an explanation page (``port/gui/pages.json``) that does not exist.
+The session layers of the C engine (``gui/session.c``), the Python port
+(``port/python/spimulator_gui/session.py``) and the Rust port
+(``port/rust/src/session.rs``) take the same commands and answer in JSON.  This runs
+the same commands through all three, for every example program and for cases that the
+examples do not reach, and reports any answer that differs from Python's, and any step
+that names an explanation page (``port/gui/pages.json``) that does not exist.
 
-    python3 port/harness/compare_sessions.py RUST_SESSION [PROGRAM.asm ...]
+    python3 port/harness/compare_sessions.py NAME=SESSION ... [PROGRAM.asm ...]
 
-RUST_SESSION is the built ``spimulator-session``.  With programs named, only those are
-compared.  The exit status is 1 if anything differs.
+Each SESSION is a built session program to compare with Python's, and NAME what to call
+it: ``c=builddir/spimulator-c-session rust=port/rust/target/release/spimulator-session``.
+With programs named, only those are compared.  The exit status is 1 if anything differs.
 """
 
 import concurrent.futures
@@ -25,7 +27,7 @@ ROOT: pathlib.Path = pathlib.Path(__file__).resolve().parents[2]
 EXAMPLES: pathlib.Path = ROOT / "examples" / "src"
 PAGES: pathlib.Path = ROOT / "port" / "gui" / "pages.json"
 
-# The environment both see: the program's stack holds it, so it must be equal.
+# The environment all of them see: the program's stack holds it, so it must be equal.
 ENVIRONMENT: dict[str, str] = {
     "PATH": os.environ["PATH"],
     "LC_ALL": "C.UTF-8",
@@ -166,21 +168,33 @@ def answers(program: list[str], commands: pathlib.Path) -> list[str]:
     return lines
 
 
-def first_difference(ours: object, theirs: object, path: str) -> str:
-    """Where two JSON values first differ, and how."""
+def first_difference(ours: object, theirs: object, path: str, name: str) -> str:
+    """Where two JSON values first differ, and how.
+
+    Args:
+        ours: the Python port's.
+        theirs: the other engine's.
+        path: where in the answer they are.
+        name: the other engine.
+    """
     match ours, theirs:
         case dict(), dict() if list(ours) == list(theirs):
-            for name in ours:
-                if ours[name] != theirs[name]:
-                    return first_difference(ours[name], theirs[name], f"{path}.{name}")
+            for member in ours:
+                if ours[member] != theirs[member]:
+                    return first_difference(
+                        ours[member],
+                        theirs[member],
+                        f"{path}.{member}",
+                        name,
+                    )
             return f"{path}: only the text differs"
         case list(), list() if len(ours) == len(theirs):
             for index, (one, other) in enumerate(zip(ours, theirs, strict=True)):
                 if one != other:
-                    return first_difference(one, other, f"{path}[{index}]")
+                    return first_difference(one, other, f"{path}[{index}]", name)
             return f"{path}: only the text differs"
         case _:
-            return f"{path}: python {ours!r:.300} rust {theirs!r:.300}"
+            return f"{path}: python {ours!r:.300} {name} {theirs!r:.300}"
 
 
 def pages_named(step: dict[str, Any]) -> set[str]:
@@ -214,17 +228,58 @@ def absent_pages(lines: list[str]) -> set[str]:
     }
 
 
-def compare(name: str, commands: list[str], rust: str, folder: pathlib.Path) -> str:
-    """Run commands through both ports.
+def difference(
+    commands: list[str],
+    python_lines: list[str],
+    lines: list[str],
+    engine: str,
+) -> str:
+    """The first difference between two engines' answers.
+
+    Args:
+        commands: the session commands.
+        python_lines: the Python port's answers.
+        lines: the other engine's.
+        engine: its name.
+
+    Returns:
+        str: what differs, or "" when nothing does.
+    """
+    for index, (one, other) in enumerate(zip(python_lines, lines, strict=False)):
+        if one != other:
+            command: str = commands[index] if index < len(commands) else "(the end)"
+            where: str
+            try:
+                where = first_difference(
+                    json.loads(one),
+                    json.loads(other),
+                    "answer",
+                    engine,
+                )
+            except ValueError:
+                where = f"python {one[:300]!r} {engine} {other[:300]!r}"
+            return f"command {index + 1} {command!r}: {where}"
+    if len(python_lines) != len(lines):
+        return f"{len(python_lines)} answers from python, {len(lines)} from {engine}"
+    return ""
+
+
+def compare(
+    name: str,
+    commands: list[str],
+    sessions: dict[str, str],
+    folder: pathlib.Path,
+) -> str:
+    """Run commands through every engine.
 
     Args:
         name: what to call the case in a report.
         commands: the session commands.
-        rust: the Rust port's session program.
+        sessions: the other engines' session programs, by the engine's name.
         folder: where to put the file of commands.
 
     Returns:
-        str: the first difference, or "" when there is none.
+        str: a line for each difference, or "" when there is none.
     """
     path: pathlib.Path = folder / (name.replace("/", "_") + ".commands")
     path.write_text("\n".join(commands) + "\n")
@@ -232,22 +287,16 @@ def compare(name: str, commands: list[str], rust: str, folder: pathlib.Path) -> 
         [sys.executable, "-m", "spimulator_gui.trace"],
         path,
     )
-    rust_lines: list[str] = answers([rust], path)
-    for index, (one, other) in enumerate(zip(python_lines, rust_lines, strict=False)):
-        if one != other:
-            command: str = commands[index] if index < len(commands) else "(the end)"
-            where: str
-            try:
-                where = first_difference(json.loads(one), json.loads(other), "answer")
-            except ValueError:
-                where = f"python {one[:300]!r} rust {other[:300]!r}"
-            return f"{name}: command {index + 1} {command!r}: {where}"
-    if len(python_lines) != len(rust_lines):
-        return f"{name}: {len(python_lines)} answers from python, {len(rust_lines)} from rust"
+    problems: list[str] = [
+        difference(commands, python_lines, answers([session], path), engine)
+        for engine, session in sessions.items()
+    ]
     if len(python_lines) != len(commands) + 1:
-        return f"{name}: {len(python_lines) - 1} answers to {len(commands)} commands"
+        problems.append(f"{len(python_lines) - 1} answers to {len(commands)} commands")
     absent: set[str] = absent_pages(python_lines)
-    return f"{name}: no page for {', '.join(sorted(absent))}" if absent else ""
+    if absent:
+        problems.append(f"no page for {', '.join(sorted(absent))}")
+    return "\n".join(f"{name}: {problem}" for problem in problems if problem != "")
 
 
 def jobs(programs: list[pathlib.Path], folder: pathlib.Path) -> dict[str, list[str]]:
@@ -282,23 +331,31 @@ def main(arguments: list[str]) -> int:
     if not arguments:
         print(__doc__, file=sys.stderr)
         return 2
-    rust: str = str(pathlib.Path(arguments[0]).resolve())
-    programs: list[pathlib.Path] = [
-        pathlib.Path(name).resolve() for name in arguments[1:]
-    ] or sorted(EXAMPLES.rglob("*.asm"))
+    sessions: dict[str, str] = {}
+    programs: list[pathlib.Path] = []
+    for argument in arguments:
+        engine, separator, session = argument.partition("=")
+        if separator:
+            sessions[engine] = str(pathlib.Path(session).resolve())
+        else:
+            programs.append(pathlib.Path(argument).resolve())
+    programs = programs or sorted(EXAMPLES.rglob("*.asm"))
     with tempfile.TemporaryDirectory() as name:
         folder: pathlib.Path = pathlib.Path(name)
         cases: dict[str, list[str]] = jobs(programs, folder)
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
             reports: list[str] = list(
                 pool.map(
-                    lambda item: compare(item[0], item[1], rust, folder),
+                    lambda item: compare(item[0], item[1], sessions, folder),
                     cases.items(),
                 ),
             )
     different: list[str] = [report for report in reports if report != ""]
     print("\n".join(different))
-    print(f"sessions: {len(cases)} compared, {len(different)} differ")
+    print(
+        f"sessions: {len(cases)} compared in python, {', '.join(sessions)}; "
+        f"{len(different)} differ",
+    )
     return 1 if different else 0
 
 

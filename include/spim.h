@@ -24,6 +24,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/types.h>
 
 typedef union {
   int integer;
@@ -150,7 +151,8 @@ typedef union {
   FILE* file;
 } port;
 
-/* Exported functions (from spim.c or xspim.c): */
+/* The functions a program over the engine supplies (spim.c for the command
+   line, gui/session.c for the graphical teaching mode): */
 
 int console_input_available(void);
 [[gnu::format(printf, 1, 2)]] void error(const char* format, ...);
@@ -163,6 +165,10 @@ int read_input(char* string, int size); /* Returns bytes read (0 on EOF). */
     long* value); /* Scanf-style int read for syscall 5.
        Returns 1 on success, 0 on EOF/garbage. */
 [[noreturn, gnu::format(printf, 1, 2)]] void run_error(const char* format, ...);
+/* read(2), write(2) and close(2), for the program's syscalls 14 to 16. */
+ssize_t program_read(int descriptor, void* buffer, size_t size);
+ssize_t program_write(int descriptor, const void* buffer, size_t size);
+int program_close(int descriptor);
 [[gnu::format(printf, 2, 3)]] void write_output(port, const char* format, ...);
 
 /* Exported variables: */

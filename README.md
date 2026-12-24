@@ -12,8 +12,8 @@ On top of upstream SPIM, this fork adds:
 - a MIPS port of the *Programming from the Ground Up* book (`pgu/`);
 - a **tree-sitter** grammar for editor integration (`tree-sitter/`), with clang-tidy /
   clang-format configured;
-- a **graphical teaching mode**, in two versions: step a program in a window, and click
-  what you want explained ("The graphical teaching mode", below);
+- a **graphical teaching mode**, in three versions: step a program in a window, and
+  click what you want explained ("The graphical teaching mode", below);
 - the engine **ported to Python, GHC Haskell and Rust** (`port/`), each tested to behave
   the same as the C engine: `spimulator-python`, `spimulator-haskell` and
   `spimulator-rust` take the same flags (`port/README.md`).
@@ -91,10 +91,12 @@ committed; never edit one by hand.
 
 ### The graphical teaching mode
 
-Two programs do the same thing: one in Python (Dear ImGui), one in Rust (Tauri).
+Three programs do the same thing: one in C (Dear ImGui), one in Python (Dear ImGui) and
+one in Rust (Tauri).
 
 ```
 [HOST] make gui-image      # once; downloads a web engine, so it takes a while
+[HOST] make gui-c          # open the C one
 [HOST] make gui-python     # open the Python one
 [HOST] make gui-rust       # open the Rust one; the first run compiles it
 ```
@@ -112,12 +114,12 @@ To open your own program, name it from the top of this repository, with its argu
 after `--`:
 
 ```
-[HOST] make gui-python PROGRAM='examples/src/arguments/echo/echo.asm -- one two'
+[HOST] make gui-c PROGRAM='examples/src/arguments/echo/echo.asm -- one two'
 ```
 
 The explanations also open in a browser by themselves: `port/gui/pages.html`.
 
-> If no window opens under Wayland, use X11: `make gui-python WAYLAND_DISPLAY=`.
+> If no window opens under Wayland, use X11: `make gui-c WAYLAND_DISPLAY=`.
 
 How they are built, and why: `tasks/reference/explain-gui-design.md`.
 
