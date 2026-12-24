@@ -33,6 +33,9 @@ __pycache__/
 # The static musl binary `make static` copies out of the image.
 output/spimulator-static
 
+# The programs written in the graphical teaching mode's source window (make gui-c).
+output/programs/
+
 # Cargo's downloads and build of the Tauri front end (make gui-rust), and what Tauri
 # generates.
 port/rust/tauri/.container-cargo/

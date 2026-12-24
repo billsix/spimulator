@@ -144,10 +144,14 @@ spimulator_exe = executable('spimulator',
 # the Python and Rust ports'.  The window itself is built by gui/build-window.sh, in
 # the image that has its libraries.
 gui_session_exe = executable('spimulator-c-session',
-  source_files + files('gui/session.c', 'gui/session-json.c', 'gui/session-program.c',
-                       'gui/text-buffer.c'),
+  source_files + files('gui/compiler.c', 'gui/session.c', 'gui/session-json.c',
+                       'gui/session-program.c', 'gui/text-buffer.c'),
   include_directories: [inc, include_directories('gui')],
-  c_args: core_c_args,
+  c_args: core_c_args + [
+    '-DEXAMPLES_DIRECTORY="@0@"'.format(meson.current_source_dir() / 'examples' / 'src'),
+    # The compiler's executable, which examples/src/meson.build makes.
+    '-DSPIMCC_PROGRAM="@0@"'.format(meson.current_build_dir() / 'examples' / 'src' / 'spimcc'),
+  ],
   dependencies: link_libraries,
   install: false
 )

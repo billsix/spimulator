@@ -22,6 +22,7 @@ Usage::
 """
 
 import argparse
+import ast
 import dataclasses
 import html
 import json
@@ -938,6 +939,45 @@ def build_demos() -> list[dict[str, Any]]:
     return demos
 
 
+def build_c_programs(demos: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The demos whose C is in SpimC, so that spimcc can compile them.
+
+    Args:
+        demos: what build_demos returned.
+
+    Returns:
+        list[dict[str, Any]]: each has its ``topic``, ``file`` (the C, from
+        ``examples/src``) and ``arguments``.
+    """
+    # Which C is outside SpimC is written down once, where spimcc is tested.
+    path: pathlib.Path = EXAMPLES / "lang" / "spimcc" / "test_spimcc.py"
+    refused: set[str] = {
+        ast.literal_eval(key)
+        for node in ast.parse(path.read_text()).body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "REFUSED"
+        and isinstance(node.value, ast.Dict)
+        for key in node.value.keys
+        if key is not None
+    }
+    programs: dict[str, dict[str, Any]] = {}
+    for demo in demos:
+        # The demo's own assembly has its C beside it; a later step of the same demo
+        # ("subrountines-2.asm") does not.
+        file: str = str(pathlib.PurePosixPath(demo["files"][-1]).with_suffix(".c"))
+        if file not in refused and (EXAMPLES / file).exists():
+            programs.setdefault(
+                file,
+                {
+                    "topic": demo["topic"],
+                    "file": file,
+                    "arguments": demo["arguments"],
+                },
+            )
+    return list(programs.values())
+
+
 def c_string(text: str) -> str:
     r"""Text as a C string literal.
 
@@ -999,6 +1039,20 @@ def as_c(pages: dict[str, Page], demos: list[dict[str, Any]]) -> str:
         "};",
         "const int demo_program_count =",
         "    (int)(sizeof demo_programs / sizeof demo_programs[0]);",
+        "",
+        "const c_program c_programs[] = {",
+    ]
+    for program in build_c_programs(demos):
+        lines += [
+            f"    {{.topic = {c_string(program['topic'])},",
+            f"     .file = {c_string(program['file'])},",
+            f"     .arguments = {c_strings(program['arguments'])},",
+            f"     .argument_count = {len(program['arguments'])}}},",
+        ]
+    lines += [
+        "};",
+        "const int c_program_count =",
+        "    (int)(sizeof c_programs / sizeof c_programs[0]);",
     ]
     return "\n".join(lines) + "\n"
 

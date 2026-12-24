@@ -43,21 +43,50 @@ what explains it is behind a link.** The learner is the text mode's
 
 - **Program:** the source, with the next line and the line of the step shown marked. A
   click on a line number sets a breakpoint; a right-click runs to the line.
+
 - **This step:** the C statement, the instruction, the instruction as C, what changed,
   and one sentence. "In detail" adds the registers read and written, the bits of the
   instruction and the machine's rules.
+
 - **Registers** and **Memory**, in decimal, hex, binary or as characters. The stack is
   drawn with the highest address on top, so that it grows downward on the screen.
+
 - **Output**, with a line to type into. A program that is about to read more than it has
   been given waits, instead of blocking the window.
+
 - **Explanations:** a link opens its page in one explanation window, which has a Back
   button; Ctrl-click opens another.
+
 - **View:** practice hides what each step did until asked, as `-practice` does. "What
   the assembler did" shows the syntax tree and the assembler's listing.
+
 - **Settings:** the command line's machine options. A change restarts the program.
+
+- **Source** (the C program only): write SpimC or assembly, load it, and see the line of
+  C that the next instruction came from.
 
 **Back** re-reads an earlier step from a list of the last 1,000. It does not undo the
 program, so the memory window says that it shows memory as it is now.
+
+## Compiling C in the window
+
+Only the C program has this (decided 2026-12-23). `gui/compiler.c` holds it.
+
+- **The compiler is the students' `spimcc`**, run as a program of its own for each
+  compile. It never resets its variables, so it needs a fresh start, and a crash in it
+  cannot take the window down. Running it is one function, `run_spimcc`, because a
+  browser needs another way.
+- **What it needs is loaded with it.** A compiled program may call `print_uint` or
+  `strlen`, so the shared assembly files that define what it calls are loaded first. The
+  list is the one in `examples/src/lang/spimcc/test_spimcc.py`.
+- **From an instruction back to its line of C.** `spimcc` writes each statement's text
+  over its bracket, but no line number. Its output has the statements in the source's
+  order, apart from the step of a `for` loop, so each one is searched for after the one
+  before it, and a step backwards. White space and comments do not count.
+  `gui/test_compile.py` checks the result on every demo in SpimC, so `spimcc`'s output
+  did not have to change.
+- **The user's programs have a directory of their own.** A demo opened in the Source
+  window is saved there under a new name, never over the demo.
 
 ## In a browser
 

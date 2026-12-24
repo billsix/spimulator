@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "compiler.h"
 #include "session.h"
 #include "session-json.h"
 
@@ -19,19 +20,9 @@ int main(int argc, char** argv) {
     return 2;
   }
   text_buffer commands = {};
-  {
-    FILE* const file = fopen(argv[1], "r");
-    if (file == nullptr) {
-      perror(argv[1]);
-      return 2;
-    }
-    char chunk[4096];
-    size_t length = 0;
-    while ((length = fread(chunk, 1, sizeof chunk, file)) > 0)
-      text_append(&commands, chunk, length);
-    /* Closed before a program runs, so that the first file it opens has the
-       number it has on the command line. */
-    fclose(file);
+  if (!read_file(argv[1], &commands)) {
+    perror(argv[1]);
+    return 2;
   }
   session_initialize();
   text_buffer answer = {};

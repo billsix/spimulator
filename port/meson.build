@@ -151,6 +151,13 @@ test('gui-sessions', python3,
      depends: gui_session_exe,
      suite: 'port-rust', timeout: 1800)
 
+# The C program's window also compiles SpimC (gui/compiler.c).
+test('gui-compile', python3,
+     args: [meson.project_source_root() / 'gui' / 'test_compile.py',
+            gui_session_exe.full_path()],
+     depends: [gui_session_exe, spimcc_exe],
+     suite: 'examples', timeout: 120)
+
 # Each port's tier-(a) lint gate (its coding standard's tools), one script per port:
 #   port-python-lint   ruff, ty, the annotate-every-binding check, the doctests
 #   port-rust-lint     rustfmt and clippy (warnings are errors)

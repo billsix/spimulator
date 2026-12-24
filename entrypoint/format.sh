@@ -23,7 +23,7 @@ find . \( -path ./pgu/upstreamSource -o -path ./deps -o -path './port/rust/tauri
 # --exit-zero: lint findings that need a hand edit are port-python-lint's job, not
 # a formatting failure.
 (cd port/python && ruff check --fix --exit-zero --quiet . && ruff format --quiet .) || status=1
-ruff format --quiet --config port/python/pyproject.toml port/spimcc-haskell/tests || status=1
+ruff format --quiet --config port/python/pyproject.toml port/spimcc-haskell/tests gui || status=1
 
 # Rust port: rustfmt, configured by port/rust/rustfmt.toml.
 cargo fmt --manifest-path port/rust/Cargo.toml || status=1

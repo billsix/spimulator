@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "compiler.h"
 #include "session.h"
 #include "spim-utils.h"
 
@@ -367,6 +368,53 @@ static const plain_command plain_commands[] = {
     {.name = "end_input", .action = session_end_input},
 };
 
+/* The C that `compile` compiled last, for `c_lines`. */
+static text_buffer compiled_source;
+
+/* compile FILE.c OUT.asm [-- ARGUMENT ...] */
+static bool compile(char* const* words, int count, text_buffer* answer) {
+  if (count < 3) return false;
+  text_clear(&compiled_source);
+  if (!read_file(words[1], &compiled_source)) return false;
+  text_buffer message = {};
+  int line = 0;
+  if (compile_spimc(words[1], words[2], &message, &line)) {
+    const int before = count > 3 && strcmp(words[3], "--") == 0 ? 4 : 3;
+    open_with_shared_files(words[2],
+                           count - before,
+                           (const char* const*)words + before);
+    put_state(answer);
+  } else {
+    put(answer, "{");
+    put_integer(answer, "line", line);
+    put_string(answer, "message", text_of(&message));
+    put(answer, "}");
+  }
+  free(message.text);
+  return true;
+}
+
+/* The statements of the program's last file, which is the compiled one. */
+static void put_c_lines(text_buffer* answer) {
+  int count = 0;
+  const session_file* const files = session_program(&count);
+  put(answer, "[");
+  if (count > 0) {
+    const session_file* const file = &files[count - 1];
+    int* const c_lines = find_c_lines(text_of(&compiled_source), file);
+    size_t written = 0;
+    for (int i = 0; i < file->line_count; i++) {
+      if (file->lines[i].statement[0] == '\0') continue;
+      put_separator(answer, written++);
+      text_append_format(answer, "[%d,%d,", i + 1, c_lines[i]);
+      json_append_string(answer, file->lines[i].statement);
+      put(answer, "]");
+    }
+    free(c_lines);
+  }
+  put(answer, "]");
+}
+
 /* Do the command in the COUNT words WORDS, or return false. */
 static bool run_command(char* const* words, int count, text_buffer* answer) {
   const char* const name = words[0];
@@ -382,7 +430,12 @@ static bool run_command(char* const* words, int count, text_buffer* answer) {
       }
     }
   }
-  if (strcmp(name, "open") == 0) {
+  if (strcmp(name, "compile") == 0) {
+    return compile(words, count, answer);
+  } else if (count == 1 && strcmp(name, "c_lines") == 0) {
+    put_c_lines(answer);
+    return true;
+  } else if (strcmp(name, "open") == 0) {
     int files = 0;
     while (files < count - 1 && strcmp(words[1 + files], "--") != 0) files++;
     const int arguments = files < count - 1 ? count - 2 - files : 0;

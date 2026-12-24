@@ -1,4 +1,4 @@
-/* The explanation pages and the list of demos.  gui/pages.c, which holds
+/* The explanation pages and the lists of demos.  gui/pages.c, which holds
    them, is written by tools/gen_gui_pages.py (`make generate`) with the
    files the other two front ends read (port/gui/pages.json, demos.json).
    SPDX-License-Identifier: BSD-3-Clause
@@ -38,5 +38,16 @@ typedef struct {
 
 extern const demo_program demo_programs[];
 extern const int demo_program_count;
+
+/* One example in SpimC, which spimcc can compile, and how it is started. */
+typedef struct {
+  const char* topic;
+  const char* file; /* in examples/src */
+  const char* const* arguments;
+  int argument_count;
+} c_program;
+
+extern const c_program c_programs[];
+extern const int c_program_count;
 
 #endif

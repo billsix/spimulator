@@ -117,6 +117,12 @@ after `--`:
 [HOST] make gui-c PROGRAM='examples/src/arguments/echo/echo.asm -- one two'
 ```
 
+**In the C one you can also write a program**: **File > New C program**, or a demo from
+**File > C demos**, opens it in the Source window. **Compile and load** compiles it with
+`spimcc` (the part of C it accepts: `tasks/reference/spimc-subset.md`), and the line of
+C that each instruction came from is marked as you step. **New assembly program** does
+the same for assembly. Your programs are kept in `output/programs/`.
+
 **In a browser**, with nothing installed there (the C one, as WebAssembly):
 
 ```

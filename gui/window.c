@@ -23,17 +23,15 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "compiler.h"
 #include "imgui-wrapper.h"
 #include "page-text.h"
 #include "pages.h"
+#include "programs.h"
 #include "session.h"
+#include "explain-source.h"
 #include "spim-utils.h"
 #include "text-buffer.h"
-
-/* examples/src, where the demos are; the build sets it. */
-#ifndef EXAMPLES_DIRECTORY
-#define EXAMPLES_DIRECTORY "examples/src"
-#endif
 
 /* The program loaded when none is named. */
 static const char FIRST_DEMO[] = "print1through10";
@@ -103,6 +101,44 @@ constexpr int REGION_ADDRESS = 3;
 static int region = REGION_STACK;
 static char address_typed[9] = "10010000";
 
+/* The program in the source window, as it is being written. */
+constexpr int SOURCE_SIZE = 256 * 1024;
+constexpr int NAME_SIZE = 128;
+static bool show_source = false;
+static bool is_editing = true; /* or its lines are shown, while stepping */
+static char source_text[SOURCE_SIZE] = "";
+static char source_name[NAME_SIZE] = "";
+static char source_arguments[LINE_SIZE] = "";
+/* Where it runs, so that it finds the files its demo reads; "" for the
+   user's own directory. */
+static char source_folder[PATH_SIZE] = "";
+static char source_problem[LINE_SIZE] = "";
+static int problem_line = 0;
+/* What was compiled: each line of the C, and find_c_lines's answer.  Null
+   until then, and when another program is loaded. */
+static char* compiled_text = nullptr;
+static int* c_lines = nullptr;
+static int c_line_to_scroll_to = 0;
+
+static const char NEW_C_PROGRAM[] =
+    "#include \"io.h\"\n"
+    "\n"
+    "__attribute__((noreturn)) void _start(void) {\n"
+    "  print_string(\"Hello\\n\");\n"
+    "  os_exit(0);\n"
+    "}\n";
+static const char NEW_ASSEMBLY_PROGRAM[] =
+    "        .data\n"
+    "hello:  .asciiz \"Hello\\n\"\n"
+    "        .text\n"
+    "        .globl main\n"
+    "main:\n"
+    "        li $v0, 4            # print_string(hello);\n"
+    "        la $a0, hello\n"
+    "        syscall\n"
+    "        li $v0, 10           # os_exit(0);\n"
+    "        syscall\n";
+
 /* Text put together for one call.  It is overwritten after a few more. */
 [[gnu::format(printf, 1, 2)]] static const char* formatted(const char* format,
                                                            ...) {
@@ -119,6 +155,20 @@ static char address_typed[9] = "10010000";
 
 /* ------------ what the controls do ------------ */
 
+/* The line of the C that PLACE, in the compiled assembly, comes from; 0 for
+   none. */
+static int c_line_of(source_place place) {
+  int count = 0;
+  const session_file* const files = session_program(&count);
+  if (c_lines == nullptr || count == 0 || place.line == 0 ||
+      files[count - 1].file != place.file)
+    return 0;
+  int first_line = place.line;
+  if (explain_source_statement(place.file, place.line, &first_line) == nullptr)
+    first_line = place.line;
+  return c_lines[first_line - 1];
+}
+
 /* Show the state after a command, scrolling the program to its place. */
 static void take_state(void) {
   const session_state* const state = session_get_state();
@@ -128,6 +178,7 @@ static void take_state(void) {
                                          .line = state->step->facts.line}
                         : state->next;
   scroll_stack = true;
+  c_line_to_scroll_to = c_line_of(scroll_to);
   switch (state->stopped_at) {
     case SESSION_STOPPED_AT_BREAKPOINT:
       notice = "Stopped at a breakpoint.";
@@ -150,6 +201,14 @@ static void take_program(void) {
   take_state();
 }
 
+/* Forget which C the program came from. */
+static void forget_compiled(void) {
+  free(compiled_text);
+  free(c_lines);
+  compiled_text = nullptr;
+  c_lines = nullptr;
+}
+
 /* Load a program; the files it opens are found beside its last source. */
 static void load(int file_count,
                  const char* const* files,
@@ -163,6 +222,7 @@ static void load(int file_count,
     /* A program that opens no file does not mind where it is. */
     if (chdir(directory) != 0) perror(directory);
   }
+  forget_compiled();
   session_open(file_count, files, argument_count, arguments);
   take_program();
 }
@@ -336,6 +396,294 @@ static int choose(const char* id,
 
 /* ------------ the menu bar ------------ */
 
+/* ------------ the source window ------------ */
+
+/* TEXT with spaces for its tabs, eight columns apart. */
+static const char* without_tabs(const char* text) {
+  static char out[LINE_SIZE];
+  size_t length = 0;
+  for (; *text != '\0' && length + 8 < sizeof out; text++) {
+    if (*text == '\t') {
+      do out[length++] = ' ';
+      while (length % 8 != 0);
+    } else {
+      out[length++] = *text;
+    }
+  }
+  out[length] = '\0';
+  return out;
+}
+
+/* The part of PATH after its last slash. */
+static const char* file_name(const char* path) {
+  const char* const slash = strrchr(path, '/');
+  return slash != nullptr ? slash + 1 : path;
+}
+
+static bool ends_with(const char* text, const char* end) {
+  const size_t length = strlen(text);
+  const size_t end_length = strlen(end);
+  return length >= end_length && strcmp(text + length - end_length, end) == 0;
+}
+
+/* Put TEXT in the source window as NAME.  When the user has a program of
+   that name already, a number is added, so that saving this one does not
+   write over it. */
+static void edit_text(const char* text,
+                      const char* name,
+                      const char* arguments,
+                      const char* folder,
+                      bool is_theirs) {
+  snprintf(source_text, sizeof source_text, "%s", text);
+  snprintf(source_name, sizeof source_name, "%s", name);
+  snprintf(source_arguments, sizeof source_arguments, "%s", arguments);
+  snprintf(source_folder, sizeof source_folder, "%s", folder);
+  const char* const dot = strrchr(name, '.');
+  const int stem = dot != nullptr ? (int)(dot - name) : (int)strlen(name);
+  for (int i = 2; !is_theirs && has_program(source_name) && i < 1000; i++)
+    snprintf(source_name,
+             sizeof source_name,
+             "%.*s-%d%s",
+             stem,
+             name,
+             i,
+             dot != nullptr ? dot : "");
+  source_problem[0] = '\0';
+  problem_line = 0;
+  is_editing = true;
+  show_source = true;
+}
+
+/* Put the file PATH in the source window. */
+static void edit_file(const char* path,
+                      const char* arguments,
+                      const char* folder,
+                      bool is_theirs) {
+  text_buffer text = {};
+  const char* const slash = strrchr(path, '/');
+  const char* const name = slash != nullptr ? slash + 1 : path;
+  if (!read_file(path, &text)) {
+    edit_text("", name, arguments, folder, is_theirs);
+    snprintf(source_problem, sizeof source_problem, "It could not be read.");
+  } else {
+    edit_text(text_of(&text), name, arguments, folder, is_theirs);
+    if (text.length >= sizeof source_text)
+      snprintf(source_problem,
+               sizeof source_problem,
+               "Only its beginning fits here.");
+  }
+  free(text.text);
+}
+
+/* Save the source window's program in the user's directory. */
+static bool save_source(void) {
+  source_problem[0] = '\0';
+  problem_line = 0;
+  if (source_name[0] == '\0' || strchr(source_name, '/') != nullptr ||
+      (!ends_with(source_name, ".c") && !ends_with(source_name, ".asm"))) {
+    snprintf(source_problem,
+             sizeof source_problem,
+             "Give it a name that ends in .c or .asm.");
+    return false;
+  } else if (!save_program(source_name, source_text)) {
+    snprintf(source_problem,
+             sizeof source_problem,
+             "It could not be saved in %s.",
+             PROGRAMS_DIRECTORY);
+    return false;
+  } else {
+    return true;
+  }
+}
+
+/* Cut TEXT at its blanks into *WORDS, which the caller frees, and return how
+   many there are.  TEXT is overwritten. */
+static int split_words(char* text, const char*** words) {
+  *words = allocate_or_exit((strlen(text) / 2 + 1) * sizeof(**words));
+  int count = 0;
+  for (char* word = strtok(text, " \t"); word != nullptr;
+       word = strtok(nullptr, " \t"))
+    (*words)[count++] = word;
+  return count;
+}
+
+/* Save the source window's program, compile it if it is C, and load it.  A
+   program that does not compile leaves the loaded one alone. */
+static void load_source(void) {
+  if (!save_source()) return;
+  char source_file[PATH_SIZE];
+  char assembly_file[PATH_SIZE + 16];
+  snprintf(source_file,
+           sizeof source_file,
+           "%s/%s",
+           PROGRAMS_DIRECTORY,
+           source_name);
+  const bool is_c = ends_with(source_name, ".c");
+  if (is_c) {
+    snprintf(assembly_file,
+             sizeof assembly_file,
+             "%.*s.spimcc.asm",
+             (int)(strlen(source_file) - strlen(".c")),
+             source_file);
+    text_buffer message = {};
+    const bool compiled =
+        compile_spimc(source_file, assembly_file, &message, &problem_line);
+    snprintf(source_problem, sizeof source_problem, "%s", text_of(&message));
+    free(message.text);
+    forget_compiled();
+    compiled_text = strdup(source_text);
+    is_editing = false;
+    c_line_to_scroll_to = problem_line;
+    if (!compiled) return;
+  } else {
+    forget_compiled();
+    snprintf(assembly_file, sizeof assembly_file, "%s", source_file);
+  }
+  const char* const folder =
+      source_folder[0] != '\0' ? source_folder : PROGRAMS_DIRECTORY;
+  if (chdir(folder) != 0) perror(folder);
+  char words[LINE_SIZE];
+  memcpy(words, source_arguments, sizeof words);
+  const char** arguments = nullptr;
+  const int argument_count = split_words(words, &arguments);
+  open_with_shared_files(assembly_file, argument_count, arguments);
+  free(arguments);
+  int count = 0;
+  const session_file* const files = session_program(&count);
+  if (is_c && count > 0 && compiled_text != nullptr)
+    c_lines = find_c_lines(compiled_text, &files[count - 1]);
+  take_program();
+}
+
+/* The lines of the C that was compiled, those of the next instruction and of
+   the step shown marked, or that of the error. */
+static void draw_compiled_lines(void) {
+  const session_state* const state = session_get_state();
+  const int next = c_line_of(state->next);
+  const int shown =
+      state->step != nullptr
+          ? c_line_of((source_place){.file = state->step->facts.file,
+                                     .line = state->step->facts.line})
+          : 0;
+  if (!gui_begin_table("lines", 2, GUI_TABLE_FIT)) return;
+  int number = 1;
+  for (const char* line = compiled_text; line != nullptr; number++) {
+    const size_t length = strcspn(line, "\n");
+    gui_table_next_row();
+    if (number == next) {
+      gui_table_color_row(NEXT_ROW);
+    } else if (number == shown) {
+      gui_table_color_row(SHOWN_ROW);
+    } else {
+      /* An ordinary line. */
+    }
+    if (number == c_line_to_scroll_to) {
+      gui_scroll_here(0.4F);
+      c_line_to_scroll_to = 0;
+    }
+    gui_table_next_column();
+    gui_text_colored(number == problem_line ? PROBLEM : QUIET,
+                     formatted("%4d ", number));
+    gui_table_next_column();
+    gui_text_colored(number == problem_line ? PROBLEM : PLAIN,
+                     without_tabs(formatted("%.*s", (int)length, line)));
+    line = line[length] == '\n' ? line + length + 1 : nullptr;
+  }
+  gui_end_table();
+}
+
+/* Write a program, compile it, and follow it while it is stepped. */
+static void draw_source(void) {
+  const bool is_c = ends_with(source_name, ".c");
+  if (gui_button(is_c ? "Compile and load" : "Load")) load_source();
+  gui_same_line(-1.0F);
+  if (gui_button("Save") && save_source())
+    snprintf(source_problem,
+             sizeof source_problem,
+             "Saved in %s.",
+             PROGRAMS_DIRECTORY);
+#ifdef __EMSCRIPTEN__
+  gui_same_line(-1.0F);
+  if (gui_button("Download") && save_source()) download_program(source_name);
+#endif
+  if (compiled_text != nullptr) {
+    gui_same_line(-1.0F);
+    if (gui_button(is_editing ? "Show the lines" : "Edit"))
+      is_editing = !is_editing;
+  }
+  gui_set_next_item_width(gui_available_width() * 0.4F);
+  gui_input_text("Name", source_name, sizeof source_name);
+  gui_same_line(-1.0F);
+  gui_set_next_item_width(gui_available_width() * 0.6F);
+  gui_input_text("Arguments", source_arguments, sizeof source_arguments);
+  if (source_problem[0] != '\0')
+    gui_text_colored(
+        PROBLEM,
+        problem_line > 0
+            ? formatted("Line %d: %s", problem_line, source_problem)
+            : source_problem);
+  if (is_editing || compiled_text == nullptr) {
+    gui_input_source("##source", source_text, sizeof source_text, -1.0F);
+  } else {
+    if (gui_begin_child("compiled", 0.0F)) draw_compiled_lines();
+    gui_end_child();
+  }
+}
+
+/* ------------ the menus ------------ */
+
+/* A menu for each topic of the examples that spimcc can compile. */
+static void draw_c_menu(void) {
+  int next = 0;
+  while (next < c_program_count) {
+    const char* const topic = c_programs[next].topic;
+    const bool open = gui_begin_menu(topic);
+    while (next < c_program_count &&
+           strcmp(c_programs[next].topic, topic) == 0) {
+      const c_program* const program = &c_programs[next];
+      gui_push_id_number(next);
+      if (open && gui_menu_item(file_name(program->file), false)) {
+        text_buffer arguments = {};
+        for (int i = 0; i < program->argument_count; i++)
+          text_append_format(&arguments,
+                             "%s%s",
+                             i > 0 ? " " : "",
+                             program->arguments[i]);
+        char path[PATH_SIZE];
+        char folder[PATH_SIZE];
+        snprintf(path, sizeof path, "%s/%s", EXAMPLES_DIRECTORY, program->file);
+        snprintf(folder,
+                 sizeof folder,
+                 "%.*s",
+                 (int)(strrchr(path, '/') - path),
+                 path);
+        edit_file(path, text_of(&arguments), folder, false);
+        free(arguments.text);
+      }
+      gui_pop_id();
+      next++;
+    }
+    if (open) gui_end_menu();
+  }
+}
+
+/* The user's own programs, to edit. */
+static void draw_programs_menu(void) {
+  int count = 0;
+  const char* const* const names = list_programs(&count);
+  int shown = 0;
+  for (int i = 0; i < count; i++) {
+    /* What was compiled is made again from its C. */
+    if (ends_with(names[i], ".spimcc.asm") ||
+        (!ends_with(names[i], ".c") && !ends_with(names[i], ".asm")))
+      continue;
+    shown++;
+    if (gui_menu_item(names[i], false))
+      edit_file(formatted("%s/%s", PROGRAMS_DIRECTORY, names[i]), "", "", true);
+  }
+  if (shown == 0) gui_text_colored(QUIET, "None yet.");
+}
+
 /* A menu for each topic of the examples. */
 static void draw_demo_menu(void) {
   int next = 0;
@@ -404,6 +752,21 @@ static void draw_menu(void) {
       draw_demo_menu();
       gui_end_menu();
     }
+    if (gui_begin_menu("C demos")) {
+      draw_c_menu();
+      gui_end_menu();
+    }
+    if (gui_begin_menu("My programs")) {
+      draw_programs_menu();
+      gui_end_menu();
+    }
+    if (gui_menu_item("New C program", false))
+      edit_text(NEW_C_PROGRAM, "program.c", "", "", false);
+    if (gui_menu_item("New assembly program", false))
+      edit_text(NEW_ASSEMBLY_PROGRAM, "program.asm", "", "", false);
+#ifdef __EMSCRIPTEN__
+    if (gui_menu_item("Upload to My programs...", false)) upload_programs();
+#endif
     if (gui_menu_item("Open...", false)) show_open = true;
 #ifndef __EMSCRIPTEN__
     if (gui_menu_item("Quit", false)) gui_quit();
@@ -418,6 +781,7 @@ static void draw_menu(void) {
     draw_switch("Practice: hide what each step did", &practice);
     draw_switch("Addresses in the program", &show_addresses);
     draw_switch("What the assembler did", &show_assembler);
+    draw_switch("Source: write a program", &show_source);
     gui_end_menu();
   }
   if (gui_begin_menu("Help")) {
@@ -433,17 +797,6 @@ static void draw_menu(void) {
     gui_end_menu();
   }
   gui_end_main_menu_bar();
-}
-
-/* Cut TEXT at its blanks into *WORDS, which the caller frees, and return how
-   many there are.  TEXT is overwritten. */
-static int split_words(char* text, const char*** words) {
-  *words = allocate_or_exit((strlen(text) / 2 + 1) * sizeof(**words));
-  int count = 0;
-  for (char* word = strtok(text, " \t"); word != nullptr;
-       word = strtok(nullptr, " \t"))
-    (*words)[count++] = word;
-  return count;
 }
 
 /* Name a program and its arguments. */
@@ -554,22 +907,6 @@ static void draw_controls(void) {
   gui_text_colored(QUIET, where_it_is(session_get_state()));
 }
 
-/* TEXT with spaces for its tabs, eight columns apart. */
-static const char* without_tabs(const char* text) {
-  static char out[LINE_SIZE];
-  size_t length = 0;
-  for (; *text != '\0' && length + 8 < sizeof out; text++) {
-    if (*text == '\t') {
-      do out[length++] = ' ';
-      while (length % 8 != 0);
-    } else {
-      out[length++] = *text;
-    }
-  }
-  out[length] = '\0';
-  return out;
-}
-
 static bool is_at(source_place place, int file, int line) {
   return place.file == file && place.line == line;
 }
@@ -624,12 +961,6 @@ static void draw_source_line(const session_file* file, int number) {
   const char* const text = without_tabs(line->text);
   gui_text_colored(text[strspn(text, " ")] == '#' ? QUIET : PLAIN, text);
   gui_pop_id();
-}
-
-/* The part of PATH after its last slash. */
-static const char* file_name(const char* path) {
-  const char* const slash = strrchr(path, '/');
-  return slash != nullptr ? slash + 1 : path;
 }
 
 /* The source, with the next line and the shown step's line marked. */
@@ -1184,6 +1515,12 @@ static void frame(void) {
                 (gui_size){.x = area.x * 0.5F, .y = 190.0F},
                 draw_open,
                 &show_open);
+  if (show_source)
+    draw_window("Source",
+                (gui_size){.x = left, .y = lower},
+                (gui_size){.x = area.x - left, .y = area.y * 0.60F},
+                draw_source,
+                &show_source);
   draw_explanations(area);
 }
 

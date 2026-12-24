@@ -72,9 +72,11 @@ explains instructions as they execute.
   describes each step; `session-json.c` and `session-program.c` make it a command for
   the tests), `window.c` (the window), `imgui-wrapper.h`/`.cpp` (our own C wrapper, the
   only C++; add a Dear ImGui call there when the window first needs it), `pages.c`
-  (generated). `build-window.sh` and `window.mk` build the window, in the
-  `spimulator-gui` image; meson builds only the session. `web/` is the browser build:
-  its image, its page and its checks.
+  (generated), `compiler.c` (runs `spimcc`, and finds the line of the C that each
+  compiled statement came from; `test_compile.py` checks it on every demo) and
+  `programs.c` (the user's own files, in `output/programs/`). `build-window.sh` and
+  `window.mk` build the window, in the `spimulator-gui` image; meson builds only the
+  session. `web/` is the browser build: its image, its page and its checks.
 - `examples/` — paired **C + MIPS-asm** teaching demos (`intro/`, `algorithms/`,
   `transforms/`, `fileio/`, `arguments/`, `recursion/`, `extras/`, `lang/` (the
   calculator ladder, an asm-only Forth ladder,
