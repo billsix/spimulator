@@ -6,6 +6,10 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
+#include <map>
+#include <set>
+#include <string>
 
 #include <SDL.h>
 
@@ -30,6 +34,34 @@ struct Program {
   bool done = false;
 };
 Program program;
+
+/* Dear ImGui tells widgets apart by ID, and a click on the second of two with
+   the same ID is lost.  It warns only about the one under the pointer.  With
+   SPIMULATOR_GUI_CHECK_IDS set, every widget of a frame is looked at, each
+   pair is reported once on stderr, and collapsed parts are drawn open. */
+class IdCheck {
+ public:
+  [[nodiscard]] bool is_on() const { return on_; }
+  void start_frame() { labels_.clear(); }
+  /* Look at the widget drawn last. */
+  void see_item(const char* label) {
+    if (!on_) return;
+    const ImGuiID id = ImGui::GetItemID();
+    const auto [earlier, is_new] = labels_.try_emplace(id, label);
+    if (!is_new && reported_.insert(id).second) {
+      std::fprintf(stderr,
+                   "Two widgets have the same ID: \"%s\" and \"%s\"\n",
+                   earlier->second.c_str(),
+                   label);
+    }
+  }
+
+ private:
+  bool on_ = std::getenv("SPIMULATOR_GUI_CHECK_IDS") != nullptr;
+  std::map<ImGuiID, std::string> labels_;
+  std::set<ImGuiID> reported_;
+};
+IdCheck id_check;
 
 ImVec4 opaque(gui_color color) {
   return ImVec4(color.red, color.green, color.blue, 1.0F);
@@ -70,6 +102,7 @@ void draw_frame() {
   ImGui_ImplOpenGL3_NewFrame();
   ImGui_ImplSDL2_NewFrame();
   ImGui::NewFrame();
+  id_check.start_frame();
   program.frame();
   ImGui::Render();
   const ImGuiIO& io = ImGui::GetIO();
@@ -316,11 +349,16 @@ void gui_begin_disabled(bool disabled) { ImGui::BeginDisabled(disabled); }
 
 void gui_end_disabled(void) { ImGui::EndDisabled(); }
 
-bool gui_button(const char* label) { return ImGui::Button(label); }
+bool gui_button(const char* label) {
+  const bool clicked = ImGui::Button(label);
+  id_check.see_item(label);
+  return clicked;
+}
 
 bool gui_link(gui_color color, const char* text) {
   ImGui::PushStyleColor(ImGuiCol_TextLink, opaque(color));
   const bool clicked = ImGui::TextLink(text);
+  id_check.see_item(text);
   ImGui::PopStyleColor();
   return clicked;
 }
@@ -328,22 +366,30 @@ bool gui_link(gui_color color, const char* text) {
 bool gui_selectable(gui_color color, const char* text) {
   ImGui::PushStyleColor(ImGuiCol_Text, opaque(color));
   const bool clicked = ImGui::Selectable(text);
+  id_check.see_item(text);
   ImGui::PopStyleColor();
   return clicked;
 }
 
 bool gui_collapsing_header(const char* label) {
-  return ImGui::CollapsingHeader(label);
+  if (id_check.is_on()) ImGui::SetNextItemOpen(true);
+  const bool open = ImGui::CollapsingHeader(label);
+  id_check.see_item(label);
+  return open;
 }
 
 bool gui_begin_combo(const char* label, const char* shown) {
-  return ImGui::BeginCombo(label, shown);
+  const bool open = ImGui::BeginCombo(label, shown);
+  if (!open) id_check.see_item(label);
+  return open;
 }
 
 void gui_end_combo(void) { ImGui::EndCombo(); }
 
 bool gui_combo_item(const char* text, bool selected) {
-  return ImGui::Selectable(text, selected);
+  const bool clicked = ImGui::Selectable(text, selected);
+  id_check.see_item(text);
+  return clicked;
 }
 
 bool gui_input_text(const char* label, char* text, size_t size) {

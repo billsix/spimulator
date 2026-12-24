@@ -67,17 +67,21 @@ what explains it is behind a link.** The learner is the text mode's
 
 ## Links between the windows
 
-A register leads to **Registers**, an address to **Memory**, an instruction in memory to
-its line in **Program**. The window comes to the front, opened if it was collapsed, and
-what was asked for is in the middle and lights up for a moment. Resting the pointer on a
-link shows the value without going there. Memory has a Back button. A register's name in
+A register leads to **Registers**, an instruction in memory to its line in **Program**,
+and an address to **Memory** and, when a line of the source is at it, to that line in
+**Program** too. The window comes to the front, opened if it was collapsed, and what was
+asked for is in the middle and lights up for a moment. Resting the pointer on a link
+shows the value without going there. Memory has a Back button. A register's name in
 Registers still leads to its explanation page, and so do the names inside the pages.
 
 - **The sessions decide what is a link**, so the comparison tests it. A state's
   `segments` say which values lie in the program's memory: any such value is a link,
   wherever it is shown. `links KIND TEXT` cuts a text into registers, addresses and the
   rest, and `locate ADDRESS` answers with the region that shows an address, what is
-  there, and its line in the source.
+  there, and its line in the source: the instruction's, or for data the one that defines
+  the label at exactly that address.
+- **Memory is raised last**, so it has the keyboard, and its Back button returns Memory
+  only.
 - **What a word means depends on the text it is in**, so `links` is told the kind. In
   what a step did (`step`), `t0`, a C variable, a label, a number and the words "an
   address" can each be one; a variable goes before a register, as one may be named `lo`.
@@ -91,6 +95,20 @@ Registers still leads to its explanation page, and so do the names inside the pa
 - **The first and the last word can be in the middle too**: after a link, half a window
   is left free over and under the words. A region chosen by hand has no such space.
 - **"An address" shows the words around the one named**, 32 before it and 31 after.
+
+## Widget IDs
+
+Dear ImGui knows a widget by its label and where it was defined, and two with the same
+ID lose clicks. How to choose IDs is in github.com/billsix/runClaudeInContainer
+`tasks/reference/imgui-native-and-webassembly.md`, "Widget IDs: when to push one". Here:
+
+- **A function that draws a text with links in it takes an ID from its caller** and
+  draws in a scope of that name, so its numbered parts cannot meet the caller's.
+- **`make gui-check` looks for clashes.** Dear ImGui's own warning sees only the widget
+  under the pointer. With `SPIMULATOR_GUI_CHECK_IDS` set, `gui/imgui-wrapper.cpp`
+  compares the ID of every button, link, selectable, collapsing header and closed combo
+  of a frame, and `port/gui/check_ids.py` does so for the Python window. Text fields,
+  menus and tabs are not watched.
 
 **Back**, in Program, re-reads an earlier step from a list of the last 1,000. It does
 not undo the program, so the memory window says that it shows memory as it is now.

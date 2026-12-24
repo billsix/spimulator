@@ -142,10 +142,10 @@ await command("Page.navigate", { url: address });
 const holds = async (expression) =>
   (await command("Runtime.evaluate", { expression })).result?.value === true;
 
-/** Whether a picture has the color that lights up what a link led to, in the middle of
- * the Memory window.
- * @type {(data: string) => Promise<boolean>} */
-const isMarked = async (data) =>
+/** Whether a picture has the color that lights up what a link led to, in an area: its
+ * left, top, width and height.
+ * @type {(data: string, area: number[]) => Promise<boolean>} */
+const isMarked = async (data, area) =>
   (await command("Runtime.evaluate", {
     awaitPromise: true,
     expression: `(async () => {
@@ -154,7 +154,7 @@ const isMarked = async (data) =>
       await image.decode();
       const context = new OffscreenCanvas(1440, 900).getContext("2d");
       context.drawImage(image, 0, 0);
-      const { data } = context.getImageData(1060, 645, 330, 50);
+      const { data } = context.getImageData(${area.join(", ")});
       for (let i = 0; i < data.length; i += 4) {
         if (data[i] === 107 && data[i + 1] === 41 && data[i + 2] === 117) return true;
       }
@@ -183,8 +183,13 @@ const after = await picture("web-2");
 if (before === after) problems.push("stepping changed nothing on the screen");
 // The value of pc, which leads to its instruction.
 await click(960, 737);
-if (!(await isMarked(await picture("web-link")))) {
+/** @type {string} */
+const followed = await picture("web-link");
+if (!(await isMarked(followed, [1060, 645, 330, 50]))) {
   problems.push("the link to memory did not put its address in the middle");
+}
+if (!(await isMarked(followed, [20, 350, 600, 70]))) {
+  problems.push("the link to memory did not put its line in the middle of the program");
 }
 
 // Write a program, compile it, and load it: File > New C program, then the Source

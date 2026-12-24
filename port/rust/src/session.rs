@@ -206,16 +206,18 @@ impl Write for Listing {
     }
 }
 
-/// The label and address of a listing's label line, or `None` for another
-/// kind of line.
-fn label_definition(line: &str) -> Option<(&str, u32)> {
-    let rest: &str = line
-        .strip_prefix("line")?
-        .trim_start_matches(|c: char| c == ' ' || c.is_ascii_digit())
-        .strip_prefix("label  ")?;
+/// The source line, label and address of a listing's label line, or `None`
+/// for another kind of line.
+fn label_definition(line: &str) -> Option<(i32, &str, u32)> {
+    let (number, rest): (&str, &str) = line.strip_prefix("line")?.trim_start().split_once(' ')?;
+    let rest: &str = rest.trim_start().strip_prefix("label  ")?;
     let (name, rest): (&str, &str) = rest.split_once(' ')?;
     let hex: &str = rest.trim_start().strip_prefix("defined at 0x")?.get(..8)?;
-    Some((name, u32::from_str_radix(hex, 16).ok()?))
+    Some((
+        number.parse().ok()?,
+        name,
+        u32::from_str_radix(hex, 16).ok()?,
+    ))
 }
 
 /// What a word links to: the register, by its place in a state's, or -1; and
@@ -379,6 +381,8 @@ pub struct Session {
     /// The label defined at each address.
     labels: HashMap<u32, String>,
     /// Each label's address: the lowest, when files define their own.
+    /// The line that defines the label at an address.
+    label_places: HashMap<u32, Place>,
     label_addresses: HashMap<String, u32>,
     /// What `-listing` would write.
     listing: String,
@@ -421,6 +425,7 @@ impl Session {
             names: Vec::new(),
             breakpoints: BTreeSet::new(),
             labels: HashMap::new(),
+            label_places: HashMap::new(),
             label_addresses: HashMap::new(),
             listing: String::new(),
             tree: String::new(),
@@ -527,9 +532,25 @@ impl Session {
             String::from_utf8_lossy(&listing.0.borrow()).into_owned()
         };
         self.labels.clear();
+        self.label_places.clear();
         self.label_addresses.clear();
+        // The file the labels are in, which come file by file.
+        let sources: &crate::explain_source::SourceFiles = &self.machine.explain.sources;
+        let mut file: i32 = 1;
         for line in self.listing.split('\n') {
-            if let Some((name, address)) = label_definition(line) {
+            if let Some((number, name, address)) = label_definition(line) {
+                let definition: Vec<u8> = format!("{name}:").into_bytes();
+                file = (file..=sources.current() as i32)
+                    .find(|one: &i32| {
+                        sources
+                            .line_text(*one, number, usize::MAX)
+                            .is_some_and(|text: Vec<u8>| {
+                                text.windows(definition.len())
+                                    .any(|part: &[u8]| part == definition)
+                            })
+                    })
+                    .unwrap_or(file);
+                self.label_places.entry(address).or_insert((file, number));
                 self.labels
                     .entry(address)
                     .or_insert_with(|| name.to_string());
@@ -1302,10 +1323,10 @@ impl Session {
     /// Where a front end shows the address `typed`, which is in hex: the
     /// region, the word it is in, and its instruction's line, if one is shown.
     fn locate(&mut self, typed: &str) -> Result<Json, String> {
-        let address: u32 = u32::from_str_radix(typed.trim_start_matches("0x"), 16)
-            .map_err(|_: std::num::ParseIntError| format!("no address {typed}"))?
-            & !3;
-        let (file, line): Place = match self.instruction_at(address) {
+        let exact: u32 = u32::from_str_radix(typed.trim_start_matches("0x"), 16)
+            .map_err(|_: std::num::ParseIntError| format!("no address {typed}"))?;
+        let address: u32 = exact & !3;
+        let instruction: Place = match self.instruction_at(address) {
             Some(found) if self.status != Status::Empty => {
                 let found: std::cell::Ref<'_, Instruction> = found.borrow();
                 if found.source_file != 0 && (self.show_startup || !self.is_startup(&found)) {
@@ -1315,6 +1336,17 @@ impl Session {
                 }
             }
             _ => (0, 0),
+        };
+        // No instruction: the line that defines a label of data.
+        let (file, line): Place = match self.label_places.get(&exact) {
+            Some(&place)
+                if instruction.0 == 0
+                    && self.status != Status::Empty
+                    && (self.show_startup || !self.machine.explain.sources.is_startup(place.0)) =>
+            {
+                place
+            }
+            _ => instruction,
         };
         let whole: String = format!("{address:08x}");
         let mut shown: (&str, Json) = ("an address", Json::Null);

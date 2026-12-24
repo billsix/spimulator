@@ -97,6 +97,7 @@ typedef struct {
   memory_address address;
   int order; /* its place among the definitions */
   char* name;
+  source_place place; /* the line that defines it */
 } defined_label;
 static defined_label* labels = nullptr;
 static size_t label_count = 0;
@@ -416,9 +417,11 @@ static void observe_assembler(const assembler_event* event) {
   }
   char* const name = strdup(event->payload.label_definition.name);
   if (name == nullptr) fatal_error("Insufficient memory\n");
-  labels[label_count] = (defined_label){.address = event->address,
-                                        .order = (int)label_count,
-                                        .name = name};
+  labels[label_count] = (defined_label){
+      .address = event->address,
+      .order = (int)label_count,
+      .name = name,
+      .place = {.file = explain_source_current(), .line = event->source_line}};
   label_count++;
 }
 
@@ -432,8 +435,8 @@ static int compare_labels(const void* left, const void* right) {
     return a->order - b->order;
 }
 
-/* The first label defined at ADDRESS, or "". */
-static const char* label_at(memory_address address) {
+/* The first label defined at ADDRESS, or null. */
+static const defined_label* label_defined_at(memory_address address) {
   size_t low = 0;
   size_t high = label_count;
   while (low < high) {
@@ -443,8 +446,14 @@ static const char* label_at(memory_address address) {
     else
       high = middle;
   }
-  return low < label_count && labels[low].address == address ? labels[low].name
-                                                             : "";
+  return low < label_count && labels[low].address == address ? &labels[low]
+                                                             : nullptr;
+}
+
+/* Its name, or "". */
+static const char* label_at(memory_address address) {
+  const defined_label* const label = label_defined_at(address);
+  return label != nullptr ? label->name : "";
 }
 
 /* The address of the first LENGTH bytes of NAME as a label (the lowest, when
@@ -1181,6 +1190,13 @@ session_location session_locate(memory_address address) {
       instruction != nullptr &&
       (show_startup || !explain_source_is_startup(instruction->source_file)))
     found.place = place_of(instruction);
+  if (found.place.file == 0 && status != SESSION_EMPTY) {
+    /* No instruction: the line that defines a label of data. */
+    const defined_label* const label = label_defined_at(address);
+    if (label != nullptr &&
+        (show_startup || !explain_source_is_startup(label->place.file)))
+      found.place = label->place;
+  }
   for (size_t i = 0; i < sizeof regions / sizeof regions[0]; i++) {
     if (take_word(regions[i], whole, &found.word)) {
       found.region = regions[i];

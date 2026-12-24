@@ -77,6 +77,17 @@ SCRIPT: list[str] = [
 
 # Programs for what the examples leave out: a name, the source, the commands.
 CASES: dict[str, tuple[str, list[str]]] = {
+    "data-labels": (
+        "\t.data\none:\t.byte 1\ntwo:\t.byte 2\nthree: four:\t.asciiz \"x:\"\n\t.text\n"
+        "\t.globl main\nmain:\tla $t0, two\n\tjr $ra\nend:\n",
+        [
+            "open\tFILE",
+            *[f"locate\t100100{byte:02x}" for byte in range(6)],
+            "locate\t00400028",
+            "locate\t00400034",
+            "step",
+        ],
+    ),
     "delay-slot": (
         "\t.globl main\nmain:\tli $t0, 1\n\tb over\n\tli $t1, 2\nover:\tjr $ra\n\tnop\n",
         ["set\tdelayed_branches\t1", "open\tFILE", *["step"] * 12],

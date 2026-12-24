@@ -176,6 +176,7 @@ class App:
         # Where a link led: the window it brings to the front, and what lights up
         # there for a moment.
         self.window_to_raise: str = ""
+        self.raises_program: bool = False  # and Program before it
         self.marked_until: float = 0.0
         self.marked_register: int = -1
         self.scroll_to_register: bool = False
@@ -283,6 +284,9 @@ class App:
             self.memory_view.address = f"{found['address']:08x}"
         self.center_address(found["address"])
         self.window_to_raise = "Memory"
+        if any(file["file"] == found["file"] for file in self.files):
+            self.marked_line = self.scroll_to = (found["file"], found["line"])
+            self.raises_program = True
 
     def center_address(self, address: int) -> None:
         """Mark address in the Memory window and put it in the middle."""
@@ -350,6 +354,7 @@ class App:
 
     def linked_line(
         self,
+        identifier: str,
         text: str,
         kind: str,
         color: imgui.ImVec4,
@@ -359,11 +364,13 @@ class App:
         """One line, its registers and addresses linked.
 
         Args:
+            identifier: tells its links apart from the caller's others.
             text: the line.
             kind: what it is, as :meth:`Session.links` has it.
             color: the color of what is no link.
             wraps: whether it goes on under itself at the window's edge.
         """
+        imgui.push_id(identifier)
         right: float = (
             imgui.get_cursor_screen_pos().x + imgui.get_content_region_avail().x
         )
@@ -394,9 +401,11 @@ class App:
                     imgui.text_colored(color, part)
                 imgui.pop_id()
                 number += 1
+        imgui.pop_id()
 
     def linked_text(
         self,
+        identifier: str,
         text: str,
         kind: str,
         color: imgui.ImVec4,
@@ -408,13 +417,15 @@ class App:
         One out of sight is not looked at: the listing has thousands.
         """
         size: imgui.ImVec2 = imgui.ImVec2(1.0, imgui.get_text_line_height())
+        imgui.push_id(identifier)
         for number, line in enumerate(text.removesuffix("\n").split("\n")):
             imgui.push_id(number)
             if wraps or imgui.is_rect_visible(size):
-                self.linked_line(line, kind, color, wraps=wraps)
+                self.linked_line("line", line, kind, color, wraps=wraps)
             else:
                 imgui.text_unformatted(line)
             imgui.pop_id()
+        imgui.pop_id()
 
     # --- drawing text -------------------------------------------------------
 
@@ -813,15 +824,11 @@ class App:
             imgui.text_wrapped(step["statement"])
         self.instruction_line(step)
         if step["c"]:
-            imgui.push_id("c")
-            self.linked_line(step["c"], "step", STRONG, wraps=True)
-            imgui.pop_id()
+            self.linked_line("c", step["c"], "step", STRONG, wraps=True)
         if step["changed"]:
-            imgui.push_id("changed")
             imgui.text_colored(CHANGED, "=> ")
             imgui.same_line(0.0, 0.0)
-            self.linked_text(step["changed"], "step", CHANGED)
-            imgui.pop_id()
+            self.linked_text("changed", step["changed"], "step", CHANGED)
         call: str = f"syscall:{step['syscall']}"
         page: Page | None = self.pages.get(
             call,
@@ -864,7 +871,7 @@ class App:
             imgui.same_line()
             imgui.text_colored(QUIET, f"  part {step['part']} of {step['parts']}:")
             imgui.same_line()
-            self.linked_line(step["real"], "program", PLAIN)
+            self.linked_line("real", step["real"], "program", PLAIN)
             imgui.same_line()
             self.link("why?", "term:pseudo-instruction", "pseudo")
         if any(file["file"] == step["file"] for file in self.files):
@@ -877,7 +884,7 @@ class App:
         """The machine's side of the step."""
         self.address_link(LINK, f"{step['address']:08x}", step["address"])
         imgui.same_line()
-        self.linked_line(step["real"], "program", PLAIN)
+        self.linked_line("real", step["real"], "program", PLAIN)
         for index, read in enumerate(step["reads"]):
             imgui.push_id(f"read{index}")
             self.detail_register("read   ", read["register"], " = ")
@@ -952,6 +959,7 @@ class App:
             imgui.pop_text_wrap_pos()
             if self.state["messages"]:
                 self.linked_text(
+                    "messages",
                     self.state["messages"].strip(),
                     "message",
                     PROBLEM,
@@ -1155,7 +1163,7 @@ class App:
             ):
                 if imgui.begin_tab_item_simple(title):
                     if imgui.begin_child(title):
-                        self.linked_text(text, "program", PLAIN)
+                        self.linked_text("text", text, "program", PLAIN)
                     imgui.end_child()
                     imgui.end_tab_item()
             imgui.end_tab_bar()
