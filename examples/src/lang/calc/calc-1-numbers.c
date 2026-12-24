@@ -60,14 +60,14 @@
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
 
-int cur; /* current lookahead character (-1 at EOF) */
+int32_t cur; /* current lookahead character (-1 at EOF) */
 
 void advance(void) { cur = read_char(); }
 
 /* Accumulate a run of decimal digits into an int.  Assumes at least one digit
  * is present (the caller checked) and the input is well-formed. */
-int parse_number(void) {
-  int value = 0;
+int32_t parse_number(void) {
+  int32_t value = 0;
   while (cur >= '0' && cur <= '9') {
     value = value * 10 + (cur - '0');
     advance();
@@ -79,7 +79,7 @@ int my_main(int argc, char** argv) {
   /* This demo reads stdin, not the command line, but crt0.h always calls
    * my_main(argc, argv), so the signature is fixed; cast the unused parameters
    * to void to silence -Wunused-parameter. */
-  int value;
+  int32_t value;
 
   (void)argc;
   (void)argv;

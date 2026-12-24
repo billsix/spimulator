@@ -59,14 +59,14 @@
 #include "crt0.h" /* provides _start; calls my_main(argc, argv) */
 #include "io.h"
 
-int cur; /* current lookahead character (-1 at EOF) */
+int32_t cur; /* current lookahead character (-1 at EOF) */
 
 void advance(void) { cur = read_char(); }
 
 /* Accumulate a run of decimal digits into an int (well-formed input assumed).
  */
-int parse_number(void) {
-  int value = 0;
+int32_t parse_number(void) {
+  int32_t value = 0;
   while (cur >= '0' && cur <= '9') {
     value = value * 10 + (cur - '0');
     advance();
@@ -75,8 +75,8 @@ int parse_number(void) {
 }
 
 /* term := DIGITS (('*' | '/') DIGITS)* — binds tighter than expr. */
-int parse_term(void) {
-  int value = parse_number();
+int32_t parse_term(void) {
+  int32_t value = parse_number();
   while (true) {
     if (cur == '*') {
       advance();
@@ -91,8 +91,8 @@ int parse_term(void) {
 }
 
 /* expr := term (('+' | '-') term)* — left-to-right fold over terms. */
-int parse_expr(void) {
-  int value = parse_term();
+int32_t parse_expr(void) {
+  int32_t value = parse_term();
   while (true) {
     if (cur == '+') {
       advance();
@@ -107,7 +107,7 @@ int parse_expr(void) {
 }
 
 int my_main(int argc, char** argv) {
-  int value;
+  int32_t value;
 
   (void)argc;
   (void)argv;

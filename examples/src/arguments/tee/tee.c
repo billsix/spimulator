@@ -80,13 +80,13 @@ char buf[BUFSIZE];
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int fds[MAX_OUT];
-  int nfds;
-  int i;
-  int j;
-  int fd;
-  long n;
-  int file_count;
+  int32_t fds[MAX_OUT];
+  int32_t nfds;
+  int32_t i;
+  int32_t j;
+  int32_t fd;
+  int32_t n;
+  int32_t file_count;
 
   file_count = argc - 1; /* the named files: every argument */
   if (file_count > MAX_OUT) {
@@ -96,7 +96,7 @@ int my_main(int argc, char** argv) {
 
   nfds = 0;
   for (i = 1; i < argc; i++) {
-    fd = (int)os_open(argv[i], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
+    fd = (int32_t)os_open(argv[i], OS_O_WRONLY | OS_O_CREAT | OS_O_TRUNC, 0644);
     if (fd < 0) {
       print_string(openErr1);
       print_string(argv[i]);

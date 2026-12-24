@@ -44,23 +44,23 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr       | register | C type    | bytes | role / notes
-#  ------------+-------------------+----------+-----------+-------+---------------------------
-#  crctab      | crctab (.data)    | —        | uint[256] | 1024  | const CRC polynomial table
-#  space       | space (.data)     | —        | char[]    |    2  | " " (print_char(' ') as a string)
-#  newline     | newline (.data)   | —        | char[]    |    2  | "\n" (print_char('\n') as a string)
+#  C variable  | memory addr       | register | C type        | bytes | role / notes
+#  ------------+-------------------+----------+---------------+-------+---------------------------
+#  crctab      | crctab (.data)    | —        | uint32_t[256] | 1024  | const CRC polynomial table
+#  space       | space (.data)     | —        | char[]        |    2  | " " (print_char(' ') as a string)
+#  newline     | newline (.data)   | —        | char[]        |    2  | "\n" (print_char('\n') as a string)
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr      | register   | C type       | bytes | role / notes
-#  ------------+------------------+------------+--------------+-------+---------------------------
-#  ck          | -12($fp)         | $t0 (copy) | unsigned int |    4  | running CRC32
-#  len         | -16($fp)         | $t1 (copy) | unsigned int |    4  | byte count; also folded into ck
-#  c           | —                | $v0, $t4   | int          |    4  | transient: one input byte (0..255), -1 at EOF
-#  i           | —                | $t4        | unsigned int |    4  | the fold loop's len, shifted down a byte a pass
-#  (saved $ra) | -4($fp)          | —          | code addr    |    4  | jal print_uint (x2)
-#  (saved $fp) | -8($fp)          | —          | frame ptr    |    4  | caller's frame pointer
+#  C variable  | memory addr      | register   | C type    | bytes | role / notes
+#  ------------+------------------+------------+-----------+-------+---------------------------
+#  ck          | -12($fp)         | $t0 (copy) | uint32_t  |    4  | running CRC32
+#  len         | -16($fp)         | $t1 (copy) | uint32_t  |    4  | byte count; also folded into ck
+#  c           | —                | $v0, $t4   | int32_t   |    4  | transient: one input byte (0..255), -1 at EOF
+#  i           | —                | $t4        | uint32_t  |    4  | the fold loop's len, shifted down a byte a pass
+#  (saved $ra) | -4($fp)          | —          | code addr |    4  | jal print_uint (x2)
+#  (saved $fp) | -8($fp)          | —          | frame ptr |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (stdin "hello\n"; in after_read, all 6 bytes consumed,

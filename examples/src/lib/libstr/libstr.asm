@@ -35,12 +35,12 @@
 #
 #  SYMBOL TABLE (routine: strlen — leaf, register-based)
 #
-#  C variable | memory addr | register | C type        | bytes | role / notes
-#  -----------+-------------+----------+---------------+-------+----------------------------
-#  string     | —           | $a0      | const char *  |   4   | arrives in $a0; walked forward as p
-#  p          | —           | $a0      | const char *  |   4   | the walking pointer (reuses $a0)
-#  (*p)       | —           | $t0      | unsigned char |   1   | transient: the byte tested
-#  (return)   | —           | $v0      | size_t        |   4   | p - string, counted as p advances
+#  C variable | memory addr | register | C type       | bytes | role / notes
+#  -----------+-------------+----------+--------------+-------+----------------------------
+#  string     | —           | $a0      | const char * |   4   | arrives in $a0; walked forward as p
+#  p          | —           | $a0      | const char * |   4   | the walking pointer (reuses $a0)
+#  (*p)       | —           | $t0      | uint8_t      |   1   | transient: the byte tested
+#  (return)   | —           | $v0      | size_t       |   4   | p - string, counted as p advances
 #--------------------------------------------------------------
         .globl  strlen
 strlen:
@@ -59,22 +59,22 @@ strlen_done:
 #
 # Adapted from musl src/string/strcmp.c.
 # C: while (*left && *left == *right) { left++; right++; }
-#    return (unsigned char)*left - (unsigned char)*right;
+#    return (uint8_t)*left - (uint8_t)*right;
 #
 # lbu makes both bytes unsigned, so the subu difference has the
-# same sign as the (unsigned char) subtraction in C.
+# same sign as the (uint8_t) subtraction in C.
 #
 # int strcmp(const char* left, const char* right)
 #
 #  SYMBOL TABLE (routine: strcmp — leaf, register-based)
 #
-#  C variable | memory addr | register | C type        | bytes | role / notes
-#  -----------+-------------+----------+---------------+-------+----------------------------
-#  left       | —           | $a0      | const char *  |   4   | advances one byte per match
-#  right      | —           | $a1      | const char *  |   4   | advances with left
-#  (*left)    | —           | $t0      | unsigned char |   1   | transient
-#  (*right)   | —           | $t1      | unsigned char |   1   | transient
-#  (return)   | —           | $v0      | int           |   4   | *left - *right as unsigned bytes
+#  C variable | memory addr | register | C type       | bytes | role / notes
+#  -----------+-------------+----------+--------------+-------+----------------------------
+#  left       | —           | $a0      | const char * |   4   | advances one byte per match
+#  right      | —           | $a1      | const char * |   4   | advances with left
+#  (*left)    | —           | $t0      | uint8_t      |   1   | transient
+#  (*right)   | —           | $t1      | uint8_t      |   1   | transient
+#  (return)   | —           | $v0      | int          |   4   | *left - *right as unsigned bytes
 #--------------------------------------------------------------
         .globl  strcmp
 strcmp:
@@ -86,7 +86,7 @@ strcmp:
         addiu   $a1, $a1, 1         # right++;
         j       strcmp
 strcmp_done:
-        subu    $v0, $t0, $t1       # -.  return (unsigned char)*left - ...;
+        subu    $v0, $t0, $t1       # -.  return (uint8_t)*left - ...;
         jr      $ra                 # -'
 
 #--------------------------------------------------------------
@@ -95,20 +95,20 @@ strcmp_done:
 # Adapted from musl src/string/strncmp.c.
 # C: while (count && *left && *left == *right) { left++; right++; count--; }
 #    if (count == 0) return 0;
-#    return (unsigned char)*left - (unsigned char)*right;
+#    return (uint8_t)*left - (uint8_t)*right;
 #
 # int strncmp(const char* left, const char* right, size_t count)
 #
 #  SYMBOL TABLE (routine: strncmp — leaf, register-based)
 #
-#  C variable | memory addr | register | C type        | bytes | role / notes
-#  -----------+-------------+----------+---------------+-------+----------------------------
-#  left       | —           | $a0      | const char *  |   4   | advances one byte per match
-#  right      | —           | $a1      | const char *  |   4   | advances with left
-#  count      | —           | $a2      | size_t        |   4   | bytes still to compare
-#  (*left)    | —           | $t0      | unsigned char |   1   | transient
-#  (*right)   | —           | $t1      | unsigned char |   1   | transient
-#  (return)   | —           | $v0      | int           |   4   | 0, or *left - *right as unsigned bytes
+#  C variable | memory addr | register | C type       | bytes | role / notes
+#  -----------+-------------+----------+--------------+-------+----------------------------
+#  left       | —           | $a0      | const char * |   4   | advances one byte per match
+#  right      | —           | $a1      | const char * |   4   | advances with left
+#  count      | —           | $a2      | size_t       |   4   | bytes still to compare
+#  (*left)    | —           | $t0      | uint8_t      |   1   | transient
+#  (*right)   | —           | $t1      | uint8_t      |   1   | transient
+#  (return)   | —           | $v0      | int          |   4   | 0, or *left - *right as unsigned bytes
 #--------------------------------------------------------------
         .globl  strncmp
 strncmp:
@@ -122,7 +122,7 @@ strncmp:
         addiu   $a2, $a2, -1        # count--;
         j       strncmp
 strncmp_done:
-        subu    $v0, $t0, $t1       # -.  return (unsigned char)*left - ...;
+        subu    $v0, $t0, $t1       # -.  return (uint8_t)*left - ...;
         jr      $ra                 # -'
 strncmp_eq:
         li      $v0, 0              # -.  return 0;  (count == 0)
@@ -250,7 +250,7 @@ strchr_none:
 # memchr(memory, byte, count) — first byte equal to c in the first n bytes.
 #
 # Adapted from musl src/string/memchr.c.
-# C: ch = (unsigned char)c;
+# C: ch = (uint8_t)c;
 #    while (count) { if (*p == ch) return p; p++; count--; }
 #    return NULL;
 #
@@ -258,19 +258,19 @@ strchr_none:
 #
 #  SYMBOL TABLE (routine: memchr — leaf, register-based)
 #
-#  C variable | memory addr | register | C type                | bytes | role / notes
-#  -----------+-------------+----------+-----------------------+-------+----------------------------
-#  memory     | —           | $a0      | const void *          |   4   | arrives in $a0; walked as p
-#  p          | —           | $a0      | const unsigned char * |   4   | the walking pointer (reuses $a0)
-#  byte       | —           | $a1      | int                   |   4   | the byte to find
-#  count      | —           | $a2      | size_t                |   4   | bytes still to search
-#  ch         | —           | $t1      | unsigned char         |   1   | (unsigned char)byte
-#  (*p)       | —           | $t0      | unsigned char         |   1   | transient: the byte tested
-#  (return)   | —           | $v0      | void *                |   4   | p at the match, or NULL
+#  C variable | memory addr | register | C type          | bytes | role / notes
+#  -----------+-------------+----------+-----------------+-------+----------------------------
+#  memory     | —           | $a0      | const void *    |   4   | arrives in $a0; walked as p
+#  p          | —           | $a0      | const uint8_t * |   4   | the walking pointer (reuses $a0)
+#  byte       | —           | $a1      | int             |   4   | the byte to find
+#  count      | —           | $a2      | size_t          |   4   | bytes still to search
+#  ch         | —           | $t1      | uint8_t         |   1   | (uint8_t)byte
+#  (*p)       | —           | $t0      | uint8_t         |   1   | transient: the byte tested
+#  (return)   | —           | $v0      | void *          |   4   | p at the match, or NULL
 #--------------------------------------------------------------
         .globl  memchr
 memchr:
-        andi    $t1, $a1, 0xff      # unsigned char ch = (unsigned char)byte;
+        andi    $t1, $a1, 0xff      # uint8_t ch = (uint8_t)byte;
 memchr_loop:
         beqz    $a2, memchr_none    # while (count)  (0 -> not found)
         lbu     $t0, 0($a0)         # -.  if (*p == ch)
@@ -297,15 +297,15 @@ memchr_none:
 #
 #  SYMBOL TABLE (routine: memcpy — leaf, register-based)
 #
-#  C variable  | memory addr | register | C type                | bytes | role / notes
-#  ------------+-------------+----------+-----------------------+-------+----------------------------
-#  destination | —           | $a0, $v0 | void *                |   4   | $v0 keeps it for the return
-#  d           | —           | $a0      | unsigned char *       |   4   | the walking copy (reuses $a0)
-#  source      | —           | $a1      | const void *          |   4   | walked as s
-#  s           | —           | $a1      | const unsigned char * |   4   | the walking copy (reuses $a1)
-#  count       | —           | $a2      | size_t                |   4   | bytes still to copy
-#  (*s)        | —           | $t0      | unsigned char         |   1   | transient: the byte copied
-#  (return)    | —           | $v0      | void *                |   4   | destination
+#  C variable  | memory addr | register | C type          | bytes | role / notes
+#  ------------+-------------+----------+-----------------+-------+----------------------------
+#  destination | —           | $a0, $v0 | void *          |   4   | $v0 keeps it for the return
+#  d           | —           | $a0      | uint8_t *       |   4   | the walking copy (reuses $a0)
+#  source      | —           | $a1      | const void *    |   4   | walked as s
+#  s           | —           | $a1      | const uint8_t * |   4   | the walking copy (reuses $a1)
+#  count       | —           | $a2      | size_t          |   4   | bytes still to copy
+#  (*s)        | —           | $t0      | uint8_t         |   1   | transient: the byte copied
+#  (return)    | —           | $v0      | void *          |   4   | destination
 #--------------------------------------------------------------
         .globl  memcpy
 memcpy:
@@ -325,25 +325,25 @@ memcpy_done:
 # memset(memory, byte, count) — write byte c into the first n bytes; return s.
 #
 # Adapted from musl src/string/memset.c.
-# C: v = (unsigned char)c; while (count) { *p++ = v; count--; } return s;
+# C: v = (uint8_t)c; while (count) { *p++ = v; count--; } return s;
 #
 # void* memset(void* memory, int byte, size_t count)
 #
 #  SYMBOL TABLE (routine: memset — leaf, register-based)
 #
-#  C variable | memory addr | register | C type          | bytes | role / notes
-#  -----------+-------------+----------+-----------------+-------+----------------------------
-#  memory     | —           | $a0, $v0 | void *          |   4   | $v0 keeps it for the return
-#  p          | —           | $a0      | unsigned char * |   4   | the walking pointer (reuses $a0)
-#  byte       | —           | $a1      | int             |   4   | the fill value
-#  count      | —           | $a2      | size_t          |   4   | bytes still to write
-#  v          | —           | $t1      | unsigned char   |   1   | (unsigned char)byte
-#  (return)   | —           | $v0      | void *          |   4   | memory
+#  C variable | memory addr | register | C type    | bytes | role / notes
+#  -----------+-------------+----------+-----------+-------+----------------------------
+#  memory     | —           | $a0, $v0 | void *    |   4   | $v0 keeps it for the return
+#  p          | —           | $a0      | uint8_t * |   4   | the walking pointer (reuses $a0)
+#  byte       | —           | $a1      | int       |   4   | the fill value
+#  count      | —           | $a2      | size_t    |   4   | bytes still to write
+#  v          | —           | $t1      | uint8_t   |   1   | (uint8_t)byte
+#  (return)   | —           | $v0      | void *    |   4   | memory
 #--------------------------------------------------------------
         .globl  memset
 memset:
         move    $v0, $a0            # $v0 = memory; $a0 walks as p
-        andi    $t1, $a1, 0xff      # unsigned char v = (unsigned char)byte;
+        andi    $t1, $a1, 0xff      # uint8_t v = (uint8_t)byte;
 memset_loop:
         beqz    $a2, memset_done    # while (count)
         sb      $t1, 0($a0)         # -.  *p++ = v;
@@ -370,15 +370,15 @@ memset_done:
 #
 #  SYMBOL TABLE (routine: memmove — leaf, register-based)
 #
-#  C variable  | memory addr | register | C type                | bytes | role / notes
-#  ------------+-------------+----------+-----------------------+-------+----------------------------
-#  destination | —           | $a0, $v0 | void *                |   4   | $v0 keeps it for the return
-#  d           | —           | $a0      | unsigned char *       |   4   | the walking copy (reuses $a0)
-#  source      | —           | $a1      | const void *          |   4   | walked as s
-#  s           | —           | $a1      | const unsigned char * |   4   | the walking copy (reuses $a1)
-#  count       | —           | $a2      | size_t                |   4   | bytes still to copy
-#  (byte)      | —           | $t2      | unsigned char         |   1   | transient: the byte copied
-#  (return)    | —           | $v0      | void *                |   4   | destination
+#  C variable  | memory addr | register | C type          | bytes | role / notes
+#  ------------+-------------+----------+-----------------+-------+----------------------------
+#  destination | —           | $a0, $v0 | void *          |   4   | $v0 keeps it for the return
+#  d           | —           | $a0      | uint8_t *       |   4   | the walking copy (reuses $a0)
+#  source      | —           | $a1      | const void *    |   4   | walked as s
+#  s           | —           | $a1      | const uint8_t * |   4   | the walking copy (reuses $a1)
+#  count       | —           | $a2      | size_t          |   4   | bytes still to copy
+#  (byte)      | —           | $t2      | uint8_t         |   1   | transient: the byte copied
+#  (return)    | —           | $v0      | void *          |   4   | destination
 #--------------------------------------------------------------
         .globl  memmove
 memmove:

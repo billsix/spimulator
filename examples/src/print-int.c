@@ -12,17 +12,17 @@
 
 #include "io.h"
 
-void print_int(int value) {
+void print_int(int32_t value) {
   char buf[16];
-  int pos = (int)sizeof(buf); /* write digits right-to-left */
-  int is_negative = 0;
-  unsigned int u;
+  int32_t pos = (int32_t)sizeof(buf); /* write digits right-to-left */
+  int32_t is_negative = 0;
+  uint32_t u;
 
   if (value < 0) {
     is_negative = 1;
-    u = (unsigned int)(-(value + 1)) + 1u; /* INT_MIN-safe abs */
+    u = (uint32_t)(-(value + 1)) + 1u; /* INT_MIN-safe abs */
   } else {
-    u = (unsigned int)value;
+    u = (uint32_t)value;
   }
 
   do {
@@ -36,5 +36,5 @@ void print_int(int value) {
     buf[pos] = '-';
   }
 
-  os_write(STDOUT, &buf[pos], (size_t)((int)sizeof(buf) - pos));
+  os_write(STDOUT, &buf[pos], (size_t)((int32_t)sizeof(buf) - pos));
 }

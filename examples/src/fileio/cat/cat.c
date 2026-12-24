@@ -63,9 +63,9 @@ char buf[BUFSIZE];
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int open_file;
-  int fd = STDIN;
-  long n;
+  int32_t open_file;
+  int32_t fd = STDIN;
+  int32_t n;
 
   if (argc > 2) {
     print_string(usageMsg);
@@ -82,7 +82,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (open_file) {
-    fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(argv[1]);

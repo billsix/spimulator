@@ -99,7 +99,7 @@
 #define BASE_INT16 4
 #define BASE_UINT16 5
 #define BASE_INT32 6  /* also int and long */
-#define BASE_UINT32 7 /* also unsigned int and size_t */
+#define BASE_UINT32 7 /* also uint32_t and size_t */
 
 /* Symbol kinds. */
 #define SYMBOL_GLOBAL 1

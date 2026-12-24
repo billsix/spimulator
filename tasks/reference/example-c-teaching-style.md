@@ -30,10 +30,10 @@ show:
   in the prologue, so a student can line each local up with its frame slot
   (`addi $sp, $sp, -N` and the offsets off `$sp`). Declare-at-first-use scatters the
   frame across the body and breaks that correspondence. That includes a loop variable
-  (`int i;` in the top block, then `for (i = 0; …)`, never `for (int i = 0; …)`) and a
-  variable declared inside a nested block. This is the canonical case and the reason
-  this doc exists. (Loop-variable clause: William Emerison Six <billsix@gmail.com>,
-  2026-12-04; applied to every example by
+  (`int32_t i;` in the top block, then `for (i = 0; …)`, never `for (int32_t i = 0; …)`)
+  and a variable declared inside a nested block. This is the canonical case and the
+  reason this doc exists. (Loop-variable clause: William Emerison Six
+  <billsix@gmail.com>, 2026-12-04; applied to every example by
   `tasks/archive/2026/12/10/examples-declarations-at-top-and-simple-conditions.md`, the
   musl-derived `lib/libstdlib` and `lib/libstr` excepted.)
 - **Keep the control flow flat and explicit** — a plain `for`/`while`/`if` maps to
@@ -61,6 +61,19 @@ show:
   at the top of its body, the shape the asm already has: input loops read as
   `n = os_read(fd, &c, 1); if (n <= 0) break;`. Record:
   `tasks/archive/2026/12/10/examples-split-computed-comparison-operands.md`.
+- **An integer type says its size** (William Emerison Six <billsix@gmail.com>,
+  2026-12-24): `int32_t`, `uint32_t`, `uint8_t`, and so on, because `lw`, `lh` and `lb`
+  move 32, 16 and 8 bits, and `sltu` or `srl` depends on the sign. `io.h` and `os.h`
+  bring in `<stdint.h>`. The rules:
+  - Text is `char`, the type of a string literal; `uint8_t` is for bytes that are not
+    text (`cksum`'s buffer, `sieve`'s flags).
+  - A counter or an index is `int32_t`, not `size_t`: a loop that counts down to 0 needs
+    a number that can go below it. `size_t` is for a length passed to `os_read`,
+    `os_write` or `os_brk`.
+  - What C fixes stays: `int my_main(int argc, char **argv)`, the standard functions in
+    `lib/`, and a function passed to one of them (`int (*compare)(const void *, …)`).
+  - `os.h` keeps `long` inside each wrapper for a value that fills a register of the
+    machine it is built for; what the wrapper takes and returns is sized.
 - **Avoid idioms with no obvious asm shadow** — heavy `const`, designated /
   compound-literal initializers, `typeof`/`auto`, and `_Generic` either compile away or
   complicate the mapping without teaching anything about the machine. Leave them out.

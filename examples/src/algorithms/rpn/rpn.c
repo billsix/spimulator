@@ -91,14 +91,14 @@ const char badMsg[] = "bad input\n";
 const char emptyMsg[] = "empty\n";
 
 /* True for the four binary operators this calculator understands. */
-int is_operator(int character) {
-  int is_plus;
-  int is_minus;
-  int is_times;
-  int is_divide;
-  int plus_or_minus;
-  int times_or_divide;
-  int result;
+int32_t is_operator(int32_t character) {
+  int32_t is_plus;
+  int32_t is_minus;
+  int32_t is_times;
+  int32_t is_divide;
+  int32_t plus_or_minus;
+  int32_t times_or_divide;
+  int32_t result;
 
   is_plus = character == '+';
   is_minus = character == '-';
@@ -117,19 +117,19 @@ int my_main(int argc, char** argv) {
    * -Wunused-parameter (the build enables it via warning_level=3 / -Wextra).
    * The casts evaluate-and-discard, emitting no code. */
   double stack[STACK_MAX];
-  int depth;
-  int is_space;
-  int is_newline;
-  int is_tab;
-  int is_return;
-  int space_or_newline;
-  int tab_or_return;
-  int is_whitespace;
-  int c;
+  int32_t depth;
+  int32_t is_space;
+  int32_t is_newline;
+  int32_t is_tab;
+  int32_t is_return;
+  int32_t space_or_newline;
+  int32_t tab_or_return;
+  int32_t is_whitespace;
+  int32_t c;
   double mantissa;
-  int fractional_digits;
+  int32_t fractional_digits;
   double value;
-  int i;
+  int32_t i;
   double right;
   double left;
   double result;

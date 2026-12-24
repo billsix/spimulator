@@ -74,25 +74,25 @@
 const char errMsg[] = "error";
 
 const char* cursor; /* read position within the expression buffer */
-int cur;            /* lookahead character (-1 at end of the buffer) */
-int had_error;      /* set when the expression fails to parse */
+int32_t cur;        /* lookahead character (-1 at end of the buffer) */
+int32_t had_error;  /* set when the expression fails to parse */
 
 /* Advance the cursor over the NUL-terminated buffer (no I/O here). */
 void advance(void) {
   if (*cursor == '\0') {
     cur = -1;
   } else {
-    cur = (unsigned char)*cursor;
+    cur = (uint8_t)*cursor;
     cursor++;
   }
 }
 
 void skip_blanks(void) {
-  int is_space;
-  int is_tab;
-  int is_return;
-  int space_or_tab;
-  int is_blank;
+  int32_t is_space;
+  int32_t is_tab;
+  int32_t is_return;
+  int32_t space_or_tab;
+  int32_t is_blank;
 
   while (1) {
     is_space = cur == ' ';
@@ -113,9 +113,9 @@ double parse_expr(void); /* forward decl for the '(' expr ')' rule */
 double parse_factor(void) {
   double value;
   double mantissa;
-  int fractional_digits;
-  int seen_digit;
-  int i;
+  int32_t fractional_digits;
+  int32_t seen_digit;
+  int32_t i;
 
   skip_blanks();
   if (cur == '-') {
@@ -213,12 +213,12 @@ double eval(const char* expression) {
 
 /* True if the line is empty or only blanks (produces no output, like calc-sdt).
  */
-int blank_line(const char* line) {
-  int is_space;
-  int is_tab;
-  int is_return;
-  int space_or_tab;
-  int is_blank;
+int32_t blank_line(const char* line) {
+  int32_t is_space;
+  int32_t is_tab;
+  int32_t is_return;
+  int32_t space_or_tab;
+  int32_t is_blank;
   const char* p;
 
   for (p = line; *p != '\0'; p++) {
@@ -236,8 +236,8 @@ int blank_line(const char* line) {
 
 int my_main(int argc, char** argv) {
   char line[LINE_MAX];
-  int c;
-  int n;
+  int32_t c;
+  int32_t n;
   double value;
 
   (void)argc;

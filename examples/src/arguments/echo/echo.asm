@@ -58,8 +58,8 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | -8($fp)     | $t1 (copy) | int       |   4   | arrives in $a0; stored, reloaded to test
 #  argv        | -12($fp)    | $t1 (copy) | char **   |   4   | arrives in $a1; argv[i] fetched each pass
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | loop index 1..argc-1
-#  next        | —           | $t0        | int       |   4   | i + 1: is there another argument?
+#  i           | -16($fp)    | $t0 (copy) | int32_t   |   4   | loop index 1..argc-1
+#  next        | —           | $t0        | int32_t   |   4   | i + 1: is there another argument?
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  ($t1 is a reused scratch: it holds argc when testing, argv when

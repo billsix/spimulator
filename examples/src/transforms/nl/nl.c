@@ -46,12 +46,12 @@
 const char usageMsg[] = "usage: nl [FILE|-]\n";
 const char errMsg[] = "nl: cannot open ";
 
-void print_padded(int number, int width) {
+void print_padded(int32_t number, int32_t width) {
   /* count digits */
-  int digits = 1;
-  int t = number;
-  int i;
-  int spaces;
+  int32_t digits = 1;
+  int32_t t = number;
+  int32_t i;
+  int32_t spaces;
   while (t >= 10) {
     digits++;
     t /= 10;
@@ -63,12 +63,12 @@ void print_padded(int number, int width) {
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int open_file;
-  int fd = STDIN;
-  int line_num;
-  int line_started;
+  int32_t open_file;
+  int32_t fd = STDIN;
+  int32_t line_num;
+  int32_t line_started;
   char c;
-  long bytes_read;
+  int32_t bytes_read;
   if (argc > 2) {
     print_string(usageMsg);
     return 1;
@@ -84,7 +84,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (open_file) {
-    fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(argv[1]);

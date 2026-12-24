@@ -55,10 +55,10 @@ const char esc_r[] = "  \\r";
 const char usageMsg[] = "usage: od [FILE|-]\n";
 const char errMsg[] = "od: cannot open ";
 
-void print_offset(int offset) {
+void print_offset(int32_t offset) {
   /* 7-digit octal, right-aligned, zero-padded */
   char buf[8];
-  int i;
+  int32_t i;
   buf[7] = 0;
   for (i = 6; i >= 0; i--) {
     buf[i] = '0' + (offset & 7);
@@ -67,7 +67,7 @@ void print_offset(int offset) {
   print_string(buf);
 }
 
-void print_byte_c(unsigned char byte) {
+void print_byte_c(uint8_t byte) {
   /* 3-char representation, right-aligned to 3 chars when possible.
      This is what `od -c` does. */
   if (byte == '\0') {
@@ -113,12 +113,12 @@ void print_byte_c(unsigned char byte) {
 }
 
 int my_main(int argc, char** argv) {
-  int open_file;
-  int fd = STDIN;
-  int offset;
-  int col;
+  int32_t open_file;
+  int32_t fd = STDIN;
+  int32_t offset;
+  int32_t col;
   char c;
-  long bytes_read;
+  int32_t bytes_read;
   if (argc > 2) {
     print_string(usageMsg);
     return 1;
@@ -134,7 +134,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (open_file) {
-    fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(argv[1]);
@@ -151,7 +151,7 @@ int my_main(int argc, char** argv) {
     if (col == 0) {
       print_offset(offset);
     }
-    print_byte_c((unsigned char)c);
+    print_byte_c((uint8_t)c);
     col++;
     offset++;
     if (col == 16) {

@@ -35,10 +35,10 @@ xor | exclusive or | Sets the bits that differ between two registers. | rd = rs 
 xori | exclusive or immediate | Sets the bits that differ between the register and the constant. | rt = rs ^ imm;
 nor | not or | Sets the bits that are 0 in both registers. | rd = ~(rs | rt);
 sll | shift left logical | Moves the bits left by a fixed number of places and fills with 0; each place multiplies by 2. | rd = rt << shamt;
-srl | shift right logical | Moves the bits right by a fixed number of places and fills with 0; each place divides an unsigned number by 2. | rd = (unsigned)rt >> shamt;
+srl | shift right logical | Moves the bits right by a fixed number of places and fills with 0; each place divides an unsigned number by 2. | rd = (uint32_t)rt >> shamt;
 sra | shift right arithmetic | Moves the bits right by a fixed number of places and fills with copies of the sign bit, so a negative number stays negative. | rd = rt >> shamt;
 sllv | shift left logical variable | Moves the bits left by the number of places a register holds, and fills with 0. | rd = rt << rs;
-srlv | shift right logical variable | Moves the bits right by the number of places a register holds, and fills with 0. | rd = (unsigned)rt >> rs;
+srlv | shift right logical variable | Moves the bits right by the number of places a register holds, and fills with 0. | rd = (uint32_t)rt >> rs;
 srav | shift right arithmetic variable | Moves the bits right by the number of places a register holds, and fills with copies of the sign bit. | rd = rt >> rs;
 rotr | rotate right | Moves the bits right by a fixed number of places; those that fall off come back on the left. |
 rotrv | rotate right variable | Moves the bits right by the number of places a register holds; those that fall off come back on the left. |
@@ -50,27 +50,27 @@ wsbh | word swap bytes within halfwords | Swaps the two bytes in each half of a 
 ext | extract bit field | Copies a run of bits out of a register, down to bit 0. |
 ins | insert bit field | Replaces a run of bits in a register with the low bits of another. |
 slt | set on less than | Writes 1 if the first signed register is less than the second, and 0 if not. | rd = rs < rt;
-sltu | set on less than unsigned | Writes 1 if the first unsigned register is less than the second, and 0 if not. | rd = (unsigned)rs < (unsigned)rt;
+sltu | set on less than unsigned | Writes 1 if the first unsigned register is less than the second, and 0 if not. | rd = (uint32_t)rs < (uint32_t)rt;
 slti | set on less than immediate | Writes 1 if the signed register is less than the constant, and 0 if not. | rt = rs < imm;
-sltiu | set on less than immediate unsigned | Writes 1 if the unsigned register is less than the constant, and 0 if not. | rt = (unsigned)rs < (unsigned)imm;
+sltiu | set on less than immediate unsigned | Writes 1 if the unsigned register is less than the constant, and 0 if not. | rt = (uint32_t)rs < (uint32_t)imm;
 movn | move if not zero | Copies a register if another register is not 0. | if (rt != 0) rd = rs;
 movz | move if zero | Copies a register if another register is 0. | if (rt == 0) rd = rs;
 movf | move if false | Copies a register if a floating-point comparison was false. |
 movt | move if true | Copies a register if a floating-point comparison was true. |
 lui | load upper immediate | Puts a 16-bit constant in the upper half of a register and 0 in the lower half; no memory is read. | rt = imm << 16;
-lw | load word | Copies 4 bytes from memory to a register. | rt = *(int *)(base + offset);
-lh | load halfword | Copies 2 bytes from memory to a register, keeping the sign. | rt = *(short *)(base + offset);
-lhu | load halfword unsigned | Copies 2 bytes from memory to a register, filling the rest with 0. | rt = *(unsigned short *)(base + offset);
-lb | load byte | Copies 1 byte from memory to a register, keeping the sign. | rt = *(signed char *)(base + offset);
-lbu | load byte unsigned | Copies 1 byte from memory to a register, filling the rest with 0. | rt = *(unsigned char *)(base + offset);
-sw | store word | Copies the 4 bytes in a register to memory. | *(int *)(base + offset) = rt;
-sh | store halfword | Copies the low 2 bytes of a register to memory. | *(short *)(base + offset) = rt;
-sb | store byte | Copies the low byte of a register to memory. | *(char *)(base + offset) = rt;
+lw | load word | Copies 4 bytes from memory to a register. | rt = *(int32_t *)(base + offset);
+lh | load halfword | Copies 2 bytes from memory to a register, keeping the sign. | rt = *(int16_t *)(base + offset);
+lhu | load halfword unsigned | Copies 2 bytes from memory to a register, filling the rest with 0. | rt = *(uint16_t *)(base + offset);
+lb | load byte | Copies 1 byte from memory to a register, keeping the sign. | rt = *(int8_t *)(base + offset);
+lbu | load byte unsigned | Copies 1 byte from memory to a register, filling the rest with 0. | rt = *(uint8_t *)(base + offset);
+sw | store word | Copies the 4 bytes in a register to memory. | *(int32_t *)(base + offset) = rt;
+sh | store halfword | Copies the low 2 bytes of a register to memory. | *(int16_t *)(base + offset) = rt;
+sb | store byte | Copies the low byte of a register to memory. | *(int8_t *)(base + offset) = rt;
 lwl | load word left | Reads the left part of a word that is not aligned; `lwr` reads the rest. |
 lwr | load word right | Reads the right part of a word that is not aligned; `lwl` reads the rest. |
 swl | store word left | Writes the left part of a word that is not aligned; `swr` writes the rest. |
 swr | store word right | Writes the right part of a word that is not aligned; `swl` writes the rest. |
-ll | load linked | Copies a word from memory and marks the address, so that `sc` can tell whether it was changed since. | rt = *(int *)(base + offset);
+ll | load linked | Copies a word from memory and marks the address, so that `sc` can tell whether it was changed since. | rt = *(int32_t *)(base + offset);
 sc | store conditional | Writes a word only if nothing has changed it since `ll` read it, and says in the register whether it did. |
 beq | branch if equal | Goes to the label if two registers are equal; otherwise the next instruction runs. | if (rs == rt) goto label;
 bne | branch if not equal | Goes to the label if two registers differ; otherwise the next instruction runs. | if (rs != rt) goto label;
@@ -163,13 +163,13 @@ bal | branch and link | Calls the function at the label. | label();
 beqz | branch if equal to zero | Goes to the label if the register is 0. | if (rs == 0) goto label;
 bnez | branch if not equal to zero | Goes to the label if the register is not 0. | if (rs != 0) goto label;
 bge | branch if greater than or equal | Goes to the label if the first signed value is not less than the second. | if (rs >= rt) goto label;
-bgeu | branch if greater than or equal unsigned | Goes to the label if the first unsigned value is not less than the second. | if ((unsigned)rs >= (unsigned)rt) goto label;
+bgeu | branch if greater than or equal unsigned | Goes to the label if the first unsigned value is not less than the second. | if ((uint32_t)rs >= (uint32_t)rt) goto label;
 bgt | branch if greater than | Goes to the label if the first signed value is greater than the second. | if (rs > rt) goto label;
-bgtu | branch if greater than unsigned | Goes to the label if the first unsigned value is greater than the second. | if ((unsigned)rs > (unsigned)rt) goto label;
+bgtu | branch if greater than unsigned | Goes to the label if the first unsigned value is greater than the second. | if ((uint32_t)rs > (uint32_t)rt) goto label;
 ble | branch if less than or equal | Goes to the label if the first signed value is not greater than the second. | if (rs <= rt) goto label;
-bleu | branch if less than or equal unsigned | Goes to the label if the first unsigned value is not greater than the second. | if ((unsigned)rs <= (unsigned)rt) goto label;
+bleu | branch if less than or equal unsigned | Goes to the label if the first unsigned value is not greater than the second. | if ((uint32_t)rs <= (uint32_t)rt) goto label;
 blt | branch if less than | Goes to the label if the first signed value is less than the second. | if (rs < rt) goto label;
-bltu | branch if less than unsigned | Goes to the label if the first unsigned value is less than the second. | if ((unsigned)rs < (unsigned)rt) goto label;
+bltu | branch if less than unsigned | Goes to the label if the first unsigned value is less than the second. | if ((uint32_t)rs < (uint32_t)rt) goto label;
 la | load address | Puts the address of a label in a register; no memory is read. | rd = &label;
 li | load immediate | Puts a constant in a register; no memory is read. | rd = imm;
 li.s | load immediate, single | Puts a constant in a floating-point register. |
@@ -190,17 +190,17 @@ negu | negate unsigned | Changes the sign of a number, with no overflow check. |
 nop | no operation | Does nothing. | ;
 not | not | Turns every 0 bit into 1 and every 1 bit into 0. | rd = ~rs;
 rem | remainder | Writes the remainder of a signed division. | rd = rs % rt;
-remu | remainder unsigned | Writes the remainder of an unsigned division. | rd = (unsigned)rs % (unsigned)rt;
+remu | remainder unsigned | Writes the remainder of an unsigned division. | rd = (uint32_t)rs % (uint32_t)rt;
 rol | rotate left | Moves the bits left; those that fall off come back on the right. |
 ror | rotate right | Moves the bits right; those that fall off come back on the left. |
 seq | set if equal | Writes 1 if two registers are equal, and 0 if not. | rd = rs == rt;
 sne | set if not equal | Writes 1 if two registers differ, and 0 if not. | rd = rs != rt;
 sge | set if greater than or equal | Writes 1 if the first signed register is not less than the second, and 0 if not. | rd = rs >= rt;
-sgeu | set if greater than or equal unsigned | Writes 1 if the first unsigned register is not less than the second, and 0 if not. | rd = (unsigned)rs >= (unsigned)rt;
+sgeu | set if greater than or equal unsigned | Writes 1 if the first unsigned register is not less than the second, and 0 if not. | rd = (uint32_t)rs >= (uint32_t)rt;
 sgt | set if greater than | Writes 1 if the first signed register is greater than the second, and 0 if not. | rd = rs > rt;
-sgtu | set if greater than unsigned | Writes 1 if the first unsigned register is greater than the second, and 0 if not. | rd = (unsigned)rs > (unsigned)rt;
+sgtu | set if greater than unsigned | Writes 1 if the first unsigned register is greater than the second, and 0 if not. | rd = (uint32_t)rs > (uint32_t)rt;
 sle | set if less than or equal | Writes 1 if the first signed register is not greater than the second, and 0 if not. | rd = rs <= rt;
-sleu | set if less than or equal unsigned | Writes 1 if the first unsigned register is not greater than the second, and 0 if not. | rd = (unsigned)rs <= (unsigned)rt;
+sleu | set if less than or equal unsigned | Writes 1 if the first unsigned register is not greater than the second, and 0 if not. | rd = (uint32_t)rs <= (uint32_t)rt;
 ulw | unaligned load word | Copies 4 bytes from memory at any address, aligned or not. |
 ulh | unaligned load halfword | Copies 2 bytes from memory at any address, keeping the sign. |
 ulhu | unaligned load halfword unsigned | Copies 2 bytes from memory at any address, filling the rest with 0. |

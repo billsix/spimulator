@@ -54,7 +54,7 @@
 #
 #  C variable  | memory addr     | register | C type  | bytes | role / notes
 #  ------------+-----------------+----------+---------+-------+---------------------------
-#  cur         | curchar (.data) | —        | int     |   4   | lookahead char (-1 at EOF)
+#  cur         | curchar (.data) | —        | int32_t |   4   | lookahead char (-1 at EOF)
 #  nanMsg      | nanMsg (.data)  | —        | char[4] |   4   | the string literal "nan"
 #  infMsg      | infMsg (.data)  | —        | char[4] |   4   | the string literal "inf"
 #
@@ -126,9 +126,9 @@ main_done:
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
-#  C variable  | memory addr | register | C type | bytes | role / notes
-#  ------------+-------------+----------+--------+-------+---------------------------
-#  (the byte)  | —           | $v0      | int    |   4   | read_char()'s result, stored to cur
+#  C variable  | memory addr | register | C type  | bytes | role / notes
+#  ------------+-------------+----------+---------+-------+---------------------------
+#  (the byte)  | —           | $v0      | int32_t |   4   | read_char()'s result, stored to cur
 #
 #  advance has no C locals and makes no `jal` (a syscall keeps $ra), so it
 #  builds no frame.
@@ -148,9 +148,9 @@ advance:
 #  value        | -16($fp)    | $f12, $f0  | double    |   8   | the number to print (arrives in $f12)
 #  fraction     | -24($fp)    | $f0 (copy) | double    |   8   | what is left after the printed digits
 #  doubled      | -32($fp)    | $f4 (copy) | double    |   8   | value + value (the inf test)
-#  integer_part | -36($fp)    | $t0 (copy) | int       |   4   | (int)value, printed first
-#  i            | -40($fp)    | $t0 (copy) | int       |   4   | fractional-digit index
-#  digit        | -44($fp)    | $t0 (copy) | int       |   4   | (int)fraction, printed as '0' + digit
+#  integer_part | -36($fp)    | $t0 (copy) | int32_t   |   4   | (int32_t)value, printed first
+#  i            | -40($fp)    | $t0 (copy) | int32_t   |   4   | fractional-digit index
+#  digit        | -44($fp)    | $t0 (copy) | int32_t   |   4   | (int32_t)fraction, printed as '0' + digit
 #  (saved $fp)  | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  A fixed, deterministic format (the same printer as rpn.asm and
@@ -202,7 +202,7 @@ pd_nonneg:
         syscall                      # -'
         j    pd_return               # return;
 pd_finite:
-        ldc1 $f0, -16($fp)           # -.  integer_part = (int)value;
+        ldc1 $f0, -16($fp)           # -.  integer_part = (int32_t)value;
         trunc.w.d $f4, $f0           #  |
         mfc1 $t0, $f4                #  |
         sw   $t0, -36($fp)           # -'
@@ -234,7 +234,7 @@ pd_frac_loop:
         cvt.d.w $f2, $f2             #  |  10.0
         mul.d $f0, $f0, $f2          #  |
         sdc1 $f0, -24($fp)           # -'
-        ldc1 $f0, -24($fp)           # -.  digit = (int)fraction;
+        ldc1 $f0, -24($fp)           # -.  digit = (int32_t)fraction;
         trunc.w.d $f4, $f0           #  |
         mfc1 $t0, $f4                #  |
         sw   $t0, -44($fp)           # -'
@@ -266,8 +266,8 @@ pd_return:
 #  ------------------+-------------+------------+-----------+-------+---------------------------
 #  value             | -16($fp)    | $f0 (copy) | double    |   8   | the parenthesised or scaled value
 #  mantissa          | -24($fp)    | $f0 (copy) | double    |   8   | every digit read, as one whole number
-#  fractional_digits | -28($fp)    | $t1 (copy) | int       |   4   | digits read after the '.'
-#  i                 | -32($fp)    | $t0 (copy) | int       |   4   | scaling-loop index
+#  fractional_digits | -28($fp)    | $t1 (copy) | int32_t   |   4   | digits read after the '.'
+#  i                 | -32($fp)    | $t0 (copy) | int32_t   |   4   | scaling-loop index
 #  (-result)         | —           | $f0        | double    |   8   | transient -parse_factor()
 #  (saved $ra)       | -4($fp)     | —          | code addr |   4   | jal advance / parse_expr / parse_factor
 #  (saved $fp)       | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer

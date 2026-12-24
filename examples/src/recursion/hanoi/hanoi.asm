@@ -60,7 +60,7 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; tested (== 2), then dead
 #  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched for parse_int
-#  n           | -12($fp)    | $a0 (copy) | int       |   4   | parsed N; passed to hanoi(n,'A','C','B')
+#  n           | -12($fp)    | $a0 (copy) | int32_t   |   4   | parsed N; passed to hanoi(n,'A','C','B')
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int / jal hanoi
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -148,13 +148,13 @@ usage:
         syscall                      # -'
 
 
-# void hanoi(int n, char src, char dst, char tmp)
+# void hanoi(int32_t n, char src, char dst, char tmp)
 #
 #  SYMBOL TABLE (routine: hanoi)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  n           | -12($fp)    | $a0 (copy) | int       |   4   | disks to move this level
+#  n           | -12($fp)    | $a0 (copy) | int32_t   |   4   | disks to move this level
 #  src         | -16($fp)    | $a1 (copy) | char      |   4   | source peg ('A'/'B'/'C')
 #  dst         | -20($fp)    | $a2 (copy) | char      |   4   | destination peg
 #  tmp         | -24($fp)    | $a3 (copy) | char      |   4   | spare peg

@@ -64,15 +64,15 @@
 
 #define N 6
 
-int data[N] = {5, 2, 8, 1, 9, 3};
+int32_t data[N] = {5, 2, 8, 1, 9, 3};
 
-void bubble_sort(int* array, int count) {
-  int i;
-  int j;
-  int t;
-  int passes;
-  int last;
-  int next;
+void bubble_sort(int32_t* array, int32_t count) {
+  int32_t i;
+  int32_t j;
+  int32_t t;
+  int32_t passes;
+  int32_t last;
+  int32_t next;
 
   passes = count - 1;
   for (i = 0; i < passes; i++) {
@@ -89,7 +89,7 @@ void bubble_sort(int* array, int count) {
 }
 
 int my_main(int argc, char** argv) {
-  int i;
+  int32_t i;
 
   (void)argc;
   (void)argv;

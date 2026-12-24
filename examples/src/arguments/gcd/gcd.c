@@ -66,8 +66,8 @@
 
 const char usageMsg[] = "usage: gcd A B\n";
 
-int gcd(int a, int b) {
-  int t;
+int32_t gcd(int32_t a, int32_t b) {
+  int32_t t;
 
   while (b != 0) {
     t = a % b;
@@ -79,8 +79,8 @@ int gcd(int a, int b) {
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int a;
-  int b;
+  int32_t a;
+  int32_t b;
 
   if (argc != 3) {
     print_string(usageMsg);

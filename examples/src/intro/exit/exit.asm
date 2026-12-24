@@ -90,10 +90,10 @@
 #
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register | C type | bytes | role / notes
-#  ------------+-------------+----------+--------+-------+---------------------------
-#  0 (status)  | —           | $a0      | int    |   4   | os_exit's argument; first syscall argument
-#  (syscall #) | —           | $v0      | int    |   4   | which service is being requested (17 = exit2)
+#  C variable  | memory addr | register | C type  | bytes | role / notes
+#  ------------+-------------+----------+---------+-------+---------------------------
+#  0 (status)  | —           | $a0      | int32_t |   4   | os_exit's argument; first syscall argument
+#  (syscall #) | —           | $v0      | int32_t |   4   | which service is being requested (17 = exit2)
 #
 #  main is the C's _start: no C locals, no frame, and it never returns.
 

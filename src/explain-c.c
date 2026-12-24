@@ -220,32 +220,38 @@ static const c_form forms[] = {
      .operator_text = "~"},
     {.mnemonic = "abs", .operand_count = 2, .shape = SHAPE_ABSOLUTE},
     {.mnemonic = "lui", .operand_count = 2, .shape = SHAPE_LOAD_UPPER},
-    {.mnemonic = "lw", .operand_count = 2, .shape = SHAPE_LOAD, .type = "int"},
+    {.mnemonic = "lw",
+     .operand_count = 2,
+     .shape = SHAPE_LOAD,
+     .type = "int32_t"},
     {.mnemonic = "lh",
      .operand_count = 2,
      .shape = SHAPE_LOAD,
-     .type = "short"},
+     .type = "int16_t"},
     {.mnemonic = "lhu",
      .operand_count = 2,
      .shape = SHAPE_LOAD,
-     .type = "unsigned short"},
+     .type = "uint16_t"},
     {.mnemonic = "lb",
      .operand_count = 2,
      .shape = SHAPE_LOAD,
-     .type = "signed char"},
+     .type = "int8_t"},
     {.mnemonic = "lbu",
      .operand_count = 2,
      .shape = SHAPE_LOAD,
-     .type = "unsigned char"},
-    {.mnemonic = "sw", .operand_count = 2, .shape = SHAPE_STORE, .type = "int"},
+     .type = "uint8_t"},
+    {.mnemonic = "sw",
+     .operand_count = 2,
+     .shape = SHAPE_STORE,
+     .type = "int32_t"},
     {.mnemonic = "sh",
      .operand_count = 2,
      .shape = SHAPE_STORE,
-     .type = "short"},
+     .type = "int16_t"},
     {.mnemonic = "sb",
      .operand_count = 2,
      .shape = SHAPE_STORE,
-     .type = "char"},
+     .type = "int8_t"},
     {.mnemonic = "beq",
      .operand_count = 3,
      .shape = SHAPE_BRANCH_TWO,
@@ -592,7 +598,7 @@ void explain_render_memory(const char* mnemonic,
                            size_t out_size) {
   const char* const variable =
       explain_source_variable(file, line, operand->text);
-  const char* type = "int";
+  const char* type = "int32_t";
   for (size_t i = 0; i < sizeof forms / sizeof forms[0]; i++) {
     if (forms[i].type != nullptr && strcmp(forms[i].mnemonic, mnemonic) == 0)
       type = forms[i].type;
@@ -656,7 +662,7 @@ bool explain_render_c(const statement* statement,
     c_value(&statement->operands[1], second, sizeof second);
   if (statement->count > 2)
     c_value(&statement->operands[2], third, sizeof third);
-  const char* const cast = form->is_unsigned ? "(unsigned)" : "";
+  const char* const cast = form->is_unsigned ? "(uint32_t)" : "";
 
   switch (form->shape) {
     case SHAPE_BINARY: {

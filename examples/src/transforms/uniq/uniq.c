@@ -48,15 +48,15 @@ const char usageMsg[] = "usage: uniq [FILE|-]\n";
 const char errMsg[] = "uniq: cannot open ";
 
 char prev_line[LINEMAX];
-int prev_len = -1; /* -1 = "no previous line yet" */
+int32_t prev_len = -1; /* -1 = "no previous line yet" */
 char cur_line[LINEMAX];
-int cur_len = 0;
+int32_t cur_len = 0;
 
-int lines_equal(const char* left,
-                int left_length,
-                const char* right,
-                int right_length) {
-  int i;
+int32_t lines_equal(const char* left,
+                    int32_t left_length,
+                    const char* right,
+                    int32_t right_length) {
+  int32_t i;
 
   if (left_length != right_length) return 0;
   for (i = 0; i < left_length; i++)
@@ -65,7 +65,7 @@ int lines_equal(const char* left,
 }
 
 void emit_if_new(void) {
-  int i;
+  int32_t i;
 
   if (prev_len < 0 || !lines_equal(cur_line, cur_len, prev_line, prev_len)) {
     os_write(STDOUT, cur_line, cur_len);
@@ -78,10 +78,10 @@ void emit_if_new(void) {
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int open_file;
-  int fd = STDIN;
+  int32_t open_file;
+  int32_t fd = STDIN;
   char c;
-  long bytes_read;
+  int32_t bytes_read;
   if (argc > 2) {
     print_string(usageMsg);
     return 1;
@@ -97,7 +97,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (open_file) {
-    fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(argv[1]);

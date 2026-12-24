@@ -3,15 +3,15 @@
 # count, in main and in bump.  The golden is
 # tt.explain_views.global.expected.
 #
-#   int count = 2;
+#   int32_t count = 2;
 #   void bump(void) { count = count + 1; }
-#   int main(void) { int count_copy; bump(); count_copy = count; print_int(count_copy); return 0; }
+#   int main(void) { int32_t count_copy; bump(); count_copy = count; print_int(count_copy); return 0; }
 
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr | register | C type | bytes | role / notes
-#  ------------+-------------+----------+--------+-------+---------------------
-#  count       | count_word (.data) | — | int  |   4   | file-scope counter
+#  C variable  | memory addr | register | C type  | bytes | role / notes
+#  ------------+-------------+----------+---------+-------+---------------------
+#  count       | count_word (.data) | — | int32_t |   4   | file-scope counter
 
         .data
 count_word: .word 2
@@ -23,7 +23,7 @@ count_word: .word 2
 #
 #  C variable  | memory addr | register | C type    | bytes | role / notes
 #  ------------+-------------+----------+-----------+-------+---------------------
-#  count_copy  | -12($fp)    | —        | int       |   4   | what main prints
+#  count_copy  | -12($fp)    | —        | int32_t   |   4   | what main prints
 #  (saved $ra) | -4($fp)     | —        | code addr |   4   | return address
 #  (saved $fp) | -8($fp)     | —        | frame ptr |   4   | caller's frame pointer
 main:

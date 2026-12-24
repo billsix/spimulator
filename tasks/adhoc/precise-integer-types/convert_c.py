@@ -26,12 +26,12 @@ STANDARD: str = (
     "my_main|main|isdigit|isalpha|isalnum|isupper|islower|isspace|isxdigit|isprint"
     "|toupper|tolower|strcmp|strncmp|strlen|strcpy|strncpy|strcat|strncat|strchr"
     "|strrchr|strstr|memcpy|memmove|memset|memcmp|memchr|atoi|abs|qsort|bsearch|atexit"
-    "|exit|malloc|free|calloc|realloc|rand|srand|strtol|atol"
+    "|absolute|labsolute|_Exit|exit|malloc|free|calloc|realloc|rand|srand|strtol|atol"
 )
 # "int strcmp(const char* left, const char* right)", "int (*compare)(...)" or a
 # comparison function's "int compare_ints(const void* left, const void* right)".
 FIXED: re.Pattern[str] = re.compile(
-    rf"\b(?:int|void|char\*|long|size_t|void\*)\s*\*?\s*(?:{STANDARD})\s*\("
+    rf"\b(?:int|void|char|long|size_t)\s*\*?\s*(?:{STANDARD})\s*\("
     r"(?:[^()]|\([^()]*\))*\)"
     r"|\bint\s*\(\*\s*\w*\)\s*\([^()]*\)"
     r"|\bint\s+\w+\(const void\s*\*\s*\w*,\s*const void\s*\*\s*\w*\)",
@@ -41,17 +41,31 @@ FIXED: re.Pattern[str] = re.compile(
 CODE: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bunsigned char\b"), "uint8_t"),
     (re.compile(r"\bunsigned(?: int| long)?\b"), "uint32_t"),
-    (re.compile(r"\blong(?: int)?\b"), "int32_t"),
+    # labsolute takes a long
+    (re.compile(r"(?<!labsolute\(\()\blong(?: int)?\b"), "int32_t"),
     (re.compile(r"\bint\b"), "int32_t"),
 ]
-# In a comment "long" and "unsigned" are also English words, so only the two-word types,
-# casts and "int" are read as C.
+# In a comment "int", "long" and "unsigned" are also English words, so only what is shaped
+# like C is changed.
 COMMENT: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\bunsigned char\b"), "uint8_t"),
     (re.compile(r"\bunsigned int\b"), "uint32_t"),
-    (re.compile(r"\(unsigned\)"), "(uint32_t)"),
-    # not the "int" of print-int.c
-    (re.compile(r"(?<!-)\bint\b(?!-)"), "int32_t"),
+    # a cast or sizeof: "(int)", "(unsigned)", "(const int*)", "(long *)"
+    (re.compile(r"(?<=\()(const )?unsigned(?= ?\**\))"), r"\1uint32_t"),
+    (re.compile(r"(?<!abs\()(?<!absolute\()(?<!labsolute\(\()(?<=\()(const )?(?:int|long)(?= ?\**\))"), r"\1int32_t"),
+    # a declaration: "int i;", "const int *p = ", "long n)", "int array[]", "int f(void)",
+    # not the English "one int per line" or "parsed int (or 0)"
+    (
+        re.compile(
+            r"(?:(?<![A-Za-z0-9.-] )|(?<=---- ))(?<![\w$-])((?:const |static )*)(?:int|long)"
+            r"(?=(?: ?\*+ ?| )\w+ ?(?:[=;,)\[]|\((?! )))",
+        ),
+        r"\1int32_t",
+    ),
+    (
+        re.compile(r"(?<![\w$-] )(?<![\w$-])unsigned(?= (?!element_)\w+ ?[=;,)\[])"),
+        "uint32_t",
+    ),
 ]
 
 
@@ -69,6 +83,8 @@ def replace(text: str, rules: list[tuple[re.Pattern[str], str]]) -> str:
     'int32_t f(uint8_t *p) {'
     >>> replace("int my_main(int argc, char** argv) { int i;", CODE)
     'int my_main(int argc, char** argv) { int32_t i;'
+    >>> replace("one int per line; int n = (int)value; an int f(int a)", COMMENT)
+    'one int per line; int32_t n = (int32_t)value; an int f(int32_t a)'
     """
     out: list[str] = []
     end: int = 0

@@ -70,10 +70,10 @@ const char infMsg[] = "inf";
 
 /* Print `value` deterministically — identical to rpn/calc's printer. */
 void print_double(double value) {
-  int integer_part;
+  int32_t integer_part;
   double fraction;
-  int i;
-  int digit;
+  int32_t i;
+  int32_t digit;
   double doubled;
 
   if (value != value) {
@@ -89,7 +89,7 @@ void print_double(double value) {
     print_string(infMsg);
     return;
   }
-  integer_part = (int)value;
+  integer_part = (int32_t)value;
   fraction = value - (double)integer_part;
   print_int(integer_part);
   if (fraction == 0.0) {
@@ -98,21 +98,21 @@ void print_double(double value) {
   print_char('.');
   for (i = 0; i < FRAC_DIGITS; i++) {
     fraction *= 10.0;
-    digit = (int)fraction;
+    digit = (int32_t)fraction;
     print_char((char)('0' + digit));
     fraction -= (double)digit;
   }
 }
 
 /* True for the four binary operators this calculator understands. */
-int is_operator(int character) {
-  int is_plus;
-  int is_minus;
-  int is_times;
-  int is_divide;
-  int plus_or_minus;
-  int times_or_divide;
-  int result;
+int32_t is_operator(int32_t character) {
+  int32_t is_plus;
+  int32_t is_minus;
+  int32_t is_times;
+  int32_t is_divide;
+  int32_t plus_or_minus;
+  int32_t times_or_divide;
+  int32_t result;
 
   is_plus = character == '+';
   is_minus = character == '-';
@@ -126,19 +126,19 @@ int is_operator(int character) {
 
 int my_main(int argc, char** argv) {
   double stack[STACK_MAX];
-  int depth;
-  int is_space;
-  int is_newline;
-  int is_tab;
-  int is_return;
-  int space_or_newline;
-  int tab_or_return;
-  int is_whitespace;
-  int c;
+  int32_t depth;
+  int32_t is_space;
+  int32_t is_newline;
+  int32_t is_tab;
+  int32_t is_return;
+  int32_t space_or_newline;
+  int32_t tab_or_return;
+  int32_t is_whitespace;
+  int32_t c;
   double mantissa;
-  int fractional_digits;
+  int32_t fractional_digits;
   double value;
-  int i;
+  int32_t i;
   double right;
   double left;
   double result;

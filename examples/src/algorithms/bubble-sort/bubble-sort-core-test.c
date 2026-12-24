@@ -19,12 +19,12 @@
 // SOFTWARE.
 
 /* PURPOSE: Unit tests for the bubble-sort core
- * (tasks/separate-io-from-algorithm-remaining-demos.md).  bubble_sort(int*,
- * int) is already a PURE function (the finished bubble-sort calls it on
- * stdin-read ints; bubble-sort-1-fixed calls it on a fixed array), so it needs
- * no new I/O-separated whole-program variant — only this unit-test battery.  It
- * sorts a table of HARDCODED arrays and prints "<input> => <sorted>" for each,
- * no stdin.
+ * (tasks/separate-io-from-algorithm-remaining-demos.md).  bubble_sort(
+ * int32_t*, int32_t) is already a PURE function (the finished bubble-sort calls
+ * it on stdin-read ints; bubble-sort-1-fixed calls it on a fixed array), so it
+ * needs no new I/O-separated whole-program variant — only this unit-test
+ * battery.  It sorts a table of HARDCODED arrays and prints "<input> =>
+ * <sorted>" for each, no stdin.
  *
  *     $ spimulator -f bubble-sort-core-test.asm
  *     5 3 8 1 9 2 7 => 1 2 3 5 7 8 9
@@ -65,13 +65,13 @@
 const char arrow[] = " => ";
 
 /* The pure core under test (bubble-sort's bubble_sort, verbatim). */
-void bubble_sort(int* array, int count) {
-  int i;
-  int j;
-  int t;
-  int passes;
-  int last;
-  int next;
+void bubble_sort(int32_t* array, int32_t count) {
+  int32_t i;
+  int32_t j;
+  int32_t t;
+  int32_t passes;
+  int32_t last;
+  int32_t next;
 
   passes = count - 1;
   for (i = 0; i < passes; i++) {
@@ -89,8 +89,8 @@ void bubble_sort(int* array, int count) {
 
 /* Print count ints space-separated (no trailing space); nothing for count == 0.
  */
-void print_ints(const int* array, int count) {
-  int i;
+void print_ints(const int32_t* array, int32_t count) {
+  int32_t i;
 
   for (i = 0; i < count; i++) {
     if (i > 0) {
@@ -102,23 +102,23 @@ void print_ints(const int* array, int count) {
 
 /* The test battery.  Arrays are mutable (bubble_sort sorts in place); the empty
  * case has length 0 so bubble_sort and print_ints touch no element. */
-int c0[] = {5, 3, 8, 1, 9, 2, 7};
-int c1[] = {1, 2, 3, 4, 5};
-int c2[] = {5, 4, 3, 2, 1};
-int c3[] = {3, 1, 3, 2, 1};
-int c4[] = {42};
-int c5[] = {-3, 5, -1, 0, 2};
-int* cases[] = {c0, c1, c2, c3, c4, 0, c5};
-int lens[] = {7, 5, 5, 5, 1, 0, 5};
+int32_t c0[] = {5, 3, 8, 1, 9, 2, 7};
+int32_t c1[] = {1, 2, 3, 4, 5};
+int32_t c2[] = {5, 4, 3, 2, 1};
+int32_t c3[] = {3, 1, 3, 2, 1};
+int32_t c4[] = {42};
+int32_t c5[] = {-3, 5, -1, 0, 2};
+int32_t* cases[] = {c0, c1, c2, c3, c4, 0, c5};
+int32_t lens[] = {7, 5, 5, 5, 1, 0, 5};
 
 int my_main(int argc, char** argv) {
-  int case_count;
-  int i;
+  int32_t case_count;
+  int32_t i;
 
   (void)argc;
   (void)argv;
 
-  case_count = (int)(sizeof(lens) / sizeof(lens[0]));
+  case_count = (int32_t)(sizeof(lens) / sizeof(lens[0]));
   for (i = 0; i < case_count; i++) {
     print_ints(cases[i], lens[i]); /* the input */
     print_string(arrow);

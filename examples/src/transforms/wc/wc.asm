@@ -62,15 +62,15 @@
 #
 #  C variable   | memory addr | register   | C type    | bytes | role / notes
 #  -------------+-------------+------------+-----------+-------+-------------------------
-#  open_file    | —           | (a branch) | int       |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file    | —           | (a branch) | int32_t   |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  argc         | —           | $a0        | int       |   4   | entry only; argc dispatch
 #  argv         | —           | $a1        | char **   |   4   | entry only; argv[1] read
-#  fd           | -8($fp)     | $t0 (copy) | int       |   4   | 0 = STDIN, else open()'s return
-#  byte_count   | -12($fp)    | $t0 (copy) | int       |   4   | running tally (every byte)
-#  line_count   | -16($fp)    | $t0 (copy) | int       |   4   | running tally (newlines only)
+#  fd           | -8($fp)     | $t0 (copy) | int32_t   |   4   | 0 = STDIN, else open()'s return
+#  byte_count   | -12($fp)    | $t0 (copy) | int32_t   |   4   | running tally (every byte)
+#  line_count   | -16($fp)    | $t0 (copy) | int32_t   |   4   | running tally (newlines only)
 #  file_arg     | -20($fp)    | $t1 (copy) | char *    |   4   | argv[1] (name or "-"); 0 if none
 #  c            | -24($fp)    | —          | char      |   1   | read landing pad; &c passed to read
-#  bytes_read   | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
+#  bytes_read   | —           | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the loop
 #  (saved $fp)  | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  (fd, byte_count and line_count each use $t0 as their scratch copy
@@ -118,7 +118,7 @@ main:
         sw $fp, 20($sp)              # save caller's $fp -> -4($fp)
         addiu $fp, $sp, 24           # $fp = top of our frame
 
-        sw $0, -8($fp)               # int fd = STDIN;  (STDIN is 0)
+        sw $0, -8($fp)               # int32_t fd = STDIN;  (STDIN is 0)
         sw $0, -20($fp)              # file_arg = NULL
 
         # argc dispatch   ($a0 = argc, $a1 = argv)
@@ -136,7 +136,7 @@ main:
 
 do_open:
         # fd = open(file_arg, O_RDONLY, 0)
-        lw $a0, -20($fp)             # -.  fd = (int)os_open(argv[1],
+        lw $a0, -20($fp)             # -.  fd = (int32_t)os_open(argv[1],
         li $v0, 13                   #  |       OS_O_RDONLY, 0);  13 = open
         li $a1, 0                    #  |  O_RDONLY
         li $a2, 0                    #  |  mode (ignored)

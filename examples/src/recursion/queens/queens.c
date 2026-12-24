@@ -68,14 +68,14 @@
 const char usageMsg[] = "usage: queens [N]   (1 <= N <= 12)\n";
 const char argsMsg[] = "usage: queens [N]\n";
 
-int columns[MAX_N];
-int N_global;
+int32_t columns[MAX_N];
+int32_t N_global;
 
-int safe(int row, int col) {
-  int i;
-  int c;
-  int column_offset;
-  int row_distance;
+int32_t safe(int32_t row, int32_t col) {
+  int32_t i;
+  int32_t c;
+  int32_t column_offset;
+  int32_t row_distance;
 
   for (i = 0; i < row; i++) {
     c = columns[i];
@@ -91,7 +91,7 @@ int safe(int row, int col) {
 }
 
 void print_solution(void) {
-  int i;
+  int32_t i;
 
   for (i = 0; i < N_global; i++) {
     print_int(columns[i]);
@@ -101,8 +101,8 @@ void print_solution(void) {
 }
 
 // doc-region-begin solve
-void solve(int row) {
-  int col;
+void solve(int32_t row) {
+  int32_t col;
 
   if (row == N_global) {
     print_solution();

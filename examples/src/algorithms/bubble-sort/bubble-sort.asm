@@ -47,10 +47,10 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr      | register | C type   | bytes | role / notes
-#  ------------+------------------+----------+----------+-------+-----------------------------------
-#  data[]      | data (.data)     | —        | int[256] | 1024  | file-scope array; sorted in place
-#  usageMsg    | usageMsg (.data) | —        | char[46] |  46   | the usage line, string literal
+#  C variable  | memory addr      | register | C type       | bytes | role / notes
+#  ------------+------------------+----------+--------------+-------+-----------------------------------
+#  data[]      | data (.data)     | —        | int32_t[256] | 1024  | file-scope array; sorted in place
+#  usageMsg    | usageMsg (.data) | —        | char[46]     |  46   | the usage line, string literal
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -58,10 +58,10 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | tested (must be 1), then dead
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  n           | -12($fp)    | $t0 (copy) | int       |   4   | count of ints read (also print bound)
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | print index
-#  value       | —           | $v0        | int       |   4   | the int read_int returned
-#  status      | —           | $a3        | int       |   4   | read_int's 0 ok / 1 EOF
+#  n           | -12($fp)    | $t0 (copy) | int32_t   |   4   | count of ints read (also print bound)
+#  i           | -16($fp)    | $t0 (copy) | int32_t   |   4   | print index
+#  value       | —           | $v0        | int32_t   |   4   | the int read_int returned
+#  status      | —           | $a3        | int32_t   |   4   | read_int's 0 ok / 1 EOF
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -153,20 +153,20 @@ usage:
         syscall                      # -'
 
 
-# void bubble_sort(int* array, int count)
+# void bubble_sort(int32_t* array, int32_t count)
 #
 #  SYMBOL TABLE (routine: bubble_sort)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  array       | -8($fp)     | $a0, $t5   | int *     |   4   | the array to sort (arrives in $a0)
-#  count       | -12($fp)    | $a1, $t0   | int       |   4   | its length (arrives in $a1)
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | outer pass index
-#  j           | -20($fp)    | $t2 (copy) | int       |   4   | inner comparison index
-#  t           | -24($fp)    | $t6 (copy) | int       |   4   | the swap's saved array[j]
-#  passes      | -28($fp)    | $t1 (copy) | int       |   4   | count - 1
-#  last        | -32($fp)    | $t3 (copy) | int       |   4   | passes - i, this pass's last j
-#  next        | -36($fp)    | $t7 (copy) | int       |   4   | array[j + 1]
+#  array       | -8($fp)     | $a0, $t5   | int32_t * |   4   | the array to sort (arrives in $a0)
+#  count       | -12($fp)    | $a1, $t0   | int32_t   |   4   | its length (arrives in $a1)
+#  i           | -16($fp)    | $t0 (copy) | int32_t   |   4   | outer pass index
+#  j           | -20($fp)    | $t2 (copy) | int32_t   |   4   | inner comparison index
+#  t           | -24($fp)    | $t6 (copy) | int32_t   |   4   | the swap's saved array[j]
+#  passes      | -28($fp)    | $t1 (copy) | int32_t   |   4   | count - 1
+#  last        | -32($fp)    | $t3 (copy) | int32_t   |   4   | passes - i, this pass's last j
+#  next        | -36($fp)    | $t7 (copy) | int32_t   |   4   | array[j + 1]
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  bubble_sort makes no `jal`, so it keeps its return address in $ra and

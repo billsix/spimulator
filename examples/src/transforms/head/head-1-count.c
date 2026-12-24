@@ -58,8 +58,8 @@
 #define N 10 /* fixed line count (the finished head makes this the -n flag) */
 
 int my_main(int argc, char** argv) {
-  int line_count;
-  int c;
+  int32_t line_count;
+  int32_t c;
 
   (void)argc;
   (void)argv;

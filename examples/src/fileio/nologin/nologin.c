@@ -60,8 +60,8 @@ const char altMessage[] = "The account is currently unavailable.\n";
 char buf[BUFSIZE];
 
 __attribute__((noreturn)) void _start(void) {
-  int fd = (int)os_open(path, OS_O_RDONLY, 0);
-  long n;
+  int32_t fd = (int32_t)os_open(path, OS_O_RDONLY, 0);
+  int32_t n;
   if (fd >= 0) {
     while (1) {
       n = os_read(fd, buf, sizeof(buf));

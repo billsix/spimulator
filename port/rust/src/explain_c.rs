@@ -239,14 +239,14 @@ const FORMS: &[CForm] = &[
     form("not", 2, Shape::Unary, "~"),
     form("abs", 2, Shape::Absolute, ""),
     form("lui", 2, Shape::LoadUpper, ""),
-    memory("lw", Shape::Load, "int"),
-    memory("lh", Shape::Load, "short"),
-    memory("lhu", Shape::Load, "unsigned short"),
-    memory("lb", Shape::Load, "signed char"),
-    memory("lbu", Shape::Load, "unsigned char"),
-    memory("sw", Shape::Store, "int"),
-    memory("sh", Shape::Store, "short"),
-    memory("sb", Shape::Store, "char"),
+    memory("lw", Shape::Load, "int32_t"),
+    memory("lh", Shape::Load, "int16_t"),
+    memory("lhu", Shape::Load, "uint16_t"),
+    memory("lb", Shape::Load, "int8_t"),
+    memory("lbu", Shape::Load, "uint8_t"),
+    memory("sw", Shape::Store, "int32_t"),
+    memory("sh", Shape::Store, "int16_t"),
+    memory("sb", Shape::Store, "int8_t"),
     form("beq", 3, Shape::BranchTwo, "=="),
     form("bne", 3, Shape::BranchTwo, "!="),
     form("blt", 3, Shape::BranchTwo, "<"),
@@ -657,7 +657,7 @@ fn base_name(operand: &Operand) -> &'static str {
 /// let (load, _): (Statement, Vec<u8>) = parse_statement(b"lbu $t0, 3($a0)").expect("a load");
 /// assert_eq!(
 ///     render_memory(&load.mnemonic, &load.operands[1], &sources, 0, 0, 128),
-///     b"*(unsigned char *)(a0 + 3)"
+///     b"*(uint8_t *)(a0 + 3)"
 /// );
 /// ```
 pub fn render_memory(
@@ -674,7 +674,7 @@ pub fn render_memory(
         .rev()
         .find(|row: &&CForm| row.type_name.is_some() && row.mnemonic.as_bytes() == mnemonic)
         .and_then(|row: &CForm| row.type_name)
-        .unwrap_or("int");
+        .unwrap_or("int32_t");
     let mut out: Vec<u8> = Vec::new();
     if let Some(variable) = variable {
         out.extend_from_slice(&variable);
@@ -738,7 +738,7 @@ pub fn render_c(
         }
     };
     let (first, second, third): (Vec<u8>, Vec<u8>, Vec<u8>) = (value(0), value(1), value(2));
-    let cast: &[u8] = if row.is_unsigned { b"(unsigned)" } else { b"" };
+    let cast: &[u8] = if row.is_unsigned { b"(uint32_t)" } else { b"" };
     let operator: &[u8] = row.operator_text.as_bytes();
     let memory = || -> Vec<u8> {
         render_memory(

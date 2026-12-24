@@ -53,7 +53,7 @@
 
 #--------------------------------------------------------------
 # isdigit_def(character) — defensive version of isdigit.
-# C: return (unsigned)character - '0' < 10;
+# C: return (uint32_t)character - '0' < 10;
 #--------------------------------------------------------------
         .globl  isdigit_def
 isdigit_def:
@@ -92,7 +92,7 @@ isdigit_def:
 
 #--------------------------------------------------------------
 # isalpha_def(character) — defensive version of isalpha.
-# C: return ((unsigned)character | 32) - 'a' < 26;
+# C: return ((uint32_t)character | 32) - 'a' < 26;
 #--------------------------------------------------------------
         .globl  isalpha_def
 isalpha_def:
@@ -174,7 +174,7 @@ isalnum_def_done:
 
 #--------------------------------------------------------------
 # isupper_def(character) — defensive version of isupper.
-# C: return (unsigned)character - 'A' < 26;
+# C: return (uint32_t)character - 'A' < 26;
 #--------------------------------------------------------------
         .globl  isupper_def
 isupper_def:
@@ -210,7 +210,7 @@ isupper_def:
 
 #--------------------------------------------------------------
 # islower_def(character) — defensive version of islower.
-# C: return (unsigned)character - 'a' < 26;
+# C: return (uint32_t)character - 'a' < 26;
 #--------------------------------------------------------------
         .globl  islower_def
 islower_def:
@@ -246,7 +246,7 @@ islower_def:
 
 #--------------------------------------------------------------
 # isspace_def(character) — defensive version of isspace.
-# C: return character == ' ' || (unsigned)character - '\t' < 5;
+# C: return character == ' ' || (uint32_t)character - '\t' < 5;
 #--------------------------------------------------------------
         .globl  isspace_def
 isspace_def:

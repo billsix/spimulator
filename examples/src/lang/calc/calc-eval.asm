@@ -58,8 +58,8 @@
 #  ------------+-----------------------+----------+--------------+-------+---------------------------
 #  line[]      | lineBuf (.data)       | —        | char[256]    |  256  | main's line buffer (LINE_MAX), kept in .data
 #  cursor      | cursor (.data)        | —        | const char * |   4   | read position within the expression buffer
-#  cur         | curchar (.data)       | —        | int          |   4   | lookahead character (-1 at end of the buffer)
-#  had_error   | errflag (.data)       | —        | int          |   4   | set when the expression fails to parse
+#  cur         | curchar (.data)       | —        | int32_t      |   4   | lookahead character (-1 at end of the buffer)
+#  had_error   | errflag (.data)       | —        | int32_t      |   4   | set when the expression fails to parse
 #  errMsg      | errMsg (.data)        | —        | char[6]      |   6   | string literal main prints for a bad line
 #
 #  SYMBOL TABLE (routine: main)
@@ -68,8 +68,8 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  c           | -12($fp)    | $t0 (copy) | int       |   4   | between-lines lookahead (-1 at EOF)
-#  n           | -16($fp)    | $t2 (copy) | int       |   4   | characters stored in line so far
+#  c           | -12($fp)    | $t0 (copy) | int32_t   |   4   | between-lines lookahead (-1 at EOF)
+#  n           | -16($fp)    | $t2 (copy) | int32_t   |   4   | characters stored in line so far
 #  value       | —           | $f0        | double    |   8   | eval's result, handed straight to print_double
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
@@ -174,7 +174,7 @@ mdone:
         jr   $ra                     # -'
 
 
-# int blank_line(const char* line)
+# int32_t blank_line(const char* line)
 #
 #  SYMBOL TABLE (routine: blank_line — leaf, register-based)
 #
@@ -182,11 +182,11 @@ mdone:
 #  -------------+-------------+----------+--------------+-------+---------------------------
 #  line         | —           | $a0      | const char * |   4   | the NUL-terminated line (arrives in $a0)
 #  p            | —           | $t0      | const char * |   4   | walks the line; *p is loaded into $t1
-#  is_space     | —           | $t3      | int          |   4   | *p == ' '; used once, right after it is made
-#  is_tab       | —           | $t4      | int          |   4   | *p == '\t'
-#  is_return    | —           | $t5      | int          |   4   | *p == '\r'
-#  space_or_tab | —           | $t6      | int          |   4   | is_space || is_tab
-#  is_blank     | —           | $t7      | int          |   4   | space_or_tab || is_return
+#  is_space     | —           | $t3      | int32_t      |   4   | *p == ' '; used once, right after it is made
+#  is_tab       | —           | $t4      | int32_t      |   4   | *p == '\t'
+#  is_return    | —           | $t5      | int32_t      |   4   | *p == '\r'
+#  space_or_tab | —           | $t6      | int32_t      |   4   | is_space || is_tab
+#  is_blank     | —           | $t7      | int32_t      |   4   | space_or_tab || is_return
 #
 #  Returns 1 in $v0 if the line is empty or only blanks, else 0.  A small
 #  leaf predicate: it makes no `jal` and keeps everything in registers, so
@@ -267,7 +267,7 @@ advance:
         lw   $t0, cursor             # -.  if (*cursor == '\0')
         lbu  $t1, 0($t0)             #  |
         beqz $t1, adv_eof            # -'
-        sw   $t1, curchar            # cur = (unsigned char)*cursor;
+        sw   $t1, curchar            # cur = (uint8_t)*cursor;
         addi $t0, $t0, 1             # -.  cursor++;
         sw   $t0, cursor             # -'
         jr   $ra                     # return;
@@ -283,11 +283,11 @@ adv_eof:
 #
 #  C variable   | memory addr | register | C type    | bytes | role / notes
 #  -------------+-------------+----------+-----------+-------+---------------------------
-#  is_space     | —           | $t1      | int       |   4   | cur == ' '; used once, right after it is made
-#  is_tab       | —           | $t2      | int       |   4   | cur == '\t'
-#  is_return    | —           | $t3      | int       |   4   | cur == '\r'
-#  space_or_tab | —           | $t4      | int       |   4   | is_space || is_tab
-#  is_blank     | —           | $t5      | int       |   4   | space_or_tab || is_return; the loop's test
+#  is_space     | —           | $t1      | int32_t   |   4   | cur == ' '; used once, right after it is made
+#  is_tab       | —           | $t2      | int32_t   |   4   | cur == '\t'
+#  is_return    | —           | $t3      | int32_t   |   4   | cur == '\r'
+#  space_or_tab | —           | $t4      | int32_t   |   4   | is_space || is_tab
+#  is_blank     | —           | $t5      | int32_t   |   4   | space_or_tab || is_return; the loop's test
 #  (saved $ra)  | -4($fp)     | —        | code addr |   4   | return into the caller
 #  (saved $fp)  | -8($fp)     | —        | frame ptr |   4   | caller's frame pointer
 #
@@ -325,9 +325,9 @@ sb_adv:
 #  ------------------+-------------+------------+-----------+-------+---------------------------
 #  value             | -16($fp)    | $f0 (copy) | double    |   8   | '(' expr ')': held across skip_blanks/advance; NUMBER: $f0
 #  mantissa          | —           | $f0        | double    |   8   | built digit by digit; advance() touches no FP register
-#  fractional_digits | —           | $t2        | int       |   4   | digits after the '.'; advance() touches only $t0/$t1
-#  seen_digit        | —           | $t3        | int       |   4   | 1 once a digit has been read
-#  i                 | —           | —          | int       |   4   | not kept: the scale loop counts $t2 down instead
+#  fractional_digits | —           | $t2        | int32_t   |   4   | digits after the '.'; advance() touches only $t0/$t1
+#  seen_digit        | —           | $t3        | int32_t   |   4   | 1 once a digit has been read
+#  i                 | —           | —          | int32_t   |   4   | not kept: the scale loop counts $t2 down instead
 #  (saved $ra)       | -4($fp)     | —          | code addr |   4   | return into the caller
 #  (saved $fp)       | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #

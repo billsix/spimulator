@@ -70,7 +70,7 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; tested (== 2), then dead
 #  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched for parse_int
-#  n           | -12($fp)    | $a0 (copy) | int       |   4   | parsed N; passed to both fib_iter and fib_rec
+#  n           | -12($fp)    | $a0 (copy) | int32_t   |   4   | parsed N; passed to both fib_iter and fib_rec
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int / fib_iter / fib_rec
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -186,17 +186,17 @@ usage:
         syscall                      # -'
 
 
-# int fib_iter(int n)
+# int32_t fib_iter(int32_t n)
 #
 #  SYMBOL TABLE (routine: fib_iter)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  n           | —           | $a0        | int       |   4   | loop bound; never clobbered (no jal)
-#  a           | -8($fp)     | $t0 (copy) | int       |   4   | fib(i-1) -> fib(i)
-#  b           | -12($fp)    | $t1 (copy) | int       |   4   | fib(i)   -> fib(i+1)
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | loop counter 0..n-1
-#  t           | —           | $t2        | int       |   4   | transient a + b (consumed at once)
+#  n           | —           | $a0        | int32_t   |   4   | loop bound; never clobbered (no jal)
+#  a           | -8($fp)     | $t0 (copy) | int32_t   |   4   | fib(i-1) -> fib(i)
+#  b           | -12($fp)    | $t1 (copy) | int32_t   |   4   | fib(i)   -> fib(i+1)
+#  i           | -16($fp)    | $t0 (copy) | int32_t   |   4   | loop counter 0..n-1
+#  t           | —           | $t2        | int32_t   |   4   | transient a + b (consumed at once)
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # Iterative Fibonacci.  No jal -> saves $fp but not $ra.  a, b, i live
@@ -238,15 +238,15 @@ fi_done:
         addiu $sp, $sp, 16           #  |  pop the frame
         jr $ra                       # -'
 
-# int fib_rec(int n)
+# int32_t fib_rec(int32_t n)
 #
 #  SYMBOL TABLE (routine: fib_rec)
 #
 #  C variable     | memory addr | register   | C type    | bytes | role / notes
 #  ---------------+-------------+------------+-----------+-------+------------------------
-#  n              | -12($fp)    | $a0 (copy) | int       |   4   | saved so the 2nd call can reload n-2
-#  fib(n-1)       | -16($fp)    | $t0 (copy) | int       |   4   | 1st call's result, held across 2nd call
-#  return value   | —           | $v0        | int       |   4   | n (base) or fib(n-1)+fib(n-2)
+#  n              | -12($fp)    | $a0 (copy) | int32_t   |   4   | saved so the 2nd call can reload n-2
+#  fib(n-1)       | -16($fp)    | $t0 (copy) | int32_t   |   4   | 1st call's result, held across 2nd call
+#  return value   | —           | $v0        | int32_t   |   4   | n (base) or fib(n-1)+fib(n-2)
 #  (saved $ra)    | -4($fp)     | —          | code addr |   4   | return into THIS frame's caller
 #  (saved $fp)    | -8($fp)     | —          | frame ptr |   4   | caller fib_rec frame's $fp
 #

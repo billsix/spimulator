@@ -70,9 +70,9 @@
 #  input[]      | line (.data)         | —        | char[256]    |  256  | my_main's buffer, kept in .data
 #  stack[]      | opstack (.data)      | —        | double[64]   |  512  | eval's operand stack, kept in .data
 #  cursor       | cursor (.data)       | —        | const char * |   4   | read position within the buffer
-#  cur          | curchar (.data)      | —        | int          |   4   | lookahead (-1 at end of buffer)
-#  depth        | depth (.data)        | —        | int          |   4   | eval's stack depth, kept in .data
-#  status       | status (.data)       | —        | int          |   4   | EVAL_* (codes above)
+#  cur          | curchar (.data)      | —        | int32_t      |   4   | lookahead (-1 at end of buffer)
+#  depth        | depth (.data)        | —        | int32_t      |   4   | eval's stack depth, kept in .data
+#  status       | status (.data)       | —        | int32_t      |   4   | EVAL_* (codes above)
 #  underflowMsg | underflowMsg (.data) | —        | char[17]     |  17   | "stack underflow\n"
 #  overflowMsg  | overflowMsg (.data)  | —        | char[16]     |  16   | "stack overflow\n"
 #  badMsg       | badMsg (.data)       | —        | char[11]     |  11   | "bad input\n"
@@ -84,8 +84,8 @@
 #  ------------+-------------+----------+-----------+-------+---------------------------
 #  argc        | —           | $a0      | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1      | char **   |   4   | unused ((void)argv)
-#  n           | —           | $t1      | int       |   4   | kept as a write pointer, line + n
-#  c           | —           | $v0      | int       |   4   | read_char's result, stored at once
+#  n           | —           | $t1      | int32_t   |   4   | kept as a write pointer, line + n
+#  c           | —           | $v0      | int32_t   |   4   | read_char's result, stored at once
 #  value       | —           | $f0      | double    |   8   | eval's return, moved to $f12 to print
 #  (cap)       | —           | $t2      | char *    |   4   | line + INPUT_MAX - 1
 #  (saved $ra) | -4($fp)     | —        | code addr |   4   | return into the runtime
@@ -182,16 +182,16 @@ m_value:
 #  --------------------+-------------+-----------+--------------+-------+---------------------------
 #  expression          | —           | $a0       | const char * |   4   | stored straight into cursor
 #  mantissa            | —           | $f0       | double       |   8   | the digits read so far
-#  fractional_digits   | —           | $t2       | int          |   4   | digits after the '.'
+#  fractional_digits   | —           | $t2       | int32_t      |   4   | digits after the '.'
 #  value               | —           | $f0       | double       |   8   | mantissa scaled in place
-#  i                   | —           | $t2       | int          |   4   | counts fractional_digits down
+#  i                   | —           | $t2       | int32_t      |   4   | counts fractional_digits down
 #  right               | —           | $f2       | double       |   8   | popped first (top of stack)
 #  left                | —           | $f0       | double       |   8   | popped second
 #  result              | —           | $f0       | double       |   8   | left op right; also the return
-#  is_space..is_return | —           | $t1..$t4  | int          |   4   | one seq each (transient steps)
-#  space_or_newline    | —           | $t5       | int          |   4   | transient step
-#  tab_or_return       | —           | $t6       | int          |   4   | transient step
-#  is_whitespace       | —           | $t7       | int          |   4   | tested by bnez
+#  is_space..is_return | —           | $t1..$t4  | int32_t      |   4   | one seq each (transient steps)
+#  space_or_newline    | —           | $t5       | int32_t      |   4   | transient step
+#  tab_or_return       | —           | $t6       | int32_t      |   4   | transient step
+#  is_whitespace       | —           | $t7       | int32_t      |   4   | tested by bnez
 #  (ten)               | —           | $f4       | double       |   8   | the constant 10.0
 #  (saved $ra)         | -4($fp)     | —         | code addr    |   4   | return into main
 #  (saved $fp)         | -8($fp)     | —         | frame ptr    |   4   | caller's frame pointer
@@ -384,7 +384,7 @@ ev_ret:
 #  C variable | memory addr | register   | C type       | bytes | role / notes
 #  -----------+-------------+------------+--------------+-------+---------------------------
 #  (cursor)   | —           | $t0 (copy) | const char * |   4   | working copy of the global cursor
-#  (*cursor)  | —           | $t1        | int          |   4   | the byte under the cursor
+#  (*cursor)  | —           | $t1        | int32_t      |   4   | the byte under the cursor
 #
 #  advance has no C locals and makes no `jal`; it reads and writes only
 #  the globals `cursor` and `cur` (curchar), and returns on $ra.
@@ -392,7 +392,7 @@ advance:
         lw   $t0, cursor             # -.  if (*cursor == '\0')
         lbu  $t1, 0($t0)             #  |
         beqz $t1, adv_eof            # -'
-        sw   $t1, curchar            # cur = (unsigned char)*cursor;
+        sw   $t1, curchar            # cur = (uint8_t)*cursor;
         addi $t0, $t0, 1             # -.  cursor++;
         sw   $t0, cursor             # -'
         jr   $ra                     # return;
@@ -402,17 +402,17 @@ adv_eof:
         jr   $ra                     # return;
 
 
-# int is_operator(int character)
+# int32_t is_operator(int32_t character)
 #
 #  SYMBOL TABLE (routine: is_operator — leaf, register-based)
 #
-#  C variable         | memory addr | register  | C type | bytes | role / notes
-#  -------------------+-------------+-----------+--------+-------+---------------------------
-#  character          | —           | $a0       | int    |   4   | the character to classify
-#  is_plus..is_divide | —           | $t1..$t4  | int    |   4   | one seq each (transient steps)
-#  plus_or_minus      | —           | $t5       | int    |   4   | transient step
-#  times_or_divide    | —           | $t6       | int    |   4   | transient step
-#  result             | —           | $v0       | int    |   4   | 1 for + - * /, else 0; returned
+#  C variable         | memory addr | register  | C type  | bytes | role / notes
+#  -------------------+-------------+-----------+---------+-------+---------------------------
+#  character          | —           | $a0       | int32_t |   4   | the character to classify
+#  is_plus..is_divide | —           | $t1..$t4  | int32_t |   4   | one seq each (transient steps)
+#  plus_or_minus      | —           | $t5       | int32_t |   4   | transient step
+#  times_or_divide    | —           | $t6       | int32_t |   4   | transient step
+#  result             | —           | $v0       | int32_t |   4   | 1 for + - * /, else 0; returned
 #
 #  A small leaf predicate, kept register-based: its locals are named
 #  condition steps (transient temporaries); it makes no `jal`, has no

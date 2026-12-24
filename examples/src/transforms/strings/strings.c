@@ -61,9 +61,9 @@
 
 __attribute__((noreturn)) void _start(void) {
   char pending[MINRUN]; /* first bytes of a not-yet-qualified run */
-  int run;              /* length of the current printable run */
-  int i;
-  int ch;
+  int32_t run;          /* length of the current printable run */
+  int32_t i;
+  int32_t ch;
 
   run = 0;
   ch = read_char();

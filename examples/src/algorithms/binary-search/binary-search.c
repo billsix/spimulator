@@ -88,10 +88,10 @@ const char usageMsg[] =
 const char linMsg[] = "linear: ";
 const char binMsg[] = "binary: ";
 
-int data[MAX_N];
+int32_t data[MAX_N];
 
-int linear_search(int target, int n) {
-  int i;
+int32_t linear_search(int32_t target, int32_t n) {
+  int32_t i;
 
   for (i = 0; i < n; i++) {
     if (data[i] == target) return i;
@@ -99,10 +99,10 @@ int linear_search(int target, int n) {
   return -1;
 }
 
-int binary_search(int target, int n) {
-  int lo = 0;
-  int hi = n - 1;
-  int mid;
+int32_t binary_search(int32_t target, int32_t n) {
+  int32_t lo = 0;
+  int32_t hi = n - 1;
+  int32_t mid;
   while (lo <= hi) {
     mid = (lo + hi) / 2;
     if (data[mid] == target) return mid;
@@ -114,7 +114,7 @@ int binary_search(int target, int n) {
   return -1;
 }
 
-void print_result(const char* prefix, int index) {
+void print_result(const char* prefix, int32_t index) {
   print_string(prefix);
   if (index < 0)
     print_string(nfMsg);
@@ -125,10 +125,10 @@ void print_result(const char* prefix, int index) {
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int target;
-  int n;
-  int value;
-  int status;
+  int32_t target;
+  int32_t n;
+  int32_t value;
+  int32_t status;
 
   if (argc != 2) {
     print_string(usageMsg);

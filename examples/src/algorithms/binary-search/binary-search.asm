@@ -49,22 +49,22 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable | memory addr      | register | C type    | bytes | role / notes
-#  -----------+------------------+----------+-----------+-------+------------------------------------------
-#  data[]     | data (.data)     | —        | int[256]  | 1024  | file-scope array filled from stdin
-#  linMsg     | linMsg (.data)   | —        | char[9]   |   9   | "linear: ", string literal
-#  binMsg     | binMsg (.data)   | —        | char[9]   |   9   | "binary: ", string literal
-#  nfMsg      | nfMsg (.data)    | —        | char[10]  |  10   | "not found", string literal
-#  usageMsg   | usageMsg (.data) | —        | char[56]  |  56   | the usage line, string literal
+#  C variable | memory addr      | register | C type       | bytes | role / notes
+#  -----------+------------------+----------+--------------+-------+------------------------------------------
+#  data[]     | data (.data)     | —        | int32_t[256] | 1024  | file-scope array filled from stdin
+#  linMsg     | linMsg (.data)   | —        | char[9]      |   9   | "linear: ", string literal
+#  binMsg     | binMsg (.data)   | —        | char[9]      |   9   | "binary: ", string literal
+#  nfMsg      | nfMsg (.data)    | —        | char[10]     |  10   | "not found", string literal
+#  usageMsg   | usageMsg (.data) | —        | char[56]     |  56   | the usage line, string literal
 #
 #  SYMBOL TABLE (routine: main)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  target      | -12($fp)    | $a0 (copy) | int       |   4   | search key (argv[1]); passed in $a0
-#  n           | -16($fp)    | $a1 (copy) | int       |   4   | count of ints read; passed in $a1
-#  value       | —           | $v0        | int       |   4   | the int read_int returned
-#  status      | —           | $a3        | int       |   4   | read_int's EOF flag: nonzero ends the read
+#  target      | -12($fp)    | $a0 (copy) | int32_t   |   4   | search key (argv[1]); passed in $a0
+#  n           | -16($fp)    | $a1 (copy) | int32_t   |   4   | count of ints read; passed in $a1
+#  value       | —           | $v0        | int32_t   |   4   | the int read_int returned
+#  status      | —           | $a3        | int32_t   |   4   | read_int's EOF flag: nonzero ends the read
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal parse_int / *_search / print_result
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -152,15 +152,15 @@ usage:
         syscall                      # -'
 
 
-# int linear_search(int target, int n)
+# int32_t linear_search(int32_t target, int32_t n)
 #
 #  SYMBOL TABLE (routine: linear_search)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  target      | -8($fp)     | $a0, $t5   | int       |   4   | search key (arrives in $a0)
-#  n           | -12($fp)    | $a1, $t1   | int       |   4   | count of ints in data (arrives in $a1)
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | index; the return when found
+#  target      | -8($fp)     | $a0, $t5   | int32_t   |   4   | search key (arrives in $a0)
+#  n           | -12($fp)    | $a1, $t1   | int32_t   |   4   | count of ints in data (arrives in $a1)
+#  i           | -16($fp)    | $t0 (copy) | int32_t   |   4   | index; the return when found
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  linear_search makes no `jal`, so it keeps its return address in $ra
@@ -200,17 +200,17 @@ ls_no:
         jr $ra                       # -'
 
 
-# int binary_search(int target, int n)
+# int32_t binary_search(int32_t target, int32_t n)
 #
 #  SYMBOL TABLE (routine: binary_search)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  target      | -8($fp)     | $a0, $t6   | int       |   4   | search key (arrives in $a0)
-#  n           | -12($fp)    | $a1, $t1   | int       |   4   | count of ints in data (arrives in $a1)
-#  lo          | -16($fp)    | $t1 (copy) | int       |   4   | low end of the window
-#  hi          | -20($fp)    | $t2 (copy) | int       |   4   | high end of the window
-#  mid         | -24($fp)    | $t3 (copy) | int       |   4   | (lo + hi) / 2; the return when found
+#  target      | -8($fp)     | $a0, $t6   | int32_t   |   4   | search key (arrives in $a0)
+#  n           | -12($fp)    | $a1, $t1   | int32_t   |   4   | count of ints in data (arrives in $a1)
+#  lo          | -16($fp)    | $t1 (copy) | int32_t   |   4   | low end of the window
+#  hi          | -20($fp)    | $t2 (copy) | int32_t   |   4   | high end of the window
+#  mid         | -24($fp)    | $t3 (copy) | int32_t   |   4   | (lo + hi) / 2; the return when found
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  binary_search makes no `jal`, so it keeps its return address in $ra
@@ -222,9 +222,9 @@ binary_search:
         sw $a0, -8($fp)              # target (arrives in $a0)
         sw $a1, -12($fp)             # n (arrives in $a1)
 
-        li $t0, 0                    # -.  int lo = 0;
+        li $t0, 0                    # -.  int32_t lo = 0;
         sw $t0, -16($fp)             # -'
-        lw $t1, -12($fp)             # -.  int hi = n - 1;
+        lw $t1, -12($fp)             # -.  int32_t hi = n - 1;
         addi $t0, $t1, -1            #  |
         sw $t0, -20($fp)             # -'
 bs_loop:
@@ -267,14 +267,14 @@ bs_no:
         jr $ra                       # -'
 
 
-# void print_result(const char* prefix, int index)
+# void print_result(const char* prefix, int32_t index)
 #
 #  SYMBOL TABLE (routine: print_result)
 #
 #  C variable  | memory addr | register   | C type       | bytes | role / notes
 #  ------------+-------------+------------+--------------+-------+---------------------------
 #  prefix      | -8($fp)     | $a0        | const char * |   4   | "linear: " or "binary: " (arrives in $a0)
-#  index       | -12($fp)    | $a1, $t0   | int          |   4   | a search's result, -1 if absent (arrives in $a1)
+#  index       | -12($fp)    | $a1, $t0   | int32_t      |   4   | a search's result, -1 if absent (arrives in $a1)
 #  (saved $fp) | -4($fp)     | —          | frame ptr    |   4   | caller's frame pointer
 #
 #  print_result makes no `jal` (only syscalls), so it keeps its return

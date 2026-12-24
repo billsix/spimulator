@@ -89,26 +89,26 @@ const char emptyMsg[] = "empty";
 #define EVAL_EMPTY 4
 
 const char* cursor; /* read position within the expression buffer */
-int cur;            /* lookahead character (-1 at end of the buffer) */
-int status;         /* EVAL_OK, or the error kind eval() hit */
+int32_t cur;        /* lookahead character (-1 at end of the buffer) */
+int32_t status;     /* EVAL_OK, or the error kind eval() hit */
 
 void advance(void) {
   if (*cursor == '\0') {
     cur = -1;
   } else {
-    cur = (unsigned char)*cursor;
+    cur = (uint8_t)*cursor;
     cursor++;
   }
 }
 
-int is_operator(int character) {
-  int is_plus;
-  int is_minus;
-  int is_times;
-  int is_divide;
-  int plus_or_minus;
-  int times_or_divide;
-  int result;
+int32_t is_operator(int32_t character) {
+  int32_t is_plus;
+  int32_t is_minus;
+  int32_t is_times;
+  int32_t is_divide;
+  int32_t plus_or_minus;
+  int32_t times_or_divide;
+  int32_t result;
 
   is_plus = character == '+';
   is_minus = character == '-';
@@ -123,18 +123,18 @@ int is_operator(int character) {
 /* The pure core under test: evaluate a NUL-terminated RPN expression string. */
 double eval(const char* expression) {
   double stack[STACK_MAX];
-  int depth = 0;
-  int is_space;
-  int is_newline;
-  int is_tab;
-  int is_return;
-  int space_or_newline;
-  int tab_or_return;
-  int is_whitespace;
+  int32_t depth = 0;
+  int32_t is_space;
+  int32_t is_newline;
+  int32_t is_tab;
+  int32_t is_return;
+  int32_t space_or_newline;
+  int32_t tab_or_return;
+  int32_t is_whitespace;
   double mantissa;
-  int fractional_digits;
+  int32_t fractional_digits;
   double value;
-  int i;
+  int32_t i;
   double right;
   double left;
   double result;
@@ -233,14 +233,14 @@ const char* cases[] = {
 };
 
 int my_main(int argc, char** argv) {
-  int case_count;
-  int i;
+  int32_t case_count;
+  int32_t i;
   double value;
 
   (void)argc;
   (void)argv;
 
-  case_count = (int)(sizeof(cases) / sizeof(cases[0]));
+  case_count = (int32_t)(sizeof(cases) / sizeof(cases[0]));
   for (i = 0; i < case_count; i++) {
     value = eval(cases[i]);
     print_string(cases[i]);

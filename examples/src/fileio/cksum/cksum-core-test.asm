@@ -44,11 +44,11 @@
 #  C variable  | memory addr             | register | C type         | bytes | role / notes
 #  ------------+-------------------------+----------+----------------+-------+---------------------------
 #  labels[]    | lptrs (.data)           | —        | const char*[5] |   20  | file-scope: each case's printed label
-#  datas[]     | dptrs (.data)           | —        | uchar*[5]      |   20  | file-scope: each case's bytes
-#  lens[]      | lens (.data)            | —        | uint[5]        |   20  | file-scope: each case's byte count
+#  datas[]     | dptrs (.data)           | —        | uint8_t*[5]    |   20  | file-scope: each case's bytes
+#  lens[]      | lens (.data)            | —        | uint32_t[5]    |   20  | file-scope: each case's byte count
 #  (labels)    | l0/l1/l2/l3/l4 (.data)  | —        | char[]         |       | the label strings lptrs points at
 #  (data)      | d0/d1/d2/d3/d4 (.data)  | —        | char[]         |       | the data strings dptrs points at
-#  crctab      | crctab (.data)          | —        | uint[256]      | 1024  | const CRC polynomial table
+#  crctab      | crctab (.data)          | —        | uint32_t[256]  | 1024  | const CRC polynomial table
 #  arrow       | arrow (.data)           | —        | char[]         |    5  | " => " (a string literal in C)
 #  space       | space (.data)           | —        | char[]         |    2  | " " (print_char(' ') as a string)
 #  newline     | newline (.data)         | —        | char[]         |    2  | "\n" (print_char('\n') as a string)
@@ -56,13 +56,13 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr   | register   | C type       | bytes | role / notes
-#  ------------+---------------+------------+--------------+-------+---------------------------
-#  i           | -12($fp)      | $t0 (copy) | int          |    4  | case index 0..4
-#  ck          | -16($fp)      | $v0 (copy) | unsigned int |    4  | this case's crc (from cksum_of)
-#  len         | -20($fp)      | $a1 (copy) | unsigned int |    4  | this case's byte count
-#  (saved $ra) | -4($fp)       | —          | code addr    |    4  | jal cksum_of / jal print_uint
-#  (saved $fp) | -8($fp)       | —          | frame ptr    |    4  | caller's frame pointer
+#  C variable  | memory addr   | register   | C type    | bytes | role / notes
+#  ------------+---------------+------------+-----------+-------+---------------------------
+#  i           | -12($fp)      | $t0 (copy) | int32_t   |    4  | case index 0..4
+#  ck          | -16($fp)      | $v0 (copy) | uint32_t  |    4  | this case's crc (from cksum_of)
+#  len         | -20($fp)      | $a1 (copy) | uint32_t  |    4  | this case's byte count
+#  (saved $ra) | -4($fp)       | —          | code addr |    4  | jal cksum_of / jal print_uint
+#  (saved $fp) | -8($fp)       | —          | frame ptr |    4  | caller's frame pointer
 #
 #  case_count, sizeof(lens) / sizeof(lens[0]), is the constant 5
 #  (li $t1, 5).  cksum_of's SYMBOL TABLE is above its label, below main.
@@ -225,26 +225,26 @@ mt_done:
 
 # ======== cores — cksum-core.asm's routines, verbatim ========
 
-# unsigned int cksum_of(const unsigned char* data, unsigned int length)
+# uint32_t cksum_of(const uint8_t* data, uint32_t length)
 #
 # The PURE core (no I/O): POSIX CRC32 of a byte buffer.  Leaf (no jal) -> saves
 # $fp but not $ra.  ck and i live in this frame; data/length stay in $a0/$a1.
 #
 #  SYMBOL TABLE (routine: cksum_of — the pure core; leaf, no jal)
 #
-#  C variable   | memory addr    | register   | C type        | bytes | role / notes
-#  -------------+----------------+------------+---------------+-------+---------------------------
-#  (arg) data   | —              | $a0        | const uchar * |    4  | buffer base; read-only
-#  (arg) length | —              | $a1        | unsigned int  |    4  | buffer length; read-only
-#  ck           | -8($fp)        | $t0 (copy) | unsigned int  |    4  | running CRC32
-#  i            | -12($fp)       | $t1 (copy) | unsigned int  |    4  | byte index 0..length-1
-#  n            | —              | $t4        | unsigned int  |    4  | the fold loop's length, shifted down a byte a pass
-#  (saved $fp)  | -4($fp)        | —          | frame ptr     |    4  | caller's frame pointer
+#  C variable   | memory addr    | register   | C type          | bytes | role / notes
+#  -------------+----------------+------------+-----------------+-------+---------------------------
+#  (arg) data   | —              | $a0        | const uint8_t * |    4  | buffer base; read-only
+#  (arg) length | —              | $a1        | uint32_t        |    4  | buffer length; read-only
+#  ck           | -8($fp)        | $t0 (copy) | uint32_t        |    4  | running CRC32
+#  i            | -12($fp)       | $t1 (copy) | uint32_t        |    4  | byte index 0..length-1
+#  n            | —              | $t4        | uint32_t        |    4  | the fold loop's length, shifted down a byte a pass
+#  (saved $fp)  | -4($fp)        | —          | frame ptr       |    4  | caller's frame pointer
 cksum_of:
         addiu $sp, $sp, -12
         sw $fp, 8($sp)               # save caller's $fp -> -4($fp)
         addiu $fp, $sp, 12
-        li   $t0, 0                  # -.  unsigned int ck = 0;
+        li   $t0, 0                  # -.  uint32_t ck = 0;
         sw   $t0, -8($fp)            # -'
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -12($fp)           # -'

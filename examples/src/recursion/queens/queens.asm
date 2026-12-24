@@ -52,12 +52,12 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr      | register | C type  | bytes | role / notes
-#  ------------+------------------+----------+---------+-------+---------------------------
-#  columns[]   | columns (.data)  | —        | int[12] |  48   | columns[r] = chosen column for row r
-#  N_global    | N_global (.data) | —        | int     |   4   | board size / recursion depth (default 8)
-#  usageMsg    | usageMsg (.data) | —        | char[]  |  36   | "usage: queens [N]   (1 <= N <= 12)\n"
-#  argsMsg     | argsMsg (.data)  | —        | char[]  |  19   | "usage: queens [N]\n" (too many arguments)
+#  C variable  | memory addr      | register | C type      | bytes | role / notes
+#  ------------+------------------+----------+-------------+-------+---------------------------
+#  columns[]   | columns (.data)  | —        | int32_t[12] |  48   | columns[r] = chosen column for row r
+#  N_global    | N_global (.data) | —        | int32_t     |   4   | board size / recursion depth (default 8)
+#  usageMsg    | usageMsg (.data) | —        | char[]      |  36   | "usage: queens [N]   (1 <= N <= 12)\n"
+#  argsMsg     | argsMsg (.data)  | —        | char[]      |  19   | "usage: queens [N]\n" (too many arguments)
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
@@ -158,14 +158,14 @@ too_many:
         syscall                      # -'
 
 
-# void solve(int row)
+# void solve(int32_t row)
 #
 #  SYMBOL TABLE (routine: solve)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  row         | -12($fp)    | $a0 (copy) | int       |   4   | which row we are placing a queen on
-#  col         | -16($fp)    | $t0 (copy) | int       |   4   | column loop 0..N-1 for this row
+#  row         | -12($fp)    | $a0 (copy) | int32_t   |   4   | which row we are placing a queen on
+#  col         | -16($fp)    | $t0 (copy) | int32_t   |   4   | column loop 0..N-1 for this row
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal safe / jal solve / jal print_solution
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller solve (or main) frame's $fp
 #
@@ -235,18 +235,18 @@ solve_done:
 # doc-region-end solve
 
 
-# int safe(int row, int col)
+# int32_t safe(int32_t row, int32_t col)
 #
 #  SYMBOL TABLE (routine: safe)
 #
 #  C variable    | memory addr | register   | C type    | bytes | role / notes
 #  --------------+-------------+------------+-----------+-------+---------------------------
-#  row           | —           | $a0        | int       |   4   | row being tested; read-only
-#  col           | —           | $a1        | int       |   4   | candidate column; read-only
-#  i             | -8($fp)     | $t0 (copy) | int       |   4   | scans earlier rows 0..row-1
-#  c             | —           | $t3        | int       |   4   | transient columns[i]
-#  column_offset | —           | $t4        | int       |   4   | c - col, then col - c
-#  row_distance  | —           | $t5        | int       |   4   | row - i
+#  row           | —           | $a0        | int32_t   |   4   | row being tested; read-only
+#  col           | —           | $a1        | int32_t   |   4   | candidate column; read-only
+#  i             | -8($fp)     | $t0 (copy) | int32_t   |   4   | scans earlier rows 0..row-1
+#  c             | —           | $t3        | int32_t   |   4   | transient columns[i]
+#  column_offset | —           | $t4        | int32_t   |   4   | c - col, then col - c
+#  row_distance  | —           | $t5        | int32_t   |   4   | row - i
 #  (saved $fp)   | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # Leaf (no jal): can a queen sit at (row, col) given the queens
@@ -305,7 +305,7 @@ safe_no:
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  i           | -8($fp)     | $t0 (copy) | int       |   4   | prints columns[0..N-1]
+#  i           | -8($fp)     | $t0 (copy) | int32_t   |   4   | prints columns[0..N-1]
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 # Leaf (syscalls only, no jal): print columns[0..N-1] separated

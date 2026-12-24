@@ -59,15 +59,15 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  n           | -8($fp)     | $t0 (copy) | int       |   4   | count of ints read (also print bound)
-#  i           | -12($fp)    | $t1 (copy) | int       |   4   | outer pass index (also the print index)
-#  j           | -16($fp)    | $t3 (copy) | int       |   4   | inner comparison index
-#  data        | -20($fp)    | $t5 (copy) | int *     |   4   | the array: the break when the run started
-#  value       | -24($fp)    | $v0 (read) | int       |   4   | the number just read
-#  last        | -28($fp)    | $t2 (copy) | int       |   4   | n - 1 - i: the inner loop's bound
-#  next        | -32($fp)    | $t7 (copy) | int       |   4   | data[j + 1]
-#  t           | -36($fp)    | $t6 (copy) | int       |   4   | the swap's saved data[j]
-#  status      | —           | $a3        | int       |   4   | read_int's 0 ok / 1 EOF
+#  n           | -8($fp)     | $t0 (copy) | int32_t   |   4   | count of ints read (also print bound)
+#  i           | -12($fp)    | $t1 (copy) | int32_t   |   4   | outer pass index (also the print index)
+#  j           | -16($fp)    | $t3 (copy) | int32_t   |   4   | inner comparison index
+#  data        | -20($fp)    | $t5 (copy) | int32_t * |   4   | the array: the break when the run started
+#  value       | -24($fp)    | $v0 (read) | int32_t   |   4   | the number just read
+#  last        | -28($fp)    | $t2 (copy) | int32_t   |   4   | n - 1 - i: the inner loop's bound
+#  next        | -32($fp)    | $t7 (copy) | int32_t   |   4   | data[j + 1]
+#  t           | -36($fp)    | $t6 (copy) | int32_t   |   4   | the swap's saved data[j]
+#  status      | —           | $a3        | int32_t   |   4   | read_int's 0 ok / 1 EOF
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  SNAPSHOT (input: bubble-sort.input = 9 4 1 7, at read_loop after the third
@@ -109,7 +109,7 @@ main:
         bne $a0, $t0, usage          # -'
 
         # data = os_brk(0): the array starts at the current break.
-        li $a0, 0                    # -.  data = (int*)os_brk(0);
+        li $a0, 0                    # -.  data = (int32_t*)os_brk(0);
         li $v0, 9                    #  |  9 = sbrk; sbrk(0) moves nothing
         syscall                      #  |
         sw $v0, -20($fp)             # -'  data = the break

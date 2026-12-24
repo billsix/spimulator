@@ -57,33 +57,33 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable   | memory addr          | register | C type         | bytes | role / notes
-#  -------------+----------------------+----------+----------------+-------+---------------------------
-#  stack[]      | opstack (.data)      | —        | double[64]     |  512  | eval's operand stack, kept in .data
-#  cursor       | cursor (.data)       | —        | const char *   |   4   | read position within the buffer
-#  cur          | curchar (.data)      | —        | int            |   4   | lookahead (-1 at end of buffer)
-#  depth        | depth (.data)        | —        | int            |   4   | eval's stack depth, kept in .data
-#  status       | status (.data)       | —        | int            |   4   | EVAL_* (codes above)
-#  arrow        | arrow (.data)        | —        | char[5]        |   5   | " => "
-#  underflowMsg | underflowMsg (.data) | —        | char[16]       |  16   | "stack underflow" (no newline)
-#  overflowMsg  | overflowMsg (.data)  | —        | char[15]       |  15   | "stack overflow"
-#  badMsg       | badMsg (.data)       | —        | char[10]       |  10   | "bad input"
-#  emptyMsg     | emptyMsg (.data)     | —        | char[6]        |   6   | "empty"
-#  case0..case9 | case* (.data)        | —        | char[]         |  var  | the ten expression literals
-#  cases[]      | cases (.data)        | —        | const char*[]  |  44   | the case table, 0-terminated
+#  C variable   | memory addr          | register | C type        | bytes | role / notes
+#  -------------+----------------------+----------+---------------+-------+---------------------------
+#  stack[]      | opstack (.data)      | —        | double[64]    |  512  | eval's operand stack, kept in .data
+#  cursor       | cursor (.data)       | —        | const char *  |   4   | read position within the buffer
+#  cur          | curchar (.data)      | —        | int32_t       |   4   | lookahead (-1 at end of buffer)
+#  depth        | depth (.data)        | —        | int32_t       |   4   | eval's stack depth, kept in .data
+#  status       | status (.data)       | —        | int32_t       |   4   | EVAL_* (codes above)
+#  arrow        | arrow (.data)        | —        | char[5]       |   5   | " => "
+#  underflowMsg | underflowMsg (.data) | —        | char[16]      |  16   | "stack underflow" (no newline)
+#  overflowMsg  | overflowMsg (.data)  | —        | char[15]      |  15   | "stack overflow"
+#  badMsg       | badMsg (.data)       | —        | char[10]      |  10   | "bad input"
+#  emptyMsg     | emptyMsg (.data)     | —        | char[6]       |   6   | "empty"
+#  case0..case9 | case* (.data)        | —        | char[]        |  var  | the ten expression literals
+#  cases[]      | cases (.data)        | —        | const char*[] |  44   | the case table, 0-terminated
 #
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register   | C type         | bytes | role / notes
-#  ------------+-------------+------------+----------------+-------+---------------------------
-#  argc        | —           | $a0        | int            |   4   | unused ((void)argc)
-#  argv        | —           | $a1        | char **        |   4   | unused ((void)argv)
-#  i           | -12($fp)    | $t0 (copy) | const char **  |   4   | kept as a pointer, &cases[i]
-#  cases[i]    | -16($fp)    | $t1 (copy) | const char *   |   4   | this case's expression
-#  case_count  | —           | (a branch) | int            |   4   | the table's 0 sentinel ends the loop
-#  value       | —           | $f0        | double         |   8   | eval's return, moved to $f12 to print
-#  (saved $ra) | -4($fp)     | —          | code addr      |   4   | return into the runtime
-#  (saved $fp) | -8($fp)     | —          | frame ptr      |   4   | caller's frame pointer
+#  C variable  | memory addr | register   | C type        | bytes | role / notes
+#  ------------+-------------+------------+---------------+-------+---------------------------
+#  argc        | —           | $a0        | int           |   4   | unused ((void)argc)
+#  argv        | —           | $a1        | char **       |   4   | unused ((void)argv)
+#  i           | -12($fp)    | $t0 (copy) | const char ** |   4   | kept as a pointer, &cases[i]
+#  cases[i]    | -16($fp)    | $t1 (copy) | const char *  |   4   | this case's expression
+#  case_count  | —           | (a branch) | int32_t       |   4   | the table's 0 sentinel ends the loop
+#  value       | —           | $f0        | double        |   8   | eval's return, moved to $f12 to print
+#  (saved $ra) | -4($fp)     | —          | code addr     |   4   | return into the runtime
+#  (saved $fp) | -8($fp)     | —          | frame ptr     |   4   | caller's frame pointer
 
         .data
 opstack:    .space 512               # evaluation stack: 64 doubles (8 bytes each)
@@ -183,16 +183,16 @@ mt_done:
 #  --------------------+-------------+-----------+--------------+-------+---------------------------
 #  expression          | —           | $a0       | const char * |   4   | stored straight into cursor
 #  mantissa            | —           | $f0       | double       |   8   | the digits read so far
-#  fractional_digits   | —           | $t2       | int          |   4   | digits after the '.'
+#  fractional_digits   | —           | $t2       | int32_t      |   4   | digits after the '.'
 #  value               | —           | $f0       | double       |   8   | mantissa scaled in place
-#  i                   | —           | $t2       | int          |   4   | counts fractional_digits down
+#  i                   | —           | $t2       | int32_t      |   4   | counts fractional_digits down
 #  right               | —           | $f2       | double       |   8   | popped first (top of stack)
 #  left                | —           | $f0       | double       |   8   | popped second
 #  result              | —           | $f0       | double       |   8   | left op right; also the return
-#  is_space..is_return | —           | $t1..$t4  | int          |   4   | one seq each (transient steps)
-#  space_or_newline    | —           | $t5       | int          |   4   | transient step
-#  tab_or_return       | —           | $t6       | int          |   4   | transient step
-#  is_whitespace       | —           | $t7       | int          |   4   | tested by bnez
+#  is_space..is_return | —           | $t1..$t4  | int32_t      |   4   | one seq each (transient steps)
+#  space_or_newline    | —           | $t5       | int32_t      |   4   | transient step
+#  tab_or_return       | —           | $t6       | int32_t      |   4   | transient step
+#  is_whitespace       | —           | $t7       | int32_t      |   4   | tested by bnez
 #  (ten)               | —           | $f4       | double       |   8   | the constant 10.0
 #  (saved $ra)         | -4($fp)     | —         | code addr    |   4   | return into main
 #  (saved $fp)         | -8($fp)     | —         | frame ptr    |   4   | caller's frame pointer
@@ -385,7 +385,7 @@ ev_ret:
 #  C variable | memory addr | register   | C type       | bytes | role / notes
 #  -----------+-------------+------------+--------------+-------+---------------------------
 #  (cursor)   | —           | $t0 (copy) | const char * |   4   | working copy of the global cursor
-#  (*cursor)  | —           | $t1        | int          |   4   | the byte under the cursor
+#  (*cursor)  | —           | $t1        | int32_t      |   4   | the byte under the cursor
 #
 #  advance has no C locals and makes no `jal`; it reads and writes only
 #  the globals `cursor` and `cur` (curchar), and returns on $ra.
@@ -393,7 +393,7 @@ advance:
         lw   $t0, cursor             # -.  if (*cursor == '\0')
         lbu  $t1, 0($t0)             #  |
         beqz $t1, adv_eof            # -'
-        sw   $t1, curchar            # cur = (unsigned char)*cursor;
+        sw   $t1, curchar            # cur = (uint8_t)*cursor;
         addi $t0, $t0, 1             # -.  cursor++;
         sw   $t0, cursor             # -'
         jr   $ra                     # return;
@@ -403,17 +403,17 @@ adv_eof:
         jr   $ra                     # return;
 
 
-# int is_operator(int character)
+# int32_t is_operator(int32_t character)
 #
 #  SYMBOL TABLE (routine: is_operator — leaf, register-based)
 #
-#  C variable         | memory addr | register  | C type | bytes | role / notes
-#  -------------------+-------------+-----------+--------+-------+---------------------------
-#  character          | —           | $a0       | int    |   4   | the character to classify
-#  is_plus..is_divide | —           | $t1..$t4  | int    |   4   | one seq each (transient steps)
-#  plus_or_minus      | —           | $t5       | int    |   4   | transient step
-#  times_or_divide    | —           | $t6       | int    |   4   | transient step
-#  result             | —           | $v0       | int    |   4   | 1 for + - * /, else 0; returned
+#  C variable         | memory addr | register  | C type  | bytes | role / notes
+#  -------------------+-------------+-----------+---------+-------+---------------------------
+#  character          | —           | $a0       | int32_t |   4   | the character to classify
+#  is_plus..is_divide | —           | $t1..$t4  | int32_t |   4   | one seq each (transient steps)
+#  plus_or_minus      | —           | $t5       | int32_t |   4   | transient step
+#  times_or_divide    | —           | $t6       | int32_t |   4   | transient step
+#  result             | —           | $v0       | int32_t |   4   | 1 for + - * /, else 0; returned
 #
 #  A small leaf predicate, kept register-based: its locals are named
 #  condition steps (transient temporaries); it makes no `jal`, has no

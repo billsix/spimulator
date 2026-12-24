@@ -25,7 +25,7 @@
 # and a newline.  The student can add it back as an exercise.
 
 
-#PURPOSE:  Compare three string pairs with `int streq(const char*,
+#PURPOSE:  Compare three string pairs with `int32_t streq(const char*,
 #          const char*)` and print each result on its own line.
 #          streq returns 0 when equal and 1 when different — the
 #          inverse of what the name suggests, matching the book demo.
@@ -50,9 +50,9 @@
 #
 #  C variable    | memory addr     | register   | C type    | bytes | role / notes
 #  --------------+-----------------+------------+-----------+-------+---------------------------
-#  r1, r2, r3    | —               | $v0        | int       |   4   | streq results; each printed at once
+#  r1, r2, r3    | —               | $v0        | int32_t   |   4   | streq results; each printed at once
 #  str1,str2,str3| str* (.data)    | $a0/$a1    | char *    |   4   | addresses loaded before each jal
-#  return_value  | -12($fp)        | $v0 (copy) | int       |   4   | NEVER written (intentional bug); read at exit
+#  return_value  | -12($fp)        | $v0 (copy) | int32_t   |   4   | NEVER written (intentional bug); read at exit
 #  (saved $ra)   | -4($fp)         | —          | code addr |   4   | survives the three jal streq calls
 #  (saved $fp)   | -8($fp)         | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -65,7 +65,7 @@
 #  (arg) s2     | —           | $a1      | const char * |   4   | walked in place over string 2
 #  *s1          | —           | $t0      | char         |   4   | one byte of s1 this pass
 #  *s2          | —           | $t1      | char         |   4   | one byte of s2 this pass
-#  return value | —           | $v0      | int          |   4   | 0 if equal, 1 if different
+#  return value | —           | $v0      | int32_t      |   4   | 0 if equal, 1 if different
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (no args; just after the 1st `jal streq(str1, str2)`
@@ -99,7 +99,7 @@ str3:    .asciiz     "str1"
         .globl main
 
 
-# ---------- int streq(const char *s1, const char *s2) ----------
+# ---------- int32_t streq(const char *s1, const char *s2) ----------
 # Leaf helper: only $a0/$a1 (the args, walked in place) and $t0/$t1
 # scratch; $sp and $fp are not touched, and $ra returns to the caller.
 streq:
@@ -140,7 +140,7 @@ main:
         addiu $fp, $sp, 12
         # NOTE: -12($fp) (return_value) is intentionally left unwritten.
 
-        # int r1 = streq(str1, str2);
+        # int32_t r1 = streq(str1, str2);
         la $a0, str1
         la $a1, str2
         jal streq                    # $v0 = result (1: "str1" != "str2")
@@ -153,7 +153,7 @@ main:
         la $a0, nl
         syscall
 
-        # int r2 = streq(str1, str3);
+        # int32_t r2 = streq(str1, str3);
         la $a0, str1
         la $a1, str3
         jal streq                    # $v0 = 0 ("str1" == "str1")
@@ -166,7 +166,7 @@ main:
         la $a0, nl
         syscall
 
-        # int r3 = streq(str2, str3);
+        # int32_t r3 = streq(str2, str3);
         la $a0, str2
         la $a1, str3
         jal streq                    # $v0 = 1 ("str2" != "str1")

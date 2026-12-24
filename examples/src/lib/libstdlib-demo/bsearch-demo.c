@@ -38,19 +38,19 @@ const char fmt_eq[] = ") = ";
 const char fmt_idx[] = "idx ";
 const char fmt_nf[] = "not found";
 
-const int data[] = {5, 12, 23, 34, 47, 56, 67, 78, 89, 100};
-#define N ((unsigned)(sizeof data / sizeof data[0]))
+const int32_t data[] = {5, 12, 23, 34, 47, 56, 67, 78, 89, 100};
+#define N ((uint32_t)(sizeof data / sizeof data[0]))
 
-/* Comparator on ints — the classic `*(int*)a - *(int*)b` form.
+/* Comparator on ints — the classic `*(int32_t*)a - *(int32_t*)b` form.
  * Beware of overflow on very large/very negative values; safe
  * for the demo's modest ints. */
 int int_cmp(const void* a, const void* b) {
-  int ia = *(const int*)a;
-  int ib = *(const int*)b;
+  int32_t ia = *(const int32_t*)a;
+  int32_t ib = *(const int32_t*)b;
   return ia - ib;
 }
 
-const int keys[] = {
+const int32_t keys[] = {
     5,   /* first element */
     47,  /* middle, present */
     100, /* last element */
@@ -61,22 +61,22 @@ const int keys[] = {
     200, /* above the range */
     13,  /* between 12 and 23 — absent */
 };
-#define N_KEYS ((int)(sizeof keys / sizeof keys[0]))
+#define N_KEYS ((int32_t)(sizeof keys / sizeof keys[0]))
 
 __attribute__((noreturn)) void _start(void) {
-  int i;
-  int key;
-  int* found;
+  int32_t i;
+  int32_t key;
+  int32_t* found;
 
   for (i = 0; i < N_KEYS; i++) {
     key = keys[i];
-    found = (int*)bsearch(&key, data, N, sizeof(int), int_cmp);
+    found = (int32_t*)bsearch(&key, data, N, sizeof(int32_t), int_cmp);
     print_string(fmt_pre);
     print_int(key);
     print_string(fmt_eq);
     if (found) {
       print_string(fmt_idx);
-      print_int((int)(found - data));
+      print_int((int32_t)(found - data));
     } else {
       print_string(fmt_nf);
     }

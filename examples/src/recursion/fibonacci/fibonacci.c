@@ -84,11 +84,11 @@ const char usageMsg[] = "usage: fibonacci N\n";
 const char iterMsg[] = "iter: ";
 const char recMsg[] = "rec:  ";
 
-int fib_iter(int n) {
-  int a = 0;
-  int b = 1;
-  int i;
-  int t;
+int32_t fib_iter(int32_t n) {
+  int32_t a = 0;
+  int32_t b = 1;
+  int32_t i;
+  int32_t t;
   for (i = 0; i < n; i++) {
     t = a + b;
     a = b;
@@ -97,13 +97,13 @@ int fib_iter(int n) {
   return a;
 }
 
-int fib_rec(int n) {
+int32_t fib_rec(int32_t n) {
   if (n < 2) return n;
   return fib_rec(n - 1) + fib_rec(n - 2);
 }
 
 int my_main(int argc, char** argv) {
-  int n;
+  int32_t n;
 
   if (argc != 2) {
     print_string(usageMsg);

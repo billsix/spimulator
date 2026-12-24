@@ -43,14 +43,14 @@
 #
 #  C variable    | memory addr | register   | C type    | bytes | role / notes
 #  --------------+-------------+------------+-----------+-------+---------------------------
-#  open_file     | —           | (a branch) | int       |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file     | —           | (a branch) | int32_t   |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  argc          | —           | $a0        | int       |   4   | entry only; tested by the dispatch
-#  fd            | -12($fp)    | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
+#  fd            | -12($fp)    | $t0 (copy) | int32_t   |   4   | STDIN (0) or opened file descriptor
 #  argv1         | -16($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
-#  line_num      | -20($fp)    | $t0 (copy) | int       |   4   | current line number (1-based)
-#  line_started  | -24($fp)    | $t0 (copy) | int       |   4   | has the current line's number been printed?
+#  line_num      | -20($fp)    | $t0 (copy) | int32_t   |   4   | current line number (1-based)
+#  line_started  | -24($fp)    | $t0 (copy) | int32_t   |   4   | has the current line's number been printed?
 #  c             | -28($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
-#  bytes_read    | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
+#  bytes_read    | —           | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra)   | -4($fp)     | —          | code addr |   4   | jal print_padded
 #  (saved $fp)   | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -73,7 +73,7 @@ main:
         sw $fp, 20($sp)              # -> -8($fp)
         addiu $fp, $sp, 28
 
-        li $t0, 0                    # -.  int fd = STDIN;
+        li $t0, 0                    # -.  int32_t fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
         sw $zero, -16($fp)           # argv1 = 0
 
@@ -88,7 +88,7 @@ main:
         beq $t1, $0, read_setup      # -'  open_file = 0: stdin
 
 do_open:
-        lw $a0, -16($fp)             # -.  fd = (int)os_open(argv[1],
+        lw $a0, -16($fp)             # -.  fd = (int32_t)os_open(argv[1],
         li $v0, 13                   #  |       OS_O_RDONLY, 0);
         li $a1, 0                    #  |
         li $a2, 0                    #  |
@@ -172,18 +172,18 @@ usage:
         syscall                      # -'
 
 
-# void print_padded(int number, int width)
+# void print_padded(int32_t number, int32_t width)
 #
 #  SYMBOL TABLE (routine: print_padded)
 #
 #  C variable    | memory addr | register   | C type    | bytes | role / notes
 #  --------------+-------------+------------+-----------+-------+---------------------------
-#  number        | -8($fp)     | $a0        | int       |   4   | the value to print (arrives in $a0)
-#  width         | -12($fp)    | $a1, $t0   | int       |   4   | the field width (arrives in $a1)
-#  digits        | -16($fp)    | $t0 (copy) | int       |   4   | decimal digits in number
-#  t             | -20($fp)    | $t1 (copy) | int       |   4   | number, divided down by 10
-#  i             | -24($fp)    | $t0 (copy) | int       |   4   | spaces printed so far
-#  spaces        | -28($fp)    | $t1 (copy) | int       |   4   | width - digits
+#  number        | -8($fp)     | $a0        | int32_t   |   4   | the value to print (arrives in $a0)
+#  width         | -12($fp)    | $a1, $t0   | int32_t   |   4   | the field width (arrives in $a1)
+#  digits        | -16($fp)    | $t0 (copy) | int32_t   |   4   | decimal digits in number
+#  t             | -20($fp)    | $t1 (copy) | int32_t   |   4   | number, divided down by 10
+#  i             | -24($fp)    | $t0 (copy) | int32_t   |   4   | spaces printed so far
+#  spaces        | -28($fp)    | $t1 (copy) | int32_t   |   4   | width - digits
 #  (saved $fp)   | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  Counts number's digits, emits (width - digits) leading spaces, then
@@ -197,9 +197,9 @@ print_padded:
         sw $a1, -12($fp)             # width (arrives in $a1)
 
         # count digits
-        li $t0, 1                    # -.  int digits = 1;
+        li $t0, 1                    # -.  int32_t digits = 1;
         sw $t0, -16($fp)             # -'
-        lw $t1, -8($fp)              # -.  int t = number;
+        lw $t1, -8($fp)              # -.  int32_t t = number;
         sw $t1, -20($fp)             # -'
 pp_digit_loop:
         lw $t1, -20($fp)             # -.  while (t >= 10)

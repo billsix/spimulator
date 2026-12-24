@@ -59,11 +59,11 @@
 #  ------------+---------------+------------+-----------+-------+---------------------------
 #  argc        | —             | $a0        | int       |    4  | entry only; tested (== 3), then dead
 #  argv        | -12($fp)      | $t0 (copy) | char **   |    4  | homed; argv[1]/argv[2] opened
-#  fa          | -16($fp)      | $t0 (copy) | int       |    4  | file A descriptor
-#  fb          | -20($fp)      | $t0 (copy) | int       |    4  | file B descriptor
-#  la          | -24($fp)      | $t0 (copy) | int       |    4  | current line length of A (-1 at EOF)
-#  lb          | -28($fp)      | $t1 (copy) | int       |    4  | current line length of B (-1 at EOF)
-#  c           | —             | $v0        | int       |    4  | strcmp result; tested at once (transient)
+#  fa          | -16($fp)      | $t0 (copy) | int32_t   |    4  | file A descriptor
+#  fb          | -20($fp)      | $t0 (copy) | int32_t   |    4  | file B descriptor
+#  la          | -24($fp)      | $t0 (copy) | int32_t   |    4  | current line length of A (-1 at EOF)
+#  lb          | -28($fp)      | $t1 (copy) | int32_t   |    4  | current line length of B (-1 at EOF)
+#  c           | —             | $v0        | int32_t   |    4  | strcmp result; tested at once (transient)
 #  (saved $ra) | -4($fp)       | —          | code addr |    4  | jal read_line / jal strcmp
 #  (saved $fp) | -8($fp)       | —          | frame ptr |    4  | caller's frame pointer
 #
@@ -277,7 +277,7 @@ usage:
         syscall                      # -'
 
 
-# int read_line(int file_descriptor, char* buffer, int capacity)
+# int32_t read_line(int32_t file_descriptor, char* buffer, int32_t capacity)
 #
 # Read one line from file_descriptor into buffer (up to capacity-1 chars
 # + NUL), strip the trailing '\n'.  Returns the length, or -1 at EOF
@@ -289,13 +289,13 @@ usage:
 #
 #  C variable      | memory addr | register   | C type    | bytes | role / notes
 #  ----------------+-------------+------------+-----------+-------+---------------------------
-#  file_descriptor | -8($fp)     | $a0        | int       |   4   | file to read (arrives in $a0)
+#  file_descriptor | -8($fp)     | $a0        | int32_t   |   4   | file to read (arrives in $a0)
 #  buffer          | -12($fp)    | $a1, $t1   | char *    |   4   | destination line buffer (arrives in $a1)
-#  capacity        | -16($fp)    | $a2, $t0   | int       |   4   | buffer size (arrives in $a2)
-#  len             | -20($fp)    | $t2 (copy) | int       |   4   | bytes stored so far
+#  capacity        | -16($fp)    | $a2, $t0   | int32_t   |   4   | buffer size (arrives in $a2)
+#  len             | -20($fp)    | $t2 (copy) | int32_t   |   4   | bytes stored so far
 #  c               | -24($fp)    | $t3 (copy) | char      |   1   | the byte just read; read() writes it via &c
-#  n               | -28($fp)    | $t0 (copy) | long      |   4   | read() result: 1, or 0 at EOF
-#  room            | -32($fp)    | $t4 (copy) | int       |   4   | capacity - 1 (the last byte is for the NUL)
+#  n               | -28($fp)    | $t0 (copy) | int32_t   |   4   | read() result: 1, or 0 at EOF
+#  room            | -32($fp)    | $t4 (copy) | int32_t   |   4   | capacity - 1 (the last byte is for the NUL)
 #  (saved $fp)     | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 read_line:
         # prologue: read_line's 32-byte frame
@@ -306,7 +306,7 @@ read_line:
         sw $a1, -12($fp)             # buffer (arrives in $a1)
         sw $a2, -16($fp)             # capacity (arrives in $a2)
 
-        li $t2, 0                    # -.  int len = 0;
+        li $t2, 0                    # -.  int32_t len = 0;
         sw $t2, -20($fp)             # -'
         lw $t0, -16($fp)             # -.  room = capacity - 1;
         addi $t4, $t0, -1            #  |

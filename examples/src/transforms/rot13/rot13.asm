@@ -44,8 +44,8 @@
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  ch          | -8($fp)     | $t0 (copy) | int       |   4   | current byte (-1 at EOF); rotated in place
-#  offset      | —           | $t1        | int       |   4   | transient (ch-base+13), then the % 26 result
+#  ch          | -8($fp)     | $t0 (copy) | int32_t   |   4   | current byte (-1 at EOF); rotated in place
+#  offset      | —           | $t1        | int32_t   |   4   | transient (ch-base+13), then the % 26 result
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)

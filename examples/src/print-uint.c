@@ -11,9 +11,9 @@
 
 #include "io.h"
 
-void print_uint(unsigned int value) {
+void print_uint(uint32_t value) {
   char buf[16];
-  int pos = (int)sizeof(buf);
+  int32_t pos = (int32_t)sizeof(buf);
 
   do {
     pos--;
@@ -21,5 +21,5 @@ void print_uint(unsigned int value) {
     value /= 10u;
   } while (value != 0);
 
-  os_write(STDOUT, &buf[pos], (size_t)((int)sizeof(buf) - pos));
+  os_write(STDOUT, &buf[pos], (size_t)((int32_t)sizeof(buf) - pos));
 }

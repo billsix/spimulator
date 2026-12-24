@@ -76,19 +76,19 @@
 
 const char errMsg[] = "error";
 
-int cur;       /* current lookahead character (-1 at EOF) */
-int had_error; /* set when the current line fails to parse */
+int32_t cur;       /* current lookahead character (-1 at EOF) */
+int32_t had_error; /* set when the current line fails to parse */
 
 void advance(void) { cur = read_char(); }
 
 /* Skip spaces and tabs WITHIN a line — a newline ends an expression, so it is
  * deliberately not skipped here. */
 void skip_blanks(void) {
-  int is_space;
-  int is_tab;
-  int is_return;
-  int space_or_tab;
-  int is_blank;
+  int32_t is_space;
+  int32_t is_tab;
+  int32_t is_return;
+  int32_t space_or_tab;
+  int32_t is_blank;
 
   while (1) {
     is_space = cur == ' ';
@@ -107,16 +107,16 @@ double parse_expr(void); /* forward decl for the '(' expr ')' rule */
 
 /* factor := NUMBER | '-' factor | '(' expr ')' */
 double parse_factor(void) {
-  int at_least_zero;
-  int at_most_nine;
-  int is_digit;
-  int is_point;
-  int starts_number;
+  int32_t at_least_zero;
+  int32_t at_most_nine;
+  int32_t is_digit;
+  int32_t is_point;
+  int32_t starts_number;
   double value;
   double mantissa;
-  int fractional_digits;
-  int seen_digit;
-  int i;
+  int32_t fractional_digits;
+  int32_t seen_digit;
+  int32_t i;
 
   skip_blanks();
   if (cur == '-') {

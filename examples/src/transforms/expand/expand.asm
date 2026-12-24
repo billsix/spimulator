@@ -53,13 +53,13 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | entry only; tested, then dead
 #  argv        | —           | $a1        | char **   |   4   | entry only; argv[1] fetched
-#  open_file   | —           | (a branch) | int       |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
-#  fd          | -8($fp)     | $t0 (copy) | int       |   4   | STDIN (0) or opened file descriptor
+#  open_file   | —           | (a branch) | int32_t   |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  fd          | -8($fp)     | $t0 (copy) | int32_t   |   4   | STDIN (0) or opened file descriptor
 #  argv1       | -12($fp)    | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
-#  col         | -16($fp)    | $t0 (copy) | int       |   4   | current output column (resets at '\n')
+#  col         | -16($fp)    | $t0 (copy) | int32_t   |   4   | current output column (resets at '\n')
 #  c           | -20($fp)    | —          | char      |   1   | read byte's stack slot; &c passed to os_read
-#  bytes_read  | —           | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
-#  spaces, i   | —           | $t2        | int       |   4   | transient tab countdown (spaces - i)
+#  bytes_read  | —           | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the loop
+#  spaces, i   | —           | $t2        | int32_t   |   4   | transient tab countdown (spaces - i)
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  No #CANONICAL block: a tab expands to a run of spaces whose exact count a
@@ -79,7 +79,7 @@ main:
         sw $fp, 16($sp)              # save caller's $fp -> -4($fp)
         addiu $fp, $sp, 20
 
-        li $t0, 0                    # -.  int fd = STDIN;
+        li $t0, 0                    # -.  int32_t fd = STDIN;
         sw $t0, -8($fp)              # -'  fd = STDIN (0)
         sw $zero, -12($fp)           # argv1 = 0
 
@@ -95,7 +95,7 @@ main:
         beq $t1, $0, read_setup      # -'  "-" means stdin
 
 do_open:
-        lw $a0, -12($fp)             # -.  fd = (int)os_open(argv[1], 0, 0);
+        lw $a0, -12($fp)             # -.  fd = (int32_t)os_open(argv[1], 0, 0);
         li $v0, 13                   #  |
         li $a1, 0                    #  |
         li $a2, 0                    #  |

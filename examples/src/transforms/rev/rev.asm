@@ -64,13 +64,13 @@
 #
 #  C variable  | memory addr     | register   | C type    | bytes | role / notes
 #  ------------+-----------------+------------+-----------+-------+---------------------------
-#  open_file   | —               | (a branch) | int       |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
+#  open_file   | —               | (a branch) | int32_t   |   —   | the bne/beq on argv[1] below: falling into the open is open_file == 1
 #  argc        | —               | $a0        | int       |   4   | entry only; tested by the dispatch
-#  fd          | -12($fp)        | $t0 (copy) | int       |   4   | STDIN (0) or the opened file descriptor
+#  fd          | -12($fp)        | $t0 (copy) | int32_t   |   4   | STDIN (0) or the opened file descriptor
 #  argv1       | -16($fp)        | $t0 (copy) | char *    |   4   | argv[1]; "-"/FILE, kept for error msg
-#  len         | -20($fp)        | $t2 (copy) | int       |   4   | current line length (0..256)
+#  len         | -20($fp)        | $t2 (copy) | int32_t   |   4   | current line length (0..256)
 #  c           | -24($fp)        | —          | char      |   1   | read byte's stack slot; &c passed to os_read
-#  bytes_read  | —               | $v0        | long      |   4   | os_read's return; <= 0 ends the loop
+#  bytes_read  | —               | $v0        | int32_t   |   4   | os_read's return; <= 0 ends the loop
 #  (saved $ra) | -4($fp)         | —          | code addr |   4   | jal flush_reversed
 #  (saved $fp) | -8($fp)         | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -96,7 +96,7 @@ main:
         sw $fp, 16($sp)              # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li $t0, 0                    # -.  int fd = STDIN;
+        li $t0, 0                    # -.  int32_t fd = STDIN;
         sw $t0, -12($fp)             # -'  (STDIN is 0)
         sw $zero, -16($fp)           # argv1 = 0
 
@@ -112,7 +112,7 @@ main:
         beq $t1, $0, read_setup      # -'  open_file = 0: stdin
 
 do_open:
-        lw $a0, -16($fp)             # -.  fd = (int)os_open(argv[1],
+        lw $a0, -16($fp)             # -.  fd = (int32_t)os_open(argv[1],
         li $v0, 13                   #  |       OS_O_RDONLY, 0);
         li $a1, 0                    #  |
         li $a2, 0                    #  |
@@ -196,14 +196,14 @@ usage:
         syscall                      # -'
 
 
-# void flush_reversed(int length)
+# void flush_reversed(int32_t length)
 #
 #  SYMBOL TABLE (routine: flush_reversed)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  length      | -8($fp)     | $a0, $t0   | int       |   4   | bytes of buf to print (arrives in $a0)
-#  i           | -12($fp)    | $t3 (copy) | int       |   4   | backward-walk index, length-1 down to 0
+#  length      | -8($fp)     | $a0, $t0   | int32_t   |   4   | bytes of buf to print (arrives in $a0)
+#  i           | -12($fp)    | $t3 (copy) | int32_t   |   4   | backward-walk index, length-1 down to 0
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  Prints buf[length-1] .. buf[0], then '\n'.  flush_reversed makes no

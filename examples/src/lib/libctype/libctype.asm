@@ -28,7 +28,7 @@
 # isdigit(character) — 1 if character in '0'..'9' else 0
 #
 # Adapted from musl src/ctype/isdigit.character.
-# C: return (unsigned)character - '0' < 10;
+# C: return (uint32_t)character - '0' < 10;
 #
 # int isdigit(int character)
 #
@@ -41,7 +41,7 @@
 #--------------------------------------------------------------
         .globl  isdigit
 isdigit:
-        addiu   $v0, $a0, -48       # -.  return (unsigned)character - '0' < 10;
+        addiu   $v0, $a0, -48       # -.  return (uint32_t)character - '0' < 10;
         sltiu   $v0, $v0, 10        #  |  $v0 = ($v0 <u 10) ? 1 : 0
         jr      $ra                 # -'
 
@@ -49,7 +49,7 @@ isdigit:
 # isalpha(character) — 1 if character in 'A'..'Z' or 'a'..'z' else 0
 #
 # Adapted from musl src/ctype/isalpha.character.
-# C: return ((unsigned)character | 32) - 'a' < 26;
+# C: return ((uint32_t)character | 32) - 'a' < 26;
 #
 # Bit-OR with 32 folds 'A'..'Z' to 'a'..'z' (bit 5 is the only
 # difference between the two ranges), so one unsigned range
@@ -62,12 +62,12 @@ isdigit:
 #  C variable | memory addr | register | C type   | bytes | role / notes
 #  -----------+-------------+----------+----------+-------+----------------------------
 #  character  | —           | $a0      | int      |   4   | the argument (low 8 bits used)
-#  (folded)   | —           | $t0      | unsigned |   4   | character OR 32, minus 'a'; transient
+#  (folded)   | —           | $t0      | uint32_t |   4   | character OR 32, minus 'a'; transient
 #  (return)   | —           | $v0      | int      |   4   | 1 if a letter, else 0
 #--------------------------------------------------------------
         .globl  isalpha
 isalpha:
-        ori     $t0, $a0, 32        # -.  return ((unsigned)character | 32) ...
+        ori     $t0, $a0, 32        # -.  return ((uint32_t)character | 32) ...
         addiu   $t0, $t0, -97       #  |  ... - 'a' < 26;  ($t0 -= 'a')
         sltiu   $v0, $t0, 26        #  |  $v0 = ($t0 <u 26) ? 1 : 0
         jr      $ra                 # -'
@@ -89,7 +89,7 @@ isalpha:
 #  C variable | memory addr | register | C type   | bytes | role / notes
 #  -----------+-------------+----------+----------+-------+----------------------------
 #  character  | —           | $a0      | int      |   4   | the argument (low 8 bits used)
-#  (test)     | —           | $t0      | unsigned |   4   | the inlined range checks, transient
+#  (test)     | —           | $t0      | uint32_t |   4   | the inlined range checks, transient
 #  (return)   | —           | $v0      | int      |   4   | 1 if a letter or digit, else 0
 #--------------------------------------------------------------
         .globl  isalnum
@@ -109,7 +109,7 @@ isalnum_yes:
 # isupper(character) — 1 if character in 'A'..'Z' else 0
 #
 # Adapted from musl src/ctype/isupper.character.
-# C: return (unsigned)character - 'A' < 26;
+# C: return (uint32_t)character - 'A' < 26;
 #
 # int isupper(int character)
 #
@@ -122,7 +122,7 @@ isalnum_yes:
 #--------------------------------------------------------------
         .globl  isupper
 isupper:
-        addiu   $v0, $a0, -65       # -.  return (unsigned)character - 'A' < 26;
+        addiu   $v0, $a0, -65       # -.  return (uint32_t)character - 'A' < 26;
         sltiu   $v0, $v0, 26        #  |  in 0..25?
         jr      $ra                 # -'
 
@@ -130,7 +130,7 @@ isupper:
 # islower(character) — 1 if character in 'a'..'z' else 0
 #
 # Adapted from musl src/ctype/islower.character.
-# C: return (unsigned)character - 'a' < 26;
+# C: return (uint32_t)character - 'a' < 26;
 #
 # int islower(int character)
 #
@@ -143,7 +143,7 @@ isupper:
 #--------------------------------------------------------------
         .globl  islower
 islower:
-        addiu   $v0, $a0, -97       # -.  return (unsigned)character - 'a' < 26;
+        addiu   $v0, $a0, -97       # -.  return (uint32_t)character - 'a' < 26;
         sltiu   $v0, $v0, 26        #  |  in 0..25?
         jr      $ra                 # -'
 
@@ -151,7 +151,7 @@ islower:
 # isspace(character) — 1 if character is C-locale whitespace, else 0
 #
 # Adapted from musl src/ctype/isspace.character.
-# C: return character == ' ' || (unsigned)character - '\t' < 5;
+# C: return character == ' ' || (uint32_t)character - '\t' < 5;
 #
 # The whitespace set is { ' ', '\t', '\n', '\v', '\f', '\r' }.
 # '\t' through '\r' are 5 consecutive bytes (0x09..0x0d); a
@@ -165,14 +165,14 @@ islower:
 #  C variable | memory addr | register | C type   | bytes | role / notes
 #  -----------+-------------+----------+----------+-------+----------------------------
 #  character  | —           | $a0      | int      |   4   | the argument (low 8 bits used)
-#  (test)     | —           | $t0      | unsigned |   4   | ' ', then character - '\t', transient
+#  (test)     | —           | $t0      | uint32_t |   4   | ' ', then character - '\t', transient
 #  (return)   | —           | $v0      | int      |   4   | 1 if C-locale whitespace, else 0
 #--------------------------------------------------------------
         .globl  isspace
 isspace:
         li      $t0, 32             # -.  return character == ' ' || ...;
         beq     $a0, $t0, isspace_yes #  |  character == ' ' -> return 1
-        addiu   $t0, $a0, -9        #  |  ... || (unsigned)character - '\t' < 5
+        addiu   $t0, $a0, -9        #  |  ... || (uint32_t)character - '\t' < 5
         sltiu   $v0, $t0, 5         #  |  in 0..4?
         jr      $ra                 # -'
 isspace_yes:
@@ -196,7 +196,7 @@ isspace_yes:
 #  C variable | memory addr | register | C type   | bytes | role / notes
 #  -----------+-------------+----------+----------+-------+----------------------------
 #  character  | —           | $a0      | int      |   4   | the argument (low 8 bits used)
-#  (test)     | —           | $t0      | unsigned |   4   | the inlined islower check, transient
+#  (test)     | —           | $t0      | uint32_t |   4   | the inlined islower check, transient
 #  (return)   | —           | $v0      | int      |   4   | the uppercase byte, or character
 #--------------------------------------------------------------
         .globl  toupper
@@ -226,7 +226,7 @@ toupper_keep:
 #  C variable | memory addr | register | C type   | bytes | role / notes
 #  -----------+-------------+----------+----------+-------+----------------------------
 #  character  | —           | $a0      | int      |   4   | the argument (low 8 bits used)
-#  (test)     | —           | $t0      | unsigned |   4   | the inlined isupper check, transient
+#  (test)     | —           | $t0      | uint32_t |   4   | the inlined isupper check, transient
 #  (return)   | —           | $v0      | int      |   4   | the lowercase byte, or character
 #--------------------------------------------------------------
         .globl  tolower

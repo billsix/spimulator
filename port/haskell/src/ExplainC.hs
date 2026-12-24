@@ -155,14 +155,14 @@ forms =
     operatorForm "not" 2 ShapeUnary "~",
     form "abs" 2 ShapeAbsolute,
     form "lui" 2 ShapeLoadUpper,
-    memoryForm "lw" ShapeLoad "int",
-    memoryForm "lh" ShapeLoad "short",
-    memoryForm "lhu" ShapeLoad "unsigned short",
-    memoryForm "lb" ShapeLoad "signed char",
-    memoryForm "lbu" ShapeLoad "unsigned char",
-    memoryForm "sw" ShapeStore "int",
-    memoryForm "sh" ShapeStore "short",
-    memoryForm "sb" ShapeStore "char",
+    memoryForm "lw" ShapeLoad "int32_t",
+    memoryForm "lh" ShapeLoad "int16_t",
+    memoryForm "lhu" ShapeLoad "uint16_t",
+    memoryForm "lb" ShapeLoad "int8_t",
+    memoryForm "lbu" ShapeLoad "uint8_t",
+    memoryForm "sw" ShapeStore "int32_t",
+    memoryForm "sh" ShapeStore "int16_t",
+    memoryForm "sb" ShapeStore "int8_t",
     operatorForm "beq" 3 ShapeBranchTwo "==",
     operatorForm "bne" 3 ShapeBranchTwo "!=",
     operatorForm "blt" 3 ShapeBranchTwo "<",
@@ -404,11 +404,11 @@ cValue operand
 -- expression (C: @explain_render_memory@).
 --
 -- >>> renderMemory (const Nothing) "lw" (classifyOperand "-8($fp)")
--- "*(int *)(fp - 8)"
+-- "*(int32_t *)(fp - 8)"
 -- >>> renderMemory (const Nothing) "lbu" (classifyOperand "($t0)")
--- "*(unsigned char *)t0"
+-- "*(uint8_t *)t0"
 -- >>> renderMemory (const Nothing) "sw" (classifyOperand "table+4")
--- "*(int *)((char *)&table + 4)"
+-- "*(int32_t *)((char *)&table + 4)"
 -- >>> renderMemory (const (Just "sum")) "sw" (classifyOperand "-8($fp)")
 -- "sum"
 renderMemory :: (String -> Maybe String) -> String -> Operand -> String
@@ -425,7 +425,7 @@ renderMemory variableOf mnemonic operand = case variableOf (operandText operand)
   where
     cType :: String
     cType = case [formType f | f <- forms, not (null (formType f)), formMnemonic f == mnemonic] of
-      [] -> "int"
+      [] -> "int32_t"
       types -> last types
     base :: String
     base = registerNames !! operandRegister operand
@@ -436,7 +436,7 @@ renderMemory variableOf mnemonic operand = case variableOf (operandText operand)
 -- >>> renderC (const Nothing) (maybe emptyStatement fst (parseStatement "addiu $sp, $sp, -8"))
 -- Just "sp = sp - 8;"
 -- >>> renderC (const Nothing) (maybe emptyStatement fst (parseStatement "bgeu $t0, $t1, done"))
--- Just "if ((unsigned)t0 >= (unsigned)t1) goto done;"
+-- Just "if ((uint32_t)t0 >= (uint32_t)t1) goto done;"
 -- >>> renderC (const Nothing) (maybe emptyStatement fst (parseStatement "div $t0, $t1"))
 -- Just "lo = t0 / t1; hi = t0 % t1;"
 renderC :: (String -> Maybe String) -> Statement -> Maybe String
@@ -457,7 +457,7 @@ renderC variableOf statement = take 159 . render <$> findForm statement
     render :: Form -> String
     render f =
       let cast :: String
-          cast = if formUnsigned f then "(unsigned)" else ""
+          cast = if formUnsigned f then "(uint32_t)" else ""
           operator :: String
           operator = formOperator f
        in case formShape f of

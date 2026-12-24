@@ -3,13 +3,13 @@ comment that heads it in the assembly file), then the instructions that carry it
 out: the line number, the instruction as written, the same thing in C, and what
 changed. A C statement that takes several instructions is shown, indented, above
 them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops
-its `$`.
+its `$`. `int32_t` is C's `int` with its size, 32 bits, in the name.
 
 [startup code: 6 instructions set up argc and argv, then called main]
 in main:
 the frame
    34  addiu $sp, $sp, -16        sp = sp - 16;                  sp = an address
-   35  sw $fp, 8($sp)             *(int *)(sp + 8) = fp;         *(int *)(sp + 8) = 0
+   35  sw $fp, 8($sp)             *(int32_t *)(sp + 8) = fp;     *(int32_t *)(sp + 8) = 0
    36  addiu $fp, $sp, 16         fp = sp + 16;                  fp = an address
 sum = 0;
    39  li $t1, 0                  t1 = 0;                        t1 = 0

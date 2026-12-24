@@ -51,7 +51,7 @@ const char msg_q_nl[] = "'\n";
 
 // doc-region-begin first tests
 __attribute__((noreturn)) void _start(void) {
-  int c;
+  int32_t c;
 
   for (c = 32; c <= 126; c++) {
     print_string(msg_c_eq);

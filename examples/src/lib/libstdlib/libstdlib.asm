@@ -34,7 +34,7 @@
 #  C variable    | memory addr           | register | C type     | bytes | role / notes
 #  --------------+-----------------------+----------+------------+-------+----------------------------
 #  handlers[]    | handlers (.data)      | —        | fn ptr[32] |  128  | void (*handlers[32])(void): registered handlers
-#  handler_count | handler_count (.data) | —        | int        |   4   | how many are registered
+#  handler_count | handler_count (.data) | —        | int32_t    |   4   | how many are registered
 #==============================================================
 
         .text
@@ -46,7 +46,7 @@
 # Adapted from musl src/stdlib/atoi.c.
 # C:
 #   int atoi(const char *string) {
-#       int n=0, neg=0;
+#       int32_t n=0, neg=0;
 #       while (isspace(*string)) string++;
 #       switch (*string) { case '-': neg=1; case '+': string++; }
 #       while (isdigit(*string))
@@ -75,13 +75,13 @@
 #  C variable  | memory addr | register | C type       | bytes | role / notes
 #  ------------+-------------+----------+--------------+-------+----------------------------
 #  string      | —           | $s0      | const char * |   4   | the cursor (arrives in $a0)
-#  n           | —           | $s1      | int          |   4   | accumulator, kept NEGATIVE (so INT_MIN fits)
-#  neg         | —           | $s2      | int          |   4   | 1 if a '-' sign was read
-#  (digit)     | —           | $t0      | int          |   4   | transient: *string - '0'
+#  n           | —           | $s1      | int32_t      |   4   | accumulator, kept NEGATIVE (so INT_MIN fits)
+#  neg         | —           | $s2      | int32_t      |   4   | 1 if a '-' sign was read
+#  (digit)     | —           | $t0      | int32_t      |   4   | transient: *string - '0'
 #  (saved $ra) | 0($sp)      | —        | code addr    |   4   | across jal isspace / isdigit
 #  (saved $s0) | 4($sp)      | —        | char *       |   4   | the caller's $s0
-#  (saved $s1) | 8($sp)      | —        | int          |   4   | the caller's $s1
-#  (saved $s2) | 12($sp)     | —        | int          |   4   | the caller's $s2
+#  (saved $s1) | 8($sp)      | —        | int32_t      |   4   | the caller's $s1
+#  (saved $s2) | 12($sp)     | —        | int32_t      |   4   | the caller's $s2
 #  (return)    | —           | $v0      | int          |   4   | neg ? n : -n
 #--------------------------------------------------------------
         .globl  atoi
@@ -95,7 +95,7 @@ atoi:
 
         # Initialize: $s0 = string, $s1 = 0 (n), $s2 = 0 (neg)
         move    $s0, $a0            # string (arrives in $a0)
-        li      $s1, 0              # -.  int n = 0, neg = 0;
+        li      $s1, 0              # -.  int32_t n = 0, neg = 0;
         li      $s2, 0              # -'
 
         # ── Skip whitespace: while (isspace(*string)) string++; ──
@@ -241,10 +241,10 @@ absolute_pos:
 #
 #  SYMBOL TABLE (routine: _Exit — leaf, never returns)
 #
-#  C variable  | memory addr | register | C type | bytes | role / notes
-#  ------------+-------------+----------+--------+-------+----------------------------
-#  status      | —           | $a0      | int    |   4   | the exit status the shell sees as $?
-#  (syscall #) | —           | $v0      | int    |   4   | 17 = exit2 (status in $a0)
+#  C variable  | memory addr | register | C type  | bytes | role / notes
+#  ------------+-------------+----------+---------+-------+----------------------------
+#  status      | —           | $a0      | int     |   4   | the exit status the shell sees as $?
+#  (syscall #) | —           | $v0      | int32_t |   4   | 17 = exit2 (status in $a0)
 #--------------------------------------------------------------
         .globl  _Exit
 _Exit:
@@ -309,7 +309,7 @@ _Exit:
 #  element_size  | —           | $s3      | unsigned     |   4   | arrives in $a3
 #  compare       | —           | $t0, $s4 | fn ptr       |   4   | 5th arg: the caller's 16($sp), read at entry
 #  try           | —           | $s5      | void *       |   4   | the candidate; kept across the call
-#  sign          | —           | $v0      | int          |   4   | compare's result, tested at once
+#  sign          | —           | $v0      | int32_t      |   4   | compare's result, tested at once
 #  (saved $ra)   | 0($sp)      | —        | code addr    |   4   | across the jalr
 #  (saved $s0)   | 4($sp)      | —        | —            |   4   | the caller's $s0
 #  (saved $s1)   | 8($sp)      | —        | —            |   4   | the caller's $s1
@@ -357,7 +357,7 @@ bsearch_loop:
         addu    $s5, $s1, $t1       # -'  try = array + offset  (kept in $s5)
 
         # Call compare(key, try).
-        move    $a0, $s0            # -.  int sign = compare(key, try);
+        move    $a0, $s0            # -.  int32_t sign = compare(key, try);
         move    $a1, $s5            #  |
         jalr    $s4                 # -'  *** the indirect call ***
 
@@ -431,11 +431,11 @@ handler_count:   .word  0
 #
 #  SYMBOL TABLE (routine: atexit — leaf, register-based)
 #
-#  C variable | memory addr | register | C type | bytes | role / notes
-#  -----------+-------------+----------+--------+-------+----------------------------
-#  function   | —           | $a0      | fn ptr |   4   | the handler to register
-#  (count)    | —           | $t0      | int    |   4   | working copy of handler_count
-#  (return)   | —           | $v0      | int    |   4   | 0, or -1 when the table is full
+#  C variable | memory addr | register | C type  | bytes | role / notes
+#  -----------+-------------+----------+---------+-------+----------------------------
+#  function   | —           | $a0      | fn ptr  |   4   | the handler to register
+#  (count)    | —           | $t0      | int32_t |   4   | working copy of handler_count
+#  (return)   | —           | $v0      | int     |   4   | 0, or -1 when the table is full
 #--------------------------------------------------------------
         .globl  atexit
 atexit:
@@ -485,7 +485,7 @@ atexit_full:
 #  C variable  | memory addr | register | C type    | bytes | role / notes
 #  ------------+-------------+----------+-----------+-------+----------------------------
 #  status      | —           | $s1      | int       |   4   | arrives in $a0; handed to _Exit
-#  i           | —           | $s0      | int       |   4   | handler index, counts down to 0
+#  i           | —           | $s0      | int32_t   |   4   | handler index, counts down to 0
 #  (handlers)  | —           | $s2      | fn ptr *  |   4   | &handlers[0], the loop's base
 #  (fn)        | —           | $t1      | fn ptr    |   4   | transient: handlers[i]
 #  (saved $ra) | 0($sp)      | —        | code addr |   4   | never restored: exit tail-calls _Exit
@@ -504,7 +504,7 @@ exit:
 
         move    $s1, $a0            # status (arrives in $a0)
 # doc-region-begin exit loop
-        lw      $s0, handler_count  # -.  int i = handler_count - 1;
+        lw      $s0, handler_count  # -.  int32_t i = handler_count - 1;
         addiu   $s0, $s0, -1        # -'
         la      $s2, handlers       # &handlers[0], the loop's base
 

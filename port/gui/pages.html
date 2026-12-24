@@ -531,7 +531,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:bgeu">
 <h2>bgeu: branch if greater than or equal unsigned</h2>
 <p>Goes to the label if the first unsigned value is not less than the second.</p>
-<p>In C: <code>if ((unsigned)rs &gt;= (unsigned)rt) goto label;</code></p>
+<p>In C: <code>if ((uint32_t)rs &gt;= (uint32_t)rt) goto label;</code></p>
 <p>Branch if Greater or Equal (unsigned) — branch if $rs &gt;= $rt unsigned. Expands to <code>sltu $at, $rs, $rt</code> + <code>beq $at, $0, label</code>.</p>
 <p>It is a <a href="#term:pseudo-instruction">pseudo-instruction</a>: the assembler writes real instructions in its place. The program window shows them as you step.</p>
 <p>See also: <a href="#table:instructions">All instructions</a></p>
@@ -593,7 +593,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:bgtu">
 <h2>bgtu: branch if greater than unsigned</h2>
 <p>Goes to the label if the first unsigned value is greater than the second.</p>
-<p>In C: <code>if ((unsigned)rs &gt; (unsigned)rt) goto label;</code></p>
+<p>In C: <code>if ((uint32_t)rs &gt; (uint32_t)rt) goto label;</code></p>
 <p>Branch if Greater Than (unsigned) — branch if $rs &gt; $rt unsigned. Expands to <code>sltu $at, $rt, $rs</code> + <code>bne $at, $0, label</code>.</p>
 <p>It is a <a href="#term:pseudo-instruction">pseudo-instruction</a>: the assembler writes real instructions in its place. The program window shows them as you step.</p>
 <p>See also: <a href="#table:instructions">All instructions</a></p>
@@ -631,7 +631,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:bleu">
 <h2>bleu: branch if less than or equal unsigned</h2>
 <p>Goes to the label if the first unsigned value is not greater than the second.</p>
-<p>In C: <code>if ((unsigned)rs &lt;= (unsigned)rt) goto label;</code></p>
+<p>In C: <code>if ((uint32_t)rs &lt;= (uint32_t)rt) goto label;</code></p>
 <p>Branch if Less or Equal (unsigned) — branch if $rs &lt;= $rt unsigned. Expands to <code>sltu $at, $rt, $rs</code> + <code>beq $at, $0, label</code>.</p>
 <p>It is a <a href="#term:pseudo-instruction">pseudo-instruction</a>: the assembler writes real instructions in its place. The program window shows them as you step.</p>
 <p>See also: <a href="#table:instructions">All instructions</a></p>
@@ -669,7 +669,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:bltu">
 <h2>bltu: branch if less than unsigned</h2>
 <p>Goes to the label if the first unsigned value is less than the second.</p>
-<p>In C: <code>if ((unsigned)rs &lt; (unsigned)rt) goto label;</code></p>
+<p>In C: <code>if ((uint32_t)rs &lt; (uint32_t)rt) goto label;</code></p>
 <p>Branch if Less Than (unsigned) — branch if $rs &lt; $rt unsigned. Expands to <code>sltu $at, $rs, $rt</code> + <code>bne $at, $0, label</code>.</p>
 <p>It is a <a href="#term:pseudo-instruction">pseudo-instruction</a>: the assembler writes real instructions in its place. The program window shows them as you step.</p>
 <p>See also: <a href="#table:instructions">All instructions</a></p>
@@ -1431,7 +1431,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:lb">
 <h2>lb: load byte</h2>
 <p>Copies 1 byte from memory to a register, keeping the sign.</p>
-<p>In C: <code>rt = *(signed char *)(base + offset);</code></p>
+<p>In C: <code>rt = *(int8_t *)(base + offset);</code></p>
 <p>Written: <code>lb</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0x80000000</code>.</p>
@@ -1442,7 +1442,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:lbu">
 <h2>lbu: load byte unsigned</h2>
 <p>Copies 1 byte from memory to a register, filling the rest with 0.</p>
-<p>In C: <code>rt = *(unsigned char *)(base + offset);</code></p>
+<p>In C: <code>rt = *(uint8_t *)(base + offset);</code></p>
 <p>Written: <code>lbu</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0x90000000</code>.</p>
@@ -1485,7 +1485,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:lh">
 <h2>lh: load halfword</h2>
 <p>Copies 2 bytes from memory to a register, keeping the sign.</p>
-<p>In C: <code>rt = *(short *)(base + offset);</code></p>
+<p>In C: <code>rt = *(int16_t *)(base + offset);</code></p>
 <p>Written: <code>lh</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0x84000000</code>.</p>
@@ -1496,7 +1496,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:lhu">
 <h2>lhu: load halfword unsigned</h2>
 <p>Copies 2 bytes from memory to a register, filling the rest with 0.</p>
-<p>In C: <code>rt = *(unsigned short *)(base + offset);</code></p>
+<p>In C: <code>rt = *(uint16_t *)(base + offset);</code></p>
 <p>Written: <code>lhu</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0x94000000</code>.</p>
@@ -1528,7 +1528,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:ll">
 <h2>ll: load linked</h2>
 <p>Copies a word from memory and marks the address, so that <code>sc</code> can tell whether it was changed since.</p>
-<p>In C: <code>rt = *(int *)(base + offset);</code></p>
+<p>In C: <code>rt = *(int32_t *)(base + offset);</code></p>
 <p>Written: <code>ll</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0xc0000000</code>.</p>
@@ -1555,7 +1555,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:lw">
 <h2>lw: load word</h2>
 <p>Copies 4 bytes from memory to a register.</p>
-<p>In C: <code>rt = *(int *)(base + offset);</code></p>
+<p>In C: <code>rt = *(int32_t *)(base + offset);</code></p>
 <p>Written: <code>lw</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0x8c000000</code>.</p>
@@ -2172,7 +2172,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:remu">
 <h2>remu: remainder unsigned</h2>
 <p>Writes the remainder of an unsigned division.</p>
-<p>In C: <code>rd = (unsigned)rs % (unsigned)rt;</code></p>
+<p>In C: <code>rd = (uint32_t)rs % (uint32_t)rt;</code></p>
 <p>Unsigned Remainder — set $rd = $rs % $rt unsigned. Expands to a zero-divisor check, then <code>divu $rs, $rt</code> + <code>mfhi $rd</code>.</p>
 <p>It is a <a href="#term:pseudo-instruction">pseudo-instruction</a>: the assembler writes real instructions in its place. The program window shows them as you step.</p>
 <p>See also: <a href="#table:instructions">All instructions</a></p>
@@ -2280,7 +2280,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:sb">
 <h2>sb: store byte</h2>
 <p>Copies the low byte of a register to memory.</p>
-<p>In C: <code>*(char *)(base + offset) = rt;</code></p>
+<p>In C: <code>*(int8_t *)(base + offset) = rt;</code></p>
 <p>Written: <code>sb</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0xa0000000</code>.</p>
@@ -2372,7 +2372,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:sgeu">
 <h2>sgeu: set if greater than or equal unsigned</h2>
 <p>Writes 1 if the first unsigned register is not less than the second, and 0 if not.</p>
-<p>In C: <code>rd = (unsigned)rs &gt;= (unsigned)rt;</code></p>
+<p>In C: <code>rd = (uint32_t)rs &gt;= (uint32_t)rt;</code></p>
 <p>Set if Greater or Equal (unsigned).</p>
 <p>It is a <a href="#term:pseudo-instruction">pseudo-instruction</a>: the assembler writes real instructions in its place. The program window shows them as you step.</p>
 <p>See also: <a href="#table:instructions">All instructions</a></p>
@@ -2388,7 +2388,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:sgtu">
 <h2>sgtu: set if greater than unsigned</h2>
 <p>Writes 1 if the first unsigned register is greater than the second, and 0 if not.</p>
-<p>In C: <code>rd = (unsigned)rs &gt; (unsigned)rt;</code></p>
+<p>In C: <code>rd = (uint32_t)rs &gt; (uint32_t)rt;</code></p>
 <p>Set if Greater Than (unsigned).</p>
 <p>It is a <a href="#term:pseudo-instruction">pseudo-instruction</a>: the assembler writes real instructions in its place. The program window shows them as you step.</p>
 <p>See also: <a href="#table:instructions">All instructions</a></p>
@@ -2396,7 +2396,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:sh">
 <h2>sh: store halfword</h2>
 <p>Copies the low 2 bytes of a register to memory.</p>
-<p>In C: <code>*(short *)(base + offset) = rt;</code></p>
+<p>In C: <code>*(int16_t *)(base + offset) = rt;</code></p>
 <p>Written: <code>sh</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0xa4000000</code>.</p>
@@ -2415,7 +2415,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:sleu">
 <h2>sleu: set if less than or equal unsigned</h2>
 <p>Writes 1 if the first unsigned register is not greater than the second, and 0 if not.</p>
-<p>In C: <code>rd = (unsigned)rs &lt;= (unsigned)rt;</code></p>
+<p>In C: <code>rd = (uint32_t)rs &lt;= (uint32_t)rt;</code></p>
 <p>Set if Less or Equal (unsigned).</p>
 <p>It is a <a href="#term:pseudo-instruction">pseudo-instruction</a>: the assembler writes real instructions in its place. The program window shows them as you step.</p>
 <p>See also: <a href="#table:instructions">All instructions</a></p>
@@ -2465,7 +2465,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:sltiu">
 <h2>sltiu: set on less than immediate unsigned</h2>
 <p>Writes 1 if the unsigned register is less than the constant, and 0 if not.</p>
-<p>In C: <code>rt = (unsigned)rs &lt; (unsigned)imm;</code></p>
+<p>In C: <code>rt = (uint32_t)rs &lt; (uint32_t)imm;</code></p>
 <p>Written: <code>sltiu</code> <a href="#field:rt">rt</a>, <a href="#field:rs">rs</a>, <a href="#field:immediate">imm</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0x2c000000</code>.</p>
@@ -2477,7 +2477,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:sltu">
 <h2>sltu: set on less than unsigned</h2>
 <p>Writes 1 if the first unsigned register is less than the second, and 0 if not.</p>
-<p>In C: <code>rd = (unsigned)rs &lt; (unsigned)rt;</code></p>
+<p>In C: <code>rd = (uint32_t)rs &lt; (uint32_t)rt;</code></p>
 <p>Written: <code>sltu</code> <a href="#field:rd">rd</a>, <a href="#field:rs">rs</a>, <a href="#field:rt">rt</a></p>
 <p>Its 32 bits are laid out as <a href="#format:R">R-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:rd">rd</a> (5) <a href="#field:shamt">shamt</a> (5) <a href="#field:funct">funct</a> (6).</p>
 <p>The bits that are always the same: <code>0x0000002b</code>.</p>
@@ -2535,7 +2535,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:srl">
 <h2>srl: shift right logical</h2>
 <p>Moves the bits right by a fixed number of places and fills with 0; each place divides an unsigned number by 2.</p>
-<p>In C: <code>rd = (unsigned)rt &gt;&gt; shamt;</code></p>
+<p>In C: <code>rd = (uint32_t)rt &gt;&gt; shamt;</code></p>
 <p>Written: <code>srl</code> <a href="#field:rd">rd</a>, <a href="#field:rt">rt</a>, <a href="#field:shamt">shamt</a></p>
 <p>Its 32 bits are laid out as <a href="#format:R">R-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:rd">rd</a> (5) <a href="#field:shamt">shamt</a> (5) <a href="#field:funct">funct</a> (6).</p>
 <p>The bits that are always the same: <code>0x00000002</code>.</p>
@@ -2545,7 +2545,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:srlv">
 <h2>srlv: shift right logical variable</h2>
 <p>Moves the bits right by the number of places a register holds, and fills with 0.</p>
-<p>In C: <code>rd = (unsigned)rt &gt;&gt; rs;</code></p>
+<p>In C: <code>rd = (uint32_t)rt &gt;&gt; rs;</code></p>
 <p>Written: <code>srlv</code> <a href="#field:rd">rd</a>, <a href="#field:rt">rt</a>, <a href="#field:rs">rs</a></p>
 <p>Its 32 bits are laid out as <a href="#format:R">R-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:rd">rd</a> (5) <a href="#field:shamt">shamt</a> (5) <a href="#field:funct">funct</a> (6).</p>
 <p>The bits that are always the same: <code>0x00000006</code>.</p>
@@ -2611,7 +2611,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <section id="instr:sw">
 <h2>sw: store word</h2>
 <p>Copies the 4 bytes in a register to memory.</p>
-<p>In C: <code>*(int *)(base + offset) = rt;</code></p>
+<p>In C: <code>*(int32_t *)(base + offset) = rt;</code></p>
 <p>Written: <code>sw</code> <a href="#field:rt">rt</a>, <a href="#term:base-offset">address</a></p>
 <p>Its 32 bits are laid out as <a href="#format:I">I-type</a>, with this many bits for each field: <a href="#field:opcode">opcode</a> (6) <a href="#field:rs">rs</a> (5) <a href="#field:rt">rt</a> (5) <a href="#field:immediate">immediate</a> (16).</p>
 <p>The bits that are always the same: <code>0xac000000</code>.</p>
@@ -3251,6 +3251,12 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <p><code>-8($fp)</code> means: the memory 8 bytes below the address in $fp. A function finds each of its variables this way, because $fp stays put while the function runs.</p>
 <p>See also: <a href="#reg:fp">$fp</a>, <a href="#term:stack">the stack</a>, <a href="#instr:lw">lw</a>, <a href="#instr:sw">sw</a>, <a href="#table:terms">Terms</a></p>
 </section>
+<section id="term:sized-types">
+<h2>int32_t</h2>
+<p>A C integer 32 bits wide, as a register is; it is the type that C calls <code>int</code> here. uint32_t is the same without a sign, and int16_t and int8_t are 2 bytes and 1 byte wide.</p>
+<p>The number in the name is the number of bits, and it says which instruction moves the value: [[instr:lw]] for 32, [[instr:lh]] and [[instr:lhu]] for 16, [[instr:lb]] and [[instr:lbu]] for 8. The names come from C's <code>&lt;stdint.h&gt;</code>.</p>
+<p>See also: <a href="#term:sign-extension">sign extension</a>, <a href="#instr:lw">lw</a>, <a href="#instr:lb">lb</a>, <a href="#table:terms">Terms</a></p>
+</section>
 <section id="term:syscall">
 <h2>syscall</h2>
 <p>Asks the operating system for a service (print, read, exit); $v0 says which one.</p>
@@ -3770,6 +3776,7 @@ td, th { text-align: left; vertical-align: top; padding: 0.2rem 0.8rem 0.2rem 0;
 <tr><td><a href="#term:expanded-instruction">expanded instruction</a></td><td>An operand that does not fit in one instruction (a label's address, a large constant) makes the assembler write more than one.</td></tr>
 <tr><td><a href="#term:label">label</a></td><td>A name for an address: a place in the program to go to, or a piece of data.</td></tr>
 <tr><td><a href="#term:base-offset">N($reg)</a></td><td>Base + offset addressing: the memory at the address in the register plus N bytes.</td></tr>
+<tr><td><a href="#term:sized-types">int32_t</a></td><td>A C integer 32 bits wide, as a register is; it is the type that C calls <code>int</code> here. uint32_t is the same without a sign, and int16_t and int8_t are 2 bytes and 1 byte wide.</td></tr>
 <tr><td><a href="#term:syscall">syscall</a></td><td>Asks the operating system for a service (print, read, exit); $v0 says which one.</td></tr>
 <tr><td><a href="#term:hi-lo">HI and LO</a></td><td>Two registers that multiply and divide write: the product (or quotient) in LO, its upper half (or the remainder) in HI. <code>mflo</code> and <code>mfhi</code> copy them out.</td></tr>
 <tr><td><a href="#term:sign-extension">sign extension</a></td><td>A 16-bit immediate or an 8- or 16-bit load is widened to 32 bits by copying its top bit, so a negative number stays negative; zero extension fills with 0 instead.</td></tr>

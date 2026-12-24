@@ -54,16 +54,16 @@ const char nlMsg[] = "\n";
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int open_file;
-  int fd = STDIN;
-  long bytes_read;
+  int32_t open_file;
+  int32_t fd = STDIN;
+  int32_t bytes_read;
   char* buf;
-  long total;
-  long capacity;
+  int32_t total;
+  int32_t capacity;
   char c;
-  long i;
-  long end;
-  long start;
+  int32_t i;
+  int32_t end;
+  int32_t start;
   char last;
   char before;
   if (argc > 2) {
@@ -81,7 +81,7 @@ int my_main(int argc, char** argv) {
     }
   }
   if (open_file) {
-    fd = (int)os_open(argv[1], OS_O_RDONLY, 0);
+    fd = (int32_t)os_open(argv[1], OS_O_RDONLY, 0);
     if (fd < 0) {
       print_string(errMsg);
       print_string(argv[1]);

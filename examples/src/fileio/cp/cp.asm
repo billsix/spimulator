@@ -38,14 +38,14 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register   | C type     | bytes | role / notes
-#  ------------+-------------+------------+------------+-------+---------------------------
-#  argc        | —           | $a0        | int        |    4  | entry only; tested (== 3), then dead
-#  argv        | -8($fp)     | $t0 (copy) | char **    |    4  | homed on entry; argv[1]/argv[2] fetched
-#  src         | -12($fp)    | $t0 (copy) | int        |    4  | source fd (O_RDONLY)
-#  dst         | -16($fp)    | $t0 (copy) | int        |    4  | dest fd (O_WRONLY|O_CREAT|O_TRUNC)
-#  n           | -20($fp)    | $v0 (copy) | int        |    4  | bytes read this chunk; < 0 on a read error
-#  (saved $fp) | -4($fp)     | —          | frame ptr  |    4  | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  argc        | —           | $a0        | int       |    4  | entry only; tested (== 3), then dead
+#  argv        | -8($fp)     | $t0 (copy) | char **   |    4  | homed on entry; argv[1]/argv[2] fetched
+#  src         | -12($fp)    | $t0 (copy) | int32_t   |    4  | source fd (O_RDONLY)
+#  dst         | -16($fp)    | $t0 (copy) | int32_t   |    4  | dest fd (O_WRONLY|O_CREAT|O_TRUNC)
+#  n           | -20($fp)    | $v0 (copy) | int32_t   |    4  | bytes read this chunk; < 0 on a read error
+#  (saved $fp) | -4($fp)     | —          | frame ptr |    4  | caller's frame pointer
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (input: cp src.txt dst.txt; in read_loop, just read n = 24

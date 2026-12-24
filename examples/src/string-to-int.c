@@ -15,9 +15,9 @@
 
 #include "io.h"
 
-int parse_int(const char* string) {
-  int sign = 1;
-  int value;
+int32_t parse_int(const char* string) {
+  int32_t sign = 1;
+  int32_t value;
   if (*string == '-') {
     sign = -1;
     string++;

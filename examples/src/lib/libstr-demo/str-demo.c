@@ -87,7 +87,7 @@ char mm_bwd[] = "abcdef"; /* changed in place by memmove */
 char mm_dst[8];
 
 /* Print "<name>=PASS\n" or "<name>=FAIL\n". */
-void report(const char* name, int ok) {
+void report(const char* name, int32_t ok) {
   print_string(name);
   if (ok) {
     print_string(s_pass);

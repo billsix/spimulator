@@ -41,23 +41,23 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr       | register | C type     | bytes | role / notes
-#  ------------+-------------------+----------+------------+-------+---------------------------
-#  buf         | buf (.data)       | —        | char[4096] | 4096  | file-scope buffer main reads stdin into
-#  crctab      | crctab (.data)    | —        | uint[256]  | 1024  | const CRC polynomial table
-#  space       | space (.data)     | —        | char[]     |    2  | " " (print_char(' ') as a string)
-#  newline     | newline (.data)   | —        | char[]     |    2  | "\n" (print_char('\n') as a string)
+#  C variable  | memory addr       | register | C type        | bytes | role / notes
+#  ------------+-------------------+----------+---------------+-------+---------------------------
+#  buf         | buf (.data)       | —        | char[4096]    | 4096  | file-scope buffer main reads stdin into
+#  crctab      | crctab (.data)    | —        | uint32_t[256] | 1024  | const CRC polynomial table
+#  space       | space (.data)     | —        | char[]        |    2  | " " (print_char(' ') as a string)
+#  newline     | newline (.data)   | —        | char[]        |    2  | "\n" (print_char('\n') as a string)
 #
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr | register   | C type       | bytes | role / notes
-#  ------------+-------------+------------+--------------+-------+---------------------------
-#  len         | -12($fp)    | $t0 (copy) | unsigned int |    4  | bytes slurped; passed to cksum_of, printed
-#  c           | —           | $v0        | int          |    4  | transient: the byte just read, -1 at EOF
-#  ck          | —           | $v0        | unsigned int |    4  | transient: cksum_of's result, printed at once
-#  (saved $ra) | -4($fp)     | —          | code addr    |    4  | jal cksum_of / jal print_uint
-#  (saved $fp) | -8($fp)     | —          | frame ptr    |    4  | caller's frame pointer
+#  C variable  | memory addr | register   | C type    | bytes | role / notes
+#  ------------+-------------+------------+-----------+-------+---------------------------
+#  len         | -12($fp)    | $t0 (copy) | uint32_t  |    4  | bytes slurped; passed to cksum_of, printed
+#  c           | —           | $v0        | int32_t   |    4  | transient: the byte just read, -1 at EOF
+#  ck          | —           | $v0        | uint32_t  |    4  | transient: cksum_of's result, printed at once
+#  (saved $ra) | -4($fp)     | —          | code addr |    4  | jal cksum_of / jal print_uint
+#  (saved $fp) | -8($fp)     | —          | frame ptr |    4  | caller's frame pointer
 #
 #  cksum_of's SYMBOL TABLE is above its label, below main.
 #
@@ -142,7 +142,7 @@ rd_loop:
         lw   $t0, -12($fp)           # -.  if (len < BUFSIZE)
         li   $t1, 4096               #  |
         bge  $t0, $t1, rd_loop       # -'  buffer full: drop (inputs never hit)
-        la   $t1, buf                # -.  buf[len] = (unsigned char)c; len++;
+        la   $t1, buf                # -.  buf[len] = (uint8_t)c; len++;
         add  $t1, $t1, $t0           #  |  &buf[len]
         sb   $v0, 0($t1)             #  |  buf[len] = c
         addi $t0, $t0, 1             #  |
@@ -173,26 +173,26 @@ rd_done:
         jr   $ra                     # -'
 
 
-# unsigned int cksum_of(const unsigned char* data, unsigned int length)
+# uint32_t cksum_of(const uint8_t* data, uint32_t length)
 #
 # The PURE core (no I/O): POSIX CRC32 of a byte buffer.  Leaf (no jal) -> saves
 # $fp but not $ra.  ck and i live in this frame; data/length stay in $a0/$a1.
 #
 #  SYMBOL TABLE (routine: cksum_of — the pure core; leaf, no jal)
 #
-#  C variable   | memory addr    | register   | C type        | bytes | role / notes
-#  -------------+----------------+------------+---------------+-------+---------------------------
-#  (arg) data   | —              | $a0        | const uchar * |    4  | buffer base; read-only
-#  (arg) length | —              | $a1        | unsigned int  |    4  | buffer length; read-only
-#  ck           | -8($fp)        | $t0 (copy) | unsigned int  |    4  | running CRC32
-#  i            | -12($fp)       | $t1 (copy) | unsigned int  |    4  | byte index 0..length-1
-#  n            | —              | $t4        | unsigned int  |    4  | the fold loop's length, shifted down a byte a pass
-#  (saved $fp)  | -4($fp)        | —          | frame ptr     |    4  | caller's frame pointer
+#  C variable   | memory addr    | register   | C type          | bytes | role / notes
+#  -------------+----------------+------------+-----------------+-------+---------------------------
+#  (arg) data   | —              | $a0        | const uint8_t * |    4  | buffer base; read-only
+#  (arg) length | —              | $a1        | uint32_t        |    4  | buffer length; read-only
+#  ck           | -8($fp)        | $t0 (copy) | uint32_t        |    4  | running CRC32
+#  i            | -12($fp)       | $t1 (copy) | uint32_t        |    4  | byte index 0..length-1
+#  n            | —              | $t4        | uint32_t        |    4  | the fold loop's length, shifted down a byte a pass
+#  (saved $fp)  | -4($fp)        | —          | frame ptr       |    4  | caller's frame pointer
 cksum_of:
         addiu $sp, $sp, -12
         sw $fp, 8($sp)               # save caller's $fp -> -4($fp)
         addiu $fp, $sp, 12
-        li   $t0, 0                  # -.  unsigned int ck = 0;
+        li   $t0, 0                  # -.  uint32_t ck = 0;
         sw   $t0, -8($fp)            # -'
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -12($fp)           # -'

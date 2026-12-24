@@ -50,7 +50,7 @@ const char nl[] = "\n";
 
 // doc-region-begin start
 __attribute__((noreturn)) void _start(void) {
-  int a, b;
+  int32_t a, b;
   a = b = 5;
   print_int(++a + 5);
   print_string(nl);

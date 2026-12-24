@@ -33,14 +33,14 @@ print_double_inf: .asciiz "inf"
 #
 #  SYMBOL TABLE (routine: print_double — leaf helper, register-based)
 #
-#  C variable   | memory addr | register  | C type | bytes | role / notes
-#  -------------+-------------+-----------+--------+-------+---------------------------
-#  value        | —           | $f12      | double |   8   | the number to print (arrives in $f12)
-#  doubled      | —           | $f16      | double |   8   | value + value (the inf test)
-#  integer_part | —           | $f4, $t0  | int    |   4   | trunc(value)
-#  fraction     | —           | $f12      | double |   8   | value - integer_part, reuses value's register
-#  i            | —           | $t2       | int    |   4   | counts FRAC_DIGITS (6) down to 0
-#  digit        | —           | $f4, $t0  | int    |   4   | trunc(fraction)
+#  C variable   | memory addr | register  | C type  | bytes | role / notes
+#  -------------+-------------+-----------+---------+-------+---------------------------
+#  value        | —           | $f12      | double  |   8   | the number to print (arrives in $f12)
+#  doubled      | —           | $f16      | double  |   8   | value + value (the inf test)
+#  integer_part | —           | $f4, $t0  | int32_t |   4   | trunc(value)
+#  fraction     | —           | $f12      | double  |   8   | value - integer_part, reuses value's register
+#  i            | —           | $t2       | int32_t |   4   | counts FRAC_DIGITS (6) down to 0
+#  digit        | —           | $f4, $t0  | int32_t |   4   | trunc(fraction)
 #
 #  nan -> "nan"; sign; inf -> "inf"; else the integer part, and if a
 #  fraction remains, '.' + 6 truncated fractional digits.  It makes no
@@ -77,7 +77,7 @@ print_double_finite:
         li   $t1, 10                 # ten = 10.0  (a working constant)
         mtc1 $t1, $f18
         cvt.d.w $f18, $f18
-        trunc.w.d $f4, $f12          # -.  integer_part = (int)value;
+        trunc.w.d $f4, $f12          # -.  integer_part = (int32_t)value;
         mfc1 $t0, $f4                # -'
         move $a0, $t0                # -.  print_int(integer_part);
         li   $v0, 1                  #  |
@@ -93,7 +93,7 @@ print_double_finite:
 print_double_frac_loop:
         blez $t2, print_double_done  # for (i = 0; i < FRAC_DIGITS; i++)
         mul.d $f12, $f12, $f18       # fraction *= 10.0;
-        trunc.w.d $f4, $f12          # -.  digit = (int)fraction;
+        trunc.w.d $f4, $f12          # -.  digit = (int32_t)fraction;
         mfc1 $t0, $f4                # -'
         addi $a0, $t0, 48            # -.  print_char((char)('0' + digit));
         li   $v0, 11                 #  |

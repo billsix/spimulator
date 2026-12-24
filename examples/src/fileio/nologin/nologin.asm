@@ -56,11 +56,11 @@
 # ------------------------------------------------------------------
 #  SYMBOL TABLE (routine: main)
 #
-#  C variable  | memory addr  | register   | C type     | bytes | role / notes
-#  ------------+--------------+------------+------------+-------+---------------------------
-#  fd          | -8($fp)      | $v0 (copy) | int        |    4  | open() result; used by read and close
-#  n           | -12($fp)     | $v0 (copy) | int        |    4  | bytes read; passed to write
-#  (saved $fp) | -4($fp)      | —          | frame ptr  |    4  | caller's $fp (never restored: always exits via syscall 17)
+#  C variable  | memory addr  | register   | C type    | bytes | role / notes
+#  ------------+--------------+------------+-----------+-------+---------------------------
+#  fd          | -8($fp)      | $v0 (copy) | int32_t   |    4  | open() result; used by read and close
+#  n           | -12($fp)     | $v0 (copy) | int32_t   |    4  | bytes read; passed to write
+#  (saved $fp) | -4($fp)      | —          | frame ptr |    4  | caller's $fp (never restored: always exits via syscall 17)
 #
 # ------------------------------------------------------------------
 #  SNAPSHOT (no args; in read_loop, having just read n bytes of the

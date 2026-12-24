@@ -62,8 +62,8 @@
 #
 #  C variable  | memory addr     | register | C type  | bytes | role / notes
 #  ------------+-----------------+----------+---------+-------+---------------------------
-#  cur         | curchar (.data) | —        | int     |   4   | lookahead char (-1 at EOF)
-#  had_error   | errflag (.data) | —        | int     |   4   | set when the current line fails to parse
+#  cur         | curchar (.data) | —        | int32_t |   4   | lookahead char (-1 at EOF)
+#  had_error   | errflag (.data) | —        | int32_t |   4   | set when the current line fails to parse
 #  errMsg      | errMsg (.data)  | —        | char[6] |   6   | the string literal "error"
 #
 #CANONICAL (machine-checked by tools/check_asm_canonical.py)
@@ -166,9 +166,9 @@ main_done:
 #
 #  SYMBOL TABLE (routine: advance — leaf, register-based)
 #
-#  C variable  | memory addr | register | C type | bytes | role / notes
-#  ------------+-------------+----------+--------+-------+---------------------------
-#  (the byte)  | —           | $v0      | int    |   4   | read_char()'s result, stored to cur
+#  C variable  | memory addr | register | C type  | bytes | role / notes
+#  ------------+-------------+----------+---------+-------+---------------------------
+#  (the byte)  | —           | $v0      | int32_t |   4   | read_char()'s result, stored to cur
 #
 #  advance has no C locals and makes no `jal` (a syscall keeps $ra), so it
 #  builds no frame.
@@ -184,11 +184,11 @@ advance:
 #
 #  C variable   | memory addr | register   | C type    | bytes | role / notes
 #  -------------+-------------+------------+-----------+-------+---------------------------
-#  is_space     | —           | $t1        | int       |   4   | cur == ' '
-#  is_tab       | —           | $t2        | int       |   4   | cur == '\t'
-#  is_return    | —           | $t3        | int       |   4   | cur == '\r'
-#  space_or_tab | —           | $t4        | int       |   4   | is_space or is_tab
-#  is_blank     | —           | $t5        | int       |   4   | space_or_tab or is_return
+#  is_space     | —           | $t1        | int32_t   |   4   | cur == ' '
+#  is_tab       | —           | $t2        | int32_t   |   4   | cur == '\t'
+#  is_return    | —           | $t3        | int32_t   |   4   | cur == '\r'
+#  space_or_tab | —           | $t4        | int32_t   |   4   | is_space or is_tab
+#  is_blank     | —           | $t5        | int32_t   |   4   | space_or_tab or is_return
 #  (saved $ra)  | -4($fp)     | —          | code addr |   4   | jal advance
 #  (saved $fp)  | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -226,16 +226,16 @@ sb_done:
 #
 #  C variable        | memory addr | register   | C type    | bytes | role / notes
 #  ------------------+-------------+------------+-----------+-------+---------------------------
-#  at_least_zero     | —           | $t1        | int       |   4   | cur >= '0'
-#  at_most_nine      | —           | $t2        | int       |   4   | cur <= '9'
-#  is_digit          | —           | $t3        | int       |   4   | at_least_zero and at_most_nine
-#  is_point          | —           | $t4        | int       |   4   | cur == '.'
-#  starts_number     | —           | $t5        | int       |   4   | is_digit or is_point
+#  at_least_zero     | —           | $t1        | int32_t   |   4   | cur >= '0'
+#  at_most_nine      | —           | $t2        | int32_t   |   4   | cur <= '9'
+#  is_digit          | —           | $t3        | int32_t   |   4   | at_least_zero and at_most_nine
+#  is_point          | —           | $t4        | int32_t   |   4   | cur == '.'
+#  starts_number     | —           | $t5        | int32_t   |   4   | is_digit or is_point
 #  value             | -16($fp)    | $f0 (copy) | double    |   8   | the parenthesised or scaled value
 #  mantissa          | -24($fp)    | $f0 (copy) | double    |   8   | every digit read, as one whole number
-#  fractional_digits | -28($fp)    | $t1 (copy) | int       |   4   | digits read after the '.'
-#  seen_digit        | -32($fp)    | $t0 (copy) | int       |   4   | 1 once any digit is read
-#  i                 | -36($fp)    | $t0 (copy) | int       |   4   | scaling-loop index
+#  fractional_digits | -28($fp)    | $t1 (copy) | int32_t   |   4   | digits read after the '.'
+#  seen_digit        | -32($fp)    | $t0 (copy) | int32_t   |   4   | 1 once any digit is read
+#  i                 | -36($fp)    | $t0 (copy) | int32_t   |   4   | scaling-loop index
 #  (-result)         | —           | $f0        | double    |   8   | transient -parse_factor()
 #  (saved $ra)       | -4($fp)     | —          | code addr |   4   | jal skip_blanks / advance / parse_expr / parse_factor
 #  (saved $fp)       | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer

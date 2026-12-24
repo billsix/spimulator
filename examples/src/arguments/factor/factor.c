@@ -46,10 +46,10 @@ const char badNMsg[] = "factor: N must be >= 1\n";
 
 // doc-region-begin my_main
 int my_main(int argc, char** argv) {
-  int n;
-  int d;
-  int square;
-  int remainder;
+  int32_t n;
+  int32_t d;
+  int32_t square;
+  int32_t remainder;
 
   if (argc != 2) {
     print_string(usageMsg);

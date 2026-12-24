@@ -807,6 +807,7 @@ glossary =
     (2, "expanded instruction", "an operand that does not fit in one instruction (a label's address, a large constant) makes the assembler write more than one."),
     (2, "label", "a name for an address: a place in the program to go to, or a piece of data."),
     (2, "N($reg)", "base + offset addressing: the memory at the address in the register plus N bytes."),
+    (2, "int32_t", "a C integer 32 bits wide, as a register is; it is the type that C calls `int` here. uint32_t is the same without a sign, and int16_t and int8_t are 2 bytes and 1 byte wide."),
     (2, "syscall", "asks the operating system for a service (print, read, exit); $v0 says which one."),
     (2, "HI and LO", "two registers that multiply and divide write: the product (or quotient) in LO, its upper half (or the remainder) in HI. `mflo` and `mfhi` copy them out."),
     (3, "sign extension", "a 16-bit immediate or an 8- or 16-bit load is widened to 32 bits by copying its top bit, so a negative number stays negative; zero extension fills with 0 instead."),
@@ -859,6 +860,7 @@ sayNewTerms s facts level force = do
           factsPartCount facts > 1 && not (factsFromPseudo facts),
           kind `elem` [StatementBranch, StatementGoto, StatementCall],
           factsHasReal facts && any ((== OperandMemory) . operandKind) (statementOperands (factsReal facts)),
+          any (`isInfixOf` factsRealC facts) ["int32_t", "int16_t", "int8_t"],
           factsIsSyscall facts,
           factsHighChanged facts || factsLowChanged facts || isOpcode [TOKEN_MFHI_OPCODE, TOKEN_MFLO_OPCODE],
           isOpcode [TOKEN_ADDI_OPCODE, TOKEN_ADDIU_OPCODE, TOKEN_SLTI_OPCODE, TOKEN_SLTIU_OPCODE, TOKEN_LB_OPCODE, TOKEN_LH_OPCODE, TOKEN_LBU_OPCODE, TOKEN_LHU_OPCODE],
@@ -927,7 +929,7 @@ sayPreamble s depth = do
         sayWrapped
           ""
           ""
-          "Teaching mode, level 1. Each group is one statement of the C program (the comment that heads it in the assembly file), then the instructions that carry it out: the line number, the instruction as written, the same thing in C, and what changed. A C statement that takes several instructions is shown, indented, above them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops its `$`."
+          "Teaching mode, level 1. Each group is one statement of the C program (the comment that heads it in the assembly file), then the instructions that carry it out: the line number, the instruction as written, the same thing in C, and what changed. A C statement that takes several instructions is shown, indented, above them. A register ($t0, $a0, ...) is a variable the machine provides; the C drops its `$`. `int32_t` is C's `int` with its size, 32 bits, in the name."
       DepthInstruction -> instructionPreamble
       DepthMachine -> instructionPreamble
       _ -> pure ()

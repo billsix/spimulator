@@ -44,17 +44,17 @@
 #
 #  SYMBOL TABLE (global)
 #
-#  C variable  | memory addr        | register | C type  | bytes | role / notes
-#  ------------+--------------------+----------+---------+-------+-------------------------------------
-#  arrow       | arrow (.data)      | —        | char[5] |   5   | " => ", string literal
-#  c0[]        | c0 (.data)         | —        | int[7]  |  28   | case 0: unsorted
-#  c1[]        | c1 (.data)         | —        | int[5]  |  20   | case 1: already sorted
-#  c2[]        | c2 (.data)         | —        | int[5]  |  20   | case 2: reversed
-#  c3[]        | c3 (.data)         | —        | int[5]  |  20   | case 3: duplicates
-#  c4[]        | c4 (.data)         | —        | int[1]  |   4   | case 4: one element
-#  c5[]        | c5 (.data)         | —        | int[5]  |  20   | case 6: negatives (case 5 is empty)
-#  cases[]     | cases (.data)      | —        | int*[7] |  28   | each case's array; 0 = the empty case
-#  lens[]      | lens (.data)       | —        | int[7]  |  28   | each case's length
+#  C variable  | memory addr        | register | C type      | bytes | role / notes
+#  ------------+--------------------+----------+-------------+-------+-------------------------------------
+#  arrow       | arrow (.data)      | —        | char[5]     |   5   | " => ", string literal
+#  c0[]        | c0 (.data)         | —        | int32_t[7]  |  28   | case 0: unsorted
+#  c1[]        | c1 (.data)         | —        | int32_t[5]  |  20   | case 1: already sorted
+#  c2[]        | c2 (.data)         | —        | int32_t[5]  |  20   | case 2: reversed
+#  c3[]        | c3 (.data)         | —        | int32_t[5]  |  20   | case 3: duplicates
+#  c4[]        | c4 (.data)         | —        | int32_t[1]  |   4   | case 4: one element
+#  c5[]        | c5 (.data)         | —        | int32_t[5]  |  20   | case 6: negatives (case 5 is empty)
+#  cases[]     | cases (.data)      | —        | int32_t*[7] |  28   | each case's array; 0 = the empty case
+#  lens[]      | lens (.data)       | —        | int32_t[7]  |  28   | each case's length
 #
 #  SYMBOL TABLE (routine: main)
 #
@@ -62,10 +62,10 @@
 #  ------------+-------------+------------+-----------+-------+---------------------------
 #  argc        | —           | $a0        | int       |   4   | unused ((void)argc)
 #  argv        | —           | $a1        | char **   |   4   | unused ((void)argv)
-#  case_count  | -12($fp)    | $t1 (copy) | int       |   4   | sizeof(lens) / sizeof(lens[0]) = 7
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | case index
-#  (cases[i])  | -20($fp)    | $a0 (copy) | int *     |   4   | this case's array, loaded once per case
-#  (lens[i])   | -24($fp)    | $a1 (copy) | int       |   4   | this case's length, loaded once per case
+#  case_count  | -12($fp)    | $t1 (copy) | int32_t   |   4   | sizeof(lens) / sizeof(lens[0]) = 7
+#  i           | -16($fp)    | $t0 (copy) | int32_t   |   4   | case index
+#  (cases[i])  | -20($fp)    | $a0 (copy) | int32_t * |   4   | this case's array, loaded once per case
+#  (lens[i])   | -24($fp)    | $a1 (copy) | int32_t   |   4   | this case's length, loaded once per case
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | return into the runtime
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -93,7 +93,7 @@ main:
         sw   $fp, 16($sp)            # -> -8($fp)
         addiu $fp, $sp, 24
 
-        li   $t0, 7                  # -.  case_count = (int)(sizeof(lens) /
+        li   $t0, 7                  # -.  case_count = (int32_t)(sizeof(lens) /
         sw   $t0, -12($fp)           # -'                sizeof(lens[0]));  28 / 4
         li   $t0, 0                  # -.  i = 0
         sw   $t0, -16($fp)           # -'
@@ -140,20 +140,20 @@ mt_done:
         jr   $ra                     # -'
 
 
-# void bubble_sort(int* array, int count)
+# void bubble_sort(int32_t* array, int32_t count)
 #
 #  SYMBOL TABLE (routine: bubble_sort)
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  array       | -8($fp)     | $a0, $t5   | int *     |   4   | the array to sort (arrives in $a0)
-#  count       | -12($fp)    | $a1, $t0   | int       |   4   | its length (arrives in $a1)
-#  i           | -16($fp)    | $t0 (copy) | int       |   4   | outer pass index
-#  j           | -20($fp)    | $t2 (copy) | int       |   4   | inner comparison index
-#  t           | -24($fp)    | $t6 (copy) | int       |   4   | the swap's saved array[j]
-#  passes      | -28($fp)    | $t1 (copy) | int       |   4   | count - 1
-#  last        | -32($fp)    | $t3 (copy) | int       |   4   | passes - i, this pass's last j
-#  next        | -36($fp)    | $t7 (copy) | int       |   4   | array[j + 1]
+#  array       | -8($fp)     | $a0, $t5   | int32_t * |   4   | the array to sort (arrives in $a0)
+#  count       | -12($fp)    | $a1, $t0   | int32_t   |   4   | its length (arrives in $a1)
+#  i           | -16($fp)    | $t0 (copy) | int32_t   |   4   | outer pass index
+#  j           | -20($fp)    | $t2 (copy) | int32_t   |   4   | inner comparison index
+#  t           | -24($fp)    | $t6 (copy) | int32_t   |   4   | the swap's saved array[j]
+#  passes      | -28($fp)    | $t1 (copy) | int32_t   |   4   | count - 1
+#  last        | -32($fp)    | $t3 (copy) | int32_t   |   4   | passes - i, this pass's last j
+#  next        | -36($fp)    | $t7 (copy) | int32_t   |   4   | array[j + 1]
 #  (saved $fp) | -4($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
 #  bubble_sort makes no `jal`, so it keeps its return address in $ra and
@@ -215,17 +215,17 @@ outer_done:
         jr   $ra                     # -'
 
 
-# void print_ints(const int* array, int count)
+# void print_ints(const int32_t* array, int32_t count)
 #   (space-separated, no trailing space; nothing for count == 0)
 #
 #  SYMBOL TABLE (routine: print_ints)
 #
-#  C variable  | memory addr | register   | C type      | bytes | role / notes
-#  ------------+-------------+------------+-------------+-------+---------------------------
-#  array       | -8($fp)     | $a0, $t1   | const int * |   4   | the ints to print (arrives in $a0)
-#  count       | -12($fp)    | $a1, $t1   | int         |   4   | how many (arrives in $a1)
-#  i           | -16($fp)    | $t0 (copy) | int         |   4   | print index
-#  (saved $fp) | -4($fp)     | —          | frame ptr   |   4   | caller's frame pointer
+#  C variable  | memory addr | register   | C type          | bytes | role / notes
+#  ------------+-------------+------------+-----------------+-------+---------------------------
+#  array       | -8($fp)     | $a0, $t1   | const int32_t * |   4   | the ints to print (arrives in $a0)
+#  count       | -12($fp)    | $a1, $t1   | int32_t         |   4   | how many (arrives in $a1)
+#  i           | -16($fp)    | $t0 (copy) | int32_t         |   4   | print index
+#  (saved $fp) | -4($fp)     | —          | frame ptr       |   4   | caller's frame pointer
 #
 #  print_ints makes no `jal` (only syscalls), so it keeps its return
 #  address in $ra and saves only $fp.

@@ -79,8 +79,8 @@ line 25   addiu $sp, $sp, -8
      here      rs ($sp) is read, and rt ($sp) is the destination.
 
 line 26   sw $ra, 4($sp)
-  => *(int *)(sp + 4): 0 -> 0x00400018
-     in C      *(int *)(sp + 4) = ra;
+  => *(int32_t *)(sp + 4): 0 -> 0x00400018
+     in C      *(int32_t *)(sp + 4) = ra;
      read      $sp = 0x7fffffd4
                $ra = 0x00400018
      wrote     the word at 0x7fffffd8 ($sp + 4): 0 -> 0x00400018
@@ -89,6 +89,9 @@ line 26   sw $ra, 4($sp)
                instruction after the call here, and `jr $ra` goes back to it.
                N($reg): base + offset addressing: the memory at the address in
                the register plus N bytes.
+               int32_t: a C integer 32 bits wide, as a register is; it is the
+               type that C calls `int` here. uint32_t is the same without a
+               sign, and int16_t and int8_t are 2 bytes and 1 byte wide.
                alignment: a word's address must be a multiple of 4 and a half's
                a multiple of 2, or the load or store raises an address error.
                Data transfer instructions: Move data between registers and
@@ -129,8 +132,8 @@ line 26   sw $ra, 4($sp)
                register stored.
 
 line 27   sw $fp, 0($sp)
-  => *(int *)sp = 0
-     in C      *(int *)sp = fp;
+  => *(int32_t *)sp = 0
+     in C      *(int32_t *)sp = fp;
      read      $sp = 0x7fffffd4
                $fp = 0 (0x00000000)
      wrote     the word at 0x7fffffd4 ($sp + 0): 0 (0x00000000) (the value it
@@ -342,8 +345,8 @@ line 60   addiu $sp, $sp, -8
      here      rs ($sp) is read, and rt ($sp) is the destination.
 
 line 61   sw $fp, 0($sp)
-  => *(int *)sp: 0 -> 0x7fffffdc
-     in C      *(int *)sp = fp;
+  => *(int32_t *)sp: 0 -> 0x7fffffdc
+     in C      *(int32_t *)sp = fp;
      read      $sp = 0x7fffffcc
                $fp = 0x7fffffdc
      wrote     the word at 0x7fffffcc ($sp + 0): 0 -> 0x7fffffdc

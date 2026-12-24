@@ -67,12 +67,12 @@
 const char usageMsg[] = "usage: pascals-triangle [N]   (1 <= N <= 34)\n";
 
 /* MAX_ROWS+1 cells so the last row's rightmost value lands. */
-int row[ROW_CELLS] = {1};
+int32_t row[ROW_CELLS] = {1};
 
 int my_main(int argc, char** argv) {
-  int rows = DEFAULT_ROWS;
-  int n;
-  int j;
+  int32_t rows = DEFAULT_ROWS;
+  int32_t n;
+  int32_t j;
   if (argc == 2) {
     rows = parse_int(argv[1]);
     if (rows < 1 || rows > MAX_ROWS) {

@@ -71,15 +71,15 @@
 
 const char usageMsg[] = "usage: bubble-sort   (reads ints from stdin)\n";
 
-int data[MAX_N];
+int32_t data[MAX_N];
 
-void bubble_sort(int* array, int count) {
-  int i;
-  int j;
-  int t;
-  int passes;
-  int last;
-  int next;
+void bubble_sort(int32_t* array, int32_t count) {
+  int32_t i;
+  int32_t j;
+  int32_t t;
+  int32_t passes;
+  int32_t last;
+  int32_t next;
 
   passes = count - 1;
   for (i = 0; i < passes; i++) {
@@ -101,10 +101,10 @@ int my_main(int argc, char** argv) {
    * takes no argv, so cast the unused argv to void to silence
    * -Wunused-parameter (the build enables it via warning_level=3 / -Wextra).
    * The cast evaluates-and-discards, emitting no code. */
-  int n;
-  int value;
-  int i;
-  int status;
+  int32_t n;
+  int32_t value;
+  int32_t i;
+  int32_t status;
 
   (void)argv;
   if (argc != 1) {

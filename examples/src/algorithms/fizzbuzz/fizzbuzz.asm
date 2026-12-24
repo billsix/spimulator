@@ -56,11 +56,11 @@
 #  -------------+-------------+------------+-----------+-------+---------------------------
 #  argc         | —           | $a0        | int       |   4   | entry only; 1 -> default, 2 -> parse N
 #  argv         | —           | $a1        | char **   |   4   | entry only; argv[1] for parse_int
-#  n            | -12($fp)    | $t1 (copy) | int       |   4   | upper bound (argv[1] or 100)
-#  i            | -16($fp)    | $t0 (copy) | int       |   4   | loop counter 1..n
-#  remainder_15 | —           | $t2        | int       |   4   | i % 15, tested first
-#  remainder_3  | —           | $t3        | int       |   4   | i % 3
-#  remainder_5  | —           | $t4        | int       |   4   | i % 5
+#  n            | -12($fp)    | $t1 (copy) | int32_t   |   4   | upper bound (argv[1] or 100)
+#  i            | -16($fp)    | $t0 (copy) | int32_t   |   4   | loop counter 1..n
+#  remainder_15 | —           | $t2        | int32_t   |   4   | i % 15, tested first
+#  remainder_3  | —           | $t3        | int32_t   |   4   | i % 3
+#  remainder_5  | —           | $t4        | int32_t   |   4   | i % 5
 #  (saved $ra)  | -4($fp)     | —          | code addr |   4   | jal parse_int
 #  (saved $fp)  | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer
 #
@@ -100,7 +100,7 @@ main:
         sw $fp, 8($sp)               # -> -8($fp)
         addiu $fp, $sp, 16
 
-        li $t0, 100                  # -.  int n = 100;
+        li $t0, 100                  # -.  int32_t n = 100;
         sw $t0, -12($fp)             # -'  (the default)
 
         # argc dispatch   (argc arrives in $a0)
