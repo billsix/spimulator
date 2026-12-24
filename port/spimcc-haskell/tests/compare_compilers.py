@@ -97,6 +97,72 @@ ACCEPTED: dict[str, tuple[str, str]] = {
         ),
         "104110",
     ),
+    "the sizes of the sized types": (
+        main_with(
+            "uint16_t a[5]; print_int(sizeof(int8_t)); print_int(sizeof(uint8_t));"
+            " print_int(sizeof(int16_t)); print_int(sizeof a); print_int(sizeof(int32_t));"
+            " print_int(sizeof(uint32_t)); print_int(sizeof(size_t));",
+        ),
+        "11210444",
+    ),
+    "a variable keeps only what its type holds": (
+        main_with(
+            "int8_t a; uint8_t b; int16_t c; uint16_t d; uint32_t e;"
+            " a = 200; print_int(a); b = 456; print_int(b); c = 40000; print_int(c);"
+            " d = 70000; print_int(d); d--; print_int(d); e = 0; e--; print_int(e > 1);",
+        ),
+        "-56200-25536446444631",
+    ),
+    "a cast to 16 bits": (
+        main_with("print_int((int16_t)40000); print_int((uint16_t)-1);"),
+        "-2553665535",
+    ),
+    "a pointer to 16 bits counts in halves": (
+        main_with(
+            "int16_t *p; p = t + 1; print_int(*p); print_int(p[1]); p++;"
+            " print_int(p - t); p += 1; print_int(*p); print_int(2[t]);",
+            "int16_t t[5] = {7, -8, 9, 10}; ",
+        ),
+        "-892109",
+    ),
+    "a file-scope table of each size": (
+        main_with(
+            "print_int(t1[1]); print_int(t2[1]); print_int(t3[1]); print_int(t4[2]);",
+            "uint8_t t1[2] = {1, 255}; uint16_t t2[3] = {1, 65535}; int8_t t3[2] = {1, -1};"
+            " uint32_t t4[] = {1, 2, 3}; ",
+        ),
+        "25565535-13",
+    ),
+    "16-bit operands are widened to int": (
+        main_with(
+            "uint16_t a; int32_t b; a = 1; b = -1; print_int(b < a);"
+            " a = 65535; print_int(a + a);",
+        ),
+        "1131070",
+    ),
+    "return converts to the function's type": (
+        main_with(
+            "print_int(f1(456)); print_int(f2(40000)); print_int(f3(200));",
+            "uint8_t f1(int n) { return n; } int16_t f2(int n) { return n; }"
+            " char f3(int n) { return n; } ",
+        ),
+        "200-25536-56",
+    ),
+    "sizeof is unsigned": (
+        main_with("int a; a = -1; print_int(a < sizeof(int));"),
+        "0",
+    ),
+    "the types can still have their plain names": (
+        main_with(
+            "unsigned int a; long b; unsigned char c; a = 0; a--; b = -1; c = 255;"
+            " print_int(a > 1); print_int(b); print_int(c);",
+        ),
+        "1-1255",
+    ),
+    "INT32_MIN and INT32_MAX": (
+        main_with("print_int(INT32_MIN + INT32_MAX);"),
+        "-1",
+    ),
     "adjacent strings are one": (main_with('print_string("a" "b\\n");'), "ab\n"),
     "a #define's names are looked up at its use": (
         main_with("print_int(TWICE);", "\n#define TWICE (ONE + ONE)\n#define ONE 21\n"),
