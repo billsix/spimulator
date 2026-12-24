@@ -331,6 +331,32 @@ gui-check: ## Lint the graphical teaching modes and start each on a virtual disp
 	$(CONTAINER_CMD) run $(GUI_RUN) $(GUI_CONTAINER_NAME) \
 		-c 'cd /spimulator && exec bash port/gui/check.sh'
 
+# The browser version, in an image of its own that holds the Emscripten SDK (about 2 GB).
+GUI_WEB_CONTAINER_NAME = spimulator-web
+GUI_WEB_RUN = $(PODMAN_RUN_FLAGS) --rm --entrypoint /bin/bash -v $(CURDIR):/spimulator/:Z
+REQUIRE_GUI_WEB_IMAGE = @$(CONTAINER_CMD) image exists $(GUI_WEB_CONTAINER_NAME) || \
+	{ echo "no '$(GUI_WEB_CONTAINER_NAME)' image: run 'make gui-web-image' first"; exit 2; }
+
+.PHONY: gui-web-image
+gui-web-image: ## Build the image that compiles the graphical teaching mode for a browser
+	$(CONTAINER_CMD) build -t $(GUI_WEB_CONTAINER_NAME) -f gui/web/Dockerfile .
+
+.PHONY: gui-webassembly
+gui-webassembly: ## Compile the C graphical teaching mode to WebAssembly, into builddir/web/page
+	$(REQUIRE_GUI_WEB_IMAGE)
+	$(CONTAINER_CMD) run $(GUI_WEB_RUN) $(GUI_WEB_CONTAINER_NAME) /spimulator/gui/web/build.sh
+
+# The port is published to this machine only.
+.PHONY: gui-serve
+gui-serve: gui-webassembly ## Compile it, and serve it at http://localhost:8000 to this machine only
+	@echo "Open http://localhost:8000 in a browser. Ctrl-C stops the server."
+	$(CONTAINER_CMD) run -it $(GUI_WEB_RUN) -p 127.0.0.1:8000:8000 $(GUI_WEB_CONTAINER_NAME) \
+		-c 'exec python3 -m http.server -d /spimulator/builddir/web/page 8000'
+
+.PHONY: gui-web-check
+gui-web-check: gui-webassembly ## Compile it, compare its session with the others', and step a demo in a headless browser
+	$(CONTAINER_CMD) run $(GUI_WEB_RUN) $(GUI_WEB_CONTAINER_NAME) /spimulator/gui/web/check.sh
+
 # Every `make` line in .github/workflows/, run here the way CI runs it, each
 # image built without the layer cache, then a PASS/FAIL line per job. Local only:
 # no workflow calls it. tools/ci_local.py reads the workflow files each run, so a

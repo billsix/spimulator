@@ -117,6 +117,13 @@ after `--`:
 [HOST] make gui-c PROGRAM='examples/src/arguments/echo/echo.asm -- one two'
 ```
 
+**In a browser**, with nothing installed there (the C one, as WebAssembly):
+
+```
+[HOST] make gui-web-image  # once; downloads the Emscripten SDK, about 2 GB
+[HOST] make gui-serve      # then open http://localhost:8000; Ctrl-C stops it
+```
+
 The explanations also open in a browser by themselves: `port/gui/pages.html`.
 
 > If no window opens under Wayland, use X11: `make gui-c WAYLAND_DISPLAY=`.

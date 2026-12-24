@@ -44,8 +44,12 @@ constexpr double RUN_SECONDS = 0.012;
 constexpr int RUN_STEPS = 100;
 
 constexpr float FONT_SIZE = 17.0F;
+#ifdef __EMSCRIPTEN__
+static const char FONT[] = "/fonts/DejaVuSansMono.ttf"; /* gui/web/build.sh */
+#else
 static const char FONT[] =
     "/usr/share/fonts/dejavu-sans-mono-fonts/DejaVuSansMono.ttf";
+#endif
 
 constexpr gui_color PLAIN = {.red = 1.0F, .green = 1.0F, .blue = 1.0F};
 constexpr gui_color LINK = {.red = 0.45F, .green = 0.70F, .blue = 1.0F};

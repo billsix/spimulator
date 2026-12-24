@@ -51,7 +51,9 @@ explains instructions as they execute.
   in `port/gui/` are generated (`tools/gen_gui_pages.py`, which also writes
   `gui/pages.c`; part of `make generate`; edit `port/gui/instructions.txt`, never the
   `.json` or `.html`). `make gui-check` lints them and opens each on a virtual display;
-  CI does not run it. Design: `tasks/reference/explain-gui-design.md`.
+  CI does not run it. The C one also runs in a browser as WebAssembly (`gui/web/`):
+  `make gui-web-image`, `gui-webassembly`, `gui-serve` (this machine only) and
+  `gui-web-check`. Design: `tasks/reference/explain-gui-design.md`.
 - **Static binary:** the image also builds `spimulator-static`, linked statically
   against musl and against libedit and ncurses built from the vendored sources in
   `deps/`, and fails unless the regression suite passes against it; `make static` copies
@@ -71,7 +73,8 @@ explains instructions as they execute.
   the tests), `window.c` (the window), `imgui-wrapper.h`/`.cpp` (our own C wrapper, the
   only C++; add a Dear ImGui call there when the window first needs it), `pages.c`
   (generated). `build-window.sh` and `window.mk` build the window, in the
-  `spimulator-gui` image; meson builds only the session.
+  `spimulator-gui` image; meson builds only the session. `web/` is the browser build:
+  its image, its page and its checks.
 - `examples/` — paired **C + MIPS-asm** teaching demos (`intro/`, `algorithms/`,
   `transforms/`, `fileio/`, `arguments/`, `recursion/`, `extras/`, `lang/` (the
   calculator ladder, an asm-only Forth ladder,

@@ -8,7 +8,7 @@
 
 **Created:** 2026-12-23 (William Emerison Six <billsix@gmail.com>)
 
-**Depends on:** `tasks/explain-gui-c-imgui.md`; do not start before it is done
+**Depends on:** `tasks/archive/2026/12/24/explain-gui-c-imgui.md` (done)
 
 **Next:** `tasks/explain-gui-web-file-system.md` (the same thing in the browser)
 
@@ -29,7 +29,8 @@ and a mistake in it shows the compiler's message at its line.
 - **What it waits on** is only the window. The compiler is ready enough: `spimcc`
   compiles every demo inside SpimC, and itself
   (`tasks/archive/2026/12/23/spimcc-against-every-example.md`).
-- **Read first:** `tasks/reference/spimc-subset.md`, `tasks/explain-gui-c-imgui.md`, and
+- **Read first:** `tasks/reference/spimc-subset.md`,
+  `tasks/archive/2026/12/24/explain-gui-c-imgui.md`, and
   `examples/src/lang/spimcc/test_spimcc.py`, which already works out which shared `.asm`
   files a compiled program needs.
 - **How `spimcc` runs.** It reads one program on stdin, writes assembly on stdout, and

@@ -52,8 +52,7 @@ Most open tasks are independent. The ones that aren't:
 - `precise-integer-types` (to be talked over first) changes `spimcc.c` and both
   compilers; whether the hand-made assembly version waits for it is its question 8.
 
-- `explain-gui-c-imgui`, then `explain-gui-webassembly` and `explain-gui-compile-spimc`
-  in either order, then `explain-gui-web-file-system`, which needs both, then
+- `explain-gui-compile-spimc`, then `explain-gui-web-file-system`, then
   `explain-gui-github-pages`.
 
 **Every C behavior change follows in every port** (`CLAUDE.md`): `ast-column-tracking`,

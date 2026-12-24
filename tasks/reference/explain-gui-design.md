@@ -6,7 +6,8 @@ engine with Dear ImGui (`gui/`), one on the Python port with Dear ImGui
 They look and behave alike. How to run them is in `README.md`, "The graphical teaching
 mode". The records are
 `tasks/archive/2026/12/23/explain-gui-python-imgui-and-rust-tauri.md` and
-`tasks/archive/2026/12/24/explain-gui-c-imgui.md`.
+`tasks/archive/2026/12/24/explain-gui-c-imgui.md`, with
+`tasks/archive/2026/12/24/explain-gui-webassembly.md` for the browser.
 
 The text mode is read from top to bottom, so it says everything in place. A window can
 keep still and show one step at a time: **what the instruction did stays on screen, and
@@ -58,6 +59,26 @@ what explains it is behind a link.** The learner is the text mode's
 **Back** re-reads an earlier step from a list of the last 1,000. It does not undo the
 program, so the memory window says that it shows memory as it is now.
 
+## In a browser
+
+`gui/web/` compiles the C window to WebAssembly with Emscripten. The general facts about
+Dear ImGui and Emscripten are in github.com/billsix/runClaudeInContainer
+`tasks/reference/imgui-native-and-webassembly.md`; what is particular to this program:
+
+- **The same source runs in both.** `gui_run` hands `frame()` to the browser instead of
+  looping. Nothing in the session or the window knows which it is, apart from the font's
+  path and the Quit item.
+- **The page brings its files**: the examples' source and the font are packed into it
+  and appear under `/examples/src` and `/fonts`.
+- **`run_error` leaves the engine with `longjmp`**, so every C file is compiled and
+  linked with `-sSUPPORT_LONGJMP=emscripten`.
+- **The session is also built for Node** (`builddir/web/session.js`), and
+  `compare_sessions.py` compares it with the others. For that build
+  `gui/web/session-node.js` shows the program the real files and environment.
+- **The page is checked in a headless browser** (`gui/web/check-page.mjs`), which fails
+  on an error in the console, on a request to another machine, and when stepping changes
+  nothing.
+
 ## Decisions
 
 - **The glossary stays in the engines** rather than moving to a data file they are
@@ -99,3 +120,4 @@ program, so the memory window says that it shows memory as it is now.
 - `make gui-check` runs the Tauri crate's and the web page's linters, then opens each
   window on a virtual display, steps a demo in each, and fails if the picture does not
   change. It does not run in CI: its image takes long to build.
+- `make gui-web-check` does the same for the browser version, and compares its session.
