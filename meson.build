@@ -139,6 +139,23 @@ spimulator_exe = executable('spimulator',
   install: true
 )
 
+# The layer under the graphical teaching mode's window (gui/session.h), as a program
+# that takes commands and answers in JSON.  port/meson.build compares its answers with
+# the Python and Rust ports'.  The window itself is built by gui/build-window.sh, in
+# the image that has its libraries.
+gui_session_exe = executable('spimulator-c-session',
+  source_files + files('gui/compiler.c', 'gui/session.c', 'gui/session-json.c',
+                       'gui/session-program.c', 'gui/text-buffer.c'),
+  include_directories: [inc, include_directories('gui')],
+  c_args: core_c_args + [
+    '-DEXAMPLES_DIRECTORY="@0@"'.format(meson.current_source_dir() / 'examples' / 'src'),
+    # The compiler's executable, which examples/src/meson.build makes.
+    '-DSPIMCC_PROGRAM="@0@"'.format(meson.current_build_dir() / 'examples' / 'src' / 'spimcc'),
+  ],
+  dependencies: link_libraries,
+  install: false
+)
+
 # The bit-level ALU against the host's arithmetic, on edge values and a fixed
 # pseudo-random sweep, in every build (tests/alu-check.c).  Its own suite, so
 # the sanitizer and software-ALU gates, which build only `spimulator` and run
@@ -237,12 +254,12 @@ test('book_regions', find_program('python3'),
 # clang itself, so it needs clang installed, whichever compiler builds spim.
 clang_for_ast = find_program('clang', required: false)
 if clang_for_ast.found()
-  # Both checks run clang over every src/*.c: about 4 s alone, but over meson's
+  # Both checks run clang over every src/*.c and gui/*.c: about 4 s alone, but over meson's
   # default 30 s while the port suites run in parallel during the image build.
   ast_check_timeout = 300
   test('dispatch_check', find_program('python3'),
        args: [meson.current_source_dir() / 'tools' / 'c_dispatch_check.py',
-              meson.current_build_dir(), 'src'],
+              meson.current_build_dir(), 'src', 'gui'],
        workdir: meson.current_source_dir(),
        suite: 'regression', timeout: ast_check_timeout)
   # The C coding standard's designated-initializer rule: every struct or union
@@ -252,7 +269,7 @@ if clang_for_ast.found()
   # examples/ stays in the subset tasks/mini-c-compiler.md compiles.
   test('designated_init_check', find_program('python3'),
        args: [meson.current_source_dir() / 'tools' / 'c_designated_init_check.py',
-              meson.current_build_dir(), 'src', 'include'],
+              meson.current_build_dir(), 'src', 'include', 'gui'],
        workdir: meson.current_source_dir(),
        suite: 'regression', timeout: ast_check_timeout)
 endif

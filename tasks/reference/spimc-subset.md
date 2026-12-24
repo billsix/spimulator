@@ -2,8 +2,10 @@
 
 **Reference document.** Read before writing or changing an example program's C under
 `examples/src/`, or the mini C compiler in `examples/src/lang/spimcc/`
-(`tasks/mini-c-compiler.md`). It defines SpimC, the subset of C that the compiler
-accepts, and records each way the example C is written so the compiler stays small.
+(`tasks/mini-c-compiler.md`). It explains SpimC, the subset of C that the compiler
+accepts. **The definition is the Haskell program `port/spimcc-haskell/`**:
+`src/Syntax.hs` and `src/Parser.hs` for the syntax, `src/Generate.hs` for the meaning.
+This document records each way the example C is written so the compiler stays small.
 Defined 2026-12-22 under that task's decisions (William Emerison Six
 <billsix@gmail.com>, 2026-12-22), from a clang-AST inventory of the 77 teaching demos
 (the table in `tasks/mini-c-compiler.md`, "Construct inventory").
@@ -27,10 +29,12 @@ declarations before it reads the first statement.
 
 - **Preprocessor lines.** The compiler skips every line that starts with `#`, except
   `#define NAME INTEGER`, which names a constant, and `#define NAME EXPRESSION`, whose
-  expression is compiled again at each use. Both fit on one line; a comment may follow.
-  The compiler does not read the headers, so it knows their names itself: the functions
-  below, and the constants `STDIN`, `STDOUT`, `STDERR`, `OS_O_RDONLY`, `OS_O_WRONLY`,
-  `OS_O_CREAT`, `OS_O_TRUNC`, `true`, `false` and `NULL`.
+  expression is compiled again at each use, as one value: with `#define A 1 + 2`,
+  `A * 3` is 9, where C gives 7, so put such an expression in parentheses. Both fit on
+  one line; a comment may follow. The compiler does not read the headers, so it knows
+  their names itself: the functions below, and the constants `STDIN`, `STDOUT`,
+  `STDERR`, `OS_O_RDONLY`, `OS_O_WRONLY`, `OS_O_CREAT`, `OS_O_TRUNC`, `true`, `false`
+  and `NULL`.
 - **File-scope variables**, optionally `const`, optionally initialized: a scalar with a
   constant, an array with a brace list of constants or of arrays' names (a table of
   addresses, each with an optional cast), a `char` array or `const char *` with a string
@@ -91,10 +95,13 @@ of:
 | postfix | `a[i]`, `f(args)` |
 | primary | a name, an integer, a character, a string literal, `( e )` |
 
-Integer literals are decimal or hexadecimal. Character and string literals take the
-escapes `\n \t \r \0 \\ \' \"`. Pointer arithmetic scales by the pointed-to size, as in
-C, and the difference of two pointers is a count of elements. A function's name on its
-own is its address. `sizeof` is folded to a constant by the compiler.
+Integer literals are decimal, hexadecimal or octal, and always `int`, whatever their
+suffix. Character and string literals take C's one-letter escapes and octal ones (`\0`).
+The C compiler does not yet do all of this:
+`tasks/spimcc-differs-from-its-definition.md`. Pointer arithmetic scales by the
+pointed-to size, as in C, and the difference of two pointers is a count of elements. A
+function's name on its own is its address. `sizeof` is folded to a constant by the
+compiler.
 
 **Builtins.** The `io.h` and `os.h` functions (`print_string`, `print_int`,
 `print_char`, `read_char`, `read_int_from_stdin`, `os_brk`, `os_read`, `os_write`,

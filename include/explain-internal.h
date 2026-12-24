@@ -61,6 +61,11 @@ int explain_modifiers(const mips_instruction* instruction,
 /* The description of the pseudo-instruction NAME, or null. */
 const char* explain_pseudo_description(const char* name);
 
+/* What FUNCTION writes to message_out for INSTRUCTION.  The caller frees
+   it. */
+char* explain_capture(void (*function)(const mips_instruction*),
+                      const mips_instruction* instruction);
+
 /* Offer COMMAND to the REPL's tab completion for the step just shown. */
 void explain_add_suggestion(const char* command);
 
@@ -154,5 +159,88 @@ bool explain_branch_condition(const statement* statement,
 
 /* The label a branch, goto or call STATEMENT names, or null. */
 const char* explain_statement_target(const statement* statement);
+
+/* ---- explain-views.c ---- */
+
+/* The size of each text in a step's facts. */
+constexpr int NARRATION_TEXT_SIZE = 160;
+
+typedef struct {
+  int number;
+  register_word before;
+  register_word after;
+} register_fact;
+
+constexpr int READ_MAX = 3;
+
+/* What one instruction did: what it read and wrote, its C rendering, and
+   its outcome in the student's terms. */
+typedef struct {
+  const mips_instruction* instruction;
+  memory_address program_counter;
+  memory_address next_program_counter;
+  int execution_count; /* how many times this instruction has now run */
+
+  /* Where the instruction came from. */
+  int file;
+  int line;                              /* 0 when it has no source line */
+  bool has_source;                       /* the source line parsed */
+  char source_text[NARRATION_TEXT_SIZE]; /* the instruction as the student wrote
+                                            it */
+  statement source;
+  bool ends_line;   /* the last real instruction its source line became */
+  int part;         /* its 1-based place among them */
+  int part_count;   /* how many real instructions the line became */
+  bool from_pseudo; /* the source line is a pseudo-instruction */
+
+  /* The real instruction. */
+  char real_text[NARRATION_TEXT_SIZE];
+  statement real;
+  bool has_real; /* its operands could be rebuilt */
+
+  /* What it read. */
+  int read_count;
+  register_fact reads[READ_MAX];
+  bool reads_memory;
+  /* What it wrote: every register that changed, plus its destination
+     when that kept its value. */
+  int write_count;
+  register_fact writes[GENERAL_PURPOSE_REGISTER_COUNT];
+  bool writes_memory;
+  /* The memory it read or wrote. */
+  memory_address memory_address;
+  int memory_width;
+  int memory_base; /* the base register */
+  int memory_offset;
+  register_word memory_before;
+  register_word memory_after;
+  bool high_changed;
+  bool low_changed;
+  register_word high_before;
+  register_word low_before;
+
+  /* The registers when its source line began, for the line's outcome. */
+  register_word line_registers[GENERAL_PURPOSE_REGISTER_COUNT];
+
+  bool transfers;     /* control did not fall through to the next instruction */
+  bool in_delay_slot; /* it ran between a branch and the branch's effect */
+  bool is_syscall;
+  int syscall_number;
+  bool raised_exception;
+  int exception_code;
+
+  /* The C renderings and outcomes; "" when there is none. */
+  char real_c[NARRATION_TEXT_SIZE];
+  char source_c[NARRATION_TEXT_SIZE];
+  char real_outcome[NARRATION_TEXT_SIZE];
+  char line_outcome[NARRATION_TEXT_SIZE];
+} step_facts;
+
+/* Hand every step's facts to RECORDER, with CONTEXT, instead of printing
+   the narration; null prints it again.  The facts are the caller's only
+   until RECORDER returns.  The count of each instruction's runs starts
+   again.  explain_level must be above 0 for a step to be recorded. */
+typedef void (*explain_step_recorder)(const step_facts* facts, void* context);
+void explain_record_steps(explain_step_recorder recorder, void* context);
 
 #endif

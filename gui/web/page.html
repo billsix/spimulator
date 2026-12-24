@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- The page the graphical teaching mode runs in.  gui/web/page.mk gives it to emcc,
+     which puts the script that starts the program where SCRIPT is written.  It must not
+     name anything on another machine: tools/check-no-network.sh. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>spimulator (C)</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #141416; }
+      /* The program keeps its window the size of the canvas. */
+      canvas { display: block; width: 100vw; height: 100vh; outline: none; }
+      #status { position: absolute; top: 40%; width: 100%; text-align: center;
+                font-family: sans-serif; color: #ddd; }
+    </style>
+  </head>
+  <body>
+    <div id="status">Loading...</div>
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+    <script>
+      const status = document.getElementById("status");
+      // var, because Emscripten's script declares it again.
+      var Module = {
+        canvas: document.getElementById("canvas"),
+        onRuntimeInitialized: () => status.remove(),
+        onAbort: (reason) => {
+          status.textContent = "It stopped: " + reason + ". Reload the page.";
+          document.body.append(status);
+        },
+      };
+    </script>
+    {{{ SCRIPT }}}
+  </body>
+</html>

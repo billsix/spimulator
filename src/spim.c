@@ -310,20 +310,12 @@ static jmp_buf spim_top_level_environment; /* For ^C */
    jmp_buf. */
 static bool top_level_environment_ready = false;
 
-bool bare_machine = false;              /* => simulate bare machine */
-bool delayed_branches = false;          /* => simulate delayed branches */
-bool delayed_loads = false;             /* => simulate delayed loads */
-bool accept_pseudo_instructions = true; /* => parse pseudo instructions  */
-bool quiet = false;                     /* => no warning messages */
 static bool assemble = false; /* => assemble, disassemble to file and exit */
 /* Sentinel pointer routes initialize_world to the embedded handler;
    the SPIM_EXCEPTION_HANDLER env var or -exception_file CLI flag
    replace it with an on-disk path that gets opened with fopen.
    See include/spim-utils.h. */
 char* exception_file_name = SPIM_DEFAULT_EXCEPTIONS_SENTINEL;
-port message_out, console_out, console_input;
-bool mapped_io = false;    /* => activate memory-mapped IO */
-int spim_return_value = 0; /* Value returned when spim exits */
 
 /* Local variables: */
 
@@ -350,118 +342,8 @@ static void close_listing_file(void) {
   }
 }
 
-static const char* segment_name(assembler_segment segment) {
-  switch (segment) {
-    case ASSEMBLER_SEGMENT_TEXT:
-      return "text";
-    case ASSEMBLER_SEGMENT_DATA:
-      return "data";
-    case ASSEMBLER_SEGMENT_KERNEL_TEXT:
-      return "ktext";
-    case ASSEMBLER_SEGMENT_KERNEL_DATA:
-      return "kdata";
-    default:
-      /* Never reached: the cases above list every assembler_segment, and the
-       * build's -Wswitch-enum fails if a new one is added without a case. */
-      fatal_error("internal error: seg_name: unknown segment %d\n",
-                  (int)segment);
-  }
-}
-
 static void listing_observer(const assembler_event* event) {
-  if (listing_file == nullptr) return;
-  switch (event->kind) {
-    case ASSEMBLER_EVENT_LABEL_DEFINITION:
-      fprintf(listing_file,
-              "line %4d  label  %-24s defined at 0x%08x%s\n",
-              event->source_line,
-              event->payload.label_definition.name,
-              event->address,
-              event->payload.label_definition.global ? "  (global)" : "");
-      break;
-    case ASSEMBLER_EVENT_TEXT_INSTRUCTION: {
-      char* const disassembly = instruction_to_string(event->address);
-      fprintf(listing_file,
-              "line %4d  text   0x%08x  %-32s  0x%08x\n",
-              event->source_line,
-              event->address,
-              disassembly ? disassembly : "",
-              event->payload.text_instruction.encoding);
-      break;
-    }
-    case ASSEMBLER_EVENT_DATA_BYTE:
-      fprintf(listing_file,
-              "line %4d  data   0x%08x  byte    0x%02x\n",
-              event->source_line,
-              event->address,
-              event->payload.data_integer.value & 0xff);
-      break;
-    case ASSEMBLER_EVENT_DATA_HALF:
-      fprintf(listing_file,
-              "line %4d  data   0x%08x  half    0x%04x\n",
-              event->source_line,
-              event->address,
-              event->payload.data_integer.value & 0xffff);
-      break;
-    case ASSEMBLER_EVENT_DATA_WORD:
-      fprintf(listing_file,
-              "line %4d  data   0x%08x  word    0x%08x\n",
-              event->source_line,
-              event->address,
-              (uint32_t)event->payload.data_integer.value);
-      break;
-    case ASSEMBLER_EVENT_DATA_DOUBLE:
-      fprintf(listing_file,
-              "line %4d  data   0x%08x  double  %.18g\n",
-              event->source_line,
-              event->address,
-              event->payload.data_double.value);
-      break;
-    case ASSEMBLER_EVENT_DATA_STRING:
-      fprintf(listing_file,
-              "line %4d  data   0x%08x  string  len=%d%s\n",
-              event->source_line,
-              event->address,
-              event->payload.data_string.length,
-              event->payload.data_string.null_term ? " (+\\0)" : "");
-      break;
-    case ASSEMBLER_EVENT_ALIGN:
-      fprintf(listing_file,
-              "line %4d  align  0x%08x  +%d bytes in %s\n",
-              event->source_line,
-              event->address,
-              event->payload.align.new_program_counter_offset,
-              segment_name(event->payload.align.segment));
-      break;
-    case ASSEMBLER_EVENT_SEGMENT_CHANGE:
-      fprintf(listing_file,
-              "line %4d  seg    %s  at 0x%08x\n",
-              event->source_line,
-              segment_name(event->payload.segment_change.segment),
-              event->address);
-      break;
-    case ASSEMBLER_EVENT_FORWARD_REF:
-      fprintf(listing_file,
-              "line %4d  fref   0x%08x  uses unresolved symbol '%s'\n",
-              event->source_line,
-              event->payload.forward_ref.from,
-              event->payload.forward_ref.symbol);
-      break;
-    case ASSEMBLER_EVENT_FORWARD_RESOLVED:
-      fprintf(listing_file,
-              "line %4d  fres   0x%08x  patched '%s' = 0x%08x\n",
-              event->source_line,
-              event->payload.forward_resolved.at,
-              event->payload.forward_resolved.symbol,
-              (uint32_t)event->payload.forward_resolved.value);
-      break;
-    default:
-      /* Never reached: the cases above list every assembler_event_kind, and the
-       * build's -Wswitch-enum fails if a new one is added without a case. */
-      fatal_error(
-          "internal error: listing_observer: unknown assembler event kind %d\n",
-          (int)event->kind);
-  }
+  if (listing_file != nullptr) assembler_write_event(listing_file, event);
 }
 
 int main(int argc, char** argv) {
@@ -1982,6 +1864,16 @@ int read_integer_input(long* value) {
   *value = got_digit ? sign * v : 0;
   return got_digit ? 1 : 0;
 }
+
+ssize_t program_read(int descriptor, void* buffer, size_t size) {
+  return read(descriptor, buffer, size);
+}
+
+ssize_t program_write(int descriptor, const void* buffer, size_t size) {
+  return write(descriptor, buffer, size);
+}
+
+int program_close(int descriptor) { return close(descriptor); }
 
 /* Give the console to the program for IO. */
 

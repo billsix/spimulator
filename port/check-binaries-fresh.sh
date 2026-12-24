@@ -4,11 +4,11 @@
 #
 #   [CONTAINER] port/check-binaries-fresh.sh
 #
-# The launchers (port/haskell/spimulator-haskell, port/rust/spimulator-rust)
-# build their binary on first use when it is missing or stale.  The image
+# The launchers (port/haskell/spimulator-haskell, port/rust/spimulator-rust,
+# port/spimcc-haskell/spimcc-haskell) build their binary on first use when it is missing or stale.  The image
 # build must not leave that to a test: a test that runs under `timeout 10`
 # would then time the compiler, and fail whenever the build is slow (a loaded
-# or many-core machine).  The Dockerfile builds both binaries in their own
+# or many-core machine).  The Dockerfile builds the binaries in their own
 # layer, and runs this script before `meson test` so a missing or broken
 # build step fails every image build with a message, not some of them with a
 # timeout.
@@ -39,6 +39,7 @@ check() {
 }
 
 check haskell "$here/haskell/build/spimulator-haskell" "$here/haskell/src" -name '*.hs'
+check spimcc-haskell "$here/spimcc-haskell/build/spimcc-haskell" "$here/spimcc-haskell/src" -name '*.hs'
 check rust "$here/rust/target/release/spimulator-rust" "$here/rust/src" "$here/rust/Cargo.toml"
 
 exit $status

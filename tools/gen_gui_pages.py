@@ -2,9 +2,9 @@
 """Generate the explanation pages of the graphical front ends.
 
 A page explains one thing: an instruction, a register, a system call, a field of an
-instruction, a term, a directive, or a whole table of these.  Both front ends
-(``port/python/spimulator_gui`` and ``port/rust/tauri``) show the same pages, and they
-can be read in a browser with no program running.  The text comes from:
+instruction, a term, a directive, or a whole table of these.  The front ends
+(``gui``, ``port/python/spimulator_gui`` and ``port/rust/tauri``) show the same pages,
+and they can be read in a browser with no program running.  The text comes from:
 
 - ``port/gui/instructions.txt``: what each instruction does, in one sentence
 - ``include/opcodes.tsv`` and ``opcode-types.tsv``: the names, operands and bits
@@ -12,8 +12,8 @@ can be read in a browser with no program running.  The text comes from:
   instruction, the letters in their names, and what a pseudo-instruction expands to
 - the ``BUILD AND RUN`` comments in ``examples/src``: how each demo is started
 
-It writes ``port/gui/pages.json``, ``port/gui/pages.html`` and ``port/gui/demos.json``,
-which are committed.
+It writes ``port/gui/pages.json``, ``port/gui/pages.html``, ``port/gui/demos.json`` and
+``gui/pages.c`` (the pages and the demos as C data), which are committed.
 
 Usage::
 
@@ -22,6 +22,7 @@ Usage::
 """
 
 import argparse
+import ast
 import dataclasses
 import html
 import json
@@ -29,6 +30,7 @@ import pathlib
 import re
 import shlex
 import sys
+from typing import Any
 
 REPO: pathlib.Path = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "port" / "python"))
@@ -907,17 +909,17 @@ def as_html(pages: dict[str, Page]) -> str:
 # --- the demos ------------------------------------------------------------------------
 
 
-def build_demos() -> list[dict[str, object]]:
+def build_demos() -> list[dict[str, Any]]:
     """How each demo is started, from the command in its C file's comment.
 
     Returns:
-        list[dict[str, object]]: each has its ``topic``, ``name``, ``files`` (the
+        list[dict[str, Any]]: each has its ``topic``, ``name``, ``files`` (the
         assembly files to load, from ``examples/src``) and ``arguments``.
     """
     command: re.Pattern[str] = re.compile(
         r"^ \*     \$ (?:.*\| )?spimulator (-f .*)$", re.MULTILINE
     )
-    demos: list[dict[str, object]] = []
+    demos: list[dict[str, Any]] = []
     for source in sorted(EXAMPLES.rglob("*.c")):
         for found in command.findall(source.read_text()):
             words: list[str] = shlex.split(found.split(" < ")[0], comments=True)
@@ -926,7 +928,7 @@ def build_demos() -> list[dict[str, object]]:
                 path: pathlib.Path = (source.parent / words[1]).resolve()
                 files.append(path.relative_to(EXAMPLES).as_posix())
                 words = words[2:]
-            demo: dict[str, object] = {
+            demo: dict[str, Any] = {
                 "topic": source.relative_to(EXAMPLES).parts[0],
                 "name": pathlib.Path(files[-1]).stem,
                 "files": files,
@@ -935,6 +937,124 @@ def build_demos() -> list[dict[str, object]]:
             if demo not in demos:  # two C files may share an assembly file
                 demos.append(demo)
     return demos
+
+
+def build_c_programs(demos: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The demos whose C is in SpimC, so that spimcc can compile them.
+
+    Args:
+        demos: what build_demos returned.
+
+    Returns:
+        list[dict[str, Any]]: each has its ``topic``, ``file`` (the C, from
+        ``examples/src``) and ``arguments``.
+    """
+    # Which C is outside SpimC is written down once, where spimcc is tested.
+    path: pathlib.Path = EXAMPLES / "lang" / "spimcc" / "test_spimcc.py"
+    refused: set[str] = {
+        ast.literal_eval(key)
+        for node in ast.parse(path.read_text()).body
+        if isinstance(node, ast.AnnAssign)
+        and isinstance(node.target, ast.Name)
+        and node.target.id == "REFUSED"
+        and isinstance(node.value, ast.Dict)
+        for key in node.value.keys
+        if key is not None
+    }
+    programs: dict[str, dict[str, Any]] = {}
+    for demo in demos:
+        # The demo's own assembly has its C beside it; a later step of the same demo
+        # ("subrountines-2.asm") does not.
+        file: str = str(pathlib.PurePosixPath(demo["files"][-1]).with_suffix(".c"))
+        if file not in refused and (EXAMPLES / file).exists():
+            programs.setdefault(
+                file,
+                {
+                    "topic": demo["topic"],
+                    "file": file,
+                    "arguments": demo["arguments"],
+                },
+            )
+    return list(programs.values())
+
+
+def c_string(text: str) -> str:
+    r"""Text as a C string literal.
+
+    Example:
+        >>> print(c_string('a "b"\n'))
+        "a \"b\"\n"
+    """
+    escaped: str = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return f'"{escaped}"'
+
+
+def c_strings(texts: list[str]) -> str:
+    """An array of C strings with a null after the last."""
+    items: str = "".join(f"{c_string(text)}, " for text in texts)
+    return f"(const char* const[]){{{items}nullptr}}"
+
+
+def as_c(pages: dict[str, Page], demos: list[dict[str, Any]]) -> str:
+    """The pages and the demos as the C source ``gui/pages.h`` declares."""
+    lines: list[str] = [
+        "/* GENERATED by tools/gen_gui_pages.py -- do not edit; run `make generate`.",
+        "   The explanation pages and the list of demos (pages.h). */",
+        "",
+        "/* clang-format off */",
+        "",
+        '#include "pages.h"',
+        "",
+        "const explanation_page explanation_pages[] = {",
+    ]
+    for name, page in sorted(pages.items(), key=lambda item: item[0].encode()):
+        cells: list[str] = [cell for row in page.table for cell in row]
+        lines += [
+            f"    {{.id = {c_string(name)},",
+            f"     .title = {c_string(page.title)},",
+            f"     .summary = {c_string(page.summary)},",
+            f"     .paragraphs = {c_strings(page.text)},",
+            f"     .cells = {c_strings(cells)},",
+            f"     .row_count = {len(page.table)},",
+            f"     .column_count = {len(page.table[0]) if page.table else 0},",
+            f"     .see = {c_strings(page.see)}}},",
+        ]
+    lines += [
+        "};",
+        "const int explanation_page_count =",
+        "    (int)(sizeof explanation_pages / sizeof explanation_pages[0]);",
+        "",
+        "const demo_program demo_programs[] = {",
+    ]
+    for demo in demos:
+        lines += [
+            f"    {{.topic = {c_string(demo['topic'])},",
+            f"     .name = {c_string(demo['name'])},",
+            f"     .files = {c_strings(demo['files'])},",
+            f"     .file_count = {len(demo['files'])},",
+            f"     .arguments = {c_strings(demo['arguments'])},",
+            f"     .argument_count = {len(demo['arguments'])}}},",
+        ]
+    lines += [
+        "};",
+        "const int demo_program_count =",
+        "    (int)(sizeof demo_programs / sizeof demo_programs[0]);",
+        "",
+        "const c_program c_programs[] = {",
+    ]
+    for program in build_c_programs(demos):
+        lines += [
+            f"    {{.topic = {c_string(program['topic'])},",
+            f"     .file = {c_string(program['file'])},",
+            f"     .arguments = {c_strings(program['arguments'])},",
+            f"     .argument_count = {len(program['arguments'])}}},",
+        ]
+    lines += [
+        "};",
+        "const int c_program_count =",
+        "    (int)(sizeof c_programs / sizeof c_programs[0]);",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def main() -> int:
@@ -949,6 +1069,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="write nothing; compare")
     check: bool = parser.parse_args().check
     pages: dict[str, Page] = build_pages()
+    demos: list[dict[str, Any]] = build_demos()
     outputs: dict[pathlib.Path, str] = {
         GUI / "pages.json": json.dumps(
             {name: dataclasses.asdict(page) for name, page in pages.items()},
@@ -957,8 +1078,8 @@ def main() -> int:
         )
         + "\n",
         GUI / "pages.html": as_html(pages),
-        GUI / "demos.json": json.dumps(build_demos(), ensure_ascii=False, indent=1)
-        + "\n",
+        GUI / "demos.json": json.dumps(demos, ensure_ascii=False, indent=1) + "\n",
+        REPO / "gui" / "pages.c": as_c(pages, demos),
     }
     status: int = 0
     for path, content in outputs.items():

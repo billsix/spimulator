@@ -1,4 +1,5 @@
 # Third-party sources vendored as released (ncurses from ftp.gnu.org/gnu/ncurses,
-# libedit from thrysoee.dk/editline): never reformat them. tools/update-ncurses.sh
-# and tools/update-libedit.sh replace each tree wholesale.
+# libedit from thrysoee.dk/editline, Dear ImGui from github.com/ocornut/imgui): never
+# reformat them. tools/update-ncurses.sh, tools/update-libedit.sh and
+# tools/update-imgui.sh replace them.
 DisableFormat: true

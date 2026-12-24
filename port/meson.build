@@ -113,17 +113,50 @@ if cargo.found()
               meson.current_source_dir() / 'rust' / 'Cargo.toml'],
        suite: 'port-rust', timeout: 1800)
 endif
+# port/spimcc-haskell, the SpimC compiler that defines the language: the same
+# demos as the C spimcc (examples/src/meson.build, test spimcc), the edges of
+# the language against the C one, its annotations and its examples.
+spimcc_haskell = meson.current_source_dir() / 'spimcc-haskell' / 'spimcc-haskell'
+test('spimcc-haskell', python3,
+     args: [meson.project_source_root() / 'examples' / 'src' / 'lang' / 'spimcc' / 'test_spimcc.py',
+            spimulator_exe.full_path(), spimcc_haskell],
+     depends: spimulator_exe,
+     suite: 'port-haskell', timeout: 600)
+test('spimcc-haskell-compare', python3,
+     args: [meson.current_source_dir() / 'spimcc-haskell' / 'tests' / 'compare_compilers.py',
+            spimulator_exe.full_path(), spimcc_exe.full_path(), spimcc_haskell],
+     depends: [spimulator_exe, spimcc_exe],
+     suite: 'port-haskell', timeout: 600)
+test('spimcc-haskell-annotations', find_program('bash'),
+     args: [meson.current_source_dir() / 'haskell' / 'tests' / 'check-annotations.sh',
+            meson.current_source_dir() / 'spimcc-haskell'],
+     suite: 'port-haskell', timeout: 600)
+test('spimcc-haskell-examples', find_program('bash'),
+     args: [meson.current_source_dir() / 'haskell' / 'tests' / 'check-examples.sh',
+            meson.current_source_dir() / 'spimcc-haskell'],
+     suite: 'port-haskell', timeout: 600)
+
 test('harness-doctests', python3,
      args: ['-m', 'doctest', meson.current_source_dir() / 'harness' / 'compare_engines.py'],
      suite: 'regression')
 
-# The graphical teaching mode has a layer in each port that steps a program and
-# describes each step.  Both must describe every demo alike, and link only to
-# explanation pages that exist.  (The windows over them: `make gui-check`.)
+# The graphical teaching mode has a layer in the C engine (gui/session.c), the Python
+# port and the Rust port that steps a program and describes each step.  All three must
+# describe every demo alike, and link only to explanation pages that exist.  (The
+# windows over them: `make gui-check`.)
 test('gui-sessions', python3,
      args: [meson.current_source_dir() / 'harness' / 'compare_sessions.py',
-            meson.current_source_dir() / 'rust' / 'target' / 'release' / 'spimulator-session'],
+            'c=' + gui_session_exe.full_path(),
+            'rust=' + meson.current_source_dir() / 'rust' / 'target' / 'release' / 'spimulator-session'],
+     depends: gui_session_exe,
      suite: 'port-rust', timeout: 1800)
+
+# The C program's window also compiles SpimC (gui/compiler.c).
+test('gui-compile', python3,
+     args: [meson.project_source_root() / 'gui' / 'test_compile.py',
+            gui_session_exe.full_path()],
+     depends: [gui_session_exe, spimcc_exe],
+     suite: 'examples', timeout: 120)
 
 # Each port's tier-(a) lint gate (its coding standard's tools), one script per port:
 #   port-python-lint   ruff, ty, the annotate-every-binding check, the doctests

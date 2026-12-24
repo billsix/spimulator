@@ -212,6 +212,10 @@ compiler compiles the demo set with identical output to stage 1.
   provides the runtime-library linking model the compiler's output relies on.
 - [`timing-model.md`](timing-model.md) — a compiled-vs-hand-written demo comparison
   becomes a nice performance lesson once both exist.
+- `port/spimcc-haskell/` — a short Haskell `spimcc` that defines SpimC for the
+  maintainer; this compiler stays the one students read.
+- `tasks/spimcc-v2-closer-to-c.md` — the second language, built with this compiler once
+  it and its hand-made assembly version are settled.
 - `pgu/` — the book builds up exactly the C→asm mental model the student needs before
   attempting this; this task is the capstone after it.
 
@@ -287,7 +291,16 @@ included, and the conformance pass was finished
 (`tasks/archive/2026/12/23/spimcc-against-every-example.md`). `test_spimcc.py` replaced
 `test-spimcc.sh`. What is left:
 
-1. **Stage 2, the hand translation** of `spimcc.c` to a teaching-style `spimcc.asm`,
-   function by function (decision 0), with the self-compiled output as a reference.
-   Making the output less verbose (no push/pop around a constant operand) is optional
-   and would change every compiled demo's text, not its behaviour.
+1. **Stage 2, the hand translation** (go-ahead: William Emerison Six
+   <billsix@gmail.com>, 2026-12-23; the agent writes it) of `spimcc.c` to a
+   teaching-style `spimcc.asm`, function by function (decision 0), with the
+   self-compiled output as a reference. Making the output less verbose (no push/pop
+   around a constant operand) is optional and would change every compiled demo's text,
+   not its behaviour. Done 2026-12-23: the build command in `spimcc.c`'s header left out
+   `print-char.c` and did not link; `test_spimcc.py` now runs that header's commands.
+   The C compiler also differs from the definition of the language in eight ways: decide
+   those first (`tasks/spimcc-differs-from-its-definition.md`), or the hand translation
+   copies them. Held on 2026-12-24 for the maintainer's answers to that task's question
+   and to question 8 of `tasks/precise-integer-types.md`, which asks whether to wait for
+   the sized types: both change `spimcc.c`, and each change after the translation would
+   be made twice.

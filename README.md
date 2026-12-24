@@ -12,8 +12,8 @@ On top of upstream SPIM, this fork adds:
 - a MIPS port of the *Programming from the Ground Up* book (`pgu/`);
 - a **tree-sitter** grammar for editor integration (`tree-sitter/`), with clang-tidy /
   clang-format configured;
-- a **graphical teaching mode**, in two versions: step a program in a window, and click
-  what you want explained ("The graphical teaching mode", below);
+- a **graphical teaching mode**, in three versions: step a program in a window, and
+  click what you want explained ("The graphical teaching mode", below);
 - the engine **ported to Python, GHC Haskell and Rust** (`port/`), each tested to behave
   the same as the C engine: `spimulator-python`, `spimulator-haskell` and
   `spimulator-rust` take the same flags (`port/README.md`).
@@ -91,10 +91,12 @@ committed; never edit one by hand.
 
 ### The graphical teaching mode
 
-Two programs do the same thing: one in Python (Dear ImGui), one in Rust (Tauri).
+Three programs do the same thing: one in C (Dear ImGui), one in Python (Dear ImGui) and
+one in Rust (Tauri).
 
 ```
 [HOST] make gui-image      # once; downloads a web engine, so it takes a while
+[HOST] make gui-c          # open the C one
 [HOST] make gui-python     # open the Python one
 [HOST] make gui-rust       # open the Rust one; the first run compiles it
 ```
@@ -112,12 +114,26 @@ To open your own program, name it from the top of this repository, with its argu
 after `--`:
 
 ```
-[HOST] make gui-python PROGRAM='examples/src/arguments/echo/echo.asm -- one two'
+[HOST] make gui-c PROGRAM='examples/src/arguments/echo/echo.asm -- one two'
+```
+
+**In the C one you can also write a program**: **File > New C program**, or a demo from
+**File > C demos**, opens it in the Source window. **Compile and load** compiles it with
+`spimcc` (the part of C it accepts: `tasks/reference/spimc-subset.md`), and the line of
+C that each instruction came from is marked as you step. **New assembly program** does
+the same for assembly. Your programs are kept in `output/programs/`, or, in a browser,
+in that browser's own storage, from which **Download** saves a copy.
+
+**In a browser**, with nothing installed there (the C one, as WebAssembly):
+
+```
+[HOST] make gui-web-image  # once; downloads the Emscripten SDK, about 2 GB
+[HOST] make gui-serve      # then open http://localhost:8000; Ctrl-C stops it
 ```
 
 The explanations also open in a browser by themselves: `port/gui/pages.html`.
 
-> If no window opens under Wayland, use X11: `make gui-python WAYLAND_DISPLAY=`.
+> If no window opens under Wayland, use X11: `make gui-c WAYLAND_DISPLAY=`.
 
 How they are built, and why: `tasks/reference/explain-gui-design.md`.
 

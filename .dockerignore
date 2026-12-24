@@ -20,6 +20,7 @@ builddir/
 # A host-side build of the Haskell port (port/haskell/build.sh writes it);
 # the image builds its own.
 port/haskell/build/
+port/spimcc-haskell/build/
 # A host-side build of the Rust port (cargo); the image builds its own.
 port/rust/target/
 # Cargo's downloads and build of the Tauri front end (make gui-rust).

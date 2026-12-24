@@ -56,8 +56,8 @@ mod sys {
         pub fn open(path: *const c_char, flags: c_int, ...) -> c_int;
         /// `close(2)`: close a descriptor.
         pub fn close(fd: c_int) -> c_int;
-        /// `dup(2)`: a new descriptor for the same file.
-        pub fn dup(fd: c_int) -> c_int;
+        /// `fcntl(2)`, with an int as its argument.
+        pub fn fcntl(fd: c_int, command: c_int, ...) -> c_int;
         /// `dup2(2)`: make `to` a descriptor for the file `from` is open on.
         pub fn dup2(from: c_int, to: c_int) -> c_int;
         /// `pipe(2)`: the two ends of a new pipe, the reader first.
@@ -75,7 +75,10 @@ mod sys {
 /// `ioctl`'s "how many bytes are there to read".
 const FIONREAD: c_ulong = 0x541b;
 
-/// A new descriptor for the file `fd` is open on.
+/// A new descriptor for the file `fd` is open on, numbered 100 or more.
+///
+/// The session's own descriptors go there, so that the first file the program
+/// opens is 3, as it is under the command-line simulator.
 ///
 /// # Panics
 ///
@@ -87,14 +90,14 @@ const FIONREAD: c_ulong = 0x541b;
 /// use std::os::fd::{AsRawFd, OwnedFd};
 ///
 /// let copy: OwnedFd = spimulator::console::duplicate(2);
-/// assert!(copy.as_raw_fd() > 2);
+/// assert!(copy.as_raw_fd() >= 100);
 /// ```
 pub fn duplicate(fd: i32) -> OwnedFd {
-    // SAFETY: dup takes no pointers; the descriptor it returns is new, so
-    // nothing else owns it.
+    // SAFETY: F_DUPFD takes an int, no pointer; the descriptor it returns is
+    // new, so nothing else owns it.
     unsafe {
-        let copy: c_int = sys::dup(fd as c_int);
-        assert!(copy >= 0, "dup({fd}) failed");
+        let copy: c_int = sys::fcntl(fd as c_int, F_DUPFD, 100 as c_int);
+        assert!(copy >= 0, "fcntl({fd}, F_DUPFD) failed");
         OwnedFd::from_raw_fd(copy)
     }
 }
@@ -144,6 +147,9 @@ pub fn unread_bytes(fd: i32) -> usize {
     }
     usize::try_from(count).unwrap_or(0)
 }
+
+/// `fcntl`'s "duplicate, numbered at least the argument" command.
+const F_DUPFD: c_int = 0;
 
 /// `poll`'s "data to read" event.
 const POLLIN: c_short = 1;
