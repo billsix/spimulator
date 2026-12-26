@@ -438,7 +438,7 @@ static void undefined_divide_unsigned_case(uint32_t a,
 }
 
 static void check_named_cases(void) {
-  /* add: signed overflow at the top of the range, and its neighbours. */
+  /* add: signed overflow at the top of the range, and its neighbors. */
   add_case(0x7fffffff, 1, 0x80000000, false, true);
   add_case(0x7ffffffe, 1, 0x7fffffff, false, false);
   add_case(0x80000000, 0x80000000, 0, true, true);

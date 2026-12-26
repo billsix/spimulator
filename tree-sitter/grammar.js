@@ -1,5 +1,5 @@
 /**
- * @file tree-sitter grammar for MIPS assembly, spim flavour.
+ * @file tree-sitter grammar for MIPS assembly, spim flavor.
  *
  * Covers the syntax accepted by /spimulator/src/parser.c — the
  * hand-written recursive-descent parser in the spim simulator
@@ -129,7 +129,7 @@ module.exports = grammar({
       seq('.extern', $.identifier, $._expr),
       seq('.comm',   $.identifier, $._expr),
       seq('.lcomm',  $.identifier, $._expr),
-      // The debug-info directives below are recognised but their
+      // The debug-info directives below are recognized but their
       // payload is consumed up to EOL without further structure.
       seq(choice('.file', '.loc', '.frame', '.mask', '.fmask',
                  '.ent', '.end', '.bgnb', '.endb', '.endr',
@@ -460,7 +460,7 @@ module.exports = grammar({
     identifier: $ => $._word,
     _word: $ => /[a-zA-Z_.$][a-zA-Z0-9_.$]*/,
 
-    // Comments: `# ...` to end of line.  spim doesn't recognise
+    // Comments: `# ...` to end of line.  spim doesn't recognize
     // `//` or `/* */` — only `#`.
     comment: $ => token(seq('#', /[^\n]*/)),
 

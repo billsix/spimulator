@@ -40,7 +40,7 @@
 #           procedure — not on any frame.  Each C local lives in a stack slot
 #           of its procedure's frame (every procedure's `value` is at
 #           -12($fp): parse_expr / parse_term the running value, parse_factor
-#           the parenthesised value, parse_number the digit value).  The
+#           the parenthesized value, parse_number the digit value).  The
 #           unary-minus path negates parse_factor's transient result in $v0 (no
 #           slot needed).  A scratch register holds only a working COPY; every
 #           procedure that `jal`s saves $ra; advance has no locals and makes no
@@ -139,7 +139,7 @@ advance:
 #
 #  C variable  | memory addr | register   | C type    | bytes | role / notes
 #  ------------+-------------+------------+-----------+-------+---------------------------
-#  value       | -12($fp)    | $v0 (copy) | int32_t   |   4   | the parenthesised value, held across ')'
+#  value       | -12($fp)    | $v0 (copy) | int32_t   |   4   | the parenthesized value, held across ')'
 #  (-result)   | —           | $v0        | int32_t   |   4   | transient -parse_factor()
 #  (saved $ra) | -4($fp)     | —          | code addr |   4   | jal advance / parse_expr / parse_number
 #  (saved $fp) | -8($fp)     | —          | frame ptr |   4   | caller's frame pointer

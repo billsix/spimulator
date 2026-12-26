@@ -35,4 +35,4 @@ repo's image.
    the image build? The agent recommends yes, once the first module exists.
 2. Where should the HDL live: a new top-level `hardware/` directory, or `port/verilog/`
    next to the other ports? The agent recommends `hardware/`: it is not a port of the C
-   engine's behaviour in the sense `port/README.md` defines.
+   engine's behavior in the sense `port/README.md` defines.

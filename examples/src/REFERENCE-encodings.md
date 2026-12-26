@@ -157,7 +157,7 @@ desired status in `$a0`:
 
 The other demos work fine with `li $v0, 0; jr $ra` because they all intend to exit 0 —
 the `li $v0, 0` is misleading documentation (spim ignores it), and the actual exit-zero
-behaviour comes from the runtime's syscall-10 hand-off. nologin is the first demo in the
+behavior comes from the runtime's syscall-10 hand-off. nologin is the first demo in the
 tree that needs a non-zero status, and its `#NOTES` block explains the syscall-17
 pattern in place.
 

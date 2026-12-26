@@ -40,7 +40,7 @@ show:
   visible branches and labels. Helper extraction, early-return restructuring, and clever
   expressions move or hide the codegen the demo is tracing.
 - **One operation per step in a compound condition.** A condition with more than one
-  `&&`/`||`, or a `!` over a parenthesised one, is split into named variables, each one
+  `&&`/`||`, or a `!` over a parenthesized one, is split into named variables, each one
   comparison or one `&&`/`||` of two values (`is_space = c == ' ';` …
   `is_whitespace = space_or_newline || tab_or_return;`), and the `if`/`while` tests the
   last one. Each line is then one `seq`/`sge`/ `sle`/`and`/`or` in the `.asm`. Where

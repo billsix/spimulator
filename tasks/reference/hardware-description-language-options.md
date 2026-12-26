@@ -71,7 +71,7 @@ the SystemVerilog adder to five gate cells.
   friendliest first simulator.
 - Verilator 5 builds a standalone simulator with `--binary`; `-Wall` lints the design
   (it wants one module per file named after it).
-- GHDL needs three steps: analyse (`-a`), elaborate (`-e`), run (`-r`).
+- GHDL needs three steps: analyze (`-a`), elaborate (`-e`), run (`-r`).
 - Amaranth's testbench is an `async` Python function; the test reads like a pytest.
 
 The sandboxes (github.com/billsix/runClaudeInContainer and

@@ -56,10 +56,9 @@ the maintainer (William Emerison Six <billsix@gmail.com>) and the agent on 2026-
   option or flag it sets. A doctest reads a module variable that the code rebinds
   through the module (`memory.data_top` after `from spimulator_py import memory`),
   because the doctest's globals are a copy of the module's. The doctests document the
-  port; the comparisons with the C engine remain the test of its behaviour. The
-  generated `opcode_table.py` gets its examples from the emitter in
-  `tools/gen_opcodes.py`. Record:
-  `tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md`.
+  port; the comparisons with the C engine remain the test of its behavior. The generated
+  `opcode_table.py` gets its examples from the emitter in `tools/gen_opcodes.py`.
+  Record: `tasks/archive/2026/12/19/port-python-docstrings-and-doctests.md`.
 
 - **The Rust port documents itself with doc comments and doc tests.** Every item of
   `port/rust/src/` has a `///` (or `//!`) doc comment, fields, variants and private

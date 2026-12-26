@@ -49,7 +49,7 @@ const char nl[] = "\n";
 
 // doc-region-begin start
 __attribute__((noreturn)) void _start(void) {
-  /* initialise */
+  /* initialize */
   int32_t i = 0;
   /* check */
   while (i <= 10) {

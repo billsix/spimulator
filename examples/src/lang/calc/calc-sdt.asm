@@ -231,7 +231,7 @@ sb_done:
 #  is_digit          | —           | $t3        | int32_t   |   4   | at_least_zero and at_most_nine
 #  is_point          | —           | $t4        | int32_t   |   4   | cur == '.'
 #  starts_number     | —           | $t5        | int32_t   |   4   | is_digit or is_point
-#  value             | -16($fp)    | $f0 (copy) | double    |   8   | the parenthesised or scaled value
+#  value             | -16($fp)    | $f0 (copy) | double    |   8   | the parenthesized or scaled value
 #  mantissa          | -24($fp)    | $f0 (copy) | double    |   8   | every digit read, as one whole number
 #  fractional_digits | -28($fp)    | $t1 (copy) | int32_t   |   4   | digits read after the '.'
 #  seen_digit        | -32($fp)    | $t0 (copy) | int32_t   |   4   | 1 once any digit is read

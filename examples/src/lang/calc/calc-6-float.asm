@@ -264,7 +264,7 @@ pd_return:
 #
 #  C variable        | memory addr | register   | C type    | bytes | role / notes
 #  ------------------+-------------+------------+-----------+-------+---------------------------
-#  value             | -16($fp)    | $f0 (copy) | double    |   8   | the parenthesised or scaled value
+#  value             | -16($fp)    | $f0 (copy) | double    |   8   | the parenthesized or scaled value
 #  mantissa          | -24($fp)    | $f0 (copy) | double    |   8   | every digit read, as one whole number
 #  fractional_digits | -28($fp)    | $t1 (copy) | int32_t   |   4   | digits read after the '.'
 #  i                 | -32($fp)    | $t0 (copy) | int32_t   |   4   | scaling-loop index

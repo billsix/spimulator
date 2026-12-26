@@ -14,7 +14,7 @@
  *          copy current to prev.
  *
  *          Real uniq has -c, -d, -u flags; we do the default
- *          collapse-only behaviour.
+ *          collapse-only behavior.
  */
 
 /* clang-format off */

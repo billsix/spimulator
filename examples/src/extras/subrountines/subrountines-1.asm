@@ -135,7 +135,7 @@ main:
         move $fp, $sp                # set the frame pointer to the stack pointer
         addi $fp, $fp, -12           # reserve 3 int32_t cells
 
-        # int32_t result1, result2; int32_t return_value = 0; (default-initialise)
+        # int32_t result1, result2; int32_t return_value = 0; (default-initialize)
         li $t0, 0
         sw $t0, 0($fp)               # result1 = 0
         li $t0, 0
