@@ -21,8 +21,8 @@ engine. None changes what a correct program prints. Done means each item is fixe
 recorded as mirroring C on purpose, or dropped with a reason. The findings with their
 own tasks are not repeated here:
 `tasks/archive/2026/12/19/breakpoint-on-empty-text-slot-and-missing-list-entry.md`
-(done), `tasks/port-rust-label-offset-forms-and-repl-directive.md` and
-`tasks/run-stack-pointer-alignment-after-argv.md`.
+(done), `tasks/archive/2026/12/27/port-rust-label-offset-forms-and-repl-directive.md`
+(done: all four engines agree) and `tasks/run-stack-pointer-alignment-after-argv.md`.
 
 ## Context
 
