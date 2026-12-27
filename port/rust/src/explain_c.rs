@@ -826,8 +826,14 @@ fn operand_value(operand: &Operand, registers: &[i32; 32]) -> Option<i32> {
 /// `operand` with its value: `3`, or `t0 (3)` when `named` and it is a
 /// register other than `$zero`.
 fn value_text(operand: &Operand, value: i32, is_unsigned: bool, named: bool) -> Vec<u8> {
-    // A value too large to be a count is an address or a bit pattern.
-    let number: String = if !(-32768..=65535).contains(&value) {
+    // A value too large to be a count is an address or a bit pattern.  An
+    // unsigned value is measured as unsigned, so -1 is 0xffffffff there.
+    let is_count: bool = if is_unsigned {
+        value as u32 <= 65535
+    } else {
+        (-32768..=65535).contains(&value)
+    };
+    let number: String = if !is_count {
         format!("0x{:08x}", value as u32)
     } else if is_unsigned {
         (value as u32).to_string()

@@ -840,8 +840,11 @@ static void value_text(const operand* the_operand,
                        char* out,
                        size_t out_size) {
   char number[24];
-  /* A value too large to be a count is an address or a bit pattern. */
-  if (value < -32768 || value > 65535)
+  /* A value too large to be a count is an address or a bit pattern.  An
+     unsigned value is measured as unsigned, so -1 is 0xffffffff there. */
+  const bool is_count = is_unsigned ? (uint32_t)value <= 65535
+                                    : (value >= -32768 && value <= 65535);
+  if (!is_count)
     snprintf(number, sizeof number, "0x%08x", (uint32_t)value);
   else if (is_unsigned)
     snprintf(number, sizeof number, "%u", (uint32_t)value);

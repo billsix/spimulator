@@ -566,6 +566,24 @@ case "$NAME" in
       fi
     done
     ;;
+  explain_unsigned)
+    # An unsigned branch shows a value above 65535 in hexadecimal, measured
+    # as unsigned: a register holding -1 is 0xffffffff, not 4294967295.  A
+    # signed branch still shows it as -1.
+    for mode in "" -delayed_branches; do
+      env -i "$SPIM" -exception_file "$EF" $mode -explain=2 -f tt.explain_unsigned.s \
+        2>"$out" >/dev/null; rc=$?
+      expect_exit 0 "$rc"
+      for want in \
+        '=> taken: t1 (0x00011170) < t0 (0xffffffff) is true, so line 15 runs next' \
+        '=> taken: t0 (0xffffffff) >= t2 (7) is true, so line 18 runs next' \
+        '=> taken: t2 (7) < t1 (0x00011170) is true, so line 21 runs next' \
+        '=> taken: t0 (-1) < t2 (7) is true, so line 24 runs next'; do
+        grep -qF -- "$want" "$out" || fail "${mode:-non-delayed}: missing '$want'"
+      done
+      grep -q '4294967295' "$out" && fail "${mode:-non-delayed}: an unsigned -1 is in decimal"
+    done
+    ;;
   explain_pseudo)
     # A line the assembler writes as other instructions says so in its
     # header: one instruction under another name, or its place among

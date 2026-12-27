@@ -495,7 +495,7 @@ renderC variableOf statement = take 159 . render <$> findForm statement
 -- >>> branchCondition (const 3) True (maybe emptyStatement fst (parseStatement "bgt $t0, 10, done"))
 -- Just ("t0 (3) > 10",False)
 -- >>> branchCondition (const (-1)) False (maybe emptyStatement fst (parseStatement "bltu $t0, $t1, done"))
--- Just ("4294967295 < 4294967295",False)
+-- Just ("0xffffffff < 0xffffffff",False)
 -- >>> branchCondition (const 70000) False (maybe emptyStatement fst (parseStatement "bne $t0, $zero, done"))
 -- Just ("0x00011170 != 0",True)
 branchCondition :: (Int -> Int32) -> Bool -> Statement -> Maybe (String, Bool)
@@ -535,9 +535,15 @@ branchCondition registers named statement = do
       _ -> Nothing
     valueText :: Operand -> Int32 -> Bool -> String
     valueText operand value isUnsigned =
-      let number :: String
+      let -- A value too large to be a count is an address or a bit pattern.
+          -- An unsigned value is measured as unsigned, so -1 is 0xffffffff.
+          isCount :: Bool
+          isCount
+            | isUnsigned = (fromIntegral value :: Word32) <= 65535
+            | otherwise = value >= -32768 && value <= 65535
+          number :: String
           number
-            | value < -32768 || value > 65535 = printf "0x%08x" (fromIntegral value :: Word32)
+            | not isCount = printf "0x%08x" (fromIntegral value :: Word32)
             | isUnsigned = show (fromIntegral value :: Word32)
             | otherwise = show value
        in if named && operandKind operand == OperandRegister && operandRegister operand /= 0

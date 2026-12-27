@@ -209,6 +209,7 @@ exception_file = meson.current_source_dir() / 'src' / 'exceptions.s'
 regression_tests = [
   # Standard "Passed all tests" sentinel
   'bare', 'core', 'le', 'dir', 'octal_escape', 'backslash_escape', 'zero_constant',
+  'explain_unsigned',
   'argv', 'multifile', 'alu_bare',
   'fpu_bare',
   'read_int_eof', 'read_int_space_sep',
