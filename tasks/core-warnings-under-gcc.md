@@ -1,53 +1,67 @@
-# The simulator core warns under gcc
+# The core compiles without warnings under gcc
 
-**Status:** proposed — needs go-ahead
+**Completed:** 2026-12-27, on branch `ten-task-batch-2026-12-27`.
 
-**Priority:** 4
-
-**Difficulty:** 2
-
-**Created:** 2026-12-22 (William Emerison Six <billsix@gmail.com>)
+**Asked for by:** William Emerison Six <billsix@gmail.com> (created 2026-12-22, go-ahead
+2026-12-27).
 
 **Source:** the static musl build (`tasks/archive/2026/12/22/static-musl-binary.md`).
 
-## BLUF
+## What was wrong
 
-The core builds `-Werror` clean under clang (the image's compiler) but not under gcc:
-the README's Linux build (`dnf install … gcc`, `meson setup builddir`) stops at 16
-`-Wshadow` errors. Done means the core compiles without warnings under gcc as well.
-(Every build in the image is clang's since 2026-12-24, so nothing there needs this; a
-host build with gcc does.)
+The core builds `-Werror` clean under clang, the image's compiler, but did not under
+gcc: the README's Linux build (`dnf install … gcc`, `meson setup builddir`) stopped at
+`-Wshadow` errors. On 2026-12-27, with gcc 16.2 and glibc in the project's image:
 
-## Context
+- 26 places where a parameter or local had the name of a typedef of the core
+  (`const statement* statement`, `const operand* const operand = …`, `char operand[32]`,
+  `const defined_label* const label`), in `src/explain-c.c`, `src/explain-views.c`,
+  `gui/session.c` and `gui/session-json.c`. clang does not report these; gcc does.
+- 2 `-Wformat-truncation=` in `header_text` (`src/explain-views.c`), in the release
+  build only (`-O3`): the header buffers held 320 characters and the longest header is
+  366\.
 
-- gcc 16.2 under `musl-gcc`, `-Dwarning_level=3`, the project's flags, 20 warnings
-  (2026-12-22):
-  - 16 `-Wshadow`: a parameter named after its own typedef
-    (`const statement* statement`, `const operand* operand`) in `src/explain-c.c` (10)
-    and `src/explain-views.c` (6). clang does not warn on this; gcc does, with glibc too
-    (a plain `CC=gcc meson setup` debug build fails on exactly these 16, checked
-    2026-12-22).
-  - 2 `-Wformat-truncation=`: `src/explain-views.c` near line 1600, a `%s` into a fixed
-    buffer (the release build's `-O3` only).
-  - 2 `-Wsign-conversion` inside musl's `FD_SET` macro, `src/spim.c` (the `select` poll
-    in the mapped-I/O path). musl only; glibc's macro is clean.
-- The comment above `core_c_args` in `meson.build` says the core is clean under gcc's
-  `-Wconversion`/`-Wsign-conversion`, which holds for glibc; it says nothing of
-  `-Wshadow`.
-- How the static build is set up: `tasks/reference/static-musl-binary.md`.
+## What was done
 
-## Plan
+- **The names.** Each such variable is renamed from its declaration to the end of its
+  function; the types keep their names. A pointer to the type of the same name is
+  `the_statement` or `the_operand`, a string holding the text is `statement_text` or
+  `label_text`, the character buffer is `operand_text`, and the pointer to a label's
+  definition is `the_label`. The codemod was
+  `tasks/adhoc/core-warnings-under-gcc/rename_shadowing_names.py` (removed with this
+  task's archive commit; it is in the work commit). It skips strings, comments, struct
+  members and uses of the type, and a second run changes nothing. One more site of the
+  same form in `gui/window.c`, which meson does not build, was renamed with it, and the
+  prototype of `session_operand_page` in `gui/session.h` matches its definition.
+- **The header buffers.** `HEADER_TEXT_SIZE` (`2 * NARRATION_TEXT_SIZE + 64`) holds the
+  longest header, with the sum in its comment; both callers of `header_text` use it.
+- `meson.build`'s comment on `-Wshadow` says why no variable has those three names.
 
-1. Rename the shadowing parameters (the type keeps its name).
-2. Size or bound the `snprintf` targets gcc flags, or show the truncation cannot happen
-   and say so at the site.
-3. For `FD_SET`, cast inside a small helper or replace the `select` poll with `poll`,
-   whichever reads better; check the ports (`port/`) need no change (no behavior
-   changes).
-4. Build with `CC=gcc` (glibc) and in the image's static build without
-   `-Dcore_werror=false`; then remove that flag and its comment from the Dockerfile and
-   the reference doc.
+No behavior changed, so the ports needed nothing.
 
-## Open questions
+## Checks
 
-None.
+- gcc and clang, debug and release (`meson setup --buildtype=…`, the project's flags,
+  `-Werror`): all four build with no error. Before the change gcc's release build had 42
+  shadow diagnostics (26 places, some files compiled for two targets) and 4 truncation
+  ones.
+- `meson test` under gcc: 444 passed. Under clang: 444 passed. (A first gcc run, made
+  while another build was running, had three tests time out; alone, all pass.)
+- `make gui-check` (compiles `gui/window.c`, starts each window on a virtual display,
+  checks widget IDs): passed.
+
+## Not done, and why
+
+- **The two `-Wsign-conversion` warnings inside musl's `FD_SET`** (`src/spim.c`): they
+  need `musl-gcc`, which the image no longer has (its static build is clang's since
+  2026-12-24), so they were not reproduced and nothing was changed for them.
+- **`-Dcore_werror=false` in the Dockerfile:** already gone; nothing to remove.
+- **Two warnings in `examples/`** under gcc (`-Wimplicit-fallthrough` in `libstdlib.c`,
+  `-Wstringop-truncation` in `str-demo.c`): the teaching examples are outside the core's
+  `-Werror` on purpose and were left as they are.
+
+## Seen on the way
+
+`make gui-check` failed once with "c: it stopped: could not open a display" on its first
+window and passed when run again: the first program can start before the virtual display
+is up.

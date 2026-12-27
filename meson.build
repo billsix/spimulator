@@ -9,6 +9,9 @@ project('spimulator', 'c',
 #   -Wno-zero-length-array : spim uses flexible array members.
 #   -Wunused-function      : catches dead static fns like the late parse_br_imm32.
 #   -Wshadow               : prevents inner-scope rebinding bugs.
+#     gcc also reports a variable named after a typedef (clang does not), so no
+#     variable is named `statement`, `operand` or `label`, which are types of the
+#     core: such a variable is `the_statement`, `the_operand`, `label_text`.
 #   -Wno-string-concatenation : clang only; explain.c's category/modifier teaching
 #     tables deliberately concatenate a description across several adjacent string
 #     literals, which clang's heuristic reads as a possible missing comma.

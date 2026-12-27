@@ -1284,19 +1284,19 @@ static void draw_instruction(const session_step* step) {
   gui_push_id("instruction");
   link_to(mnemonic, formatted("instr:%s", mnemonic));
   for (int i = 0; i < step->operands->count; i++) {
-    const operand* const operand = &step->operands->operands[i];
-    const char* const texts[] = {operand->text,
+    const operand* const the_operand = &step->operands->operands[i];
+    const char* const texts[] = {the_operand->text,
                                  step->operand_names[i][0] != '\0'
                                      ? formatted("(%s)", step->operand_names[i])
                                      : ""};
     char page[SESSION_PAGE_SIZE];
-    const char* const page_id = session_operand_page(operand, page);
+    const char* const page_id = session_operand_page(the_operand, page);
     const memory_address address = session_operand_address(step, i);
     gui_push_id_number(i);
     for (size_t j = 0; j < 2 && texts[j][0] != '\0'; j++) {
       gui_same_line(-1.0F);
       if (page_id == page) /* it is a register's */
-        link_register(texts[j], operand->register_number);
+        link_register(texts[j], the_operand->register_number);
       else if (address != 0)
         link_address(LINK, texts[j], address);
       else if (j == 0)

@@ -184,7 +184,7 @@ const char* session_format_name(explain_format format);
 /* The explanation page (gui/pages.h) for OPERAND, written to PAGE when it
    is a register's. */
 constexpr int SESSION_PAGE_SIZE = 16;
-const char* session_operand_page(const operand* operand,
+const char* session_operand_page(const operand* the_operand,
                                  char page[static SESSION_PAGE_SIZE]);
 
 /* STEP's instruction as the source has it, the C it means, and what
