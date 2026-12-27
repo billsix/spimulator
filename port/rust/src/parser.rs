@@ -695,8 +695,9 @@ impl Machine {
     /// An address operand: `(reg)`, `value`, `value(reg)`, `label`,
     /// `label ± value`, `label ± value(reg)` (`parse_address`).
     ///
-    /// The branch for `value+label` is never taken: `parse_absolute_address`
-    /// takes the `+` first and reports "Expected integer after '+'".
+    /// The branch for `value+label` is never taken, as in C:
+    /// `parse_absolute_address` takes the `+` first and reports "Expected
+    /// integer after '+'", so `4+table` is a parse error.
     ///
     /// ```text
     /// ($sp)             register 29, immediate 0

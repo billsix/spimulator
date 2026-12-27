@@ -1,52 +1,46 @@
-# Rust port: `size-4`, `4+table` and a directive at the REPL fail to parse
+# Three inputs seen to fail in the Rust port: all four engines agree
 
-**Status:** proposed — needs go-ahead
+**Completed:** 2026-12-27, on branch `ten-task-batch-2026-12-27`.
 
-**Priority:** 5
+**Asked for by:** William Emerison Six <billsix@gmail.com> (go-ahead 2026-12-27; the
+reports came from writing the Rust port's doc-comment examples).
 
-**Difficulty:** 3
+## The question
 
-**Created:** 2026-12-19 (William Emerison Six <billsix@gmail.com>)
+Three inputs failed in the Rust port. None had been run through the C engine or the
+other ports, so each might have been a Rust-only difference.
 
-**Source:** "Found, not fixed" in
-`tasks/archive/2026/12/19/port-rust-docstrings-and-doctests.md`.
+## The answer: none is
 
-## BLUF
+Run on 2026-12-27 in the project's image, each engine with
+`-exception_file src/exceptions.s`:
 
-Three inputs were seen to fail in the Rust port while its doc-comment examples were
-written. None was run through the C engine or the other two ports, so each may be a
-Rust-only difference or the C engine's own behavior. Done means each input's result in
-all four engines is recorded here, every Rust-only difference is fixed, and a case for
-each is in `port/harness/`.
+| Input | C | Python | Haskell | Rust |
+| -- | -- | -- | -- | -- |
+| `addiu $t0, $t1, size-4` | "Extra tokens after instruction", exit 2 | same | same | same |
+| `lw $t0, 4+table` | "Expected integer after '+'", exit 2 | same | same | same |
+| `.word 1` at the prompt | "Unknown spim command" | same | same | same |
 
-## Context
+The Rust port mirrors the C engine in all three, so no engine was changed.
 
-The Rust parser is `port/rust/src/parser.rs`, its REPL `port/rust/src/cli.rs`. The C
-engine's grammar is the reference; a port that differs from it is wrong
-(`tasks/reference/engine-ports-design.md`). `tasks/compute-label-differences-in-data.md`
-is open work on label arithmetic in data directives; read it first, since report 1 may
-fall inside it.
+## What was done
 
-## The three reports
+- **A case for each in the harness**, so a port that starts to differ is caught:
+  `label_minus_no_space` and `value_plus_label` in `port/harness/corpus.txt`
+  (`tests/tt.label_minus_no_space.s`, `tests/tt.value_plus_label.s`), and the prompt
+  session `port/harness/repl_corpus/directive_line.in` (a directive, `.text`, and two
+  `. instruction` lines that do assemble).
+- **The unreachable branch is marked, not deleted.** `parse_address`'s `ABS_ADDR '+' ID`
+  branch is never taken in C either, because `parse_absolute_address` takes the `+`
+  first. A comment says so in `src/parser.c` and in each port's copy
+  (`port/python/spimulator_py/parser.py`, `port/haskell/src/Parser.hs`,
+  `port/rust/src/parser.rs`). The Haskell doc comment listed `n+label` among the
+  accepted forms; that is corrected.
+- **Whether the C grammar should accept these** is a separate decision, written up as
+  `tasks/label-offset-forms-and-repl-directives-in-the-grammar.md` with a recommendation
+  for each.
 
-1. **`label-4` with no spaces.** `addiu $t0, $t1, size-4` fails with "Extra tokens after
-   instruction": the scanner reads `-4` as one integer, so the parser never sees a
-   `label - value` form. `size - 4` works.
-2. **`value+label`.** `lw $t0, 4+table` reports "Expected integer after '+'".
-   `parse_address` has a branch for this form that is never taken, because
-   `parse_absolute_address` consumes the `+` first.
-3. **A directive at the REPL.** `.word 1` prints "Unknown spim command":
-   `read_assembly_command` wants an identifier that starts with `.`, and a directive
-   scans as its own token. `. nop` (dot, space) is assembled. The help text reads ". --
-   Rest of line is assembly instruction to execute".
+## Checks
 
-## Plan
-
-1. Put the three inputs in one assembly file and one REPL transcript; run them through
-   the C engine, Python, Haskell and Rust. Record the twelve results in a table here.
-2. Where Rust alone differs, fix `port/rust/src/parser.rs` or `port/rust/src/cli.rs` to
-   match C, and add the input to the harness's case-by-case comparison.
-3. Where C fails too, leave the engines alone and report it; changing the C grammar is a
-   separate decision.
-4. If report 2's branch is unreachable in C as well, say so in the function's comment
-   instead of deleting it (the ports mirror C's structure).
+- `meson test`: all passed, the three ports' `compare` and prompt-session comparisons
+  with the new cases among them.

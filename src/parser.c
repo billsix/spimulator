@@ -798,7 +798,10 @@ static address_expression* parse_address(void) {
       /* ABS_ADDR [ '(' REGISTER ')' ] */
       const int immediate = parse_absolute_address();
       if (scanner_peek() == '+' && scanner_peek2() == TOKEN_IDENTIFIER) {
-        /* ABS_ADDR '+' ID */
+        /* ABS_ADDR '+' ID.  Never taken: parse_absolute_address takes a
+           '+' that follows the integer and reports "Expected integer
+           after '+'", so `4+table` is a parse error (the harness case
+           value_plus_label). */
         scanner_advance(); /* + */
         scanner_force_identifier();
         scanner_advance();

@@ -898,6 +898,10 @@ def _parse_label() -> ImmediateExpression:
 def _parse_address() -> AddressExpression:
     """A load/store address: ``(REG)``, ``ABS [(REG)]``, ``ID [+-ABS] [(REG)]``.
 
+    The branch for ``ABS + ID`` is never taken, as in C:
+    ``_parse_absolute_address`` takes the ``+`` first and reports "Expected
+    integer after '+'", so ``4+table`` is a parse error.
+
     Example:
         >>> import io
         >>> symbol_table.initialize_symbol_table()

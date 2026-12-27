@@ -1,0 +1,6 @@
+.word 1
+.text
+. nop
+. addiu $t0, $zero, 7
+print $t0
+exit

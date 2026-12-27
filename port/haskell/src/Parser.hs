@@ -574,8 +574,12 @@ parseLabel s = do
       programCounter :: Word32 <- currentTextLocation s
       makeImmediateExpression s (negate (fromIntegral programCounter)) (Just symbol) True
 
--- | ADDRESS (C: @parse_address@): @(reg)@, @n@, @n(reg)@, @n+label@,
--- @label@, @label+n@, @label-n@, each with an optional @(reg)@.
+-- | ADDRESS (C: @parse_address@): @(reg)@, @n@, @n(reg)@, @label@,
+-- @label+n@, @label-n@, each with an optional @(reg)@.
+--
+-- The branch for @n+label@ is never taken, as in C: 'parseAbsoluteAddress'
+-- takes the @+@ first and reports "Expected integer after '+'", so
+-- @4+table@ is a parse error.
 --
 -- The result is the base register and the offset expression.
 --
