@@ -22,6 +22,7 @@ fpu_bare       | -                 | -bare -noexception -f tt.fpu.bare.s
 le             | -                 | -exception_file EF -f tt.le.s
 dir            | -                 | -exception_file EF -f tt.dir.s
 octal_escape   | -                 | -exception_file EF -f tt.octal_escape.s
+backslash_escape | -               | -exception_file EF -f tt.backslash_escape.s
 argv           | -                 | -exception_file EF -f tt.argv.s alpha beta gamma
 multifile      | -                 | -exception_file EF -f tt.multifile.s -f tt.multifile.helper.s
 multifile_rev  | -                 | -exception_file EF -f tt.multifile.helper.s -f tt.multifile.s

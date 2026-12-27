@@ -92,6 +92,11 @@ case "$NAME" in
     expect_exit 4 "$rc"
     expect_sentinel
     ;;
+  backslash_escape)
+    "$SPIM" -exception_file "$EF" -f tt.backslash_escape.s >"$out" 2>&1; rc=$?
+    expect_exit 4 "$rc"
+    expect_sentinel
+    ;;
   argv)
     "$SPIM" -exception_file "$EF" -f tt.argv.s alpha beta gamma >"$out" 2>&1; rc=$?
     expect_exit 4 "$rc"
