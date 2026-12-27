@@ -43,7 +43,7 @@ clone_ref() {
 
 # vendor_archive <depname> <url> <ref>
 #   Replace $VENDOR_ROOT/<depname> with the ref's tree via `git archive` -- the
-#   "release" view that honours .gitattributes `export-ignore` (drops .git and
+#   "release" view that honors .gitattributes `export-ignore` (drops .git and
 #   CI/.github while KEEPING .gitignore). This matches how upstream release
 #   tarballs / vendored snapshots are produced, so it reproduces the trimmed
 #   vendored tree rather than a raw working-tree checkout. For whole-tree deps.

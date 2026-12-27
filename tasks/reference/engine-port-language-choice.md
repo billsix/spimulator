@@ -276,7 +276,7 @@ difference until handled:
   re-decoding `match` per step would be several times slower.
 - **Python edits its own environment at start-up** (PEP 538 adds `LC_CTYPE=C.UTF-8`
   under the C locale). The engine copies the environment onto the MIPS stack, so `$sp`
-  and any program that reads uninitialised stack moved; read `/proc/self/environ`
+  and any program that reads uninitialized stack moved; read `/proc/self/environ`
   instead of `os.environ`.
 - **Python ignores SIGPIPE.** `spimulator ... | head` must end when `head` does; restore
   `SIG_DFL` and do not catch `BrokenPipeError`.

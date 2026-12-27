@@ -6,7 +6,7 @@ with the maintainer's decisions on the 2026-12-19 review
 (`tasks/archive/2026/12/20/explain-teach-focus-and-c-anchor.md`). Where the code stops
 short of the design, "Not built" at the end says so.
 
-Modelled on hanoi's two UX reference docs (github.com/billsix/towersofhanoi
+Modeled on hanoi's two UX reference docs (github.com/billsix/towersofhanoi
 `tasks/reference/learner-knowledge-states.md` and `ui-design-principles.md`): describe
 what the learner **knows**, not what screens exist; teach one thing at a time; never use
 a word before it is taught.
@@ -52,15 +52,15 @@ The three goals need three mechanisms.
   the one-line summaries. This serves focus today.
 - **Mark** what matters inside what is shown: one outcome line per step in a fixed
   place, the rest under the same labels in the same order every time, and housekeeping
-  labelled as housekeeping with its reason. A reader learns to skip by position and by
-  label (the signalling principle from the multimedia-learning literature).
+  labeled as housekeeping with its reason. A reader learns to skip by position and by
+  label (the signaling principle from the multimedia-learning literature).
 - **Fade** the help: the last stage is a view that shows everything, unmarked, as a
   debugger does. A learner who can read that has the skill; one who cannot goes back a
   stage. Help suited to a novice slows a learner who no longer needs it (the
   expertise-reversal effect in the cognitive-load literature), so every piece of help
   must be removable.
 
-Grouping instructions under the C statement they implement is a subgoal-labelled worked
+Grouping instructions under the C statement they implement is a subgoal-labeled worked
 example, which studies of novice programmers found improves their problem solving.
 
 ## Knowledge states
@@ -276,7 +276,7 @@ line 89   bgt $t0, 10, endOfLoop       (2 of 2: beq $at, $zero, endOfLoop)
   `[exit code: 4 instructions passed main's return value to the exit system call]`, then
   the exit status in plain words. A run of the exception handler is one line too.
   `-explain-only=__start` narrates the startup code in full.
-- **Housekeeping is labelled with its reason**, not hidden: a prologue or epilogue group
+- **Housekeeping is labeled with its reason**, not hidden: a prologue or epilogue group
   keeps its heading from the source ("prologue: build an 8-byte frame"), and the second
   real instruction of an expansion says which source line it belongs to.
 

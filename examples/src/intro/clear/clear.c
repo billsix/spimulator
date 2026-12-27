@@ -30,7 +30,7 @@
  *              \033[H = move cursor to row 1, column 1
  *
  * Note: octal `\033` instead of the more common hex `\x1b` because
- * spim's `.asciiz` directive recognises `\X` and octal escapes but
+ * spim's `.asciiz` directive recognizes `\X` and octal escapes but
  * not the lowercase `\x` form — using octal keeps the C and the
  * .asciiz literally identical.
  */

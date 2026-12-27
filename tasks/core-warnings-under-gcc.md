@@ -42,7 +42,7 @@ host build with gcc does.)
 2. Size or bound the `snprintf` targets gcc flags, or show the truncation cannot happen
    and say so at the site.
 3. For `FD_SET`, cast inside a small helper or replace the `select` poll with `poll`,
-   whichever reads better; check the ports (`port/`) need no change (no behaviour
+   whichever reads better; check the ports (`port/`) need no change (no behavior
    changes).
 4. Build with `CC=gcc` (glibc) and in the image's static build without
    `-Dcore_werror=false`; then remove that flag and its comment from the Dockerfile and

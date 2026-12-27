@@ -40,7 +40,7 @@ works, on a host where `getenforce` prints `Enforcing`.
   - `pgu/Makefile: label=type:container_runtime_t`
 
 A mount with neither label is correct when its container runs with `label=disable`, and
-for a socket, which must not be relabelled.
+for a socket, which must not be relabeled.
 
 ## Plan
 

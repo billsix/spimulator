@@ -100,7 +100,7 @@ wrapText first rest = go first
 sayWrapped :: String -> String -> String -> IO ()
 sayWrapped first rest text = mapM_ say (wrapText first rest text)
 
--- | One labelled section of the instruction view (C: @say_section@).
+-- | One labeled section of the instruction view (C: @say_section@).
 saySection :: String -> String -> IO ()
 saySection label = sayWrapped (take 31 (printf "     %-9s " label)) "               "
 

@@ -145,7 +145,7 @@ SpimC").
 
 Where a demo strayed from SpimC, the subset-conformance pass of
 `tasks/archive/2026/12/24/mini-c-compiler.md` rewrote it, one demo per commit, with its
-asm updated so it still mirrors the C and the goldens proving its behaviour unchanged.
+asm updated so it still mirrors the C and the goldens proving its behavior unchanged.
 The rules, each chosen to save the compiler a mechanism:
 
 1. **`?:` becomes `if` / `else`** assigning a local. Saves the compiler a third kind of

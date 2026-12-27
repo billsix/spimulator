@@ -1,4 +1,4 @@
-; tree-sitter highlights query for MIPS assembly, spim flavour.
+; tree-sitter highlights query for MIPS assembly, spim flavor.
 ;
 ; Capture names follow the conventions documented at
 ; https://tree-sitter.github.io/tree-sitter/3-syntax-highlighting.html

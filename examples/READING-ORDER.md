@@ -164,7 +164,7 @@ in confident about.
 
 ## Part 3 — Unix filters (6 demos)
 
-Recognisable command-line tools. Each demo accepts either stdin (bare or `-`) or a
+Recognizable command-line tools. Each demo accepts either stdin (bare or `-`) or a
 filename, except the pure filter forms (13/14) which take no file arg.
 
 10. **`wc`** — byte + line counters; stdin or file.
@@ -396,12 +396,12 @@ These exist on disk but the curriculum doesn't include them in the main path. Se
 - **`print-out-ascii`** — signed -128..127 walk. Useful for sign-extension intuition;
   not on the main path because the *task* isn't pedagogically compelling on its own.
 - **`commaAndPeriodCounter`** — redundant with `wc` (same multi-counter byte loop shape,
-  less recognisable framing).
+  less recognizable framing).
 - **`subrountines`** — longhand and idiomatic stack-based calling convention around
   `mxPlusB`. Subroutine linkage is taught instead via algorithms the student already
   cares about (factorial's own `atoi` in 20, then the shared `parse_int`, `print_uint`
   and `strcmp` the later demos load with `-f`).
-- **`testStringsForEquality`** — `str1`/`str2`/`str3` comparison with no recognisable
+- **`testStringsForEquality`** — `str1`/`str2`/`str3` comparison with no recognizable
   hook. The `str_eq` concept reappears in `head` with a real purpose (parsing the `-n`
   flag).
 

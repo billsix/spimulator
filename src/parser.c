@@ -485,7 +485,7 @@ void fix_current_label_address(memory_address new_address) {
     c->label->address = new_address;
   }
 }
-/* Internal call sites kept under the old name to minimise churn. */
+/* Internal call sites kept under the old name to minimize churn. */
 #define fix_current_label_address fix_current_label_address
 
 /* ---------------- error helpers ---------------- */

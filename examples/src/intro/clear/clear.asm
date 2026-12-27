@@ -29,7 +29,7 @@
 #   \033[H = "move the cursor to row 1, column 1"
 #
 # Octal `\033` rather than hex `\x1b` because spim's `.asciiz`
-# recognises octal escapes and `\X` (uppercase), but NOT the
+# recognizes octal escapes and `\X` (uppercase), but NOT the
 # lowercase `\x` form most C code uses.
 
 

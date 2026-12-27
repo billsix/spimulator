@@ -9,7 +9,7 @@
 --
 -- With @-delayed_branches@ a taken branch first runs the instruction after
 -- it (its "delay slot"); with @-delayed_loads@ a loaded value arrives one
--- instruction late.  Both are modelled the way the C engine models them.
+-- instruction late.  Both are modeled the way the C engine models them.
 module Run
   ( runSpim,
   )
