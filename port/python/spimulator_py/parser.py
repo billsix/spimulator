@@ -679,7 +679,7 @@ def _parse_factor() -> int:
     elif token == TOKEN_IDENTIFIER:
         scanner.advance()
         label: symbol_table.Label = symbol_table.lookup_label(_string_value())
-        if label.address == 0:
+        if not label.is_defined():
             # A forward reference: emit_ast records the use at the right PC.
             if _expression_unresolved_label is None:
                 _expression_unresolved_label = label
@@ -897,6 +897,10 @@ def _parse_label() -> ImmediateExpression:
 
 def _parse_address() -> AddressExpression:
     """A load/store address: ``(REG)``, ``ABS [(REG)]``, ``ID [+-ABS] [(REG)]``.
+
+    The branch for ``ABS + ID`` is never taken, as in C:
+    ``_parse_absolute_address`` takes the ``+`` first and reports "Expected
+    integer after '+'", so ``4+table`` is a parse error.
 
     Example:
         >>> import io
@@ -2520,7 +2524,7 @@ def _emit_data_integers(node: Node, store: Callable[[int], None], width: int) ->
         (65, 66)
     """
     for expression in node.expressions:
-        if expression.symbol is not None and expression.symbol.address == 0:
+        if expression.symbol is not None and not expression.symbol.is_defined():
             symbol_table.record_data_uses_symbol(
                 data.current_data_location(),
                 expression.symbol,
@@ -2620,7 +2624,7 @@ def _emit_node(node: Node) -> None:
                 symbol_table.make_label_global(name)
             else:
                 data.align_data(2)
-            if symbol_table.lookup_label(name).address == 0:
+            if not symbol_table.lookup_label(name).is_defined():
                 symbol_table.record_label(name, data.current_data_location(), True)
             data.increment_data_location(node.number)
         case Kind.DATA_BYTE:
@@ -2652,12 +2656,10 @@ def _emit_node(node: Node) -> None:
                 data.store_string(node.string, node.null_terminate)
         case Kind.LABEL_DEFINITION:
             if node.is_constant:
-                label: symbol_table.Label = symbol_table.record_label(
+                symbol_table.record_constant(
                     node.name or "",
                     machine.u32(node.number),
-                    True,
                 )
-                label.constant_flag = True
             else:
                 address: int = (
                     instruction_module.current_text_location()

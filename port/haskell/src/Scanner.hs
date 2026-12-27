@@ -723,11 +723,16 @@ scanString = do
               a :: Char <- nextChar
               (a :) <$> collect
 
--- | Decode @\\n@, @\\t@, @\\\"@, three-digit octal @\\NNN@ and hexadecimal
--- @\\XHH@ in a string literal (C: @decode_string@).
+-- | Decode @\\n@, @\\t@, @\\\"@, @\\\\@, three-digit octal @\\NNN@ and
+-- hexadecimal @\\XHH@ in a string literal (C: @decode_string@).
 --
 -- >>> decodeString "a\\tb\\101\\X41"
 -- "a\tbAA"
+--
+-- Two backslashes are one, and the letter after them is not part of the escape:
+--
+-- >>> decodeString "a\\\\nb"
+-- "a\\nb"
 -- >>> decodeString "\\q"
 -- "\\q"
 decodeString :: String -> IO String
@@ -738,6 +743,7 @@ decodeString string = case string of
     'n' -> ('\n' :) <$> decodeString rest
     't' -> ('\t' :) <$> decodeString rest
     '"' -> ('"' :) <$> decodeString rest
+    '\\' -> ('\\' :) <$> decodeString rest
     _
       | n >= '0' && n <= '3' -> numeric 8 (\c -> c >= '0' && c <= '7') "Bad character in \\ooo construct in string\n" ((ord n - ord '0') `shiftL` 6) 3 rest
       | n == 'X' -> numeric 16 cXdigit "Bad character in \\X construct in string\n" 0 4 rest

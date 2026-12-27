@@ -236,7 +236,7 @@ bool run_spim(memory_address initial_program_counter,
         return false;
       } else if (EXPRESSION(instruction) != nullptr &&
                  EXPRESSION(instruction)->symbol != nullptr &&
-                 EXPRESSION(instruction)->symbol->address == 0) {
+                 !SYMBOL_IS_DEFINED(EXPRESSION(instruction)->symbol)) {
         run_error("Instruction references undefined symbol at 0x%08x\n  %s",
                   PROGRAM_COUNTER,
                   instruction_to_string(PROGRAM_COUNTER));

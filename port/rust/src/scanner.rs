@@ -1353,8 +1353,8 @@ fn hex_digit(c: u8) -> i32 {
 }
 
 /// Decode the escapes of a string literal (`decode_string`): `\n`, `\t`,
-/// `\"`, three-digit octal `\NNN`, and `\XHH`.  Any other backslash is
-/// kept, so `\\` stays two backslashes.
+/// `\"`, `\\` (one backslash), three-digit octal `\NNN`, and `\XHH`.  Any
+/// other backslash is kept.
 ///
 /// # Examples
 ///
@@ -1362,7 +1362,9 @@ fn hex_digit(c: u8) -> i32 {
 /// use spimulator::scanner::decode_string;
 /// assert_eq!(decode_string(br"a\nb"), b"a\nb");
 /// assert_eq!(decode_string(br"\101\X42"), b"AB");
-/// assert_eq!(decode_string(br"x\\y"), br"x\\y");
+/// assert_eq!(decode_string(br"x\\y"), br"x\y");
+/// assert_eq!(decode_string(br"a\\nb"), br"a\nb");
+/// assert_eq!(decode_string(br"\q"), br"\q");
 /// ```
 pub fn decode_string(source: &[u8]) -> Vec<u8> {
     let mut out: Vec<u8> = Vec::with_capacity(source.len());
@@ -1385,6 +1387,11 @@ pub fn decode_string(source: &[u8]) -> Vec<u8> {
             }
             b'"' => {
                 out.push(b'"');
+                s += 2;
+            }
+            // two backslashes are one; what follows is not part of the escape
+            b'\\' => {
+                out.push(b'\\');
                 s += 2;
             }
             first @ b'0'..=b'3' => {

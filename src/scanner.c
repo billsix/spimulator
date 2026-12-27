@@ -361,7 +361,9 @@ static int scan_escape_char(const char** cursor) {
 }
 
 /* Decode a string literal — produces a fresh heap-allocated
-   NUL-terminated decoded buffer. */
+   NUL-terminated decoded buffer.  The escapes are \n, \t, \", \\ (one
+   backslash), three octal digits \NNN and \XHH; a backslash before any
+   other character is copied as it is. */
 static char* decode_string(const char* source, int length) {
   char* const destination = (char*)allocate_or_exit((size_t)(length + 1));
   char* d = destination;
@@ -389,6 +391,12 @@ static char* decode_string(const char* source, int length) {
           break;
         case '"':
           *d++ = '"';
+          s += 2;
+          break;
+        case '\\':
+          /* Two backslashes are one, and what follows them is not part
+             of the escape: "a\\nb" is the four bytes a \ n b. */
+          *d++ = '\\';
           s += 2;
           break;
         case '0':

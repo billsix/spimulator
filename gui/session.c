@@ -364,16 +364,17 @@ static void read_program_text(void) {
       }
       const int line = file->line_count + 1;
       int first_line = 0;
-      const char* const statement =
+      const char* const statement_text =
           explain_source_statement(file->file, line, &first_line);
-      const char* const label = explain_source_label(file->file, line);
+      const char* const label_text = explain_source_label(file->file, line);
       char* const copy = strdup(text);
       if (copy == nullptr) fatal_error("Insufficient memory\n");
       file->lines[file->line_count++] = (session_line){
           .text = copy,
-          .statement =
-              statement != nullptr && first_line == line ? statement : "",
-          .label = label != nullptr ? label : ""};
+          .statement = statement_text != nullptr && first_line == line
+                           ? statement_text
+                           : "",
+          .label = label_text != nullptr ? label_text : ""};
     }
   }
   const struct {
@@ -452,8 +453,8 @@ static const defined_label* label_defined_at(memory_address address) {
 
 /* Its name, or "". */
 static const char* label_at(memory_address address) {
-  const defined_label* const label = label_defined_at(address);
-  return label != nullptr ? label->name : "";
+  const defined_label* const the_label = label_defined_at(address);
+  return the_label != nullptr ? the_label->name : "";
 }
 
 /* The address of the first LENGTH bytes of NAME as a label (the lowest, when
@@ -867,15 +868,16 @@ static void record_step(const step_facts* facts,
   step->operands = facts->has_source ? &step->facts.source : &step->facts.real;
   step->memory_name = "";
   for (int i = 0; i < step->operands->count; i++) {
-    const operand* const operand = &step->operands->operands[i];
+    const operand* const the_operand = &step->operands->operands[i];
     step->operand_names[i] =
-        operand->kind == OPERAND_NUMBER
+        the_operand->kind == OPERAND_NUMBER
             ? ""
             : text_or_empty(explain_source_variable(facts->file,
                                                     facts->line,
-                                                    operand->text));
+                                                    the_operand->text));
     if (facts->has_source && step->memory_name[0] == '\0' &&
-        (operand->kind == OPERAND_MEMORY || operand->kind == OPERAND_LABEL))
+        (the_operand->kind == OPERAND_MEMORY ||
+         the_operand->kind == OPERAND_LABEL))
       step->memory_name = step->operand_names[i];
   }
   step->encoding = (uint32_t)instruction_encode(facts->instruction);
@@ -948,21 +950,21 @@ const char* session_format_name(explain_format format) {
   }
 }
 
-const char* session_operand_page(const operand* operand,
+const char* session_operand_page(const operand* the_operand,
                                  char page[static SESSION_PAGE_SIZE]) {
-  switch (operand->kind) {
+  switch (the_operand->kind) {
     case OPERAND_REGISTER:
-      if (operand->register_number < 0 ||
-          operand->register_number >= GENERAL_PURPOSE_REGISTER_COUNT)
+      if (the_operand->register_number < 0 ||
+          the_operand->register_number >= GENERAL_PURPOSE_REGISTER_COUNT)
         return "term:immediate";
       /* Programs write $zero; the engine's name for it, and the page's, is
          r0. */
       snprintf(page,
                SESSION_PAGE_SIZE,
                "reg:%s",
-               operand->register_number == 0
+               the_operand->register_number == 0
                    ? "r0"
-                   : explain_register_name(operand->register_number));
+                   : explain_register_name(the_operand->register_number));
       return page;
     case OPERAND_MEMORY:
       return "term:base-offset";
@@ -1064,14 +1066,14 @@ static void add_stack_words(session_words* words) {
   } bases[] = {{.base = frame, .name = "$fp"}, {.base = stack, .name = "$sp"}};
   for (size_t i = 0; i < words->count; i++) {
     for (size_t j = 0; j < sizeof bases / sizeof bases[0]; j++) {
-      char operand[32];
-      snprintf(operand,
-               sizeof operand,
+      char operand_text[32];
+      snprintf(operand_text,
+               sizeof operand_text,
                "%d(%s)",
                (int32_t)(words->words[i].address - bases[j].base),
                bases[j].name);
       const char* const name =
-          explain_source_variable(place.file, place.line, operand);
+          explain_source_variable(place.file, place.line, operand_text);
       if (name != nullptr) {
         words->words[i].name = name;
         break;
@@ -1192,10 +1194,10 @@ session_location session_locate(memory_address address) {
     found.place = place_of(instruction);
   if (found.place.file == 0 && status != SESSION_EMPTY) {
     /* No instruction: the line that defines a label of data. */
-    const defined_label* const label = label_defined_at(address);
-    if (label != nullptr &&
-        (show_startup || !explain_source_is_startup(label->place.file)))
-      found.place = label->place;
+    const defined_label* const the_label = label_defined_at(address);
+    if (the_label != nullptr &&
+        (show_startup || !explain_source_is_startup(the_label->place.file)))
+      found.place = the_label->place;
   }
   for (size_t i = 0; i < sizeof regions / sizeof regions[0]; i++) {
     if (take_word(regions[i], whole, &found.word)) {
@@ -1210,14 +1212,14 @@ session_location session_locate(memory_address address) {
 }
 
 memory_address session_operand_address(const session_step* step, int index) {
-  const operand* const operand = &step->operands->operands[index];
-  switch (operand->kind) {
+  const operand* const the_operand = &step->operands->operands[index];
+  switch (the_operand->kind) {
     case OPERAND_MEMORY:
       return step->facts.reads_memory || step->facts.writes_memory
                  ? step->facts.memory_address
                  : 0;
     case OPERAND_LABEL:
-      return address_of_label(operand->text, strlen(operand->text));
+      return address_of_label(the_operand->text, strlen(the_operand->text));
     case OPERAND_REGISTER:
     case OPERAND_NUMBER:
     default:
@@ -1306,13 +1308,13 @@ static memory_address address_unwritten(const char* after_words) {
 static bool find_variable(session_piece* piece) {
   const session_step* const step = session_get_state()->step;
   for (int i = 0; step != nullptr && i < step->operands->count; i++) {
-    const operand* const operand = &step->operands->operands[i];
+    const operand* const the_operand = &step->operands->operands[i];
     const char* const name = step->operand_names[i];
     if (strlen(name) != piece->length ||
         strncmp(name, piece->text, piece->length) != 0)
       continue;
-    if (operand->kind == OPERAND_REGISTER)
-      piece->register_number = operand->register_number;
+    if (the_operand->kind == OPERAND_REGISTER)
+      piece->register_number = the_operand->register_number;
     else
       piece->address = session_operand_address(step, i);
     if (piece->register_number >= 0 || piece->address != 0) return true;

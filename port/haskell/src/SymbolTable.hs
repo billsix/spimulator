@@ -12,6 +12,7 @@ module SymbolTable
     labelIsDefined,
     lookupLabel,
     recordLabel,
+    recordConstant,
     makeLabelGlobal,
     recordInstructionUsesSymbol,
     recordDataUsesSymbol,
@@ -138,7 +139,9 @@ lookupLabel s name = do
       writeArray (labelTable s) h (l : bucket)
       pure l
 
--- | Does the label have an address?  Address 0 means "not yet".
+-- | Does the symbol have its value (C: @SYMBOL_IS_DEFINED@)?  A label is
+-- defined once it has an address, and no address is 0.  A constant is
+-- defined whatever its value: @ZERO = 0@ defines @ZERO@.
 --
 -- >>> label :: Label <- lookupLabel machine "loop"
 -- >>> symbolIsDefined label
@@ -146,8 +149,14 @@ lookupLabel s name = do
 -- >>> set (labelAddress label) 0x00400000
 -- >>> symbolIsDefined label
 -- True
+-- >>> zero :: Label <- recordConstant machine "ZERO" 0
+-- >>> symbolIsDefined zero
+-- True
 symbolIsDefined :: Label -> IO Bool
-symbolIsDefined l = (/= 0) <$> get (labelAddress l)
+symbolIsDefined l = do
+  address :: Word32 <- get (labelAddress l)
+  isConstant :: Bool <- get (labelConstant l)
+  pure (address /= 0 || isConstant)
 
 -- | Define a label at an address (C: @record_label@).
 --
@@ -165,16 +174,48 @@ recordLabel :: Spim -> String -> Word32 -> Bool -> IO Label
 recordLabel s name effectiveAddress resolve = do
   l :: Label <- lookupLabel s name
   gp :: Bool <- get (labelGlobalPointer l)
-  old :: Word32 <- get (labelAddress l)
-  if not gp && old /= 0
+  defined :: Bool <- symbolIsDefined l
+  if not gp && defined
     then parseError s "Label is defined for the second time" >> pure l
     else do
       unless gp $ set (labelAddress l) effectiveAddress
-      global :: Bool <- get (labelGlobal l)
-      fire s (EventLabelDefinition effectiveAddress (labelName l) global)
-      when resolve $ resolveLabelUses s l
-      unless global $ modify (localLabels s) (l :)
-      pure l
+      finishDefinition s l effectiveAddress resolve
+
+-- | Define a name as a constant (@NAME = VALUE@; C: @record_constant@) and
+-- patch the uses recorded so far.  The value may be 0.
+--
+-- >>> zero :: Label <- recordConstant machine "ZERO" 0
+-- >>> (,) <$> get (labelAddress zero) <*> get (labelConstant zero)
+-- (0,True)
+-- >>> again :: Label <- recordConstant machine "ZERO" 4
+-- spim: (parser) Label is defined for the second time on line 1 of file (input)
+-- <BLANKLINE>
+-- >>> get (labelAddress again)
+-- 0
+recordConstant :: Spim -> String -> Word32 -> IO Label
+recordConstant s name value = do
+  l :: Label <- lookupLabel s name
+  gp :: Bool <- get (labelGlobalPointer l)
+  defined :: Bool <- symbolIsDefined l
+  if not gp && defined
+    then parseError s "Label is defined for the second time" >> pure l
+    else do
+      unless gp $ set (labelAddress l) value
+      -- Before the uses are resolved: resolving asks whether the symbol is
+      -- defined, and for a constant equal to 0 only this flag says so.
+      set (labelConstant l) True
+      finishDefinition s l value True
+
+-- | What follows giving a label its value (C: @finish_definition@): tell
+-- the listeners, patch the forward uses if asked, and put a label that is
+-- not global among the file's local labels.
+finishDefinition :: Spim -> Label -> Word32 -> Bool -> IO Label
+finishDefinition s l effectiveAddress resolve = do
+  global :: Bool <- get (labelGlobal l)
+  fire s (EventLabelDefinition effectiveAddress (labelName l) global)
+  when resolve $ resolveLabelUses s l
+  unless global $ modify (localLabels s) (l :)
+  pure l
 
 -- | C: @make_label_global@.
 --
@@ -406,7 +447,8 @@ evaluateImmediateExpression _ e = do
     Nothing -> pure (immediateExpressionOffset e)
     Just l -> do
       address :: Word32 <- get (labelAddress l)
-      if address /= 0
+      defined :: Bool <- symbolIsDefined l
+      if defined
         then pure (immediateExpressionOffset e + fromIntegral address)
         else do
           cError ("Evaluated undefined symbol: " ++ labelName l ++ "\n")
@@ -434,9 +476,8 @@ flushLocalLabels s warn = do
     case break ((== labelName l) . labelName) bucket of
       (before, entry : after) -> do
         writeArray (labelTable s) h (before ++ after)
-        address :: Word32 <- get (labelAddress entry)
-        isConstant :: Bool <- get (labelConstant entry)
-        when (warn && address == 0 && not isConstant) $
+        defined :: Bool <- symbolIsDefined entry
+        when (warn && not defined) $
           cError ("Warning: local symbol " ++ labelName entry ++ " was not defined\n")
       _ -> pure ()
   set (localLabels s) []
@@ -485,5 +526,5 @@ printSymbols s = do
 undefinedSymbolString :: Spim -> IO (Maybe String)
 undefinedSymbolString s = do
   ls :: [Label] <- allLabels s
-  names :: [String] <- concat <$> forM ls (\l -> do a :: Word32 <- get (labelAddress l); pure [labelName l | a == 0])
+  names :: [String] <- concat <$> forM ls (\l -> do defined :: Bool <- symbolIsDefined l; pure [labelName l | not defined])
   pure (if null names then Nothing else Just (concatMap (++ "\n") names))

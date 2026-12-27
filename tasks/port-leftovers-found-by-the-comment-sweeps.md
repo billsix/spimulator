@@ -21,8 +21,8 @@ engine. None changes what a correct program prints. Done means each item is fixe
 recorded as mirroring C on purpose, or dropped with a reason. The findings with their
 own tasks are not repeated here:
 `tasks/archive/2026/12/19/breakpoint-on-empty-text-slot-and-missing-list-entry.md`
-(done), `tasks/port-rust-label-offset-forms-and-repl-directive.md` and
-`tasks/run-stack-pointer-alignment-after-argv.md`.
+(done), `tasks/archive/2026/12/27/port-rust-label-offset-forms-and-repl-directive.md`
+(done: all four engines agree) and `tasks/run-stack-pointer-alignment-after-argv.md`.
 
 ## Context
 
@@ -62,8 +62,8 @@ and the meson suites in `port/meson.build`.
     true before `initialize_world` has made any segment.
 09. `store_float` in `port/rust/src/data.rs` writes no `-listing` line, unlike the other
     store helpers. Compare a `.float` listing with the C engine's.
-10. `Label::is_defined` is `address != 0`, so a constant `X = 0` counts as undefined. It
-    mirrors the C macro; decide whether to record it or change all four engines.
+10. Done 2026-12-27 in all four engines: a constant `X = 0` is defined
+    (`tasks/archive/2026/12/27/named-constant-equal-to-zero.md`).
 
 ## Not worth a change unless wanted
 

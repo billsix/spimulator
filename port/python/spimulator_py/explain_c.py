@@ -711,13 +711,21 @@ def _value_text(operand: Operand, value: int, is_unsigned: bool, named: bool) ->
         >>> _value_text(_classify_operand("$t0"), 3, False, True)
         't0 (3)'
         >>> _value_text(_classify_operand("$t0"), -1, True, False)
-        '4294967295'
+        '0xffffffff'
+        >>> _value_text(_classify_operand("$t0"), 65535, True, False)
+        '65535'
+        >>> _value_text(_classify_operand("$t0"), -1, False, False)
+        '-1'
         >>> _value_text(_classify_operand("$t0"), -40000, False, False)
         '0xffff63c0'
     """
     number: str
-    # A value too large to be a count is an address or a bit pattern.
-    if value < -32768 or value > 65535:
+    # A value too large to be a count is an address or a bit pattern.  An
+    # unsigned value is measured as unsigned, so -1 is 0xffffffff there.
+    is_count: bool = (
+        value & 0xFFFFFFFF <= 65535 if is_unsigned else -32768 <= value <= 65535
+    )
+    if not is_count:
         number = f"0x{value & 0xFFFFFFFF:08x}"
     elif is_unsigned:
         number = str(value & 0xFFFFFFFF)

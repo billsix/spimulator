@@ -75,7 +75,8 @@ class Label:
     Attributes:
         name: the label's name.
         address: its address, 0 while undefined.  For a constant
-            (``X = 5``) the constant's value (as an unsigned word).
+            (``X = 5``) the constant's value (as an unsigned word), which
+            may be 0.
         global_flag: declared ``.globl``.
         global_pointer_flag: addressed off $gp.
         constant_flag: a constant, not an address.
@@ -97,6 +98,20 @@ class Label:
     global_pointer_flag: bool = False
     constant_flag: bool = False
     uses: list[LabelUse] = field(default_factory=list)
+
+    def is_defined(self) -> bool:
+        """Whether the symbol has its value (C ``SYMBOL_IS_DEFINED``).
+
+        A label is defined once it has an address, and no address is 0.  A
+        constant is defined whatever its value: ``ZERO = 0`` defines ZERO.
+
+        Example:
+            >>> Label("loop").is_defined(), Label("loop", 0x00400000).is_defined()
+            (False, True)
+            >>> Label("ZERO", 0, constant_flag=True).is_defined()
+            True
+        """
+        return self.address != 0 or self.constant_flag
 
 
 _buckets: list[list[Label]] = [[] for _ in range(LABEL_HASH_TABLE_SIZE)]
@@ -195,10 +210,59 @@ def record_label(name: str, address: int, resolve_uses: bool) -> Label:
     """
     label: Label = lookup_label(name)
     if not label.global_pointer_flag:
-        if label.address != 0:
+        if label.is_defined():
             pseudo_op.parse_error("Label is defined for the second time")
             return label
         label.address = address
+    return _finish_definition(label, address, resolve_uses)
+
+
+def record_constant(name: str, value: int) -> Label:
+    """Define name as a constant (``NAME = VALUE``) and patch its uses.
+
+    The value may be 0.  A name that already has a value is reported as a
+    parse error and left alone.
+
+    Args:
+        name: the constant's name.
+        value: its value, as an unsigned word.
+
+    Returns:
+        Label: the label.
+
+    Example:
+        >>> initialize_symbol_table()
+        >>> zero: Label = record_constant("ZERO", 0)
+        >>> zero.address, zero.constant_flag, zero.is_defined()
+        (0, True, True)
+    """
+    label: Label = lookup_label(name)
+    if not label.global_pointer_flag:
+        if label.is_defined():
+            pseudo_op.parse_error("Label is defined for the second time")
+            return label
+        label.address = value
+    # before the uses are resolved: resolving asks whether the symbol is
+    # defined, and for a constant equal to 0 only this flag says so
+    label.constant_flag = True
+    return _finish_definition(label, value, True)
+
+
+def _finish_definition(label: Label, address: int, resolve_uses: bool) -> Label:
+    """What follows giving a label its value.
+
+    Tells the listeners, patches the forward uses if asked, and puts a label
+    that is not global among the file's local labels.
+
+    Args:
+        label: the label that has just received its value.
+        address: that value.
+        resolve_uses: patch the instructions and data that used the label
+            before this definition.
+
+    Returns:
+        Label: the label.
+    """
     assembler_event.label_definition(address, label.name, label.global_flag)
     if resolve_uses:
         resolve_label_uses(label)
@@ -389,7 +453,7 @@ def _resolve_a_label_subtract(
         expression.offset = machine.s32(
             -program_counter
         )  # the instruction may have moved
-    if expression.symbol is not None and expression.symbol.address == 0:
+    if expression.symbol is not None and not expression.symbol.is_defined():
         console.error(f"Resolving undefined symbol: {expression.symbol.name}\n")
         return
     value: int
@@ -509,7 +573,7 @@ def flush_local_labels(issue_undefined_warnings: bool) -> None:
             continue
         _buckets[hash_slot(label.name)].remove(entry)
         del _by_name[label.name]
-        if issue_undefined_warnings and entry.address == 0 and not entry.constant_flag:
+        if issue_undefined_warnings and not entry.is_defined():
             console.error(f"Warning: local symbol {entry.name} was not defined\n")
     _local_labels.clear()
 
@@ -570,6 +634,6 @@ def undefined_symbol_string() -> str | None:
         'printf\n'
     """
     names: str = "".join(
-        f"{label.name}\n" for label in all_labels() if label.address == 0
+        f"{label.name}\n" for label in all_labels() if not label.is_defined()
     )
     return names or None

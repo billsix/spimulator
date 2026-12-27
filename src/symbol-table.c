@@ -106,7 +106,7 @@ label* lookup_label(const char* name) {
 
   if (entry != nullptr) return (entry);
 
-  /* Not found: create an undefined (addr 0), flagless label at the head
+  /* Not found: create an undefined, flagless label at the head
      of its hash chain. */
   label* new_entry = (label*)allocate_or_exit(sizeof(label));
   *new_entry = (label){.name = strdup(name), .next = label_hash_table[high]};
@@ -114,22 +114,13 @@ label* lookup_label(const char* name) {
   return new_entry; /* <-- return if created */
 }
 
-/* Record that the label named NAME refers to ADDRESS.	If RESOLVE_USES is
-   true, resolve all references to it.  Return the label structure. */
+/* The steps that follow giving L its value: tell the listeners, resolve
+   the references to it if RESOLVE_USES, and put a label that is not global
+   on the list of local labels. */
 
-label* record_label(const char* name,
-                    memory_address address,
-                    bool resolve_uses) {
-  label* l = lookup_label(name);
-
-  if (!l->global_pointer_flag) {
-    if (l->address != 0) {
-      parse_error("Label is defined for the second time");
-      return (l);
-    }
-    l->address = address;
-  }
-
+static label* finish_definition(label* l,
+                                memory_address address,
+                                bool resolve_uses) {
   assembler_fire_label_definition(address, l->name, l->global_flag != 0);
 
   if (resolve_uses) {
@@ -141,6 +132,43 @@ label* record_label(const char* name,
     local_labels = l;
   }
   return (l);
+}
+
+/* Record that the label named NAME refers to ADDRESS.	If RESOLVE_USES is
+   true, resolve all references to it.  Return the label structure. */
+
+label* record_label(const char* name,
+                    memory_address address,
+                    bool resolve_uses) {
+  label* l = lookup_label(name);
+
+  if (!l->global_pointer_flag) {
+    if (SYMBOL_IS_DEFINED(l)) {
+      parse_error("Label is defined for the second time");
+      return (l);
+    }
+    l->address = address;
+  }
+  return finish_definition(l, address, resolve_uses);
+}
+
+/* Record that NAME is a constant with VALUE (`NAME = VALUE`), which may be
+   0, and resolve all references to it.  Return the label structure. */
+
+label* record_constant(const char* name, memory_address value) {
+  label* l = lookup_label(name);
+
+  if (!l->global_pointer_flag) {
+    if (SYMBOL_IS_DEFINED(l)) {
+      parse_error("Label is defined for the second time");
+      return (l);
+    }
+    l->address = value;
+  }
+  /* Set before the uses are resolved: resolving asks whether the symbol is
+     defined, and for a constant equal to 0 only this flag says so. */
+  l->constant_flag = true;
+  return finish_definition(l, value, true);
 }
 
 /* Make the label named NAME global.  Return its symbol. */
@@ -362,7 +390,7 @@ void flush_local_labels(bool issue_undefined_warnings) {
           label_hash_table[high] = cursor->next;
         else
           previous->next = cursor->next;
-        if (issue_undefined_warnings && entry->address == 0 &&
+        if (issue_undefined_warnings && !SYMBOL_IS_DEFINED(entry) &&
             !entry->constant_flag)
           error("Warning: local symbol %s was not defined\n", entry->name);
         /* Can't free label since IMM_EXPR's still reference it */
@@ -377,7 +405,7 @@ void flush_local_labels(bool issue_undefined_warnings) {
 memory_address find_symbol_address(const char* symbol) {
   label* const l = lookup_label(symbol);
 
-  if (l == nullptr || l->address == 0)
+  if (l == nullptr || !SYMBOL_IS_DEFINED(l))
     return 0;
   else
     return ((memory_address)l->address);
@@ -415,7 +443,7 @@ char* undefined_symbol_string(void) {
 
   for (int i = 0; i < LABEL_HASH_TABLE_SIZE; i++)
     for (label* l = label_hash_table[i]; l != nullptr; l = l->next)
-      if (l->address == 0) {
+      if (!SYMBOL_IS_DEFINED(l)) {
         const int name_length = (int)strlen(l->name);
         const int after_length = string_length + name_length + 2;
         if (buffer_length < after_length) {

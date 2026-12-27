@@ -523,7 +523,7 @@ impl Machine {
                 let name: String = self.value_name();
                 let id: LabelId = self.symbols.lookup(&name);
                 let address: i64 = self.symbols.label(id).address;
-                if address == 0 {
+                if !self.symbols.label(id).is_defined() {
                     if self.asm.expression_unresolved_label.is_none() {
                         self.asm.expression_unresolved_label = Some(id);
                     } else {
@@ -695,8 +695,9 @@ impl Machine {
     /// An address operand: `(reg)`, `value`, `value(reg)`, `label`,
     /// `label ± value`, `label ± value(reg)` (`parse_address`).
     ///
-    /// The branch for `value+label` is never taken: `parse_absolute_address`
-    /// takes the `+` first and reports "Expected integer after '+'".
+    /// The branch for `value+label` is never taken, as in C:
+    /// `parse_absolute_address` takes the `+` first and reports "Expected
+    /// integer after '+'", so `4+table` is a parse error.
     ///
     /// ```text
     /// ($sp)             register 29, immediate 0
@@ -2399,7 +2400,7 @@ impl Machine {
             AstKind::DirectiveExtern { name, size } => {
                 self.make_label_global(name);
                 let id: LabelId = self.symbols.lookup(name);
-                if self.symbols.label(id).address == 0 {
+                if !self.symbols.label(id).is_defined() {
                     self.record_label(name, self.current_data_location(), true);
                 }
                 self.increment_data_location(*size);
@@ -2407,7 +2408,7 @@ impl Machine {
             AstKind::DirectiveComm { name, size } => {
                 self.align_data(2);
                 let id: LabelId = self.symbols.lookup(name);
-                if self.symbols.label(id).address == 0 {
+                if !self.symbols.label(id).is_defined() {
                     self.record_label(name, self.current_data_location(), true);
                 }
                 self.increment_data_location(*size);
@@ -2451,8 +2452,7 @@ impl Machine {
                 self.asm.this_line_labels.insert(0, id);
             }
             AstKind::LabelConstant(name, value) => {
-                let id: LabelId = self.record_label(name, *value as u32, true);
-                self.symbols.label_mut(id).constant = true;
+                self.record_constant(name, *value as u32);
             }
             AstKind::InstructionR {
                 op,

@@ -119,20 +119,20 @@ static void put_operands(text_buffer* out, const session_step* step) {
   put_name(out, "operands");
   put(out, "[");
   for (int i = 0; i < step->operands->count; i++) {
-    const operand* const operand = &step->operands->operands[i];
-    const bool is_memory = operand->kind == OPERAND_MEMORY;
+    const operand* const the_operand = &step->operands->operands[i];
+    const bool is_memory = the_operand->kind == OPERAND_MEMORY;
     char page[SESSION_PAGE_SIZE];
     put_separator(out, (size_t)i);
     put(out, "{");
-    put_string(out, "text", operand->text);
-    put_string(out, "page", session_operand_page(operand, page));
+    put_string(out, "text", the_operand->text);
+    put_string(out, "page", session_operand_page(the_operand, page));
     put_string(out, "name", step->operand_names[i]);
     put_integer(out,
                 "register",
-                is_memory || operand->kind == OPERAND_REGISTER
-                    ? operand->register_number
+                is_memory || the_operand->kind == OPERAND_REGISTER
+                    ? the_operand->register_number
                     : -1);
-    put_integer(out, "offset", is_memory ? operand->number : 0);
+    put_integer(out, "offset", is_memory ? the_operand->number : 0);
     put_integer(out, "address", session_operand_address(step, i));
     put(out, "}");
   }

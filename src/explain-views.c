@@ -253,11 +253,11 @@ static bool locate(memory_address address, int* file, int* line) {
 static void address_name(memory_address address, char* out, size_t out_size) {
   int file = 0;
   int line = 0;
-  const char* const label = locate(address, &file, &line)
-                                ? explain_source_label(file, line)
-                                : nullptr;
-  if (label != nullptr)
-    snprintf(out, out_size, "%s", label);
+  const char* const label_text = locate(address, &file, &line)
+                                     ? explain_source_label(file, line)
+                                     : nullptr;
+  if (label_text != nullptr)
+    snprintf(out, out_size, "%s", label_text);
   else
     snprintf(out, out_size, "0x%08x", address);
 }
@@ -576,12 +576,14 @@ static void append_register_change(char* out,
 
 /* True when STATEMENT names register NUMBER among its operands, from
    operand FROM on (a memory operand's base counts). */
-static bool statement_uses(const statement* statement, int number, int from) {
-  for (int i = from; i < statement->count; i++) {
-    const operand* const operand = &statement->operands[i];
-    if ((operand->kind == OPERAND_REGISTER ||
-         operand->kind == OPERAND_MEMORY) &&
-        operand->register_number == number)
+static bool statement_uses(const statement* the_statement,
+                           int number,
+                           int from) {
+  for (int i = from; i < the_statement->count; i++) {
+    const operand* const the_operand = &the_statement->operands[i];
+    if ((the_operand->kind == OPERAND_REGISTER ||
+         the_operand->kind == OPERAND_MEMORY) &&
+        the_operand->register_number == number)
       return true;
   }
   return false;
@@ -589,11 +591,11 @@ static bool statement_uses(const statement* statement, int number, int from) {
 
 /* The memory operand of STATEMENT (its second operand, for a load or
    store), or null. */
-static const operand* memory_operand(const statement* statement) {
-  return statement->count == 2 &&
-                 (statement->operands[1].kind == OPERAND_MEMORY ||
-                  statement->operands[1].kind == OPERAND_LABEL)
-             ? &statement->operands[1]
+static const operand* memory_operand(const statement* the_statement) {
+  return the_statement->count == 2 &&
+                 (the_statement->operands[1].kind == OPERAND_MEMORY ||
+                  the_statement->operands[1].kind == OPERAND_LABEL)
+             ? &the_statement->operands[1]
              : nullptr;
 }
 
@@ -717,7 +719,7 @@ static void syscall_c(const step_facts* facts, char* out, size_t out_size) {
    line's, with REGISTERS the registers when the line began.  Written for
    the view at DEPTH. */
 static void describe_outcome(const step_facts* facts,
-                             const statement* statement,
+                             const statement* the_statement,
                              const register_word* registers,
                              const explain_snapshot* before,
                              view_depth depth,
@@ -726,14 +728,15 @@ static void describe_outcome(const step_facts* facts,
   out[0] = '\0';
   char next[48];
   place_name(facts->next_program_counter, next, sizeof next);
-  const statement_kind kind =
-      facts->is_syscall ? STATEMENT_SYSCALL : explain_statement_kind(statement);
+  const statement_kind kind = facts->is_syscall
+                                  ? STATEMENT_SYSCALL
+                                  : explain_statement_kind(the_statement);
   switch (kind) {
     case STATEMENT_BRANCH: {
       char condition[NARRATION_TEXT_SIZE];
       bool holds = false;
-      const char* const target = explain_statement_target(statement);
-      if (!explain_branch_condition(statement,
+      const char* const target = explain_statement_target(the_statement);
+      if (!explain_branch_condition(the_statement,
                                     registers,
                                     depth != DEPTH_C,
                                     condition,
@@ -761,11 +764,11 @@ static void describe_outcome(const step_facts* facts,
       snprintf(out,
                out_size,
                "go to %s (%s)",
-               explain_statement_target(statement),
+               explain_statement_target(the_statement),
                next);
       break;
     case STATEMENT_CALL: {
-      const char* const target = explain_statement_target(statement);
+      const char* const target = explain_statement_target(the_statement);
       if (target != nullptr)
         snprintf(out, out_size, "call %s (%s)", target, next);
       else
@@ -775,8 +778,8 @@ static void describe_outcome(const step_facts* facts,
     case STATEMENT_RETURN:
       snprintf(out,
                out_size,
-               statement->operands[0].register_number == 31 ? "return to %s"
-                                                            : "go to %s",
+               the_statement->operands[0].register_number == 31 ? "return to %s"
+                                                                : "go to %s",
                next);
       break;
     case STATEMENT_SYSCALL:
@@ -788,13 +791,13 @@ static void describe_outcome(const step_facts* facts,
       /* The registers the statement names that changed, and its
          destination even when that kept its value. */
       const int destination =
-          kind == STATEMENT_PLAIN && statement->count > 0 &&
-                  statement->operands[0].kind == OPERAND_REGISTER
-              ? statement->operands[0].register_number
+          kind == STATEMENT_PLAIN && the_statement->count > 0 &&
+                  the_statement->operands[0].kind == OPERAND_REGISTER
+              ? the_statement->operands[0].register_number
               : -1;
       for (int i = 1; i < GENERAL_PURPOSE_REGISTER_COUNT; i++) {
         const bool changed = general_purpose_registers[i] != registers[i];
-        const bool named = statement_uses(statement, i, 0);
+        const bool named = statement_uses(the_statement, i, 0);
         const bool is_destination = i == destination && facts->write_count > 0;
         if ((changed && (named || kind == STATEMENT_UNKNOWN)) ||
             (is_destination && nominal_destination(facts) >= 0))
@@ -803,14 +806,14 @@ static void describe_outcome(const step_facts* facts,
                                  i,
                                  registers[i],
                                  general_purpose_registers[i],
-                                 statement_uses(statement, i, 1),
+                                 statement_uses(the_statement, i, 1),
                                  depth);
       }
       if (facts->writes_memory) {
         char place[NARRATION_TEXT_SIZE];
-        const operand* const memory = memory_operand(statement);
+        const operand* const memory = memory_operand(the_statement);
         if (memory != nullptr)
-          explain_render_memory(statement->mnemonic,
+          explain_render_memory(the_statement->mnemonic,
                                 memory,
                                 facts->file,
                                 facts->line,
@@ -850,9 +853,9 @@ static void describe_outcome(const step_facts* facts,
       }
       /* A multiply or divide is for its HI and LO, changed or not. */
       const bool sets_high_low =
-          statement->count == 2 &&
-          (strncmp(statement->mnemonic, "mult", 4) == 0 ||
-           strncmp(statement->mnemonic, "div", 3) == 0);
+          the_statement->count == 2 &&
+          (strncmp(the_statement->mnemonic, "mult", 4) == 0 ||
+           strncmp(the_statement->mnemonic, "div", 3) == 0);
       if (facts->low_changed || facts->high_changed || sets_high_low) {
         const size_t length = strlen(out);
         snprintf(out + length,
@@ -1387,9 +1390,10 @@ static void say_new_terms(const step_facts* facts, int level, bool force) {
   const int opcode = OPCODE(facts->instruction);
   uses[TERM_PROGRAM_COUNTER] = true;
   for (int i = 0; i < facts->real.count && facts->has_real; i++) {
-    const operand* const operand = &facts->real.operands[i];
-    if (operand->kind == OPERAND_REGISTER || operand->kind == OPERAND_MEMORY) {
-      switch (operand->register_number) {
+    const operand* const the_operand = &facts->real.operands[i];
+    if (the_operand->kind == OPERAND_REGISTER ||
+        the_operand->kind == OPERAND_MEMORY) {
+      switch (the_operand->register_number) {
         case 0:
           uses[TERM_ZERO] = true;
           break;
@@ -1416,7 +1420,7 @@ static void say_new_terms(const step_facts* facts, int level, bool force) {
           break;
       }
     }
-    if (operand->kind == OPERAND_MEMORY) uses[TERM_BASE_OFFSET] = true;
+    if (the_operand->kind == OPERAND_MEMORY) uses[TERM_BASE_OFFSET] = true;
   }
   const statement_kind kind = facts->has_real
                                   ? explain_statement_kind(&facts->real)
@@ -1763,8 +1767,14 @@ static void say_preamble(view_depth depth) {
   say("\n");
 }
 
+/* Room for the longest header: the left part (NARRATION_TEXT_SIZE + 16),
+   the real instruction (NARRATION_TEXT_SIZE), and between them at most
+   " (" two numbers of 11 characters " of " ": " ")", 32 characters. */
+#define HEADER_TEXT_SIZE (2 * NARRATION_TEXT_SIZE + 64)
+
 /* The step's header: where it is in the source, the instruction as
-   written, and the real instruction when the line became others. */
+   written, and the real instruction when the line became others.
+   `out` holds HEADER_TEXT_SIZE characters. */
 static void header_text(const step_facts* facts, char* out, size_t out_size) {
   char left[NARRATION_TEXT_SIZE + 16];
   if (facts->has_source)
@@ -1856,7 +1866,7 @@ static void say_repeat(const step_facts* facts) {
 
 /* The full block for a step, at level 2 or 3. */
 static void say_block(const step_facts* facts, view_depth depth, bool force) {
-  char header[2 * NARRATION_TEXT_SIZE];
+  char header[HEADER_TEXT_SIZE];
   header_text(facts, header, sizeof header);
   say("%s\n", header);
   say("  => %s\n", leading_outcome(facts));
@@ -2086,11 +2096,11 @@ static void say_c_view(const step_facts* facts) {
   /* A bracket's C statement heads its instructions, indented under the
      group's heading, unless it says the same as the heading. */
   int statement_line = 0;
-  const char* const statement =
+  const char* const statement_text =
       explain_source_statement(facts->file, facts->line, &statement_line);
-  if (statement != nullptr && statement_line != shown_statement_line) {
-    if (heading == nullptr || strcmp(heading, statement) != 0)
-      say("  %s\n", statement);
+  if (statement_text != nullptr && statement_line != shown_statement_line) {
+    if (heading == nullptr || strcmp(heading, statement_text) != 0)
+      say("  %s\n", statement_text);
     shown_statement_line = statement_line;
   }
 
@@ -2107,17 +2117,18 @@ static void say_c_view(const step_facts* facts) {
       facts->next_program_counter <= facts->program_counter) {
     int file = 0;
     int line = 0;
-    const char* const label = locate(facts->next_program_counter, &file, &line)
-                                  ? explain_source_label(file, line)
-                                  : nullptr;
+    const char* const label_text =
+        locate(facts->next_program_counter, &file, &line)
+            ? explain_source_label(file, line)
+            : nullptr;
     const statement_kind kind = facts->has_source
                                     ? explain_statement_kind(&facts->source)
                                     : STATEMENT_UNKNOWN;
-    if (label != nullptr &&
+    if (label_text != nullptr &&
         (kind == STATEMENT_BRANCH || kind == STATEMENT_GOTO)) {
       say("pass %d of the loop at %s\n",
           count_pass(facts->next_program_counter) + 1,
-          label);
+          label_text);
       pass_announced = true;
     }
   }
@@ -2127,7 +2138,7 @@ static void say_c_view(const step_facts* facts) {
 
 static void say_practice(const step_facts* facts) {
   const bool marked = explain_practice == EXPLAIN_PRACTICE_MARKED;
-  char header[2 * NARRATION_TEXT_SIZE];
+  char header[HEADER_TEXT_SIZE];
   header_text(facts, header, sizeof header);
   say("\n%s\n", header);
   say("  pc 0x%08x   hi %d   lo %d\n",

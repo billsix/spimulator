@@ -21,7 +21,8 @@ typedef struct label_use {
 
 typedef struct label {
   char* name;                   /* Name of label */
-  long address;                 /* Address of label or 0 if not yet defined */
+  long address;                 /* Address of label, or value of a constant;
+                                   0 in a label not yet defined */
   bool global_flag : 1;         /* => declared global */
   bool global_pointer_flag : 1; /* => referenced off gp */
   bool constant_flag : 1;       /* => constant value (in addr) */
@@ -30,7 +31,10 @@ typedef struct label {
   label_use* uses;              /* List of instructions that reference */
 } label;                        /* label that has not yet been defined */
 
-#define SYMBOL_IS_DEFINED(SYM) ((SYM)->address != 0)
+/* A label is defined once it has an address, and no address is 0.  A
+   constant is defined once record_constant made it one, whatever its value:
+   `ZERO = 0` defines ZERO. */
+#define SYMBOL_IS_DEFINED(SYM) ((SYM)->address != 0 || (SYM)->constant_flag)
 
 /* Exported functions: */
 
@@ -44,6 +48,7 @@ void print_symbols(void);
 label* record_label(const char* name,
                     memory_address address,
                     bool resolve_uses);
+label* record_constant(const char* name, memory_address value);
 void record_data_uses_symbol(memory_address location,
                              label* symbol,
                              int32_t offset,

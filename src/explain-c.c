@@ -359,10 +359,10 @@ static const c_form forms[] = {
     {.mnemonic = "nop", .operand_count = 0, .shape = SHAPE_NOTHING},
 };
 
-static const c_form* find_form(const statement* statement) {
+static const c_form* find_form(const statement* the_statement) {
   for (size_t i = 0; i < sizeof forms / sizeof forms[0]; i++) {
-    if (forms[i].operand_count == statement->count &&
-        strcmp(forms[i].mnemonic, statement->mnemonic) == 0)
+    if (forms[i].operand_count == the_statement->count &&
+        strcmp(forms[i].mnemonic, the_statement->mnemonic) == 0)
       return &forms[i];
   }
   return nullptr;
@@ -466,11 +466,11 @@ static void classify_operand(const char* token, operand* out) {
 }
 
 bool explain_parse_statement(const char* text,
-                             statement* statement,
+                             statement* the_statement,
                              char* shown,
                              size_t shown_size) {
-  statement->count = 0;
-  statement->mnemonic[0] = '\0';
+  the_statement->count = 0;
+  the_statement->mnemonic[0] = '\0';
   shown[0] = '\0';
 
   const char* at = text;
@@ -492,16 +492,16 @@ bool explain_parse_statement(const char* text,
   while (at[length] != '\0' && !isspace((unsigned char)at[length]) &&
          at[length] != '#')
     length++;
-  if (length == 0 || length >= sizeof statement->mnemonic) return false;
-  memcpy(statement->mnemonic, at, length);
-  statement->mnemonic[length] = '\0';
+  if (length == 0 || length >= sizeof the_statement->mnemonic) return false;
+  memcpy(the_statement->mnemonic, at, length);
+  the_statement->mnemonic[length] = '\0';
   at += length;
   size_t shown_length =
-      (size_t)snprintf(shown, shown_size, "%s", statement->mnemonic);
+      (size_t)snprintf(shown, shown_size, "%s", the_statement->mnemonic);
 
   /* The operands: separated by commas or spaces, outside parentheses and
      quotes; a `#` outside quotes starts the comment. */
-  while (statement->count < OPERAND_MAX) {
+  while (the_statement->count < OPERAND_MAX) {
     while (*at == ' ' || *at == '\t' || *at == ',' || *at == '\r') at++;
     if (*at == '\0' || *at == '#' || *at == '\n') break;
     char token[OPERAND_TEXT_SIZE];
@@ -524,22 +524,22 @@ bool explain_parse_statement(const char* text,
       at++;
     }
     token[token_length] = '\0';
-    classify_operand(token, &statement->operands[statement->count]);
+    classify_operand(token, &the_statement->operands[the_statement->count]);
     if (shown_length < shown_size) {
       shown_length += (size_t)snprintf(shown + shown_length,
                                        shown_size - shown_length,
                                        "%s%s",
-                                       statement->count == 0 ? " " : ", ",
+                                       the_statement->count == 0 ? " " : ", ",
                                        token);
     }
-    statement->count++;
+    the_statement->count++;
   }
   return true;
 }
 
-statement_kind explain_statement_kind(const statement* statement) {
-  if (strcmp(statement->mnemonic, "syscall") == 0) return STATEMENT_SYSCALL;
-  const c_form* const form = find_form(statement);
+statement_kind explain_statement_kind(const statement* the_statement) {
+  if (strcmp(the_statement->mnemonic, "syscall") == 0) return STATEMENT_SYSCALL;
+  const c_form* const form = find_form(the_statement);
   if (form == nullptr) return STATEMENT_UNKNOWN;
   switch (form->shape) {
     case SHAPE_STORE:
@@ -577,27 +577,27 @@ statement_kind explain_statement_kind(const statement* statement) {
 
 /* OPERAND as a C value: a register is a variable named without its `$`,
    and register 0 is the constant 0. */
-static void c_value(const operand* operand, char* out, size_t out_size) {
-  if (operand->kind == OPERAND_REGISTER) {
+static void c_value(const operand* the_operand, char* out, size_t out_size) {
+  if (the_operand->kind == OPERAND_REGISTER) {
     snprintf(out,
              out_size,
              "%s",
-             operand->register_number == 0
+             the_operand->register_number == 0
                  ? "0"
-                 : integer_register_names[operand->register_number]);
+                 : integer_register_names[the_operand->register_number]);
   } else {
-    snprintf(out, out_size, "%s", operand->text);
+    snprintf(out, out_size, "%s", the_operand->text);
   }
 }
 
 void explain_render_memory(const char* mnemonic,
-                           const operand* operand,
+                           const operand* the_operand,
                            int file,
                            int line,
                            char* out,
                            size_t out_size) {
   const char* const variable =
-      explain_source_variable(file, line, operand->text);
+      explain_source_variable(file, line, the_operand->text);
   const char* type = "int32_t";
   for (size_t i = 0; i < sizeof forms / sizeof forms[0]; i++) {
     if (forms[i].type != nullptr && strcmp(forms[i].mnemonic, mnemonic) == 0)
@@ -605,68 +605,68 @@ void explain_render_memory(const char* mnemonic,
   }
   if (variable != nullptr) {
     snprintf(out, out_size, "%s", variable);
-  } else if (operand->kind != OPERAND_MEMORY) {
+  } else if (the_operand->kind != OPERAND_MEMORY) {
     /* A data label names the variable there; with a constant added it is
        that many bytes past the label. */
-    const char* const plus = strchr(operand->text, '+');
+    const char* const plus = strchr(the_operand->text, '+');
     if (plus == nullptr) {
-      snprintf(out, out_size, "%s", operand->text);
+      snprintf(out, out_size, "%s", the_operand->text);
     } else {
       snprintf(out,
                out_size,
                "*(%s *)((char *)&%.*s + %s)",
                type,
-               (int)(plus - operand->text),
-               operand->text,
+               (int)(plus - the_operand->text),
+               the_operand->text,
                plus + 1);
     }
-  } else if (operand->label[0] != '\0') {
+  } else if (the_operand->label[0] != '\0') {
     snprintf(out,
              out_size,
              "*(%s *)((char *)&%s + %s)",
              type,
-             operand->label,
-             integer_register_names[operand->register_number]);
-  } else if (operand->number == 0) {
+             the_operand->label,
+             integer_register_names[the_operand->register_number]);
+  } else if (the_operand->number == 0) {
     snprintf(out,
              out_size,
              "*(%s *)%s",
              type,
-             integer_register_names[operand->register_number]);
+             integer_register_names[the_operand->register_number]);
   } else {
     snprintf(out,
              out_size,
              "*(%s *)(%s %c %lld)",
              type,
-             integer_register_names[operand->register_number],
-             operand->number < 0 ? '-' : '+',
-             llabs((long long)operand->number));
+             integer_register_names[the_operand->register_number],
+             the_operand->number < 0 ? '-' : '+',
+             llabs((long long)the_operand->number));
   }
 }
 
-bool explain_render_c(const statement* statement,
+bool explain_render_c(const statement* the_statement,
                       int file,
                       int line,
                       char* out,
                       size_t out_size) {
   out[0] = '\0';
-  const c_form* const form = find_form(statement);
+  const c_form* const form = find_form(the_statement);
   if (form == nullptr) return false;
 
   char first[OPERAND_TEXT_SIZE] = "";
   char second[OPERAND_TEXT_SIZE] = "";
   char third[OPERAND_TEXT_SIZE] = "";
-  if (statement->count > 0)
-    c_value(&statement->operands[0], first, sizeof first);
-  if (statement->count > 1)
-    c_value(&statement->operands[1], second, sizeof second);
-  if (statement->count > 2)
-    c_value(&statement->operands[2], third, sizeof third);
+  if (the_statement->count > 0)
+    c_value(&the_statement->operands[0], first, sizeof first);
+  if (the_statement->count > 1)
+    c_value(&the_statement->operands[1], second, sizeof second);
+  if (the_statement->count > 2)
+    c_value(&the_statement->operands[2], third, sizeof third);
   const char* const cast = form->is_unsigned ? "(uint32_t)" : "";
 
   switch (form->shape) {
     case SHAPE_BINARY: {
-      const operand* const right = &statement->operands[2];
+      const operand* const right = &the_statement->operands[2];
       /* `a + -8` reads better as `a - 8`. */
       if (strcmp(form->operator_text, "+") == 0 &&
           right->kind == OPERAND_NUMBER && right->number < 0) {
@@ -716,8 +716,8 @@ bool explain_render_c(const statement* statement,
       break;
     case SHAPE_LOAD: {
       char memory[2 * OPERAND_TEXT_SIZE];
-      explain_render_memory(statement->mnemonic,
-                            &statement->operands[1],
+      explain_render_memory(the_statement->mnemonic,
+                            &the_statement->operands[1],
                             file,
                             line,
                             memory,
@@ -727,8 +727,8 @@ bool explain_render_c(const statement* statement,
     }
     case SHAPE_STORE: {
       char memory[2 * OPERAND_TEXT_SIZE];
-      explain_render_memory(statement->mnemonic,
-                            &statement->operands[1],
+      explain_render_memory(the_statement->mnemonic,
+                            &the_statement->operands[1],
                             file,
                             line,
                             memory,
@@ -762,8 +762,8 @@ bool explain_render_c(const statement* statement,
       snprintf(out, out_size, "%s();", first);
       break;
     case SHAPE_JUMP_REGISTER:
-      if (statement->operands[0].kind == OPERAND_REGISTER &&
-          statement->operands[0].register_number == 31)
+      if (the_statement->operands[0].kind == OPERAND_REGISTER &&
+          the_statement->operands[0].register_number == 31)
         snprintf(out, out_size, "return;");
       else
         snprintf(out, out_size, "goto *%s;", first);
@@ -773,7 +773,7 @@ bool explain_render_c(const statement* statement,
       snprintf(out,
                out_size,
                "(*%s)();",
-               statement->count == 2 ? second : first);
+               the_statement->count == 2 ? second : first);
       break;
     case SHAPE_MULTIPLY:
       snprintf(out, out_size, "lo = %s%s * %s%s;", cast, first, cast, second);
@@ -809,63 +809,66 @@ bool explain_render_c(const statement* statement,
 
 /* True, with *VALUE set, when OPERAND's value is known: a register's
    from REGISTERS, a number's own. */
-static bool operand_value(const operand* operand,
+static bool operand_value(const operand* the_operand,
                           const register_word* registers,
                           int32_t* value) {
-  switch (operand->kind) {
+  switch (the_operand->kind) {
     case OPERAND_REGISTER:
-      *value = operand->register_number == 0
+      *value = the_operand->register_number == 0
                    ? 0
-                   : registers[operand->register_number];
+                   : registers[the_operand->register_number];
       return true;
     case OPERAND_NUMBER:
-      *value = operand->number;
+      *value = the_operand->number;
       return true;
     case OPERAND_MEMORY:
     case OPERAND_LABEL:
       return false;
     default:
       fatal_error("operand_value: unknown operand kind %d\n",
-                  (int)operand->kind);
+                  (int)the_operand->kind);
       return false;
   }
 }
 
 /* OPERAND with its value: "3", or "t0 (3)" when NAMED and it is a
    register other than $zero. */
-static void value_text(const operand* operand,
+static void value_text(const operand* the_operand,
                        int32_t value,
                        bool is_unsigned,
                        bool named,
                        char* out,
                        size_t out_size) {
   char number[24];
-  /* A value too large to be a count is an address or a bit pattern. */
-  if (value < -32768 || value > 65535)
+  /* A value too large to be a count is an address or a bit pattern.  An
+     unsigned value is measured as unsigned, so -1 is 0xffffffff there. */
+  const bool is_count = is_unsigned ? (uint32_t)value <= 65535
+                                    : (value >= -32768 && value <= 65535);
+  if (!is_count)
     snprintf(number, sizeof number, "0x%08x", (uint32_t)value);
   else if (is_unsigned)
     snprintf(number, sizeof number, "%u", (uint32_t)value);
   else
     snprintf(number, sizeof number, "%d", value);
-  if (named && operand->kind == OPERAND_REGISTER &&
-      operand->register_number != 0)
+  if (named && the_operand->kind == OPERAND_REGISTER &&
+      the_operand->register_number != 0)
     snprintf(out,
              out_size,
              "%s (%s)",
-             integer_register_names[operand->register_number],
+             integer_register_names[the_operand->register_number],
              number);
   else
     snprintf(out, out_size, "%s", number);
 }
 
-bool explain_branch_condition(const statement* statement,
+bool explain_branch_condition(const statement* the_statement,
                               const register_word* registers,
                               bool named,
                               char* out,
                               size_t out_size,
                               bool* holds) {
   out[0] = '\0';
-  const c_form* const form = find_form(statement);
+  const c_form* const form = find_form(the_statement);
   if (form == nullptr ||
       (form->shape != SHAPE_BRANCH_TWO && form->shape != SHAPE_BRANCH_ZERO))
     return false;
@@ -873,9 +876,9 @@ bool explain_branch_condition(const statement* statement,
   int32_t left = 0;
   int32_t right = 0;
   const bool known =
-      operand_value(&statement->operands[0], registers, &left) &&
+      operand_value(&the_statement->operands[0], registers, &left) &&
       (form->shape != SHAPE_BRANCH_TWO ||
-       operand_value(&statement->operands[1], registers, &right));
+       operand_value(&the_statement->operands[1], registers, &right));
   if (!known) return false;
 
   /* Compared as 64-bit numbers so one comparison serves both signs. */
@@ -901,7 +904,7 @@ bool explain_branch_condition(const statement* statement,
                 operator_text);
 
   char left_text[OPERAND_TEXT_SIZE];
-  value_text(&statement->operands[0],
+  value_text(&the_statement->operands[0],
              left,
              form->is_unsigned,
              named,
@@ -909,7 +912,7 @@ bool explain_branch_condition(const statement* statement,
              sizeof left_text);
   if (form->shape == SHAPE_BRANCH_TWO) {
     char right_text[OPERAND_TEXT_SIZE];
-    value_text(&statement->operands[1],
+    value_text(&the_statement->operands[1],
                right,
                form->is_unsigned,
                named,
@@ -922,17 +925,17 @@ bool explain_branch_condition(const statement* statement,
   return true;
 }
 
-const char* explain_statement_target(const statement* statement) {
-  const c_form* const form = find_form(statement);
+const char* explain_statement_target(const statement* the_statement) {
+  const c_form* const form = find_form(the_statement);
   if (form == nullptr) return nullptr;
   switch (form->shape) {
     case SHAPE_BRANCH_TWO:
-      return statement->operands[2].text;
+      return the_statement->operands[2].text;
     case SHAPE_BRANCH_ZERO:
-      return statement->operands[1].text;
+      return the_statement->operands[1].text;
     case SHAPE_GOTO:
     case SHAPE_CALL:
-      return statement->operands[0].text;
+      return the_statement->operands[0].text;
     case SHAPE_BINARY:
     case SHAPE_NOR:
     case SHAPE_COMPARE:

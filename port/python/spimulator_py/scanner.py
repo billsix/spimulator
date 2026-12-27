@@ -638,8 +638,9 @@ def _scan_escape_char(text: bytes, position: int) -> tuple[int, int]:
 def _decode_string(source: bytes) -> bytes:
     r"""The bytes a string literal's body stands for.
 
-    Only ``\n \t \"``, three-digit octal ``\NNN`` (first digit 0-3) and
-    ``\XHH`` are escapes; any other backslash is kept as written.
+    Only ``\n \t \" \\``, three-digit octal ``\NNN`` (first digit 0-3) and
+    ``\XHH`` are escapes; any other backslash is kept as written.  Two
+    backslashes are one, and the letter after them is not part of the escape.
 
     Example:
         >>> _decode_string(rb"Hi\n")
@@ -647,6 +648,8 @@ def _decode_string(source: bytes) -> bytes:
         >>> _decode_string(rb"\101\X42")
         b'AB'
         >>> _decode_string(rb"\q\x41") == rb"\q\x41"
+        True
+        >>> _decode_string(rb"a\\nb") == rb"a\nb"
         True
     """
     out: bytearray = bytearray()
@@ -667,6 +670,10 @@ def _decode_string(source: bytes) -> bytes:
                 i += 2
             case '"':
                 out.append(34)
+                i += 2
+            case "\\":
+                # two backslashes are one; what follows is not part of the escape
+                out.append(92)
                 i += 2
             case "0" | "1" | "2" | "3":
                 if i + 3 >= end:

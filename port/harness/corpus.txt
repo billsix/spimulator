@@ -22,6 +22,10 @@ fpu_bare       | -                 | -bare -noexception -f tt.fpu.bare.s
 le             | -                 | -exception_file EF -f tt.le.s
 dir            | -                 | -exception_file EF -f tt.dir.s
 octal_escape   | -                 | -exception_file EF -f tt.octal_escape.s
+backslash_escape | -               | -exception_file EF -f tt.backslash_escape.s
+zero_constant  | -                 | -exception_file EF -f tt.zero_constant.s
+label_minus_no_space | -           | -exception_file EF -f tt.label_minus_no_space.s
+value_plus_label | -               | -exception_file EF -f tt.value_plus_label.s
 argv           | -                 | -exception_file EF -f tt.argv.s alpha beta gamma
 multifile      | -                 | -exception_file EF -f tt.multifile.s -f tt.multifile.helper.s
 multifile_rev  | -                 | -exception_file EF -f tt.multifile.helper.s -f tt.multifile.s
@@ -75,6 +79,8 @@ explain_parity_l3 | - | -exception_file EF -explain=3 -f tt.explain_parity.s
 explain_branch_l2 | - | -exception_file EF -explain=2 -f tt.explain_branches.s
 explain_branch_d2 | - | -exception_file EF -delayed_branches -explain=2 -f tt.explain_branches.s
 explain_branch_d4 | - | -exception_file EF -delayed_branches -explain=4 -f tt.explain_branches.s
+explain_unsigned_l1 | - | -exception_file EF -explain=1 -f tt.explain_unsigned.s
+explain_unsigned_l2 | - | -exception_file EF -explain=2 -f tt.explain_unsigned.s
 explain_pseudo_l1 | - | -exception_file EF -explain=1 -f tt.explain_pseudo.s
 explain_pseudo_l3 | - | -exception_file EF -explain=3 -f tt.explain_pseudo.s
 explain_global_l1 | - | -exception_file EF -explain=1 -f tt.explain_global.s
