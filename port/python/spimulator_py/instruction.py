@@ -604,7 +604,7 @@ def evaluate_immediate_expression(expression: ImmediateExpression) -> int:
     value: int
     if expression.symbol is None:
         value = expression.offset
-    elif expression.symbol.address != 0:
+    elif expression.symbol.is_defined():
         value = machine.s32(expression.offset + expression.symbol.address)
     else:
         console.error(f"Evaluated undefined symbol: {expression.symbol.name}\n")
@@ -705,7 +705,7 @@ def i_type(
     instruction.set_source_register(source_register)
     instruction.set_target_register(target_register)
     instruction.expression = expression.copy()
-    if expression.symbol is None or expression.symbol.address != 0:
+    if expression.symbol is None or expression.symbol.is_defined():
         value: int = evaluate_immediate_expression(expression)
         if not options.bare_machine and _needs_full_word(opcode, value, expression):
             _i_type_full_word(
@@ -925,7 +925,7 @@ def j_type(opcode: int, target: ImmediateExpression) -> None:
     target.offset = 0
     target.program_counter_relative = False
     instruction.expression = target.copy()
-    if target.symbol is None or target.symbol.address != 0:
+    if target.symbol is None or target.symbol.is_defined():
         symbol_table.resolve_a_label(target.symbol, instruction)
     else:
         symbol_table.record_instruction_uses_symbol(instruction, target.symbol)

@@ -101,7 +101,7 @@ pub struct Label {
     /// The label's name.
     pub name: String,
     /// Its address, or 0 while it is undefined.  For a constant
-    /// (`X = 5`), its value.
+    /// (`X = 5`), its value, which may be 0.
     pub address: i64,
     /// Declared with `.globl`: visible to the files loaded after this one.
     pub global: bool,
@@ -114,8 +114,9 @@ pub struct Label {
 }
 
 impl Label {
-    /// True once the label has an address (`SYMBOL_IS_DEFINED`).  A
-    /// constant whose value is 0 therefore counts as undefined.
+    /// True once the symbol has its value (`SYMBOL_IS_DEFINED`).  A label
+    /// is defined once it has an address, and no address is 0.  A constant
+    /// is defined whatever its value: `ZERO = 0` defines `ZERO`.
     ///
     /// # Examples
     ///
@@ -125,9 +126,14 @@ impl Label {
     /// assert!(!label.is_defined());
     /// label.address = 0x1001_0000;
     /// assert!(label.is_defined());
+    /// let zero: Label = Label {
+    ///     constant: true,
+    ///     ..Label::default()
+    /// };
+    /// assert!(zero.is_defined());
     /// ```
     pub fn is_defined(&self) -> bool {
-        self.address != 0
+        self.address != 0 || self.constant
     }
 }
 
@@ -334,12 +340,50 @@ impl Machine {
     pub fn record_label(&mut self, name: &str, address: u32, resolve_uses: bool) -> LabelId {
         let id: LabelId = self.symbols.lookup(name);
         if !self.symbols.label(id).gp {
-            if self.symbols.label(id).address != 0 {
+            if self.symbols.label(id).is_defined() {
                 self.parse_error("Label is defined for the second time");
                 return id;
             }
             self.symbols.label_mut(id).address = i64::from(address);
         }
+        self.finish_definition(id, address, resolve_uses)
+    }
+
+    /// Define `name` as a constant with `value` (`NAME = VALUE`,
+    /// `record_constant`) and patch the references waiting for it.  The
+    /// value may be 0.  Defining a name a second time is a parse error,
+    /// printed on stderr, and the first value stays.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use spimulator::machine::Machine;
+    /// use spimulator::symbol_table::LabelId;
+    /// let mut machine: Machine = Machine::new();
+    /// let id: LabelId = machine.record_constant("ZERO", 0);
+    /// assert_eq!(machine.symbols.label(id).address, 0);
+    /// assert!(machine.symbols.label(id).constant);
+    /// assert!(machine.symbols.label(id).is_defined());
+    /// ```
+    pub fn record_constant(&mut self, name: &str, value: u32) -> LabelId {
+        let id: LabelId = self.symbols.lookup(name);
+        if !self.symbols.label(id).gp {
+            if self.symbols.label(id).is_defined() {
+                self.parse_error("Label is defined for the second time");
+                return id;
+            }
+            self.symbols.label_mut(id).address = i64::from(value);
+        }
+        // before the uses are resolved: resolving asks whether the symbol is
+        // defined, and for a constant equal to 0 only this flag says so
+        self.symbols.label_mut(id).constant = true;
+        self.finish_definition(id, value, true)
+    }
+
+    /// What follows giving a label its value (`finish_definition`): tell
+    /// the listing, patch the forward references if `resolve_uses`, and put
+    /// a label that is not global among the file's local labels.
+    fn finish_definition(&mut self, id: LabelId, address: u32, resolve_uses: bool) -> LabelId {
         let global: bool = self.symbols.label(id).global;
         let label_name: String = self.symbols.label(id).name.clone();
         self.listing_label_definition(address, &label_name, global);
@@ -533,7 +577,7 @@ impl Machine {
             if let Some(position) = chain.iter().position(|x: &LabelId| *x == entry) {
                 chain.remove(position);
                 let label: &Label = self.symbols.label(entry);
-                if warn_undefined && label.address == 0 && !label.constant {
+                if warn_undefined && !label.is_defined() {
                     crate::machine::error(&format!(
                         "Warning: local symbol {} was not defined\n",
                         label.name
@@ -598,7 +642,7 @@ impl Machine {
         let mut text: String = String::new();
         for id in self.symbols.in_table_order() {
             let label: &Label = self.symbols.label(id);
-            if label.address == 0 {
+            if !label.is_defined() {
                 text.push_str(&label.name);
                 text.push('\n');
             }

@@ -97,6 +97,11 @@ case "$NAME" in
     expect_exit 4 "$rc"
     expect_sentinel
     ;;
+  zero_constant)
+    "$SPIM" -exception_file "$EF" -f tt.zero_constant.s >"$out" 2>&1; rc=$?
+    expect_exit 4 "$rc"
+    expect_sentinel
+    ;;
   argv)
     "$SPIM" -exception_file "$EF" -f tt.argv.s alpha beta gamma >"$out" 2>&1; rc=$?
     expect_exit 4 "$rc"

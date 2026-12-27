@@ -210,7 +210,7 @@ def run_spim(initial_program_counter: int, steps_to_run: int, display: bool) -> 
                 if (
                     expression is not None
                     and expression.symbol is not None
-                    and expression.symbol.address == 0
+                    and not expression.symbol.is_defined()
                 ):
                     raise console.run_error(
                         f"Instruction references undefined symbol at 0x{program_counter:08x}\n"

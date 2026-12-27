@@ -600,7 +600,7 @@ static int parse_factor(void) {
       scanner_advance();
       char* const symbol_name = (char*)scan_value.pointer;
       label* const l = lookup_label(symbol_name);
-      if (l->address == 0) {
+      if (!SYMBOL_IS_DEFINED(l)) {
         /* Forward reference.  current_data_location isn't the right address at
            parse time (emission is deferred to emit_ast), so stash the
            label and let emit_ast record the use against the actual data
@@ -2798,7 +2798,7 @@ static void emit_node(const ast_node* node) {
     case AST_DIRECTIVE_EXTERN: {
       const char* const symbol = node->payload.directive_named_size.name;
       make_label_global((char*)symbol);
-      if (lookup_label((char*)symbol)->address == 0)
+      if (!SYMBOL_IS_DEFINED(lookup_label((char*)symbol)))
         record_label((char*)symbol, current_data_location(), true);
       increment_data_location(node->payload.directive_named_size.size);
       return;
@@ -2807,7 +2807,7 @@ static void emit_node(const ast_node* node) {
     case AST_DIRECTIVE_COMM: {
       const char* const symbol = node->payload.directive_named_size.name;
       align_data(2);
-      if (lookup_label((char*)symbol)->address == 0)
+      if (!SYMBOL_IS_DEFINED(lookup_label((char*)symbol)))
         record_label((char*)symbol, current_data_location(), true);
       increment_data_location(node->payload.directive_named_size.size);
       return;
@@ -2857,11 +2857,9 @@ static void emit_node(const ast_node* node) {
                          false);
         prepend_label(l);
       } else {
-        label* l =
-            record_label((char*)node->payload.label_definition.name,
-                         (memory_address)node->payload.label_definition.value,
-                         true);
-        l->constant_flag = true;
+        (void)record_constant(
+            node->payload.label_definition.name,
+            (memory_address)node->payload.label_definition.value);
       }
       return;
 

@@ -184,8 +184,8 @@
 #  |         jr $ra                       # -'
 
 # The C's #defines, and a few that are one of them less one.  TOKEN_END, BASE_VOID
-# and PLACE_VALUE are 0, and written as 0: spimulator takes a constant equal to 0
-# for one that is not defined.
+# and PLACE_VALUE are 0, so the code stores them from $zero and tests them with
+# beqz and bnez; the comment beside each such line gives the name.
 SOURCE_MAX        = 131072
 CODE_MAX          = 1048576
 DATA_MAX          = 131072
@@ -201,11 +201,13 @@ LOOPS_MAX         = 32
 LABEL_MAX         = 40
 COMMENT_COLUMN    = 37
 TEXT_MAX          = 96    # a message, a title, a "label (.data)"
+TOKEN_END         = 0
 TOKEN_WORD        = 1
 TOKEN_NUMBER      = 2
 TOKEN_CHARACTER   = 3
 TOKEN_STRING      = 4
 TOKEN_PUNCT       = 5
+BASE_VOID         = 0
 BASE_CHAR         = 1
 BASE_INT8         = 2
 BASE_UINT8        = 3
@@ -218,6 +220,7 @@ SYMBOL_LOCAL      = 2
 SYMBOL_FUNCTION   = 3
 SYMBOL_CONSTANT   = 4
 SYMBOL_MACRO      = 5    # a #define of an expression
+PLACE_VALUE       = 0
 PLACE_LOCAL       = 1
 PLACE_GLOBAL      = 2
 PLACE_ADDRESS     = 3

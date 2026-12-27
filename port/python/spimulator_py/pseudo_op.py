@@ -488,7 +488,7 @@ def check_immediate_range(
 
         >>> check_immediate_range(ImmediateExpression(-32768), -32768, 32767, 1)
     """
-    if expression.symbol is None or expression.symbol.address != 0:
+    if expression.symbol is None or expression.symbol.is_defined():
         value: int = instruction_module.evaluate_immediate_expression(expression)
         if value < low or high < value:
             _range_warning(value, low, high, line)
@@ -515,7 +515,7 @@ def check_unsigned_immediate_range(
 
         >>> check_unsigned_immediate_range(ImmediateExpression(65535), 0, 65535, 1)
     """
-    if expression.symbol is None or expression.symbol.address != 0:
+    if expression.symbol is None or expression.symbol.is_defined():
         value: int = machine.u32(
             instruction_module.evaluate_immediate_expression(expression)
         )

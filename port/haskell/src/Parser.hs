@@ -361,7 +361,8 @@ parseFactor s = do
       name :: String <- valueString s
       l :: Label <- lookupLabel s name
       address :: Word32 <- get (labelAddress l)
-      if address == 0
+      defined :: Bool <- symbolIsDefined l
+      if not defined
         then do
           pending :: Maybe Label <- get (expressionUnresolvedLabel s)
           -- Only the one label is patched in when it is defined.
@@ -1848,8 +1849,7 @@ emitNode s node = do
       l :: Label <- recordLabel s name address False
       modify (thisLineLabels s) (l :)
     LabelDefinition name (LabelConstant v) -> do
-      l :: Label <- recordLabel s name (fromIntegral v) True
-      set (labelConstant l) True
+      () <$ recordConstant s name (fromIntegral v)
     InstructionR op destinationRegister sourceRegister targetRegister -> rType s op destinationRegister sourceRegister targetRegister
     InstructionRShift op destinationRegister targetRegister sh -> rShiftAmountType s op destinationRegister targetRegister sh
     InstructionI op targetRegister sourceRegister immediate -> iType s op targetRegister sourceRegister immediate
@@ -1879,8 +1879,8 @@ emitNode s node = do
     defineIfNew :: String -> IO ()
     defineIfNew name = do
       l :: Label <- lookupLabel s name
-      address :: Word32 <- get (labelAddress l)
-      when (address == 0) $ currentDataLocation s >>= \programCounter -> () <$ recordLabel s name programCounter True
+      defined :: Bool <- symbolIsDefined l
+      unless defined $ currentDataLocation s >>= \programCounter -> () <$ recordLabel s name programCounter True
     -- A value naming a label not yet defined is stored as its offset and
     -- patched when the label is defined.
     emitData :: (Foldable t) => t ImmediateExpression -> (Int32 -> IO b) -> Int -> IO ()

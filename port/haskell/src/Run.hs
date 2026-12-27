@@ -33,6 +33,7 @@ import Opcodes
 import Output
 import Registers
 import State
+import SymbolTable (symbolIsDefined)
 import Syscall
 import Text.Printf (printf)
 import Types
@@ -139,7 +140,7 @@ step s display = do
       Just ref -> do
         i :: Instruction <- get ref
         undefinedSymbol :: Bool <- case instructionExpression i >>= immediateExpressionSymbol of
-          Just l -> (== 0) <$> get (labelAddress l)
+          Just l -> not <$> symbolIsDefined l
           Nothing -> pure False
         when undefinedSymbol $ do
           text :: String <- instructionToString s programCounter

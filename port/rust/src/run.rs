@@ -349,7 +349,7 @@ impl Machine {
         };
         let instruction: Instruction = fetched.borrow().clone();
         if let Some(id) = instruction.expr.and_then(|e| e.symbol) {
-            if self.symbols.label(id).address == 0 {
+            if !self.symbols.label(id).is_defined() {
                 let listing: Vec<u8> = self.instruction_to_string(program_counter);
                 let mut message: Vec<u8> = format!(
                     "Instruction references undefined symbol at 0x{program_counter:08x}\n  "
