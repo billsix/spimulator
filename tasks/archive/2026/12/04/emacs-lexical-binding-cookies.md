@@ -9,8 +9,8 @@ sweep github.com/billsix/runClaudeInContainer
 Emacs 31.1 (Fedora 45) warns at load about any Emacs Lisp file whose line 1 has no
 `lexical-binding` cookie. Every first-party `.emacs.d/*.el` here lacked it, so
 `;; -*- lexical-binding: t; -*-` was prepended to 4 files, as
-github.com/billsix/runClaudeInContainer `tasks/reference/emacs-lisp-coding-standard.md`
-("Rule 1") requires:
+github.com/billsix/runClaudeInContainer
+`tasks/reference/coding-standards/emacs-lisp-coding-standard.md` ("Rule 1") requires:
 
 - `entrypoint/dotfiles/.emacs.d/helm.el`
 - `entrypoint/dotfiles/.emacs.d/init.el`

@@ -233,7 +233,7 @@ with `-Dsoftware_alu=true` and runs the regression and `alu` suites against them
   under the first; `tasks/archive/2026/12/03/clang-format-one-argument-per-line.md`);
   core `-Werror` (the image build is clang; gcc is checked by hand on a host build, and
   is clean too). `src/`+`include/` follow the shared standard
-  `github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md`
+  `github.com/billsix/runClaudeInContainer:tasks/reference/coding-standards/c-coding-standard.md`
   (modernized through `tasks/archive/2026/11/10/c23-modernization-pass3.md` and the
   `const` pass `tasks/archive/2026/11/11/c23-const-correctness-pass.md`, which list the
   deliberate opt-outs; check new C for missing `const` by hand with
@@ -261,8 +261,8 @@ with `-Dsoftware_alu=true` and runs the regression and `alu` suites against them
 - This is a learning tool: the explain/teaching output is a first-class feature, not
   debug spew. Keep it correct and legible.
 - **Modernization scope — `src/` + `include/` only.** The shared C coding standard
-  (`github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md`) and
-  modernization sweep
+  (`github.com/billsix/runClaudeInContainer:tasks/reference/coding-standards/c-coding-standard.md`)
+  and modernization sweep
   (`github.com/billsix/runClaudeInContainer:tasks/reference/c-modernization-sweep.md`)
   apply to the simulator core. The **teaching C is deliberately NOT modernized**:
   `examples/` and `pgu/`'s C are paired C + MIPS-asm demos a student reads next to the

@@ -10,12 +10,13 @@ it. Scope: the software ALU only, not upstream SPIM's `src/` code (William Emeri
 ## Compared with what you know
 
 The simulator core follows the shared C coding standard
-(github.com/billsix/runClaudeInContainer `tasks/reference/c-coding-standard.md`), which
-favors dense, expression-oriented C. This subset keeps that standard's modern C and
-spreads the expressions out: one idea per statement, each step named. The examples in
-`examples/` and `pgu/` take the other direction, declaring every local at the top of its
-function to mirror the stack frame (`tasks/reference/example-c-teaching-style.md`); the
-ALU does not.
+(github.com/billsix/runClaudeInContainer
+`tasks/reference/coding-standards/c-coding-standard.md`), which favors dense,
+expression-oriented C. This subset keeps that standard's modern C and spreads the
+expressions out: one idea per statement, each step named. The examples in `examples/`
+and `pgu/` take the other direction, declaring every local at the top of its function to
+mirror the stack frame (`tasks/reference/example-c-teaching-style.md`); the ALU does
+not.
 
 ## The rules, and where each comes from
 

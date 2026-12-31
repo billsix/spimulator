@@ -10,7 +10,7 @@
 ## BLUF
 
 Brought the simulator core (`src/` + `include/`) up to the shared modern-C bar
-(`github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md`),
+(`github.com/billsix/runClaudeInContainer:tasks/reference/coding-standards/c-coding-standard.md`),
 modelled on the APUE tree's modernization (github.com/billsix/apue, its
 `tasks/archive/2026/10/16/modernize-to-modern-c.md`), preserving runtime behavior — the
 `ast_parity`/`ast_parity_all` byte-identical memory goldens plus the full `meson test`
@@ -68,7 +68,7 @@ core clean under those flags and adding them to the gate needs per-instruction r
 and UBSan coordination, not a blind sweep — filed as
 `tasks/archive/2026/10/16/integer-conversion-hardening.md`.
 
-## Standard-coverage audit (`github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md`)
+## Standard-coverage audit (`github.com/billsix/runClaudeInContainer:tasks/reference/coding-standards/c-coding-standard.md`)
 
 | Item | Status | Note |
 | -- | -- | -- |
@@ -97,7 +97,7 @@ standalone with the Dockerfile's own gate recipe.
 
 ## Cross-links
 
-- `github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md`,
+- `github.com/billsix/runClaudeInContainer:tasks/reference/coding-standards/c-coding-standard.md`,
   `github.com/billsix/runClaudeInContainer:tasks/reference/c-modernization-sweep.md`,
   `github.com/billsix/runClaudeInContainer:tasks/reference/porting-with-an-output-oracle.md`.
 - `tasks/archive/2026/10/16/integer-conversion-hardening.md` (the deferred integer work,

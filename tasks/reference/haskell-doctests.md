@@ -2,8 +2,9 @@
 
 Read on 2026-12-19; measured in this project's toolchain (Fedora 45, ghc 9.10.3, doctest
 0.24.3). The house rules that follow from it are in the Haskell coding standard
-(github.com/billsix/runClaudeInContainer `tasks/reference/haskell-coding-standard.md`,
-"Runnable examples"); how this repository's Haskell port applies them is in
+(github.com/billsix/runClaudeInContainer
+`tasks/reference/coding-standards/haskell-coding-standard.md`, "Runnable examples"); how
+this repository's Haskell port applies them is in
 `tasks/reference/engine-ports-design.md` ("The Haskell port documents itself with
 Haddock comments and examples").
 
