@@ -19,8 +19,9 @@
   `port/haskell/tools/BindingTypes.hs`.
 - **The port behaves as before:** port-haskell 72 OK, including the whole-tree
   comparison with the C engine.
-- **The shared Haskell coding standard** is `tasks/reference/haskell-coding-standard.md`
-  in github.com/billsix/runClaudeInContainer, mirrored twice in
+- **The shared Haskell coding standard** is
+  `tasks/reference/coding-standards/haskell-coding-standard.md` in
+  github.com/billsix/runClaudeInContainer, mirrored twice in
   github.com/billsix/runCrushInContainer. Both sandboxes' `CLAUDE.md` files tell an
   agent to read it before writing Haskell. The port's README points to it.
 

@@ -52,7 +52,7 @@ and the meson suites in `port/meson.build`.
 6. The instruction compilers in `port/python/spimulator_py/run.py` bind fields by tuple
    unpacking with no annotation, which the annotation check accepts and the "annotate
    every binding" rule in github.com/billsix/runClaudeInContainer
-   `tasks/reference/python-coding-standard.md` does not.
+   `tasks/reference/coding-standards/python-coding-standard.md` does not.
 
 ### Rust
 

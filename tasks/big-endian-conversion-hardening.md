@@ -48,5 +48,5 @@ that does signed/unsigned word shuffling is in scope too.
 
 - `tasks/archive/2026/10/16/integer-conversion-hardening.md` — the little-endian pass +
   the cast policy.
-- `github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md` —
-  integer-conversion rule.
+- `github.com/billsix/runClaudeInContainer:tasks/reference/coding-standards/c-coding-standard.md`
+  — integer-conversion rule.

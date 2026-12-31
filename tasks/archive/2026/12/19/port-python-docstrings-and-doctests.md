@@ -20,11 +20,12 @@ unsigned and to decide its own open questions.
 
 Every module, class and function of `port/python/spimulator_py/` (25 modules) had its
 docstring completed to the Google convention of the shared Python standard
-(github.com/billsix/runClaudeInContainer `tasks/reference/python-coding-standard.md`),
-and every function for which an example is feasible got a doctest. No code changed: the
-diff is docstrings, plus `port/python/pyproject.toml` and the Python emitter of
-`tools/gen_opcodes.py`. As a check, each module's `ast.dump` with every docstring
-removed was compared between `master` and the branch, and all 25 are equal.
+(github.com/billsix/runClaudeInContainer
+`tasks/reference/coding-standards/python-coding-standard.md`), and every function for
+which an example is feasible got a doctest. No code changed: the diff is docstrings,
+plus `port/python/pyproject.toml` and the Python emitter of `tools/gen_opcodes.py`. As a
+check, each module's `ast.dump` with every docstring removed was compared between
+`master` and the branch, and all 25 are equal.
 
 Counts, from `tasks/adhoc/port-docstrings-and-doctests/inventory.py` (an `ast` walk of
 the package, removed with this task's archive commit):

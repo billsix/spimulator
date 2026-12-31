@@ -107,5 +107,5 @@ every port), not a narrower type.
 
 - `tasks/archive/2026/10/16/integer-conversion-hardening.md` — the work record: full
   per-class breakdown, how ~340 sites were resolved, verification.
-- `github.com/billsix/runClaudeInContainer:tasks/reference/c-coding-standard.md` — the
-  integer-type rules; its modernization-sweep sibling — when NOT to apply them.
+- `github.com/billsix/runClaudeInContainer:tasks/reference/coding-standards/c-coding-standard.md`
+  — the integer-type rules; its modernization-sweep sibling — when NOT to apply them.

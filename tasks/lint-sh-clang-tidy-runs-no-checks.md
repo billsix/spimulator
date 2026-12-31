@@ -34,8 +34,8 @@ the project wants, and reports findings.
   clean (2026-12-21).
 - CI does not run `lint.sh` (`.github/workflows/checks.yml`), so nothing fails today.
 - The shared C standard (github.com/billsix/runClaudeInContainer
-  `tasks/reference/c-coding-standard.md`) names the clang-tidy tier; read it for the
-  check set before choosing one.
+  `tasks/reference/coding-standards/c-coding-standard.md`) names the clang-tidy tier;
+  read it for the check set before choosing one.
 
 ## Plan
 

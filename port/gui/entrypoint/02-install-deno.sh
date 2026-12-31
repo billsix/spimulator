@@ -3,7 +3,7 @@
 # (`deno check` / `deno lint` / `deno fmt` over the Tauri frontend's vanilla JS).
 # Deno is ONE signed binary: no node_modules, no lockfile, no transitive deps, and
 # npm lifecycle scripts are off by default -- so the gate carries no npm supply-chain
-# surface. (github.com/billsix/runClaudeInContainer tasks/reference/javascript-coding-standard.md)
+# surface. (github.com/billsix/runClaudeInContainer tasks/reference/coding-standards/javascript-coding-standard.md)
 #
 # Host-runnable (needs curl + unzip; uses dnf for them when present). Network is used
 # at image-build time only; the baked binary type-checks local files offline after.

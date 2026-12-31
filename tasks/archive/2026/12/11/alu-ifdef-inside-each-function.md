@@ -6,7 +6,7 @@ the same commit as `tasks/archive/2026/12/11/software-alu-regular-functions.md`)
 
 **Rule:** the C coding standard's "an `#ifdef` that selects an implementation goes
 inside each function's body" (github.com/billsix/runClaudeInContainer
-`tasks/reference/c-coding-standard.md`, added by its
+`tasks/reference/coding-standards/c-coding-standard.md`, added by its
 `tasks/archive/2026/12/11/c-ifdef-inside-each-function.md`).
 
 ## What was done
